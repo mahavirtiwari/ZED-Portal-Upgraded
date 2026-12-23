@@ -1,3 +1,4 @@
+using Zed.Portal.Features.Consultancy.Milestones;
 using Zed.Portal.Features.Documents;
 
 namespace Zed.Main.Api.Tests;
@@ -57,7 +58,7 @@ public sealed class CaseStudyTests
         var d = CaseStudySettings.Defaults;
         Assert.Equal("Please send the settings.", CaseStudySettings.Problem(null));
         Assert.Equal("Switch on at least one section.",
-            CaseStudySettings.Problem(d with { Results = false, Photos = false, Owner = false }));
+            CaseStudySettings.Problem(d with { Results = false, Photos = false, Owner = false, Savings = d.Savings with { Show = false } }));
         Assert.Equal("Unknown group of figures.", CaseStudySettings.Problem(d with { Groups = [new CaseStudyGroup("nope", [], "bars", null)] }));
         var safety = d.Groups.First(g => g.Key == "safety");
         Assert.Equal("Unknown figure.", CaseStudySettings.Problem(d with { Groups = [safety with { Fields = ["Nonsense"] }] }));
@@ -118,6 +119,63 @@ public sealed class CaseStudyTests
         Assert.Equal(["Electri", "Solar", "Fossil"], mix.Before.Select(s => s.Source));
         Assert.Equal([70m, 30m, 0m], mix.After.Select(s => s.Share));
         Assert.Null(ReportPages.Mix(Row(), Row()));
+    }
+
+    // ---------- 2026-12-23: the savings and the Admin's own fields ----------
+
+    private static HandholdingBasicForm.Field Own(string key, string at1, string at3, string? use = null, string? better = null, string? figure = null, string type = "number") =>
+        new(key, key + " name", type, null, use, better, figure, at1, at3);
+
+    private static List<HandholdingBasicForm.Section> Form(params HandholdingBasicForm.Section[] more) => [.. HandholdingBasicForm.Standard, .. more];
+
+    private static HandholdingBasicForm.Section SavingsSection(bool on = true) => new("sec_savings", true, on, 3, "Savings",
+        [Own("cf_ot", "", "1,80,000", "saving"), Own("cf_energy", "", "420000", "saving", figure: "TotalCost"), Own("cf_none", "", "0", "saving"), Own("cf_text", "", "9", null)]);
+
+    [Fact]
+    public void The_savings_are_added_up_the_biggest_first_with_the_figure_behind_them()
+    {
+        var before = Row(("TotalCost", "1,90,000"));
+        var after = Row(("TotalCost", "1,55,000"), ("TurnOver", "1,25,00,000"));
+        var s = ReportPages.Savings(Form(SavingsSection()), CaseStudySavings.Standard, before, after)!;
+        Assert.Equal(["cf_energy", "cf_ot"], s.Items.Select(i => i.Key));
+        Assert.Equal((600000m, 50000m, 4.8m), (s.Total, s.Monthly, s.TurnoverShare));
+        Assert.Equal("TotalCost", Assert.Single(s.Figures).Key);
+        Assert.Equal("TotalCost", s.Items[0].Figure);
+
+        // The Admin's ticks; a turnover that is not a plain amount gives no share; the figure of a section switched off is not shown.
+        Assert.Equal(420000m, ReportPages.Savings(Form(SavingsSection()), CaseStudySavings.Standard with { Hidden = ["cf_ot"] }, before, after)!.Total);
+        Assert.Null(ReportPages.Savings(Form(SavingsSection()), CaseStudySavings.Standard, before, Row(("TurnOver", "10 Cr")))!.TurnoverShare);
+        var off = Form(SavingsSection()).Select(x => x.Key == "energyManagement" ? x with { On = false } : x).ToList();
+        Assert.Empty(ReportPages.Savings(off, CaseStudySavings.Standard, before, after)!.Figures);
+        Assert.Null(ReportPages.Savings(Form(SavingsSection(false)), CaseStudySavings.Standard, before, after));
+        Assert.Null(ReportPages.Savings(Form(), CaseStudySavings.Standard, before, after));
+    }
+
+    [Fact]
+    public void The_groups_follow_the_cases_form_names_order_sections_off_and_own_fields()
+    {
+        var groups = ReportPages.Groups(CaseStudySettings.Defaults, Row(("NumOfAccedents", "6"), ("TurnOver", "100")), Row(("NumOfAccedents", "1"), ("TurnOver", "120")));
+        var form = new List<HandholdingBasicForm.Section>
+        {
+            new("financialPerformance", false, true, null, "Money", [Own("cf_orders", "10", "15", "compare", "higher")]),
+            new("occupationalSafety", false, false, null, null, []),
+            new("sec_green", true, true, null, "Green", [Own("cf_trees", "4", "2", "compare", "higher"), Own("cf_note", "a", "b", type: "text")]),
+        };
+        var shown = ReportPages.WithOwnFields(groups, form, 3, f => f.CaseStudy == "compare");
+        Assert.Equal([("finance", "Money"), ("sec_green", "Green")], shown.Select(g => (g.Key, g.Label!)));
+        var orders = shown[0].Figures.Single(f => f.Key == "cf_orders");
+        Assert.Equal(("cf_orders name", 50m, "good"), (orders.Label, orders.Change, orders.Tone));
+        Assert.Equal("bad", Assert.Single(shown[1].Figures).Tone);
+        // Milestone 1's report: its own answers only.
+        Assert.Equal("", ReportPages.WithOwnFields(groups, form, 1, _ => true).Single(g => g.Key == "finance").Figures.Single(f => f.Key == "cf_orders").After);
+    }
+
+    [Fact]
+    public void Settings_saved_before_the_savings_page_have_it_as_standard()
+    {
+        var old = System.Text.Json.Nodes.JsonNode.Parse(CaseStudySettings.Serialize(CaseStudySettings.Defaults))!.AsObject();
+        Assert.True(old.Remove("savings"));
+        Assert.Equal((true, true, true), CaseStudySettings.Parse(old.ToJsonString()).Savings is var s ? (s.Show, s.Headline, s.Figures) : default);
     }
 
     [Fact]

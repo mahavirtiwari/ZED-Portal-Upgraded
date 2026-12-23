@@ -1,6 +1,6 @@
 import { CaseStudyFigure, CaseStudyGroupView, CaseStudyMix, CaseStudyPhoto, CaseStudyPhotoRow, CaseStudyShare, CaseStudyUnit } from './case-study.api';
 import { changeWords, counted, improved } from './case-study-figures';
-import { figureLabel } from './case-study-labels';
+import { groupName, labelOf } from './case-study-labels';
 
 /**
  * How the case study's figures and photos fall onto its A4 pages (2026-12-23): the results on one page, or two when they do not
@@ -10,6 +10,7 @@ import { figureLabel } from './case-study-labels';
 
 export interface GlanceGroup {
   key: string;
+  title: string;
   /** The part-of-whole figure drawn as two rings. */
   gauge: CaseStudyFigure | null;
   mix: CaseStudyMix | null;
@@ -24,7 +25,7 @@ const FIRST = 662;
 const SECOND = 880;
 /** A bar figure's name and change share a line of about this many characters; a longer name takes a second line. */
 const LINE = 45;
-const wraps = (f: CaseStudyFigure) => figureLabel(f.key).length + changeWords(f).length > LINE;
+const wraps = (f: CaseStudyFigure) => labelOf(f).length + changeWords(f).length > LINE;
 
 export function glanceGroups(groups: CaseStudyGroupView[]): GlanceGroup[] {
   return groups.filter((g) => g.chart !== 'table').flatMap((g) => {
@@ -33,7 +34,7 @@ export function glanceGroups(groups: CaseStudyGroupView[]): GlanceGroup[] {
     const gauge = g.chart === 'gauge' ? good.find((f) => f.beforeOf && f.afterOf) ?? null : null;
     const mix = g.chart === 'share' ? g.mix : null;
     // The share bar already shows solar's share.
-    return [{ key: g.key, gauge, mix, bars: good.filter((f) => f !== gauge && !(mix && f.key === 'SolarTotConsumpPer')) }];
+    return [{ key: g.key, title: groupName(g), gauge, mix, bars: good.filter((f) => f !== gauge && !(mix && f.key === 'SolarTotConsumpPer')) }];
   });
 }
 
@@ -123,7 +124,7 @@ export function unitLayout(unit: Pick<CaseStudyUnit, 'name' | 'nic' | 'products'
 // ---------------------------------------------------------------------------------------------------- the all-figures table
 
 export type FigureRow =
-  | { kind: 'group'; key: string; height: number }
+  | { kind: 'group'; key: string; title: string; height: number }
   | { kind: 'mix'; source: string; before: number; after: number; change: number; height: number }
   | { kind: 'figure'; figure: CaseStudyFigure; height: number }
   | { kind: 'measures'; before: string; after: string; height: number };
@@ -136,7 +137,7 @@ export function figurePages(groups: CaseStudyGroupView[]): FigureRow[][] {
   let page: FigureRow[] = [];
   let used = 0;
   for (const g of groups) {
-    const head: FigureRow = { kind: 'group', key: g.key, height: 31 };
+    const head: FigureRow = { kind: 'group', key: g.key, title: groupName(g), height: 31 };
     const rows: FigureRow[] = [];
     if (g.mix) {
       const solar = g.figures.some((f) => f.key === 'SolarTotConsumpPer');
@@ -174,6 +175,13 @@ export function figurePages(groups: CaseStudyGroupView[]): FigureRow[][] {
   }
   if (page.length) pages.push(page);
   return pages;
+}
+
+/** 2026-12-23: the savings table stands under the last figures when it fits there, else on a page of its own (an empty page of rows). */
+export function withSavingsTable(pages: FigureRow[][], savings: number): FigureRow[][] {
+  if (!savings || !pages.length) return pages;
+  const used = pages[pages.length - 1].reduce((h, r) => h + r.height, 0);
+  return used + 24 + 36 + 28.3 * savings + 32 <= TABLE ? pages : [...pages, []];
 }
 
 // ---------------------------------------------------------------------------------------------------- the photo pairs

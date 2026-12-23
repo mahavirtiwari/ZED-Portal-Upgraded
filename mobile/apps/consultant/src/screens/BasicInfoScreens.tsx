@@ -27,13 +27,13 @@ import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
 import { useT, type T } from '../content/texts';
 import { basicInfoSubmitted, submitBasicInformation } from '../flows/submissions';
-import { CONSULTANT_BASIC_INFO, STANDARD_KEYS } from '../forms';
+import { STANDARD_KEYS } from '../forms';
 import {
+  basicInfoSection as groupOf,
   newBasicInformation,
   normalizeBasicInformation,
   Status,
   updatedBasicInfoStatus,
-  type BasicInfoParameter,
   type BasicInformation,
 } from '../models';
 import { Badge, C, Card, HeroHeader, Page, ProgressBar, SectionLabel, Strip, useBottomInset, z, ZButton, ZIcon, ZScroll, type IconName, type Tone } from '../ui/zed';
@@ -45,7 +45,8 @@ function useForm(app: SaApp): FormDefinition {
   );
   // 2026-12-09: this app sends no photos with the basic information, so an Admin's own photo field is left out here
   // (not shown, counted or checked; submitted as unanswered, see stampFormAnswers below).
-  const full = app.forms.get(CONSULTANT_BASIC_INFO);
+  // 2026-12-23: the form of the open case (its milestone's fields and sections).
+  const full = app.forms.get(app.basicInfoForm);
   return useMemo(() => withoutOwnPhotoFields(full), [full]);
 }
 
@@ -60,9 +61,6 @@ function useBasicInformation(app: SaApp): BasicInformation {
 
 /** The sections that have fields to show (a section whose fields the Admin all disabled is left out). */
 const shownSections = (def: FormDefinition) => def.sections.filter(s => def.fields.some(f => f.section === s.key));
-
-/** A section's status (each group of the request keeps its own); an Admin section without a group keeps none. */
-const groupOf = (info: BasicInformation, section: string) => (info as unknown as Record<string, BasicInfoParameter | undefined>)[section];
 
 /** A section's requirements (the fields shown for the answers so far) and how many of them are answered. */
 function sectionProgress(def: FormDefinition, info: BasicInformation, section: string): { total: number; filled: number } {
@@ -144,7 +142,7 @@ export function BasicInformationScreen() {
 
   useEffect(() => {
     isNetworkAvailable()
-      .then(online => (online ? app.forms.refresh(CONSULTANT_BASIC_INFO, () => app.api.getFormDefinition(CONSULTANT_BASIC_INFO)) : false))
+      .then(online => (online ? app.refreshBasicInfoForm() : undefined))
       .catch(() => undefined);
     // onPause: the overall status is refreshed and saved.
     return () => {
@@ -156,14 +154,15 @@ export function BasicInformationScreen() {
   useFocusEffect(useCallback(() => rerender(x => x + 1), []));
 
   const sections = shownSections(def);
-  const allCompleted = sections.every(s => groupOf(info, s.key)?.status.status === Status.COMPLETED);
-  const completed = sections.filter(s => groupOf(info, s.key)?.status.status === Status.COMPLETED).length;
+  info.shownSections = sections.map(s => s.key);
+  const allCompleted = sections.every(s => groupOf(info, s.key).status.status === Status.COMPLETED);
+  const completed = sections.filter(s => groupOf(info, s.key).status.status === Status.COMPLETED).length;
   const progress = sections.map(s => sectionProgress(def, info, s.key));
   const requirements = progress.reduce((n, p) => n + p.total, 0);
 
   const onProceed = async () => {
     if (validateBasicInformation(def, info).size > 0) return ui.toast(t('basicInfo.dataError'));
-    stampFormAnswers(app.forms.get(CONSULTANT_BASIC_INFO), info, STANDARD_KEYS);
+    stampFormAnswers(app.forms.get(app.basicInfoForm), info, STANDARD_KEYS);
     await app.update();
     info.status = Status.COMPLETED;
     if (await isNetworkAvailable()) {
@@ -176,7 +175,7 @@ export function BasicInformationScreen() {
         nav.pop();
       } else if (r.errorMessage) {
         ui.toast(r.errorMessage);
-        if (isFormChangedRefusal(r.errorMessage)) await app.forms.refresh(CONSULTANT_BASIC_INFO, () => app.api.getFormDefinition(CONSULTANT_BASIC_INFO));
+        if (isFormChangedRefusal(r.errorMessage)) await app.refreshBasicInfoForm();
       }
     } else {
       ui.alert(
@@ -211,8 +210,7 @@ export function BasicInformationScreen() {
         {sections.length > 0 && allCompleted ? <Strip text={t('basicInfo.allCaptured', { Count: sections.length })} tone="success" icon="check" /> : null}
         <SectionLabel label={t('basicInfo.sections')} />
         {sections.map((s, i) => {
-          const group = groupOf(info, s.key);
-          const status = group?.status.status ?? Status.TO_START;
+          const status = groupOf(info, s.key).status.status ?? Status.TO_START;
           const { total, filled } = progress[i]!;
           const done = status === Status.COMPLETED || status === Status.SUBMITTED;
           return (
@@ -307,6 +305,20 @@ function sectionBlocks(fields: FormField[]): Block[] {
 
 const asText = (v: unknown) => (v == null ? '' : Array.isArray(v) ? v.join(', ') : String(v));
 
+/** An amount in rupees with Indian grouping: 865000 -> "8,65,000". */
+export function indianAmount(n: number): string {
+  const [whole, part] = String(Math.round(Math.abs(n) * 100) / 100).split('.');
+  const grouped = whole!.length > 3 ? whole!.slice(0, -3).replace(/\B(?=(\d{2})+$)/g, ',') + ',' + whole!.slice(-3) : whole!;
+  return `${n < 0 ? '-' : ''}${grouped}${part ? '.' + part : ''}`;
+}
+
+/** 2026-12-23: the savings of a section added up; null without a savings field. */
+export function savingsTotal(fields: FormField[], valueOf: (f: FormField) => unknown): number | null {
+  const savings = fields.filter(f => f.saving);
+  if (savings.length === 0) return null;
+  return savings.reduce((sum, f) => sum + (Number(asText(valueOf(f)).replace(/,/g, '')) || 0), 0);
+}
+
 /** The label of a requirement, wrapped, with a red star when it is mandatory. */
 function RequirementLabel({ field, small }: { field: FormField; small?: boolean }) {
   return (
@@ -365,12 +377,17 @@ function RequirementInput({ field, value, onChange, error, inGroup }: { field: F
     );
   }
   if (field.type === 'number' || field.type === 'decimal' || field.type === 'text') {
-    const unitKey = unitTextKey(field);
+    const unitKey = field.saving ? null : unitTextKey(field);
     const unit = unitKey ? t(unitKey) : '';
     const numeric = field.type === 'number';
     const decimal = field.type === 'decimal';
     return (
       <View style={[styles.input, error ? styles.inputError : null]}>
+        {field.saving ? (
+          <Text style={styles.rupee} testID={`requirement-${field.key}-rupee`}>
+            {t('basicInfo.unit.rupeeSign')}
+          </Text>
+        ) : null}
         <ZedTextInput
           value={text}
           onChangeText={v => onChange(numeric ? numericFilter(v) : decimal ? decimalFilter(v) : v)}
@@ -430,7 +447,7 @@ export function BasicInfoSectionScreen() {
     else setAtPath(info as unknown as Record<string, unknown>, f.key, v === '' ? null : v);
     // A change re-opens the section until it is saved (one already submitted keeps that status).
     const group = groupOf(info, params.section);
-    if (group && group.status.status !== Status.SUBMITTED) group.status.status = Status.IN_PROGRESS;
+    if (group.status.status !== Status.SUBMITTED) group.status.status = Status.IN_PROGRESS;
     if (errors.has(f.key)) {
       const e = new Map(errors);
       e.delete(f.key);
@@ -447,7 +464,7 @@ export function BasicInfoSectionScreen() {
     setErrors(e);
     if (e.size > 0) return;
     const group = groupOf(info, params.section);
-    if (group && group.status.status !== Status.SUBMITTED) group.status.status = Status.COMPLETED;
+    if (group.status.status !== Status.SUBMITTED) group.status.status = Status.COMPLETED;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     await app.update();
     nav.pop();
@@ -458,6 +475,7 @@ export function BasicInfoSectionScreen() {
   const answered = (f: FormField) => isAnswered(basicInfoValue(info, f));
   const errorOf = (f: FormField) => errors.get(f.key) ?? null;
   let number = 0;
+  const savings = savingsTotal(fields.filter(shown), f => basicInfoValue(info, f));
 
   return (
     <Page testID="basic-info-section">
@@ -466,10 +484,11 @@ export function BasicInfoSectionScreen() {
         <Summary
           icon={SECTION_ICONS[params.section] ?? 'clipboard'}
           title={counted(t, 'basicInfo.section.progress', total, { Filled: filled, Count: total })}
-          line={t('basicInfo.section.mandatory')}
+          line={fields.every(f => f.required) ? t('basicInfo.section.mandatory') : ''}
           value={total ? filled / total : 0}
           testID="section-summary"
         />
+        {section?.help ? <Strip text={section.help} tone="info" icon="info" /> : null}
         {total > 0 && filled === 0 ? (
           <Strip title={t('basicInfo.section.emptyTitle')} text={t('basicInfo.section.emptyText')} tone="warning" icon="info" />
         ) : total > 0 && filled === total ? (
@@ -527,6 +546,12 @@ export function BasicInfoSectionScreen() {
             </React.Fragment>
           );
         })}
+        {savings != null ? (
+          <View style={styles.total} testID="savings-total">
+            <Text style={styles.totalLabel}>{t('basicInfo.section.savingsTotal')}</Text>
+            <Text style={styles.totalValue}>{`${t('basicInfo.unit.rupeeSign')} ${indianAmount(savings)}`}</Text>
+          </View>
+        ) : null}
       </ZScroll>
       <Footer title={t('basicInfo.section.save')} onBack={() => nav.pop()} onProceed={proceed} testID="section-footer" />
     </Page>
@@ -568,6 +593,10 @@ const styles = StyleSheet.create({
   voice: { marginTop: 2 },
   unit: { flexShrink: 0, maxWidth: '50%', marginLeft: 6, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: C.muted },
   unitText: { fontSize: 11.5, fontWeight: '700', color: C.tMuted, textAlign: 'center' },
+  rupee: { fontSize: 15, fontWeight: '700', color: C.tSecondary, marginRight: 6 },
+  total: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, padding: 14, marginBottom: 10, backgroundColor: C.primaryBg, borderWidth: 1, borderColor: C.primaryEdge },
+  totalLabel: { flex: 1, fontSize: 13.5, fontWeight: '700', color: C.tPrimary },
+  totalValue: { flexShrink: 1, fontSize: 16, fontWeight: '800', color: C.primaryDark, textAlign: 'right' },
   counter: { fontSize: 11, color: C.tMuted, textAlign: 'right', marginTop: 4 },
   error: { color: C.danger, fontSize: 12, fontWeight: '600', marginTop: 4 },
   group: { padding: 0, marginBottom: 10, borderRadius: 12, borderWidth: 1, borderColor: C.border, overflow: 'hidden', elevation: 1, shadowOpacity: 0.08 },

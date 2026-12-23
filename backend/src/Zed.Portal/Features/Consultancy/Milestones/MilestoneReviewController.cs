@@ -183,6 +183,12 @@ public sealed class MilestoneReviewController(
         /// <summary>2026-12-01: the unit's site tour sections with their photos (the Site tour tab; milestones 1 and 3 have the tour).</summary>
         public IReadOnlyList<TourSection> SiteTourSections { get; init; } = [];
 
+        /// <summary>
+        /// 2026-12-23: the Basic Information form as this case was paid with it: which sections are on, the names the Admin gave them
+        /// and the Admin's own fields with their answers (<see cref="HandholdingBasicForm"/>); empty for a co-consultant.
+        /// </summary>
+        public IReadOnlyList<HandholdingBasicForm.Section> BasicForm { get; init; } = [];
+
         /// <summary>2026-12-01: milestone 3's owner video byte (the Owner video bytes tab), or null while nothing has been sent.</summary>
         public MilestoneOwnerVideo.Info? OwnerVideo { get; init; }
 
@@ -366,6 +372,7 @@ public sealed class MilestoneReviewController(
             ApplicantRejection = await MilestoneApplicantRejection.ReadAsync(db, ctx.Record.Id, log, ct),
             SiteTourSections = tourSections.Zip(tourGroups, (s, g) =>
                 new TourSection(s.Id, g.Number, s.Title, s.Hint, s.Min, s.Max, s.Levels, s.NicSectors, g.PhotoIds)).ToList(),
+            BasicForm = co ? [] : await HandholdingBasicForm.ReadAsync(db, z, level, log, ct),
             OwnerVideo = co ? null : await MilestoneOwnerVideo.ReadAsync(db, z, level, log, ct),
             // 2026-12-04 (the user: "In consultant web login"): the consultants only; the CO's review is not limited.
             AppAnswers = answerStage is { } s && ctx.Party != MilestoneParty.Co

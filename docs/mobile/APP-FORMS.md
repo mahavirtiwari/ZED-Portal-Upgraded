@@ -23,6 +23,30 @@ on the portal of the same system. The standard form is the legacy app's own
 
 Each system has its own copy (its own database): a change on the Main portal does not change the Surveillance form.
 
+## Sections, milestones and the case study (handholding form, 2026-12-23)
+
+Only `consultant.basicInfo` has several sections, so only there the Admin can also (migrations 0270 and 0271, ZED_CONSULTANT):
+
+- **rename, move and switch a section on or off**. A section that is off is not in the definition and is left out of the milestone
+  pages, the milestone reports and the case study; its old answers are kept. At least one section asked at both milestones stays on.
+- **add sections** (at most 20), asked at Milestones 1 and 3, 1 only or 3 only. The nine standard sections cannot be deleted; an
+  added one can, with its fields, while no case has an answer in it.
+- ask an **own field** at Milestones 1 and 3, 1 only or 3 only (`Milestones`), and use an own number in the **case study**
+  (`CaseStudy`): `saving` (rupees a year, asked at Milestone 3, with an optional standard figure behind it) or `compare` (before and
+  after, `lower` or `higher` is better).
+
+A section is a row of `dbo.V4AppFormFields` with the key `section:<key>` (type `section` for an added one). The answers of own fields
+are kept per milestone (`dbo.V4AppFormValues.Milestone`; 0 = answered before migration 0271, read as Milestone 1's).
+
+The app names the case to get its own form at its open milestone: `Forms/Definition?form=consultant.basicInfo&zedId=…&certificationType=…`.
+**Without the case** (builds before 2026-12-23) the definition has no added section and no field asked at one milestone only: those
+builds cannot complete a section they do not know, and would ask Milestone 3's fields at Milestone 1. A submit with that
+definition's `formVersion` is not refused for what it did not show. In the definition a section may have `help` (a note under its
+name) and `custom: true`; a saving has `saving: true` and the app shows the total of the section's savings.
+
+The form is fixed at the payment, as every Admin change. Migration 0271 lets cases already paid that have not started Milestone 3
+ask the fields and sections of Milestone 3 only (`FN_V4_PAID_APP_FORMS_AT`).
+
 ## Definition endpoint
 
 `Forms/Definition?form=<form key>` on the mobile host (GET or POST, anonymous: a definition holds no unit data), for

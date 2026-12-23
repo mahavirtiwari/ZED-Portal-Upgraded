@@ -1,7 +1,7 @@
 import { isNetworkError, takeAppToken } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
 import { textsOf } from '../content/texts';
-import { actionPlanFinishedOnServer, applyServerAllocation, isFirstMilestone, isFourthMilestone, mergeRequirementVideos, normalizeDetails, rememberPlanBase, type AssessmentDetails } from '../models';
+import { actionPlanFinishedOnServer, applyServerAllocation, isFirstMilestone, isFourthMilestone, mergeRequirementVideos, needsSaBasicInfo, normalizeDetails, rememberPlanBase, type AssessmentDetails } from '../models';
 import type { AssessmentSummary } from '../portfolio';
 
 // The outcomes' messages are Admin texts `login.flow.*` (the update question: `login.flow.updateApp`, assessmentActions.ts).
@@ -91,6 +91,8 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
     if (loginResp.isOwnerVideoSubmitted) d.isOwnerVideoSubmitted = true;
     // V4: the unit's site tour sections as the Admin has them now.
     if (loginResp.siteTourSections) d.siteTourSections = loginResp.siteTourSections;
+    // 2026-12-23: the case's own Basic Information form while the phone is online (the visit may not be).
+    if (needsSaBasicInfo(d) && !d.isBasicInfoSubmitted) void app.refreshBasicInfoForm();
     // 2026-11-08: the Admin's requirement videos as the server has them now (also for a consultancy already on the phone).
     mergeRequirementVideos(d, loginResp);
     await app.update();

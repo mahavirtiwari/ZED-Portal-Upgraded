@@ -1171,6 +1171,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.basicInfo.section.captured": "Captured",
   // Basic information section: text box placeholder (measures taken) (Consultancy)
   "app.consultant.basicInfo.section.textPlaceholder": "Type here",
+  // Basic information section: savings added up (milestone 3) (Consultancy)
+  "app.consultant.basicInfo.section.savingsTotal": "Total savings in a year",
+  // Basic information section: rupee sign before a saving (Consultancy)
+  "app.consultant.basicInfo.unit.rupeeSign": "₹",
   // Basic information section: unit chip, kilograms per month (Consultancy)
   "app.consultant.basicInfo.unit.kgPerMonth": "Kg/Month",
   // Basic information section: unit chip, kilograms (Consultancy)

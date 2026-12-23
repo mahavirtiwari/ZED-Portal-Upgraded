@@ -19,7 +19,11 @@ namespace Zed.Portal.Features.Documents;
 public sealed record ReportMilestoneDetail(
     ReportMilestoneUnit Unit, string Organisation, IReadOnlyList<string> VisitDays, IReadOnlyList<ReportMilestonePerson> Team,
     IReadOnlyList<ReportMilestoneEvent> Events, IReadOnlyList<ReportMilestoneParameter> Parameters, IReadOnlyList<CaseStudyGroupView> Figures,
-    CaseStudyOwner? Owner, string ClosingRemarks, ReportMilestoneSign Submitted, ReportMilestoneSign Checked, ReportMilestoneSign Accepted);
+    CaseStudyOwner? Owner, string ClosingRemarks, ReportMilestoneSign Submitted, ReportMilestoneSign Checked, ReportMilestoneSign Accepted)
+{
+    /// <summary>2026-12-23: Milestone 3's savings (the fields the Admin shows as a saving), or null.</summary>
+    public CaseStudySavingsView? Savings { get; init; }
+}
 
 public sealed record ReportMilestoneUnit(string Address, string Latitude, string Longitude, string Udyam, string EnterpriseType, IReadOnlyList<ReportPageNic> Nic,
     IReadOnlyList<string> Products, IReadOnlyList<string> RawMaterials, CaseStudyPhoto? Exterior, string ContactName, string ContactDesignation,
@@ -265,12 +269,17 @@ public sealed partial class ReportPages
 
         // ----- the figures: milestone 1 as recorded, the last milestone before and after
         IReadOnlyList<CaseStudyGroupView> figures = [];
+        CaseStudySavingsView? savings = null;
         if (milestone is 1 or DocumentLevels.Milestones)
         {
             var basic = await Read<BasicRow>(db, BasicInfoSql, new { args.ZedId, args.Certification, Last = DocumentLevels.Milestones }, "the figures");
             var before = basic.LastOrDefault(b => b.NcCount == 1);
             var after = milestone == 1 ? new BasicRow() : basic.LastOrDefault(b => b.NcCount == milestone);
+            // 2026-12-23: without the sections switched off for this case, with the Admin's own fields.
+            var form = await HandholdingBasicForm.ReadAsync(db, zedId, level, log, ct);
             if (before is not null && after is not null) figures = Groups(AllFigures, before, after);
+            figures = WithOwnFields(figures, form, milestone, f => f.CaseStudy != Zed.Core.Forms.AppFormCaseStudy.Saving);
+            if (milestone == DocumentLevels.Milestones) savings = Savings(form, CaseStudySavings.Standard, before, after);
         }
 
         // ----- the end of the report
@@ -282,7 +291,7 @@ public sealed partial class ReportPages
             ? await OwnerAsync(db, zedId, level, photoRows, roots, sources?.PublicBaseUrl ?? "", ct) : null;
         return new ReportMilestoneDetail(unit, NameOf(organisation), days, team, events, parameters, figures, owner, closing,
             new ReportMilestoneSign(team.FirstOrDefault(t => t.Role == "lead")?.Name ?? "", On("SubmittedByConsultant")),
-            new ReportMilestoneSign(NameOf(organisation), On("Completed")), new ReportMilestoneSign(contactName, accepted));
+            new ReportMilestoneSign(NameOf(organisation), On("Completed")), new ReportMilestoneSign(contactName, accepted)) { Savings = savings };
     }
 
     /// <summary>Every figure of the milestone page's Basic Information (the report is not the case study: the Admin's ticks do not apply).</summary>

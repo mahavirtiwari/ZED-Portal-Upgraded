@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { levelMode, splitCertification } from '../shared/levels';
 import type { MilestoneTourSection } from '../../staff/consultancy/milestones/milestones.api';
+import type { BasicFormSection } from '../../staff/consultancy/milestones/milestone-basic-info-fields';
 import type { BasicInfo } from '../../staff/case-overview/basic-compare';
 import type { SiteTourGroup } from '../../staff/site-tour-cards';
 
@@ -117,6 +118,8 @@ export interface SiteAssessmentData {
    * under each (as the staff milestone page); empty when none apply.
    */
   siteTourSections?: MilestoneTourSection[];
+  /** 2026-12-23: the Basic Information form as this case was paid with it: its sections and the Admin's own fields with answers. */
+  basicForm?: BasicFormSection[];
   /** 2026-12-21: the site exterior photos of the desktop assessment (the unit's) and of the site assessment, kept apart. */
   daSiteExterior?: SitePhoto[];
   saSiteExterior?: SitePhoto[];

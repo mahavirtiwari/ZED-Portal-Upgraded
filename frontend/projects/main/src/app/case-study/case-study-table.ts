@@ -1,7 +1,8 @@
 import { Component, ViewEncapsulation, input } from '@angular/core';
 import { TextPipe, t } from '../content/page-text';
-import { changeText, figureOf } from './case-study-figures';
-import { figureLabel, groupIcon, groupTitle, sourceLabel } from './case-study-labels';
+import type { CaseStudySavings } from './case-study.api';
+import { changeText, figureOf, rupees } from './case-study-figures';
+import { groupIcon, labelOf, sourceLabel } from './case-study-labels';
 import { FigureRow } from './case-study-layout';
 import { CaseStudyFoot, CaseStudyHead, CaseStudyIcon } from './case-study-parts';
 
@@ -10,10 +11,11 @@ import { CaseStudyFoot, CaseStudyHead, CaseStudyIcon } from './case-study-parts'
   selector: 'zed-cs-table',
   imports: [TextPipe, CaseStudyIcon, CaseStudyHead, CaseStudyFoot],
   template: `
-    @for (rows of pages(); track $index; let first = $first) {
+    @for (rows of pages(); track $index; let first = $first, last = $last) {
       <section class="rp-sheet cs-sheet cs-figs" [id]="first ? 'cs-figures' : 'cs-figures-' + ($index + 1)">
         <zed-cs-head [heading]="'All figures' | t: 'common.caseStudy.results.table'"
           [sub]="first ? ('Before the handholding and after it, as recorded at the unit' | t: 'common.caseStudy.table.sub') : ('Continued' | t: 'common.caseStudy.continued')" />
+        @if (rows.length) {
         <table class="cs-fig">
           <thead><tr>
             <th>{{ 'Figure' | t: 'common.caseStudy.table.figure' }}</th>
@@ -25,7 +27,7 @@ import { CaseStudyFoot, CaseStudyHead, CaseStudyIcon } from './case-study-parts'
           <tbody>
             @for (r of rows; track $index) {
               @switch (r.kind) {
-                @case ('group') { <tr class="cs-grp"><th colspan="5" scope="rowgroup"><div><zed-cs-icon [name]="icon(r.key)" />{{ group(r.key) }}</div></th></tr> }
+                @case ('group') { <tr class="cs-grp"><th colspan="5" scope="rowgroup"><div><zed-cs-icon [name]="icon(r.key)" />{{ r.title }}</div></th></tr> }
                 @case ('mix') {
                   <tr>
                     <td>{{ 'Energy mix: {source}' | t: 'common.caseStudy.table.mix' : { source: source(r.source) } }}</td>
@@ -35,7 +37,7 @@ import { CaseStudyFoot, CaseStudyHead, CaseStudyIcon } from './case-study-parts'
                 }
                 @case ('figure') {
                   <tr>
-                    <td>{{ label(r.figure.key) }}</td>
+                    <td>{{ label(r.figure) }}</td>
                     <td class="cs-num">{{ value(r.figure, 'before') }}</td><td class="cs-num cs-new">{{ value(r.figure, 'after') }}</td>
                     <td class="cs-num">{{ change(r.figure) }}</td>
                     <td>@if (r.figure.tone) { <span [class]="'cs-chip cs-' + r.figure.tone">{{ result(r.figure.tone) }}</span> }</td>
@@ -50,6 +52,16 @@ import { CaseStudyFoot, CaseStudyHead, CaseStudyIcon } from './case-study-parts'
             }
           </tbody>
         </table>
+        }
+        @if (last && savings(); as s) {
+          <table class="cs-fig cs-svt">
+            <thead><tr><th>{{ 'Savings from the handholding' | t: 'common.caseStudy.savings.tableTitle' }}</th><th class="cs-num">{{ 'Saved in a year' | t: 'common.caseStudy.savings.tableAmount' }}</th></tr></thead>
+            <tbody>
+              @for (x of s.items; track x.key) { <tr><td>{{ x.label }}</td><td class="cs-num cs-new">{{ money(x.amount) }}</td></tr> }
+              <tr class="cs-sum"><td>{{ 'Total savings' | t: 'common.caseStudy.savings.total' }}</td><td class="cs-num">{{ money(s.total) }}</td></tr>
+            </tbody>
+          </table>
+        }
         <zed-cs-foot [unit]="unit()" [page]="page() + $index" />
       </section>
     }
@@ -62,10 +74,11 @@ export class CaseStudyTable {
   readonly pages = input.required<FigureRow[][]>();
   readonly unit = input.required<string>();
   readonly page = input.required<number>();
+  readonly savings = input<CaseStudySavings | null>(null);
 
   protected readonly icon = groupIcon;
-  protected readonly group = groupTitle;
-  protected readonly label = figureLabel;
+  protected readonly label = labelOf;
+  protected readonly money = rupees;
   protected readonly source = sourceLabel;
   protected readonly value = figureOf;
   protected readonly change = changeText;

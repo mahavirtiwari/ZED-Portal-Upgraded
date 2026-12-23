@@ -1,7 +1,7 @@
 import { Component, ViewEncapsulation, input } from '@angular/core';
 import type { CaseStudyFigure, CaseStudyMix } from '../case-study/case-study.api';
-import { changeWords, figureOf } from '../case-study/case-study-figures';
-import { SOURCE_SLOT, figureLabel, groupIcon, groupTitle, sourceLabel } from '../case-study/case-study-labels';
+import { changeWords, figureOf, rupees } from '../case-study/case-study-figures';
+import { SOURCE_SLOT, groupIcon, groupName, labelOf, sourceLabel } from '../case-study/case-study-labels';
 import { CaseStudyIcon } from '../case-study/case-study-parts';
 import { TextPipe, t } from '../content/page-text';
 import type { FigurePage } from './milestone-layout';
@@ -23,7 +23,7 @@ import { MilestoneFoot, MilestoneHead } from './milestone-parts';
             <div>
               @for (g of column; track g.key) {
                 <section class="ms-fg">
-                  <h4><zed-cs-icon [name]="icon(g.key)" /><span>{{ group(g.key) }}@if (g.again) { <small>{{ '(continued)' | t: 'common.report.ms.continuedShort' }}</small> }</span></h4>
+                  <h4><zed-cs-icon [name]="icon(g.key)" /><span>{{ g.savings ? ('Savings from the handholding' | t: 'common.caseStudy.savings.tableTitle') : group(g.group) }}@if (g.again) { <small>{{ '(continued)' | t: 'common.report.ms.continuedShort' }}</small> }</span></h4>
                   @if (g.mix && g.group.mix; as m) {
                     <div class="ms-mx">
                       <p>{{ 'Energy sources' | t: 'common.report.ms.figures.sources' }}</p>
@@ -33,11 +33,11 @@ import { MilestoneFoot, MilestoneHead } from './milestone-parts';
                     </div>
                   }
                   @if (start) {
-                    <ul>@for (f of g.figures; track f.key) { <li><span>{{ label(f.key) }}</span><b>{{ value(f, 'before') }}</b></li> }</ul>
+                    <ul>@for (f of g.figures; track f.key) { <li><span>{{ label(f) }}</span><b>{{ value(f, 'before') }}</b></li> }</ul>
                   } @else {
                     @for (f of g.figures; track f.key) {
                       <div class="ms-ba">
-                        <p><span>{{ label(f.key) }}</span><span [class]="'ms-t' + (f.tone || 'none')">{{ change(f) }}</span></p>
+                        <p><span>{{ label(f) }}</span><span [class]="'ms-t' + (f.tone || 'none')">{{ change(f) }}</span></p>
                         @for (side of sides; track side) {
                           <div [class.ms-after]="side === 'after'">
                             <span>{{ side === 'before' ? ('Before' | t: 'common.caseStudy.before') : ('After' | t: 'common.caseStudy.after') }}</span>
@@ -47,6 +47,12 @@ import { MilestoneFoot, MilestoneHead } from './milestone-parts';
                         }
                       </div>
                     }
+                  }
+                  @if (g.savings; as s) {
+                    <ul>
+                      @for (x of s.items; track x.key) { <li><span>{{ x.label }}</span><b>{{ money(x.amount) }}</b></li> }
+                      <li class="ms-sum"><span>{{ 'Total savings in a year' | t: 'common.caseStudy.savings.totalYear' }}</span><b>{{ money(s.total) }}</b></li>
+                    </ul>
                   }
                   @if (g.measures) {
                     <div class="ms-ms">
@@ -79,8 +85,9 @@ export class MilestoneFigures {
 
   protected readonly sides = ['before', 'after'] as const;
   protected readonly icon = groupIcon;
-  protected readonly group = groupTitle;
-  protected readonly label = figureLabel;
+  protected readonly group = groupName;
+  protected readonly label = labelOf;
+  protected readonly money = rupees;
   protected readonly source = sourceLabel;
   protected readonly value = figureOf;
   protected readonly slot = (source: string) => SOURCE_SLOT[source] ?? 6;

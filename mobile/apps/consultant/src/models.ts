@@ -355,6 +355,10 @@ export type BasicInformation = HomeMenuStatus &
     formVersion?: string | null;
     omittedFields?: string[] | null;
     optionalFields?: string[] | null;
+    /** 2026-12-23: the sections the Admin added have no group: their status, by section key. */
+    sectionStatus?: Record<string, { status: HomeMenuStatus }> | null;
+    /** The sections of the case's form (one switched off is not waited for). */
+    shownSections?: string[] | null;
   };
 
 export function newBasicInformation(): BasicInformation {
@@ -375,7 +379,14 @@ export function normalizeBasicInformation(b: BasicInformation): BasicInformation
   return b;
 }
 
-export const basicInfoGroups = (b: BasicInformation): BasicInfoParameter[] => BASIC_INFO_GROUPS.map(([key]) => b[key]);
+/** A section's status: a standard group keeps its own, a section the Admin added has it in `sectionStatus`. */
+export function basicInfoSection(b: BasicInformation, key: string): { status: HomeMenuStatus } {
+  if (BASIC_INFO_GROUPS.some(([k]) => k === key)) return b[key as BasicInfoGroup];
+  return ((b.sectionStatus ??= {})[key] ??= { status: { status: Status.TO_START } });
+}
+
+export const basicInfoGroups = (b: BasicInformation): { status: HomeMenuStatus }[] =>
+  b.shownSections?.length ? b.shownSections.map(k => basicInfoSection(b, k)) : BASIC_INFO_GROUPS.map(([key]) => b[key]);
 
 /**
  * BasicInformation.getUpdatedStatus. 2026-12-04 (audit L7): basic information already submitted stays submitted (its

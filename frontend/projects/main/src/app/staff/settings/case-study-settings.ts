@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { ConfirmService } from '../confirm-dialog';
 import { TextPipe, t } from '../../content/page-text';
 import {
-  CASE_STUDY_PREVIEW_KEY, CASE_STUDY_SETTINGS_URL, CaseStudyGroup, CaseStudyGroupDef, CaseStudyOptions, CaseStudySettingsResponse,
+  CASE_STUDY_PREVIEW_KEY, CASE_STUDY_SETTINGS_URL, CaseStudyGroup, CaseStudyGroupDef, CaseStudyOptions, CaseStudySavingField, CaseStudySavingsOptions, CaseStudySettingsResponse,
 } from '../../case-study/case-study.api';
 import { chartLabel, figureLabel, groupTitle } from '../../case-study/case-study-labels';
 
@@ -89,6 +89,27 @@ export const CASE_STUDY_MAX_HEADLINES = 5;
         </div>
       </section>
 
+      <!-- 2026-12-23 ("Please also add this in case study section accordingly"): the savings of App Forms. -->
+      <section class="zed-card cs-card" data-savings>
+        <h5 class="card-title">{{ 'Savings analysis' | t: 'common.caseStudy.savings.title' }}</h5>
+        <p class="cs-sub">{{ 'A page with the total saved in a year, where the savings come from and the figures behind them. The consultant enters the savings at Milestone 3. Without savings the page is left out by itself.' | t: 'staff.caseStudySettings.savings.sub' }}</p>
+        <div class="cs-grid">
+          <label class="cs-check"><input type="checkbox" class="form-check-input" [ngModel]="o.savings.show" (ngModelChange)="setSavings({ show: $event })" data-savings-key="show" />
+            <span>{{ 'Show the Savings analysis page' | t: 'staff.caseStudySettings.savings.show' }}<small>{{ 'Also the savings table on the All figures page' | t: 'staff.caseStudySettings.savings.showNote' }}</small></span></label>
+          <label class="cs-check"><input type="checkbox" class="form-check-input" [disabled]="!o.savings.show" [ngModel]="o.savings.headline" (ngModelChange)="setSavings({ headline: $event })" data-savings-key="headline" />
+            <span>{{ 'Total savings as the first headline tile' | t: 'staff.caseStudySettings.savings.headline' }}<small>{{ 'On Results at a glance. It takes one of the {max} tiles.' | t: 'staff.caseStudySettings.savings.headlineNote' : { max: maxHeadlines } }}</small></span></label>
+          <label class="cs-check"><input type="checkbox" class="form-check-input" [disabled]="!o.savings.show" [ngModel]="o.savings.figures" (ngModelChange)="setSavings({ figures: $event })" data-savings-key="figures" />
+            <span>{{ 'What is behind the savings' | t: 'common.caseStudy.savings.behind' }}<small>{{ 'The figure chosen for each saving, before and after' | t: 'staff.caseStudySettings.savings.figuresNote' }}</small></span></label>
+        </div>
+        <h6 class="cs-h6">{{ 'Savings to include' | t: 'staff.caseStudySettings.savings.fields' }}</h6>
+        @for (f of savingFields(); track f.key) {
+          <label class="cs-tick"><input type="checkbox" class="form-check-input" [disabled]="!o.savings.show" [ngModel]="!o.savings.hidden.includes(f.key)" (ngModelChange)="tickSaving(f.key, $event)" [attr.data-saving]="f.key" />{{ f.label }}
+            @if (!f.on) { <small>{{ '(switched off in App Forms)' | t: 'staff.caseStudySettings.savings.fieldOff' }}</small> }</label>
+        } @empty {
+          <p class="cs-sub mb-0">{{ 'No savings fields yet. Add them on the Consultancy portal: Admin, App Forms, Handholding consultant app. Choose "As a saving, in rupees a year" for each field.' | t: 'staff.caseStudySettings.savings.empty' }}</p>
+        }
+      </section>
+
       <div class="cs-two">
         <section class="zed-card cs-card">
           <h5 class="card-title">{{ 'Photos' | t: 'staff.caseStudySettings.photos.title' }}</h5>
@@ -144,6 +165,8 @@ export const CASE_STUDY_MAX_HEADLINES = 5;
     .cs-c3 { width: 18%; }
     .cs-tick { display: inline-flex; align-items: center; gap: 5px; margin: 3px 14px 3px 0; font-size: 13px; font-weight: 400; cursor: pointer; }
     .cs-tick .form-check-input { margin: 0; float: none; flex: none; }
+    .cs-h6 { margin: 8px 0 6px; font-size: 14px; font-weight: 700; color: var(--zt-ink); }
+    .cs-tick small { color: #5f6f70; font-size: 12px; }
     .cs-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .cs-inline { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 400; margin: 4px 0 14px; }
     .cs-inline .form-select { width: auto; }
@@ -162,6 +185,7 @@ export class CaseStudySettingsPage {
   protected readonly levels = ['Silver', 'Gold', 'ZEDX'];
   protected readonly o = signal<CaseStudyOptions | null>(null);
   protected readonly catalogue = signal<CaseStudyGroupDef[]>([]);
+  protected readonly savingFields = signal<CaseStudySavingField[]>([]);
   protected readonly customised = signal(false);
   protected readonly dirty = signal(false);
   protected readonly busy = signal(false);
@@ -213,6 +237,16 @@ export class CaseStudySettingsPage {
 
   protected setSection(key: SectionKey, on: boolean): void {
     this.patch({ [key]: on } as Partial<CaseStudyOptions>);
+  }
+
+  protected setSavings(change: Partial<CaseStudySavingsOptions>): void {
+    const o = this.o();
+    if (o) this.patch({ savings: { ...o.savings, ...change } });
+  }
+
+  protected tickSaving(key: string, on: boolean): void {
+    const hidden = this.o()?.savings.hidden ?? [];
+    this.setSavings({ hidden: on ? hidden.filter((k) => k !== key) : [...hidden, key] });
   }
 
   protected setAccess(key: AccessKey, on: boolean): void {
@@ -271,6 +305,7 @@ export class CaseStudySettingsPage {
     const work = async () => {
       const r = await firstValueFrom(this.http.get<CaseStudySettingsResponse>(CASE_STUDY_SETTINGS_URL));
       this.catalogue.set(r.catalogue);
+      this.savingFields.set(r.savingFields ?? []);
       this.o.set(r.options);
       this.customised.set(r.customised);
       this.dirty.set(false);

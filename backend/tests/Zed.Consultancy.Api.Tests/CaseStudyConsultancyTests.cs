@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Zed.Core.Data;
+using Zed.Core.Forms;
 using Zed.Main.Api.Tests;
 using Zed.Portal.Features.Documents;
 
@@ -112,6 +113,25 @@ public sealed class CaseStudyConsultancyTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, (await co.GetAsync($"/api/staff/case-study/{Me}/Bronze")).StatusCode);
         _nc = 2;
         Assert.Equal(HttpStatusCode.NotFound, (await co.GetAsync($"/api/staff/case-study/{Me}/Silver")).StatusCode);
+    }
+
+    /// <summary>2026-12-23: the savings recorded at Milestone 3 (App Forms), with the names the Admin gave them; Case Study Settings switch them off.</summary>
+    [Fact]
+    public async Task The_savings_of_milestone_3_are_in_the_study()
+    {
+        AppFormFieldRow Field(string key, string label, string type, string? section, string? use) => new(AppFormCatalogue.ConsultantBasicInfo, key, true, label, null, type, false, true, 10,
+            section, null, "ADMIN1", DateTime.UtcNow, Milestones: "3", CaseStudy: use);
+        _host.Sql.Queries[SqlAppFormStore.FieldsSql] = _ =>
+            [Field("section:sec_savings", "Savings", AppFormSections.Type, null, null), Field("cf_energy", "Savings from energy", "number", "sec_savings", "saving")];
+        _host.Sql.Queries[SqlAppFormStore.MilestoneValuesSql] = _ => [new AppFormMilestoneValue(AppFormCatalogue.ConsultantBasicInfo, "cf_energy", "240000", 3)];
+        var co = await SignIn("CO1");
+        var savings = (await co.GetFromJsonAsync<JsonElement>($"/api/staff/case-study/{Me}/Silver")).GetProperty("savings");
+        Assert.Equal((240000m, 20000m, 2.0m), (savings.GetProperty("total").GetDecimal(), savings.GetProperty("monthly").GetDecimal(), savings.GetProperty("turnoverShare").GetDecimal()));
+        Assert.Equal("Savings from energy", savings.GetProperty("items")[0].GetProperty("label").GetString());
+
+        _main.Values[CaseStudySettings.Key] = CaseStudySettings.Serialize(CaseStudySettings.Defaults with { Savings = CaseStudySavings.Standard with { Show = false } });
+        var none = await co.GetFromJsonAsync<JsonElement>($"/api/staff/case-study/{Me}/Silver");
+        Assert.True(!none.TryGetProperty("savings", out var s) || s.ValueKind == JsonValueKind.Null);
     }
 
     /// <summary>2026-12-17: ?round=n opens an earlier round of the level, kept aside under its label (SilverR1, HandholdingRounds).</summary>

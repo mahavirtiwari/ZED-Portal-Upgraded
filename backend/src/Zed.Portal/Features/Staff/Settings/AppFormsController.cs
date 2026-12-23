@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -27,9 +28,17 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
     public const int MaxCustomFields = 50;
     public const int MaxLabel = 200;
     public const int MaxHelp = 500;
-    private const string MigrationHint = " Please ask the administrator to apply database migration 0017.";
+    private const string MigrationHint = " Please ask the administrator to apply the database migrations (0017 to 0270).";
 
-    public sealed record FormItem(string Key, string Name, string App, int Fields, int CustomFields, int Disabled, DateTime? UpdatedOn);
+    public sealed record FormItem(string Key, string Name, string App, int Fields, int CustomFields, int Disabled, DateTime? UpdatedOn)
+    {
+        /// <summary>2026-12-23 (migration 0270): the sections of a form whose sections the Admin may change (0: a form of one section).</summary>
+        public int Sections { get; init; }
+        public int SectionsOff { get; init; }
+    }
+
+    /// <summary>2026-12-23 (migration 0270): a section of the form (<see cref="AppSection"/>); <c>StandardLabel</c> null: added by the Admin.</summary>
+    public sealed record SectionItem(string Key, string Label, string? Help = null, bool Enabled = true, bool Custom = false, int? Milestone = null, string? StandardLabel = null);
 
     public sealed record FieldItem(string Key, string Label, string? Help, string? Heading, string Type, bool Required, bool Enabled,
         bool Active, bool Custom, string Section, int Order, IReadOnlyList<string>? Options, string? OptionsSource, int? MaxItems,
@@ -48,14 +57,25 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
         public decimal? Max { get; init; }
         public string? WhenField { get; init; }
         public string? WhenEquals { get; init; }
+        /// <summary>2026-12-23 (migration 0270): asked at this handholding milestone only (its own or its section's), and its use in the case study.</summary>
+        public int? Milestone { get; init; }
+        public string? CaseStudy { get; init; }
+        public string? CaseStudyBetter { get; init; }
+        public string? CaseStudyFigure { get; init; }
     }
 
     public sealed record LevelOption(string Code, string Name);
 
     /// <param name="Levels">The certification levels a field can be limited to (Administration → Certification Levels).</param>
     /// <param name="CanValidate">V4 (migration 0080): the Admin's own fields of this form can be "Validation required".</param>
-    public sealed record FormDetails(FormItem Form, string Version, bool Numbered, IReadOnlyList<AppFormSection> Sections,
-        IReadOnlyList<string> CustomTypes, IReadOnlyList<FieldItem> Fields, IReadOnlyList<LevelOption>? Levels = null, bool CanValidate = false);
+    public sealed record FormDetails(FormItem Form, string Version, bool Numbered, IReadOnlyList<SectionItem> Sections,
+        IReadOnlyList<string> CustomTypes, IReadOnlyList<FieldItem> Fields, IReadOnlyList<LevelOption>? Levels = null, bool CanValidate = false)
+    {
+        /// <summary>2026-12-23: the Admin may add, rename, move and switch off sections, and ask a field at one milestone only.</summary>
+        public bool CanEditSections { get; init; }
+        /// <summary>The case study's figures that can be shown behind a saving.</summary>
+        public IReadOnlyList<string> CaseStudyFigures { get; init; } = [];
+    }
 
     /// <summary>Add (no key) or save a field. A standard field takes only the label, help, required and enabled.</summary>
     /// <param name="Levels">V4: the level codes it is asked for; none = all levels.</param>
@@ -67,10 +87,18 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
     /// <param name="WhenField">2026-12-09: an own field asked only when this yes/no or choice field of the form is answered <paramref name="WhenEquals"/>.</param>
     /// <param name="MaxLength">2026-12-09: an own text field's most characters.</param>
     /// <param name="Min">2026-12-09: an own number field's smallest and largest answer.</param>
+    /// <param name="Milestone">2026-12-23 (the handholding form): asked at this milestone only (1 or 3); null = both.</param>
+    /// <param name="CaseStudy">2026-12-23: "saving", "compare" (with <paramref name="CaseStudyBetter"/>) or null; <paramref name="CaseStudyFigure"/>: the figure behind a saving.</param>
     public sealed record FieldRequest(string? Key, string? Label, string? Help, string? Type, bool Required, bool Enabled = true,
         string? Section = null, IReadOnlyList<string>? Options = null, IReadOnlyList<string>? Levels = null, IReadOnlyList<string>? NicSectors = null,
         bool ValidationRequired = false, IReadOnlyList<ColumnRequest>? Columns = null, int? MaxItems = null,
-        string? WhenField = null, string? WhenEquals = null, int? MaxLength = null, decimal? Min = null, decimal? Max = null);
+        string? WhenField = null, string? WhenEquals = null, int? MaxLength = null, decimal? Min = null, decimal? Max = null,
+        int? Milestone = null, string? CaseStudy = null, string? CaseStudyBetter = null, string? CaseStudyFigure = null);
+
+    /// <summary>2026-12-23: add (no key) or save a section. A standard one takes its name and note only.</summary>
+    /// <param name="Milestone">Asked at this handholding milestone only (1 or 3); null = both.</param>
+    /// <param name="After">A new section's place: the key of the section before it ("" = first, null = last).</param>
+    public sealed record SectionRequest(string? Key, string? Label, string? Help, int? Milestone = null, string? After = null);
 
     /// <summary>A column of repeating entries: <paramref name="Key"/> an existing column's (relative) key, or none for a new one;
     /// <paramref name="MaxItems"/> a photo column's most photos.</summary>
@@ -100,8 +128,14 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
     {
         if (await forms.GetAsync(host.System, form, ct) is not { } f) return NotFound();
         var levels = (await CertLevels.CertificationLevels.AllAsync(db, log, ct, MainLevels)).Select(l => new LevelOption(l.Code, l.Name)).ToList();
-        return new FormDetails(Item(f), f.Version, f.Spec.Numbered, f.Spec.Sections, AppFieldTypes.Custom, f.Fields.Select(x => Field(f, x)).ToList(), levels,
-            f.Spec.CanValidate(host.System));
+        return new FormDetails(Item(f), f.Version, f.Spec.Numbered,
+            f.Sections.Select(x => new SectionItem(x.Key, x.Label, x.Help, x.Enabled, x.Custom, x.Milestone, x.StandardLabel)).ToList(), AppFieldTypes.Custom, f.Fields.Select(x => Field(f, x)).ToList(), levels,
+            f.Spec.CanValidate(host.System))
+        {
+            CanEditSections = AppFormSections.Editable(f.Spec),
+            CaseStudyFigures = AppFormSections.Editable(f.Spec)
+                ? Documents.CaseStudySettings.Catalogue.SelectMany(g => g.Fields).Select(x => x.Key).Where(k => k != Documents.CaseStudySettings.EnergyMix).ToList() : [],
+        };
     }
 
     [HttpPost("{form}/fields")]
@@ -115,7 +149,7 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
         if (scopeError is not null) return this.Problem400(scopeError);
 
         if (RowsError(req, out var columns, out var maxRows) is { } rowsError) return this.Problem400(rowsError);
-        if (ExtrasError(f, null, req, out var extras) is { } extrasError) return this.Problem400(extrasError);
+        if (ExtrasError(f, null, req, section, out var extras) is { } extrasError) return this.Problem400(extrasError);
         var key = NewKey(f, req.Label!);
         var order = f.Fields.Where(x => x.Section == section).Select(x => x.Order).DefaultIfEmpty(0).Max() + 10;
         var row = extras.Apply(new AppFormFieldRow(f.Spec.Key, key, true, req.Label!.Trim(), Clean(req.Help), req.Type!.Trim().ToLowerInvariant(), req.Required,
@@ -162,7 +196,7 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             // Photo answers are photo ids: a field changes to or from a photo field only as a new field.
             if ((field.Type == AppFieldTypes.Photo) != (req.Type!.Trim().ToLowerInvariant() == AppFieldTypes.Photo))
                 return this.Problem400("A field's type cannot be changed to or from a photo: add a new field instead.");
-            if (ExtrasError(f, field, req, out var extras) is { } extrasError) return this.Problem400(extrasError);
+            if (ExtrasError(f, field, req, section, out var extras) is { } extrasError) return this.Problem400(extrasError);
             var row = extras.Apply(new AppFormFieldRow(f.Spec.Key, field.Key, true, req.Label!.Trim(), Clean(req.Help), req.Type!.Trim().ToLowerInvariant(),
                 req.Required, req.Enabled, section == field.Section ? field.Order : f.Fields.Where(x => x.Section == section).Select(x => x.Order).DefaultIfEmpty(0).Max() + 10,
                 section, options is null ? null : AppFormRules.ToJsonArray(options), null, null, levels, sectors, Validated(req), maxRows));
@@ -210,7 +244,8 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             ? new AppFormFieldRow(f.Spec.Key, stored, true, field.Label, field.Help, field.Type, field.Required, req.Enabled, field.Order, field.Section,
                 field.Options is null ? null : AppFormRules.ToJsonArray(field.Options), null, null, AppFormUnit.Join(field.Levels), AppFormUnit.Join(field.NicSectors),
                 field.ValidationRequired ? true : null, field.Type is AppFieldTypes.Rows or AppFieldTypes.Photo ? field.MaxItems : null,
-                field.When?.Field, field.When?.EqualsValue, field.MaxLength, field.Min, field.Max)
+                field.When?.Field, field.When?.EqualsValue, field.MaxLength, field.Min, field.Max,
+                Stored(field.Milestone), field.CaseStudy, field.CaseStudyBetter, field.CaseStudyFigure)
             : StandardRow(f, stored, field, field.Label, field.Help, field.Required, req.Enabled,
                 AppFormUnit.Join(field.Levels), AppFormUnit.Join(field.NicSectors), field.ValidationRequired,
                 field.Standard?.MaxItemsLimit is null ? null : field.MaxItems);
@@ -225,7 +260,7 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
     public async Task<ActionResult<MessageResponse>> Order(string form, OrderRequest req, CancellationToken ct)
     {
         if (await forms.GetAsync(host.System, form, ct) is not { } f) return NotFound();
-        if (f.Spec.Sections.FirstOrDefault(s => string.Equals(s.Key, req.Section, StringComparison.OrdinalIgnoreCase)) is not { } section)
+        if (f.Sections.FirstOrDefault(s => string.Equals(s.Key, req.Section, StringComparison.OrdinalIgnoreCase)) is not { } section)
             return this.Problem400("Unknown section.");
         var current = f.Fields.Where(x => x.Section == section.Key).Select(x => x.Key).ToList();
         var keys = req.Keys ?? [];
@@ -253,7 +288,13 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
     // ---------- helpers ----------
 
     private static FormItem Item(EffectiveAppForm f) =>
-        new(f.Spec.Key, f.Spec.Name, f.Spec.App, f.Fields.Count, f.CustomFields.Count(), f.Fields.Count(x => !x.Enabled), f.UpdatedOn);
+        new(f.Spec.Key, f.Spec.Name, f.Spec.App, f.Fields.Count, f.CustomFields.Count(), f.Fields.Count(x => !x.Enabled), f.UpdatedOn)
+        {
+            Sections = AppFormSections.Editable(f.Spec) ? f.Sections.Count : 0,
+            SectionsOff = f.Sections.Count(s => !s.Enabled),
+        };
+
+    private static string? Stored(int? milestone) => milestone is { } m ? m.ToString(CultureInfo.InvariantCulture) : null;
 
     private static FieldItem Field(EffectiveAppForm f, AppField x) =>
         new(x.Key, x.Label, x.Help, x.Heading, x.Type, x.Required, x.Enabled, x.Active, x.Custom, x.Section, x.Order, x.Options, x.OptionsSource,
@@ -271,6 +312,10 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             Max = x.Custom ? x.Max : null,
             WhenField = x.Custom ? x.When?.Field : null,
             WhenEquals = x.Custom ? x.When?.EqualsValue : null,
+            Milestone = x.Milestone,
+            CaseStudy = x.CaseStudy,
+            CaseStudyBetter = x.CaseStudyBetter,
+            CaseStudyFigure = x.CaseStudyFigure,
         };
 
     /// <summary>The row of a standard field: only what differs from the catalogue is stored.</summary>
@@ -335,7 +380,7 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
         if (type is null || !AppFieldTypes.Custom.Contains(type)) return "Please choose the type of the field.";
         if (!string.IsNullOrWhiteSpace(req.Section))
         {
-            var match = f.Spec.Sections.FirstOrDefault(s => string.Equals(s.Key, req.Section.Trim(), StringComparison.OrdinalIgnoreCase));
+            var match = f.Sections.FirstOrDefault(s => string.Equals(s.Key, req.Section.Trim(), StringComparison.OrdinalIgnoreCase));
             if (match is null) return "Unknown section.";
             section = match.Key;
         }
@@ -430,12 +475,14 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
     }
 
     /// <summary>2026-12-09: an own field's photo number, condition and limits as stored.</summary>
-    private sealed record Extras(int? Photos, string? WhenField, string? WhenEquals, int? MaxLength, decimal? Min, decimal? Max)
+    private sealed record Extras(int? Photos, string? WhenField, string? WhenEquals, int? MaxLength, decimal? Min, decimal? Max,
+        string? Milestones = null, string? CaseStudy = null, string? CaseStudyBetter = null, string? CaseStudyFigure = null)
     {
         public AppFormFieldRow Apply(AppFormFieldRow row) => row with
         {
             MaxItems = row.Type == AppFieldTypes.Photo ? Photos : row.MaxItems,
             WhenField = WhenField, WhenEquals = WhenEquals, MaxLength = MaxLength, MinValue = Min, MaxValue = Max,
+            Milestones = Milestones, CaseStudy = CaseStudy, CaseStudyBetter = CaseStudyBetter, CaseStudyFigure = CaseStudyFigure,
         };
     }
 
@@ -444,7 +491,7 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
     /// an own field (<paramref name="field"/>, null when new) asked only when a yes/no or choice field of the form has an answer;
     /// a photo field's number of photos; a text field's most characters; a number field's smallest and largest answer.
     /// </summary>
-    private static string? ExtrasError(EffectiveAppForm f, AppField? field, FieldRequest req, out Extras extras)
+    private static string? ExtrasError(EffectiveAppForm f, AppField? field, FieldRequest req, string section, out Extras extras)
     {
         extras = new Extras(null, null, null, null, null, null);
         var type = req.Type!.Trim().ToLowerInvariant();
@@ -494,8 +541,192 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             whenField = target.Key;
             whenEquals = answer.Trim();
         }
-        extras = new Extras(photos, whenField, whenEquals, maxLength, min, max);
+        if (CaseStudyError(f, req, type, section, out var milestone) is { } caseStudyError) return caseStudyError;
+        var saving = req.CaseStudy == AppFormCaseStudy.Saving;
+        extras = new Extras(photos, whenField, whenEquals, maxLength, min, max, Stored(milestone), string.IsNullOrEmpty(req.CaseStudy) ? null : req.CaseStudy,
+            req.CaseStudy == AppFormCaseStudy.Compare ? req.CaseStudyBetter : null, saving && !string.IsNullOrEmpty(req.CaseStudyFigure) ? req.CaseStudyFigure : null);
         return null;
+    }
+
+    /// <summary>
+    /// 2026-12-23 (approved design app-forms-sections-design.html): the milestone a field is asked at (its section's, when that has one)
+    /// and what the case study does with it.
+    /// </summary>
+    private static string? CaseStudyError(EffectiveAppForm f, FieldRequest req, string type, string section, out int? milestone)
+    {
+        milestone = req.Milestone;
+        if (!AppFormSections.Editable(f.Spec))
+            return req.Milestone is null && string.IsNullOrEmpty(req.CaseStudy) ? null : "Only the handholding form has milestones and a case study.";
+        if (req.Milestone is not (null or 1 or 3)) return "Please choose the milestones it is asked at.";
+        if (f.Sections.First(s => s.Key == section) is { Milestone: { } only } home)
+        {
+            if (req.Milestone is { } other && other != only) return $"The section \"{home.Label}\" is asked at Milestone {only} only.";
+            milestone = only;
+        }
+        if (string.IsNullOrEmpty(req.CaseStudy)) return null;
+        if (req.CaseStudy is not (AppFormCaseStudy.Saving or AppFormCaseStudy.Compare)) return "Please choose what the case study shows.";
+        if (type is not (AppFieldTypes.Number or AppFieldTypes.Decimal)) return "Only a number can be shown in the case study.";
+        if (req.CaseStudy == AppFormCaseStudy.Saving)
+        {
+            if (milestone == 1) return "A saving is asked at Milestone 3: choose Milestone 3 only, or both milestones.";
+            return !string.IsNullOrEmpty(req.CaseStudyFigure) && (req.CaseStudyFigure == Documents.CaseStudySettings.EnergyMix || Documents.CaseStudySettings.Field(req.CaseStudyFigure) is null)
+                ? "Unknown figure." : null;
+        }
+        if (milestone is not null) return "Before and after needs a field asked at both milestones.";
+        return req.CaseStudyBetter is AppFormCaseStudy.Lower or AppFormCaseStudy.Higher ? null : "Please choose if lower or higher is better.";
+    }
+
+    // ---------- 2026-12-23 (migration 0270): sections ----------
+
+    /// <summary>The user: "I want to disable the highlighted section. … I want to add new section also."</summary>
+    [HttpPost("{form}/sections")]
+    public async Task<ActionResult<AddedResponse>> AddSection(string form, SectionRequest req, CancellationToken ct)
+    {
+        if (await SectionsForm(form, ct) is not { } f) return NotFound();
+        if (SectionError(f, null, req) is { } error) return this.Problem400(error);
+        if (f.Sections.Count(s => s.Custom) >= MaxCustomSections) return this.Problem400($"A form can have at most {MaxCustomSections} sections of your own.");
+        var order = f.Sections.Select(s => s.Key).ToList();
+        var at = order.Count;
+        if (req.After is { } after)
+        {
+            at = after.Length == 0 ? 0 : order.FindIndex(k => string.Equals(k, after, StringComparison.OrdinalIgnoreCase)) + 1;
+            if (after.Length > 0 && at == 0) return this.Problem400("Unknown section.");
+        }
+        var key = NewSectionKey(f, req.Label!);
+        order.Insert(at, key);
+        var row = new AppFormFieldRow(f.Spec.Key, AppFormSections.Prefix + key, true, req.Label!.Trim(), Clean(req.Help), AppFormSections.Type, null, true,
+            (at + 1) * 10, null, null, null, null, Milestones: Stored(req.Milestone));
+        if (await WriteAsync(() => db.InTransactionAsync(async tx =>
+            {
+                var store = forms.Store.On(tx);
+                await store.SaveFieldAsync(row, UserId, ct);
+                await store.SaveOrderAsync(f.Spec.Key, SectionOrder(order), UserId, ct);
+            }, ct), "add a section to", f) is { } failed)
+            return failed;
+        log.LogInformation("App form {Form}: section {Key} added by {UserId}", f.Spec.Key, key, UserId);
+        return new AddedResponse("Section added. It is asked once it has fields.", key);
+    }
+
+    [HttpPut("{form}/sections")]
+    public async Task<ActionResult<MessageResponse>> SaveSection(string form, SectionRequest req, CancellationToken ct)
+    {
+        if (await SectionsForm(form, ct) is not { } f || SectionOf(f, req.Key) is not { } section) return NotFound();
+        if (SectionError(f, section, req) is { } error) return this.Problem400(error);
+        if (!section.Custom && req.Milestone is not null) return this.Problem400("A standard section is asked at Milestones 1 and 3.");
+        // The fields of a section asked at one milestone are asked there too; back at both, a saving stays at Milestone 3.
+        var moved = new List<AppFormFieldRow>();
+        if (section.Custom && req.Milestone != section.Milestone)
+        {
+            var own = f.CustomFields.Where(x => x.Section == section.Key).ToList();
+            if (req.Milestone is not null && own.FirstOrDefault(x => x.CaseStudy == AppFormCaseStudy.Compare) is { } compared)
+                return this.Problem400($"\"{compared.Label}\" is shown before and after in the case study, so its section must be asked at both milestones.");
+            if (req.Milestone == 1 && own.FirstOrDefault(x => x.CaseStudy == AppFormCaseStudy.Saving) is { } saving)
+                return this.Problem400($"\"{saving.Label}\" is a saving, which is asked at Milestone 3.");
+            var rows = await forms.Store.FieldsAsync(f.Spec.Key, ct);
+            moved = rows.Where(x => x.Custom && !AppFormSections.IsRow(x) && own.Any(o => string.Equals(o.Key, x.FieldKey, StringComparison.OrdinalIgnoreCase)))
+                .Select(x => x with { Milestones = Stored(req.Milestone ?? (x.CaseStudy == AppFormCaseStudy.Saving ? 3 : null)) }).ToList();
+        }
+        var label = req.Label!.Trim();
+        var row = SectionRow(f, section, label, Clean(req.Help), section.Enabled) with { Milestones = section.Custom ? Stored(req.Milestone) : null };
+        if (await WriteAsync(() => db.InTransactionAsync(async tx =>
+            {
+                var store = forms.Store.On(tx);
+                await SaveSectionAsync(store, row, ct);
+                foreach (var x in moved) await store.SaveFieldAsync(x, UserId, ct);
+            }, ct), "save a section of", f) is { } failed)
+            return failed;
+        log.LogInformation("App form {Form}: section {Key} saved by {UserId}", f.Spec.Key, section.Key, UserId);
+        return new MessageResponse("Section saved.");
+    }
+
+    [HttpPut("{form}/sections/enabled")]
+    public async Task<ActionResult<MessageResponse>> SetSectionEnabled(string form, EnabledRequest req, CancellationToken ct)
+    {
+        if (await SectionsForm(form, ct) is not { } f || SectionOf(f, req.Key) is not { } section) return NotFound();
+        if (!req.Enabled && f.Sections.All(s => !s.Enabled || s.Key == section.Key || !f.Fields.Any(x => x.Section == s.Key && x.Enabled) || s.Milestone is not null))
+            return this.Problem400("At least one section asked at both milestones must stay on.");
+        var row = SectionRow(f, section, section.Label, section.Help, req.Enabled);
+        if (await WriteAsync(() => db.InTransactionAsync(tx => SaveSectionAsync(forms.Store.On(tx), row, ct), ct), "change a section of", f) is { } failed) return failed;
+        log.LogInformation("App form {Form}: section {Key} {State} by {UserId}", f.Spec.Key, section.Key, req.Enabled ? "switched on" : "switched off", UserId);
+        return new MessageResponse(req.Enabled ? $"\"{section.Label}\" is on. New cases are asked its fields."
+            : $"\"{section.Label}\" is off. New cases are not asked its fields.");
+    }
+
+    /// <summary>Every section, in the new order.</summary>
+    [HttpPut("{form}/sections/order")]
+    public async Task<ActionResult<MessageResponse>> OrderSections(string form, OrderRequest req, CancellationToken ct)
+    {
+        if (await SectionsForm(form, ct) is not { } f) return NotFound();
+        var keys = req.Keys ?? [];
+        if (keys.Count != f.Sections.Count || keys.Distinct(StringComparer.OrdinalIgnoreCase).Count() != keys.Count || !keys.All(k => SectionOf(f, k) is not null))
+            return this.Problem400("The list of sections does not match the form. Please reload the page.");
+        if (await WriteAsync(() => forms.Store.SaveOrderAsync(f.Spec.Key, SectionOrder(keys.Select(k => SectionOf(f, k)!.Key)), UserId, ct), "reorder the sections of", f) is { } failed)
+            return failed;
+        log.LogInformation("App form {Form}: sections reordered by {UserId}", f.Spec.Key, UserId);
+        return new MessageResponse("Order saved.");
+    }
+
+    /// <summary>An added section, while no case has an answer to one of its fields; its fields go with it.</summary>
+    [HttpPost("{form}/sections/delete")]
+    public async Task<ActionResult<MessageResponse>> DeleteSection(string form, KeyRequest req, CancellationToken ct)
+    {
+        if (await SectionsForm(form, ct) is not { } f || SectionOf(f, req.Key) is not { } section) return NotFound();
+        if (!section.Custom) return this.Problem400("A standard section cannot be deleted. Switch it off instead.");
+        var own = f.CustomFields.Where(x => x.Section == section.Key).ToList();
+        if (await forms.Store.HasAnswersAsync(f.Spec.Key, own.Select(x => x.Key).ToList(), ct))
+            return this.Problem400($"\"{section.Label}\" has answers, so it cannot be deleted. Switch it off instead; its answers are kept.");
+        if (f.CustomFields.FirstOrDefault(x => x.Section != section.Key && x.When is { } w && own.Any(o => string.Equals(o.Key, w.Field, StringComparison.OrdinalIgnoreCase))) is { } depends)
+            return this.Problem400($"\"{depends.Label}\" is asked only for an answer of this section. Change or remove its condition first.");
+        if (await WriteAsync(() => db.InTransactionAsync(async tx =>
+            {
+                var store = forms.Store.On(tx);
+                foreach (var x in own)
+                {
+                    foreach (var c in x.Columns ?? []) await store.DeleteCustomAsync(f.Spec.Key, x.Key + AppFormCatalogue.ColumnSeparator + c.Key, ct);
+                    await store.DeleteCustomAsync(f.Spec.Key, x.Key, ct);
+                }
+                await store.DeleteCustomAsync(f.Spec.Key, AppFormSections.Prefix + section.Key, ct);
+            }, ct), "delete a section of", f) is { } failed)
+            return failed;
+        log.LogInformation("App form {Form}: section {Key} and its {Count} fields deleted by {UserId}", f.Spec.Key, section.Key, own.Count, UserId);
+        return new MessageResponse($"\"{section.Label}\" is deleted.");
+    }
+
+    public const int MaxCustomSections = 20;
+
+    private async Task<EffectiveAppForm?> SectionsForm(string form, CancellationToken ct) =>
+        await forms.GetAsync(host.System, form, ct) is { } f && AppFormSections.Editable(f.Spec) ? f : null;
+
+    private static AppSection? SectionOf(EffectiveAppForm f, string? key) => f.Sections.FirstOrDefault(s => string.Equals(s.Key, key, StringComparison.OrdinalIgnoreCase));
+
+    private static List<(string, int)> SectionOrder(IEnumerable<string> keys) => keys.Select((k, i) => (AppFormSections.Prefix + k, (i + 1) * 10)).ToList();
+
+    private static string? SectionError(EffectiveAppForm f, AppSection? section, SectionRequest req)
+    {
+        if (string.IsNullOrWhiteSpace(req.Label)) return "Please enter the name of the section.";
+        if (LabelError(req.Label, req.Help) is { } error) return error;
+        if (req.Milestone is not (null or 1 or 3)) return "Please choose the milestones it is asked at.";
+        return f.Sections.Any(s => s.Key != section?.Key && string.Equals(s.Label.Trim(), req.Label.Trim(), StringComparison.OrdinalIgnoreCase))
+            ? "Another section already has this name." : null;
+    }
+
+    /// <summary>The section's row; a standard one keeps only what differs from the catalogue.</summary>
+    private static AppFormFieldRow SectionRow(EffectiveAppForm f, AppSection s, string label, string? help, bool enabled) =>
+        new(f.Spec.Key, AppFormSections.Prefix + s.Key, s.Custom, label == s.StandardLabel ? null : label, help, s.Custom ? AppFormSections.Type : null, null, enabled,
+            s.Custom || s.Order != (f.Spec.Sections.ToList().FindIndex(x => x.Key == s.Key) + 1) * 10 ? s.Order : null, null, null, null, null, Milestones: Stored(s.Milestone));
+
+    private Task SaveSectionAsync(IAppFormStore store, AppFormFieldRow row, CancellationToken ct) =>
+        row is { Custom: false, Label: null, Help: null, Enabled: true, SortOrder: null }
+            ? store.ResetAsync(row.FormKey, row.FieldKey, ct) : store.SaveFieldAsync(row, UserId, ct);
+
+    /// <summary>sec_ and the name in lower case, unique in the form (the column Section holds 50 characters).</summary>
+    private static string NewSectionKey(EffectiveAppForm f, string label)
+    {
+        var slug = Slug(label);
+        var key = "sec_" + (slug.Length > 0 ? slug : "section");
+        var candidate = key;
+        for (var n = 2; SectionOf(f, candidate) is not null; n++) candidate = $"{key}_{n}";
+        return candidate;
     }
 
     /// <summary>2026-12-13 (Admin audit follow-up): the limits' column is decimal(19,6): under 10^13 either way.</summary>
@@ -556,6 +787,17 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
     /// <summary>cf_ and the label in lower case (letters and digits), unique in the form; it never changes afterwards.</summary>
     private static string NewKey(EffectiveAppForm f, string label)
     {
+        var core = Slug(label);
+        var key = "cf_" + (core.Length > 0 ? core : "field");
+        var candidate = key;
+        for (var n = 2; f.Find(candidate) is not null || f.CustomFields.Any(c => string.Equals(c.Key, candidate, StringComparison.OrdinalIgnoreCase)); n++)
+            candidate = $"{key}_{n}";
+        return candidate;
+    }
+
+    /// <summary>The label's letters and digits in lower case, up to 30 characters.</summary>
+    private static string Slug(string label)
+    {
         var slug = new StringBuilder();
         foreach (var ch in label.Trim().ToLowerInvariant())
         {
@@ -563,12 +805,7 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             else if (slug.Length > 0 && slug[^1] != '_') slug.Append('_');
             if (slug.Length >= 30) break;
         }
-        var core = slug.ToString().Trim('_');
-        var key = "cf_" + (core.Length > 0 ? core : "field");
-        var candidate = key;
-        for (var n = 2; f.Find(candidate) is not null || f.CustomFields.Any(c => string.Equals(c.Key, candidate, StringComparison.OrdinalIgnoreCase)); n++)
-            candidate = $"{key}_{n}";
-        return candidate;
+        return slug.ToString().Trim('_');
     }
 
     private async Task<ActionResult?> WriteAsync(Func<Task> write, string what, EffectiveAppForm f)

@@ -4,8 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PRINT_PAGE } from '../report/report-page';
 import { CaseStudy, CaseStudyFigure, CaseStudyGroupView } from './case-study.api';
-import { changeText, changeWords, figureText } from './case-study-figures';
-import { figurePages, glance, photoPages, unitLayout } from './case-study-layout';
+import { changeText, changeWords, figureText, lakh, rupees } from './case-study-figures';
+import { figurePages, glance, photoPages, unitLayout, withSavingsTable } from './case-study-layout';
 import { CaseStudyPage } from './case-study-page';
 
 const fig = (o: Partial<CaseStudyFigure>): CaseStudyFigure => ({
@@ -88,6 +88,46 @@ describe('Handholding case study (2026-12-17)', () => {
     const table = el.querySelector('#cs-figures')!;
     expect(table.textContent).toContain('Near misses');
     expect([...table.querySelectorAll('.cs-chip')].map((c) => c.textContent)).toEqual(['Improved', 'Not improved']);
+  });
+
+  const cost = fig({ key: 'TotalCost', kind: 'money', before: '1,90,000', after: '1,55,000', beforeValue: 190000, afterValue: 155000, change: -18.4 });
+  const savings = {
+    items: [{ key: 'cf_energy', label: 'Savings from energy', amount: 420000, figure: 'TotalCost' }, { key: 'cf_ot', label: 'Savings from overtime (OT)', amount: 180000, figure: null }],
+    total: 600000, monthly: 50000, turnoverShare: 4.8, figures: [cost], headline: true,
+  };
+
+  it('2026-12-23: the savings are the first tile, a page of their own and a table under all the figures', async () => {
+    const { fixture, http, el } = await open({ level: 'Silver' });
+    http.expectOne('/api/msme/case-study/Silver').flush({ ...study, savings });
+    await settle(fixture);
+    expect(pages(el)).toEqual(['cs-cover', 'cs-unit', 'cs-results', 'cs-savings', 'cs-figures', 'cs-photos', 'cs-owner', 'cs-back']);
+    expect([...el.querySelectorAll('.cs-ft b')].map((b) => b.textContent)).toEqual(['2', '3', '4', '5', '6', '7']);
+    const tile = el.querySelector('#cs-results .cs-hls')!.firstElementChild!;
+    expect(tile.textContent!.replace(/\s+/g, ' ')).toMatch(/₹6\s*lakh saved in a year\s*Total savings/);
+    const page = el.querySelector('#cs-savings')!.textContent!.replace(/\s+/g, ' ');
+    expect(page).toContain('₹6,00,000');
+    expect(page).toContain('₹50,000');
+    expect(page).toContain('4.8%');
+    expect(page).toContain('Energy is the biggest saving: 70% of the total.');
+    expect(page).toContain('Saving: ₹4,20,000 a year');
+    expect(page).not.toMatch(/Milestone/);
+    const table = el.querySelector('#cs-figures .cs-svt')!;
+    expect([...table.querySelectorAll('tbody tr')].map((r) => r.textContent!.trim())).toEqual(['Savings from energy₹4,20,000', 'Savings from overtime (OT)₹1,80,000', 'Total savings₹6,00,000']);
+  });
+
+  it('2026-12-23: an amount is short on the tile; the savings table goes overleaf when it does not fit; an own field keeps the name the Admin gave it', async () => {
+    expect([lakh(84000), lakh(865000), lakh(12000000)]).toEqual([{ value: '₹84,000', unit: '' }, { value: '₹8.65', unit: 'lakh' }, { value: '₹1.2', unit: 'crore' }]);
+    expect(rupees(865000)).toBe('₹8,65,000');
+    const short = figurePages([group({})]);
+    expect(withSavingsTable(short, 3)).toHaveLength(1);
+    expect(withSavingsTable(short, 40)).toHaveLength(2);
+    expect(withSavingsTable(short, 0)).toHaveLength(1);
+    const { fixture, http, el } = await open({ level: 'Silver' });
+    http.expectOne('/api/msme/case-study/Silver').flush({ ...study, groups: [group({ label: 'Safety at work', figures: [fig({ key: 'cf_trees', label: 'Saplings planted' })] })] });
+    await settle(fixture);
+    expect(el.querySelector('#cs-figures')!.textContent).toContain('Safety at work');
+    expect(el.querySelector('#cs-figures')!.textContent).toContain('Saplings planted');
+    expect(el.querySelector('#cs-savings')).toBeNull();
   });
 
   it('opens a case for staff by ZED ID and leaves out what Admin switched off, was not recorded or did not improve', async () => {

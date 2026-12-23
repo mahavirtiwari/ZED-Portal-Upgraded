@@ -17,9 +17,18 @@ public sealed class FakeAppFormStore : IAppFormStore
     public ConcurrentQueue<(string Form, string ZedId, string Certification, Dictionary<string, string?> Values, string By)> Saved { get; } = new();
 
     public void Field(string form, string key, bool custom = false, string? label = null, string? type = null, bool? required = null,
-        bool enabled = true, int? order = null, string? options = null, string? section = "basic") =>
+        bool enabled = true, int? order = null, string? options = null, string? section = "basic", string? milestones = null, string? caseStudy = null) =>
         Rows.Add(new AppFormFieldRow(form, key, custom, label, null, type, required, enabled, order, custom ? section : null, options, "ADMIN1",
-            new DateTime(2026, 10, 1, 10, 0, 0, DateTimeKind.Utc)));
+            new DateTime(2026, 10, 1, 10, 0, 0, DateTimeKind.Utc), Milestones: milestones, CaseStudy: caseStudy));
+
+    public ConcurrentQueue<(int Milestone, Dictionary<string, string?> Values)> SavedAt { get; } = new();
+
+    public Task SaveMilestoneValuesAsync(string formKey, string zedId, string certification, int milestone, IReadOnlyDictionary<string, string?> values,
+        string submittedBy, CancellationToken ct = default)
+    {
+        SavedAt.Enqueue((milestone, new Dictionary<string, string?>(values)));
+        return SaveValuesAsync(formKey, zedId, certification, values, submittedBy, ct);
+    }
 
     public Task<IReadOnlyList<AppFormFieldRow>> FieldsAsync(string formKey, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<AppFormFieldRow>>(Rows.Where(r => r.FormKey == formKey).ToList());
@@ -390,6 +399,62 @@ public sealed class AppFormsTests : IDisposable
         var saved = Assert.Single(_store.Saved);
         Assert.Equal((AppFormCatalogue.ConsultantBasicInfo, "ZEDCC0001"), (saved.Form, saved.By));
         Assert.Equal("Yes", saved.Values["cf_plan"]);
+    }
+
+    /// <summary>
+    /// 2026-12-23 (migrations 0270, 0271): the handholding form of a case at its open milestone. An app that names no unit (the builds before
+    /// it) gets no added section and no field of one milestone; its answers are checked by what it showed.
+    /// </summary>
+    [Fact]
+    public async Task The_handholding_form_follows_the_open_milestone_and_its_answers_are_kept_by_milestone()
+    {
+        const string Form = AppFormCatalogue.ConsultantBasicInfo;
+        using var t = new ConsultancyAppHost();
+        t.Sql.Allot(Zed, "Silver", "Lead", "ZEDCC0001");
+        t.Fake.Procs["SP_SA_APP_CHECK_STATUS"] = _ => FakeSql.Sets([new Dictionary<string, object?>
+        {
+            ["SaStatus"] = 1, ["OpenMeetingSubmitted"] = true, ["FinalSubmissionDone"] = false, ["ClosingMeetingSubmitted"] = false, ["LeadAssessor"] = true,
+        }]);
+        var milestone = 3;
+        t.Fake.Queries[AppFormUnit.MilestoneSql] = _ => [milestone];
+        _store.Field(Form, "section:sec_savings", custom: true, label: "Savings", type: AppFormSections.Type, order: 200, milestones: "3");
+        _store.Field(Form, "cf_energy", custom: true, label: "Savings from energy", type: AppFieldTypes.Number, required: true, section: "sec_savings", caseStudy: "saving");
+        foreach (var s in AppFormCatalogue.Find(global::Zed.Core.Http.PortalSystem.Consultancy, Form)!.Sections.Where(s => s.Key != "occupationalSafety"))
+            _store.Field(Form, AppFormSections.Prefix + s.Key, enabled: false);
+
+        async Task<JsonElement> Get(string query) =>
+            JsonDocument.Parse(await (await Client(t.Sql, t.Host).GetAsync($"/Forms/Definition?form={Form}{query}")).Content.ReadAsStringAsync()).RootElement;
+        static List<string?> Sections(JsonElement d) => d.GetProperty("sections").EnumerateArray().Select(s => s.GetProperty("key").GetString()).ToList();
+        var mine = $"&zedId={Zed}&certificationType=Silver";
+        var at3 = await Get(mine);
+        Assert.Equal(["occupationalSafety", "sec_savings"], Sections(at3));
+        Assert.True(FieldOf(at3, "cf_energy").GetProperty("saving").GetBoolean());
+        var plain = await Get("");
+        Assert.Equal(["occupationalSafety"], Sections(plain));
+        Assert.DoesNotContain("cf_energy", Keys(plain));
+        milestone = 1;
+        Assert.Equal(["occupationalSafety"], Sections(await Get(mine)));
+
+        // Milestone 3: the saving is asked, and kept as milestone 3's.
+        milestone = 3;
+        var info = new Dictionary<string, object?>
+        {
+            ["occupationalSafety"] = new { numOfAccidents = "1", numOfNearMisses = "1", manHoursLost = "1", lostTimeInjuryFrequencyRate = "1" },
+        };
+        foreach (var f in Keys(at3).Where(k => k!.StartsWith("occupationalSafety.", StringComparison.Ordinal)))
+            info["occupationalSafety"] = Keys(at3).Where(k => k!.StartsWith("occupationalSafety.", StringComparison.Ordinal)).ToDictionary(k => k!.Split('.')[1], _ => (object?)"1");
+        object Request(object? custom, JsonElement form) => new
+        {
+            saId = "ZEDCC0001", zedId = Zed, certificationType = "Silver", basicInformation = info, customFields = custom, formVersion = form.GetProperty("version").GetString(),
+        };
+        var refused = await Post("/SA/SubmitBasicInformation", Request(null, at3), t.Sql, t.Host, tokenFor: "ZEDCC0001");
+        Assert.Contains("Savings from energy", refused.GetRawText(), StringComparison.Ordinal);
+        AssertOk(await Post("/SA/SubmitBasicInformation", Request(new { cf_energy = "420000" }, at3), t.Sql, t.Host, tokenFor: "ZEDCC0001"));
+        var saved = Assert.Single(_store.SavedAt);
+        Assert.Equal((3, "420000"), (saved.Milestone, saved.Values["cf_energy"]));
+
+        // The app people have now showed no such field: it is not refused for it.
+        AssertOk(await Post("/SA/SubmitBasicInformation", Request(null, plain), t.Sql, t.Host, tokenFor: "ZEDCC0001"));
     }
 
     [Fact]

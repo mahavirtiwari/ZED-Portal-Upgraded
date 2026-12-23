@@ -13,15 +13,23 @@ export interface CaseStudyOptions {
   groups: CaseStudyGroup[];
   evidencePhotos: boolean; photosPerSection: number;
   unit: boolean; co: boolean; admin: boolean; email: boolean;
+  savings: CaseStudySavingsOptions;
 }
 
-export interface CaseStudySettingsResponse { options: CaseStudyOptions; catalogue: CaseStudyGroupDef[]; customised: boolean }
+/** 2026-12-23: the Savings analysis page, its headline tile, the figures behind the savings; the savings fields left out. */
+export interface CaseStudySavingsOptions { show: boolean; headline: boolean; figures: boolean; hidden: string[] }
+/** A field of the consultant form shown "As a saving" (Consultancy's Admin → App Forms); on = asked now. */
+export interface CaseStudySavingField { key: string; label: string; section: string; on: boolean }
+
+export interface CaseStudySettingsResponse { options: CaseStudyOptions; catalogue: CaseStudyGroupDef[]; customised: boolean; savingFields?: CaseStudySavingField[] }
 
 export interface CaseStudyFigure {
   key: string; kind: string; better: 'lower' | 'higher' | null;
   before: string; after: string; beforeValue: number | null; afterValue: number | null;
   change: number | null; changeKind: 'pct' | 'pts' | null; tone: 'good' | 'bad' | 'flat' | '';
   beforeOf: number | null; afterOf: number | null;
+  /** 2026-12-23: the name of a field of the Admin's own (App Forms); none: a standard figure. */
+  label?: string | null;
 }
 export interface CaseStudyShare { source: string; share: number }
 export interface CaseStudyMix { before: CaseStudyShare[]; after: CaseStudyShare[] }
@@ -29,7 +37,12 @@ export interface CaseStudyGroupView {
   key: string; chart: string; figures: CaseStudyFigure[];
   mix: CaseStudyMix | null;
   measuresBefore: string | null; measuresAfter: string | null;
+  /** 2026-12-23: the section's name when the Admin added or renamed it. */
+  label?: string | null;
 }
+/** A saving in rupees a year; figure = the figure behind it (of CaseStudySavings.figures). */
+export interface CaseStudySaving { key: string; label: string; amount: number; figure: string | null }
+export interface CaseStudySavings { items: CaseStudySaving[]; total: number; monthly: number; turnoverShare: number | null; figures: CaseStudyFigure[]; headline: boolean }
 export interface CaseStudyPhoto { url: string; taken: string; latitude: string; longitude: string }
 export interface CaseStudyPhotoRow { kind: 'tour' | 'evidence'; title: string; before: CaseStudyPhoto[]; after: CaseStudyPhoto[] }
 export interface CaseStudyOwner { name: string; designation: string; photo: string | null; video: string | null; videoQr: string | null; recordedAt: string }
@@ -45,6 +58,7 @@ export interface CaseStudy {
   show: { results: boolean; photos: boolean; owner: boolean };
   headlines: CaseStudyFigure[]; groups: CaseStudyGroupView[];
   photos: CaseStudyPhotoRow[]; owner: CaseStudyOwner | null;
+  savings?: CaseStudySavings | null;
 }
 
 /** The draft settings the Admin page hands to the preview tab (localStorage: the tab is opened before the call). */

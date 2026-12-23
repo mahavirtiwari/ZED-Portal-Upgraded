@@ -21,10 +21,13 @@ export type BasicInfoDraft = {
   formVersion?: string | null;
   omittedFields?: string[] | null;
   optionalFields?: string[] | null;
+  /** 2026-12-23: the status of the sections the Admin added, and the sections of the form filled in (consultant app). */
+  sectionStatus?: Record<string, unknown> | null;
+  shownSections?: string[] | null;
 };
 
 /** Properties of the draft that are the app's own and never go into `basicInformation`. */
-export const LOCAL_FORM_PROPERTIES = ['customAnswers', 'customFields', 'formVersion', 'omittedFields', 'optionalFields'] as const;
+export const LOCAL_FORM_PROPERTIES = ['customAnswers', 'customFields', 'formVersion', 'omittedFields', 'optionalFields', 'sectionStatus', 'shownSections'] as const;
 
 /** The answer of a field in the draft: standard fields from their legacy property, custom ones from `customAnswers`. */
 export function basicInfoValue(info: BasicInfoDraft, f: Pick<FormField, 'key' | 'custom'>): unknown {

@@ -2308,6 +2308,8 @@ public static partial class ContentCatalogue
         App("app.consultant.basicInfo.section.groupCount", "Basic information section: inputs filled in an energy source card", ConsultantApp, Consultancy, "{{Filled}} of {{Count}}", "Filled", "Count"),
         App("app.consultant.basicInfo.section.captured", "Basic information section: requirement captured (check badge, read aloud)", ConsultantApp, Consultancy, "Captured"),
         App("app.consultant.basicInfo.section.textPlaceholder", "Basic information section: text box placeholder (measures taken)", ConsultantApp, Consultancy, "Type here"),
+        App("app.consultant.basicInfo.section.savingsTotal", "Basic information section: savings added up (milestone 3)", ConsultantApp, Consultancy, "Total savings in a year"),
+        App("app.consultant.basicInfo.unit.rupeeSign", "Basic information section: rupee sign before a saving", ConsultantApp, Consultancy, "₹"),
         App("app.consultant.basicInfo.unit.kgPerMonth", "Basic information section: unit chip, kilograms per month", ConsultantApp, Consultancy, "Kg/Month"),
         App("app.consultant.basicInfo.unit.kg", "Basic information section: unit chip, kilograms", ConsultantApp, Consultancy, "Kg"),
         App("app.consultant.basicInfo.unit.percent", "Basic information section: unit chip, percent", ConsultantApp, Consultancy, "%"),

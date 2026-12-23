@@ -4,7 +4,8 @@ import { TextPipe, t } from '../../../content/page-text';
 import { num, text } from '../../assessment/assessment-shared';
 import { UNIT_VIEW_STYLES } from '../../assessment/da-details.layout';
 import { PhotoMeta, PhotoName } from '../../photo-caption';
-import { BASIC_INFO_BETTER, BASIC_INFO_SECTIONS } from './milestone-basic-info-fields';
+import { rupees } from '../../../case-study/case-study-figures';
+import { BASIC_INFO_BETTER, BASIC_INFO_SECTIONS, BasicFormSection, BasicInfoField } from './milestone-basic-info-fields';
 import type { MilestonePhoto, Row } from './milestones.api';
 
 /**
@@ -91,7 +92,7 @@ import type { MilestonePhoto, Row } from './milestones.api';
             </div>
           }
         } @else {
-          @let section = sections[+sec];
+          @let section = sectionOf(sec);
           @let cols = view === 'compare' ? bm : bm.filter(b => b.n === view);
           <div class="table-responsive">
             <table class="table table-zed bi-table info-table">
@@ -110,12 +111,19 @@ import type { MilestonePhoto, Row } from './milestones.api';
                   <tr>
                     <th scope="row" class="col-label">{{ f.label }}</th>
                     @for (b of cols; track b.n) {
-                      <td class="bi-num" [attr.data-field]="f.field" [attr.aria-label]="f.label" [attr.data-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: b.n }">{{ value(b.row, f.field) || '—' }}</td>
+                      <td class="bi-num" [attr.data-field]="f.field" [attr.aria-label]="f.label" [attr.data-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: b.n }">{{ shown(b, f) || '—' }}</td>
                     }
                     @if (view === 'compare') {
-                      @let ch = biChange(f.field);
+                      @let ch = biChange(f);
                       <td class="bi-num" [attr.data-bi-change]="f.field">@if (ch) { <span [class]="'bi-ch ' + ch.tone">{{ ch.text }}</span> }</td>
                     }
+                  </tr>
+                }
+                @if (savingsTotal(sec); as total) {
+                  <tr class="bi-sum">
+                    <th scope="row" class="col-label">{{ 'Total savings in a year' | t: 'common.caseStudy.savings.totalYear' }}</th>
+                    @for (b of cols; track b.n) { <td class="bi-num" data-bi-savings [attr.data-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: b.n }">{{ b.n === 3 ? total : '—' }}</td> }
+                    @if (view === 'compare') { <td></td> }
                   </tr>
                 }
               </tbody>
@@ -156,6 +164,7 @@ import type { MilestonePhoto, Row } from './milestones.api';
     .info-table tbody th.col-label { font-weight: 600; color: #3d5559; background: #fafcfc; }
     .info-table td, .info-table thead th:not(.col-label) { text-align: center; }
     .info-table .info-heading td { text-align: left; font-weight: 700; color: #17373b; background: var(--zt-tint-2); }
+    .info-table .bi-sum > :is(th.col-label, td) { background: #edf6ea; color: #1e5a35; font-weight: 700; }
     @media (max-width: 639.98px) {
       .ms-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .info-table thead { display: none; }
@@ -173,13 +182,47 @@ export class MilestoneBasicInfo {
   readonly rows = input.required<readonly Row[]>();
   /** The site exterior / interior photos of every milestone (each with its ncCount). */
   readonly photos = input.required<readonly MilestonePhoto[]>();
+  /** 2026-12-23: the form as the case was paid with it (Admin → App Forms); empty: the standard sections. */
+  readonly form = input<readonly BasicFormSection[]>([]);
   /** A photo's address, to show it large. */
   readonly openImage = output<string>();
 
-  protected readonly sections = BASIC_INFO_SECTIONS;
+  /**
+   * The sections in the form's order: one switched off is shown only while it has answers, an added one or one the Admin renamed under
+   * its name; the Admin's own fields come after a section's standard ones. A standard section's key is its place in BASIC_INFO_SECTIONS.
+   */
+  protected readonly sections = computed<{ key: string; title: string; fields: BasicInfoField[] }[]>(() => {
+    const own = (s: BasicFormSection): BasicInfoField[] => s.fields.map((f) => ({ field: f.key, label: f.label, own: f }));
+    const standard = BASIC_INFO_SECTIONS.map((s, i) => ({ key: String(i), title: s.title, fields: s.fields }));
+    const form = this.form();
+    if (!form.length) return standard;
+    const answered = (fields: BasicInfoField[]) => this.biMilestones().some((b) => fields.some((f) => this.value(b, f) !== ''));
+    return form.flatMap((s) => {
+      const at = BASIC_INFO_SECTIONS.findIndex((x) => x.key === s.key);
+      const section = { key: at < 0 ? s.key : String(at), title: s.renamed || (at < 0 ? s.key : standard[at].title), fields: [...(at < 0 ? [] : standard[at].fields), ...own(s)] };
+      return s.on ? (section.fields.length ? [section] : []) : answered(section.fields) ? [section] : [];
+    });
+  });
 
-  protected value(row: Row, field: string): string {
-    return text(row, field);
+  protected sectionOf(key: string): { title: string; fields: BasicInfoField[] } {
+    return this.sections().find((s) => s.key === key) ?? { title: '', fields: [] };
+  }
+
+  protected value(b: { n: number; row: Row }, f: BasicInfoField): string {
+    return f.own ? (b.n === 1 ? f.own.at1 : b.n === 3 ? f.own.at3 : '') : text(b.row, f.field);
+  }
+
+  /** The answer as the page writes it: a saving in rupees. */
+  protected shown(b: { n: number; row: Row }, f: BasicInfoField): string {
+    const value = this.value(b, f);
+    const amount = f.own?.caseStudy === 'saving' && value ? Number(value.replace(/,/g, '')) : NaN;
+    return Number.isFinite(amount) ? rupees(amount) : value;
+  }
+
+  /** The savings of a section added up; '' unless it has two or more. */
+  protected savingsTotal(key: string): string {
+    const amounts = this.sectionOf(key).fields.filter((f) => f.own?.caseStudy === 'saving').map((f) => Number(f.own!.at3.replace(/,/g, '') || NaN)).filter(Number.isFinite);
+    return amounts.length > 1 ? rupees(amounts.reduce((a, b) => a + b, 0)) : '';
   }
 
   /** Each captured milestone's basic information, in order. */
@@ -187,18 +230,18 @@ export class MilestoneBasicInfo {
     this.rows().map((row) => ({ n: num(row, 'NcCount'), row })).filter((b) => b.n > 0).sort((a, b) => a.n - b.n));
 
   /** The change of a figure from the first captured milestone to the latest, green when it moved the better way. */
-  protected biChange(field: string): { text: string; tone: 'good' | 'bad' | 'same' | 'plain'; better: boolean | null } | null {
+  protected biChange(f: BasicInfoField): { text: string; tone: 'good' | 'bad' | 'same' | 'plain'; better: boolean | null } | null {
     const all = this.biMilestones();
     if (all.length < 2) return null;
-    const value = (r: Row) => { const v = text(r, field).replace(/,/g, ''); return v === '' ? NaN : Number(v); };
-    const a = value(all[0].row);
-    const b = value(all[all.length - 1].row);
+    const value = (b: { n: number; row: Row }) => { const v = this.value(b, f).replace(/,/g, ''); return v === '' ? NaN : Number(v); };
+    const a = value(all[0]);
+    const b = value(all[all.length - 1]);
     if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
     const diff = b - a;
     if (diff === 0) return { text: t('staff.milestoneDetails.basicInfo.noChange', 'No change'), tone: 'same', better: null };
     const round = (x: number) => String(Math.round(x * 100) / 100);
     const pct = a !== 0 ? ` (${diff > 0 ? '+' : '−'}${round(Math.abs(diff / a) * 100)}%)` : '';
-    const dir = BASIC_INFO_BETTER[field];
+    const dir = f.own ? f.own.better : BASIC_INFO_BETTER[f.field];
     const better = dir ? (dir === 'lower') === (diff < 0) : null;
     return { text: `${diff > 0 ? '▲' : '▼'} ${round(Math.abs(diff))}${pct}`, tone: better === null ? 'plain' : better ? 'good' : 'bad', better };
   }
@@ -211,7 +254,7 @@ export class MilestoneBasicInfo {
     return { milestones, rows: names.map((name) => ({ name, cells: milestones.map((n) => photos.filter((p) => (p.name ?? '').trim() === name && p.ncCount === n)) })) };
   });
 
-  /** The chosen section ('photos' or the index of BASIC_INFO_SECTIONS) and view. */
+  /** The chosen section ('photos' or a key of sections()) and view. */
   private readonly biSectionPicked = signal<string>('photos');
   private readonly biViewPicked = signal<number | 'compare' | null>(null);
   protected readonly biSection = this.biSectionPicked.asReadonly();
@@ -222,21 +265,21 @@ export class MilestoneBasicInfo {
   /** The milestones that captured something in a section. */
   protected biCaptured(key: string): number[] {
     if (key === 'photos') return [...new Set(this.photos().map((p) => p.ncCount ?? 0).filter((n) => n > 0))].sort((a, b) => a - b);
-    const fields = BASIC_INFO_SECTIONS[+key]?.fields ?? [];
-    return this.biMilestones().filter((b) => fields.some((f) => text(b.row, f.field) !== '')).map((b) => b.n);
+    const fields = this.sectionOf(key).fields;
+    return this.biMilestones().filter((b) => fields.some((f) => this.value(b, f) !== '')).map((b) => b.n);
   }
 
   protected biTitle(key: string): string {
-    return key === 'photos' ? t('staff.milestoneDetails.basicInfo.photosTitle', 'Site photos') : BASIC_INFO_SECTIONS[+key]?.title ?? '';
+    return key === 'photos' ? t('staff.milestoneDetails.basicInfo.photosTitle', 'Site photos') : this.sectionOf(key).title;
   }
 
   /** The left panel: each section with how many of its figures improved / got worse, and which milestones captured it. */
-  protected readonly biNav = computed(() => ['photos', ...BASIC_INFO_SECTIONS.map((_, i) => String(i))].map((key) => {
+  protected readonly biNav = computed(() => ['photos', ...this.sections().map((s) => s.key)].map((key) => {
     let good = 0;
     let bad = 0;
     if (key !== 'photos') {
-      for (const f of BASIC_INFO_SECTIONS[+key].fields) {
-        const ch = this.biChange(f.field);
+      for (const f of this.sectionOf(key).fields) {
+        const ch = this.biChange(f);
         if (ch?.better === true) good++;
         else if (ch?.better === false) bad++;
       }

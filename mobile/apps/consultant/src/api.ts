@@ -340,7 +340,9 @@ export class SaApi {
   }
 
   /** New in V4 (docs/mobile/APP-FORMS.md). */
-  getFormDefinition(form: string) {
-    return this.retrofit.getJson<FormDefinition>(this.hosts.sa + 'Forms/Definition?form=' + encodeURIComponent(form));
+  getFormDefinition(form: string, unit?: { zedId: string; certificationType: string }) {
+    // 2026-12-23: with the unit, the form as its case was paid with it, at its open milestone.
+    const of = unit ? `&zedId=${encodeURIComponent(unit.zedId)}&certificationType=${encodeURIComponent(unit.certificationType)}` : '';
+    return this.retrofit.getJson<FormDefinition>(this.hosts.sa + 'Forms/Definition?form=' + encodeURIComponent(form) + of);
   }
 }

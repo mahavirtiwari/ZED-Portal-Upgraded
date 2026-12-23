@@ -20,9 +20,11 @@ internal sealed class AppFormSubmission
 
     private readonly IAppFormStore store;
     private readonly AppFormCheck check;
+    private readonly int? milestone;
 
-    private AppFormSubmission(IAppFormStore store, EffectiveAppForm form, AppFormCheck check, string? error)
+    private AppFormSubmission(IAppFormStore store, EffectiveAppForm form, AppFormCheck check, string? error, int? milestone)
     {
+        this.milestone = milestone;
         this.store = store;
         this.check = check;
         Form = form;
@@ -42,13 +44,21 @@ internal sealed class AppFormSubmission
     {
         var forms = http.RequestServices.GetRequiredService<AppForms>();
         var unit = string.IsNullOrWhiteSpace(zedId) || string.IsNullOrWhiteSpace(certificationType) ? null
-            : await AppFormUnit.ForAsync(http.RequestServices.GetRequiredService<ISqlExecutor>(), zedId.Trim(), certificationType, ct);
+            : system == PortalSystem.Consultancy
+                ? await AppFormUnit.AtMilestoneAsync(http.RequestServices.GetRequiredService<ISqlExecutor>(), zedId.Trim(), certificationType, ct)
+                : await AppFormUnit.ForAsync(http.RequestServices.GetRequiredService<ISqlExecutor>(), zedId.Trim(), certificationType, ct);
         var form = await forms.GetAsync(system, formKey, ct, unit) ?? throw new InvalidOperationException($"{formKey} is not a form of {system}.");
         var strict = !string.IsNullOrWhiteSpace(formVersion);
+        var current = strict && string.Equals(formVersion!.Trim(), form.Version, StringComparison.Ordinal);
+        // 2026-12-23: an app that loads the form without the unit has the Admin's form of today on screen, the case the one of its payment:
+        // what that app did not ask for (a field or section switched off since) is not required of it.
+        if (strict && !current && unit is not null && await forms.GetWithoutUnitAsync(system, formKey, ct) is { } today
+            && string.Equals(formVersion!.Trim(), today.Version, StringComparison.Ordinal))
+            form = form.RequiredAsShownBy(today);
         var check = AppFormRules.Check(form, customFields, standard, strict);
         var error = check.Error;
-        if (error is not null && strict && !string.Equals(formVersion!.Trim(), form.Version, StringComparison.Ordinal)) error += " " + FormChanged;
-        return new AppFormSubmission(forms.Store, form, check, error);
+        if (error is not null && strict && !current) error += " " + FormChanged;
+        return new AppFormSubmission(forms.Store, form, check, error, unit?.Milestone);
     }
 
     /// <summary>Stores the answers to the Admin's fields; false (logged) when the database refused them.</summary>
@@ -57,7 +67,9 @@ internal sealed class AppFormSubmission
         if (check.CustomValues.Count == 0) return true;
         try
         {
-            await store.SaveValuesAsync(Form.Spec.Key, zedId, Certification(certification), check.CustomValues, submittedBy, ct);
+            // 2026-12-23 (migration 0271): a handholding case keeps milestone 1's and milestone 3's answers apart.
+            if (milestone is { } m) await store.SaveMilestoneValuesAsync(Form.Spec.Key, zedId, Certification(certification), m, check.CustomValues, submittedBy, ct);
+            else await store.SaveValuesAsync(Form.Spec.Key, zedId, Certification(certification), check.CustomValues, submittedBy, ct);
             return true;
         }
         catch (DbException ex)

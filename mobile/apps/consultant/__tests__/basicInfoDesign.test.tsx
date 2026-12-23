@@ -3,12 +3,12 @@
 // source (Unit + % of total consumption, "x of 2" -> check), the "Measures Taken" box (voice typing, n/500), Save section.
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { StackNavigator, UiHost, type FormDefinition } from '@zed/shared';
+import { basicInfoForSubmit, StackNavigator, UiHost, type FormDefinition } from '@zed/shared';
 import { SCREENS } from '../App';
 import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { BUILT_IN_BASIC_INFO, CONSULTANT_BASIC_INFO } from '../src/forms';
-import { Status } from '../src/models';
+import { basicInfoSection, Status, updatedBasicInfoStatus } from '../src/models';
 import { unitTextKey } from '../src/screens/BasicInfoScreens';
 import { FakeServer, makeApp } from './helpers/harness';
 import { loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
@@ -145,6 +145,44 @@ describe('Basic Information section: the approved design', () => {
     expect(texts(r)).toContain('All requirements captured for this section.');
     await act(async () => handler(r, 'section-footer-proceed').props.onPress());
     expect(app.details!.saBasicInformation!.financialPerformance).toMatchObject({ turnover: '120', grossProfit: '12', status: { status: Status.COMPLETED } });
+  });
+
+  it("2026-12-23: milestone 3's own form: its added section with a note, the savings in rupees and their total", async () => {
+    const app = await openCase();
+    const def: FormDefinition = {
+      ...BUILT_IN_BASIC_INFO,
+      status: '1',
+      version: 'm3',
+      sections: [{ key: 'financialPerformance', label: 'Money' }, { key: 'sec_savings', label: 'Savings', help: 'What the unit saves in a year', custom: true }],
+      fields: [
+        ...BUILT_IN_BASIC_INFO.fields.filter(f => f.section === 'financialPerformance'),
+        { key: 'cf_energy', label: 'Savings from energy cost', type: 'number', required: true, custom: true, section: 'sec_savings', order: 10, saving: true },
+        { key: 'cf_ot', label: 'Savings from overtime', type: 'number', required: false, custom: true, section: 'sec_savings', order: 20, saving: true },
+      ],
+    };
+    expect(app.basicInfoForm).toContain(CONSULTANT_BASIC_INFO + '@' + ZED_ID);
+    await app.forms.refresh(app.basicInfoForm, async () => def);
+    const r = render(app, 'sec_savings');
+    await act(async () => undefined);
+    expect(texts(r)).toEqual(expect.arrayContaining(['What the unit saves in a year', 'Total savings in a year', '₹ 0']));
+    expect(texts(r)).not.toContain('Every requirement is mandatory.');
+    expect(textOf(r, 'requirement-cf_energy-rupee')).toBe('₹');
+    expect(hosts(r, 'requirement-cf_energy-unit')).toHaveLength(0);
+    type(r, 'cf_energy', '420000');
+    type(r, 'cf_ot', '180000');
+    expect(texts(r)).toContain('₹ 6,00,000');
+    await act(async () => handler(r, 'section-footer-proceed').props.onPress());
+    const info = app.details!.saBasicInformation!;
+    expect(basicInfoSection(info, 'sec_savings').status.status).toBe(Status.COMPLETED);
+    // The sections of the form decide: the eight others are not waited for.
+    info.shownSections = def.sections.map(s => s.key);
+    expect(updatedBasicInfoStatus(info)).toBe(Status.IN_PROGRESS);
+    basicInfoSection(info, 'financialPerformance').status.status = Status.COMPLETED;
+    expect(updatedBasicInfoStatus(info)).toBe(Status.COMPLETED);
+    // The status and the list of sections stay on the phone.
+    const sent = basicInfoForSubmit(info).basicInformation as unknown as Record<string, unknown>;
+    expect(sent.sectionStatus).toBeUndefined();
+    expect(sent.shownSections).toBeUndefined();
   });
 
   it("an Admin's custom fields still render and save: a number as a card with its chip, a drop-down through the shared control", async () => {

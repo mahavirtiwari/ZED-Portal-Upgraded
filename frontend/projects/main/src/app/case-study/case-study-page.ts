@@ -6,10 +6,11 @@ import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../content/page-text';
 import { PRINT_PAGE, zedTitle } from '../report/report-page';
-import { figurePages, glance, photoPages } from './case-study-layout';
+import { figurePages, glance, photoPages, withSavingsTable } from './case-study-layout';
 import { CaseStudySweep } from './case-study-parts';
 import { CaseStudyOwnerPage, CaseStudyPhotos } from './case-study-photos';
 import { CaseStudyResults } from './case-study-results';
+import { CaseStudySavingsPage } from './case-study-savings';
 import { CaseStudyTable } from './case-study-table';
 import { CaseStudyUnitPage } from './case-study-unit';
 import { CASE_STUDY_PREVIEW_KEY, CASE_STUDY_PREVIEW_URL, CaseStudy, CaseStudyOptions, msmeCaseStudyUrl, staffCaseStudyUrl } from './case-study.api';
@@ -20,7 +21,7 @@ interface Section { id: string; label: string }
 
 /**
  * The handholding case study as a page (2026-12-17; redesigned 2026-12-23, approved design docs/designs/case-study.html): cover,
- * the unit, results at a glance, all figures, before and after, the owner, back page. The report viewer's toolbar and A4 sheets with Print and Download PDF (the browser's "Save as PDF"; nothing is stored).
+ * the unit, results at a glance, the savings analysis (when savings were recorded at Milestone 3), all figures, before and after, the owner, back page. The report viewer's toolbar and A4 sheets with Print and Download PDF (the browser's "Save as PDF"; nothing is stored).
  * <ul>
  * <li>/msme/report/case-study/{level}: the signed-in unit's own (after it accepted the last milestone).</li>
  * <li>/staff/report/case-study/{level}/{zedId}: main's Admin; Consultancy's admins and the case's Consultant Organisation.</li>
@@ -30,7 +31,7 @@ interface Section { id: string; label: string }
  */
 @Component({
   selector: 'zed-case-study-page',
-  imports: [TextPipe, CaseStudySweep, CaseStudyUnitPage, CaseStudyResults, CaseStudyTable, CaseStudyPhotos, CaseStudyOwnerPage],
+  imports: [TextPipe, CaseStudySweep, CaseStudyUnitPage, CaseStudyResults, CaseStudySavingsPage, CaseStudyTable, CaseStudyPhotos, CaseStudyOwnerPage],
   templateUrl: './case-study-page.html',
   styleUrl: './case-study-page.scss',
   // The A4 sheets' styles apply to the whole page (and to print); all under .zed-report.cs-study.
@@ -58,18 +59,19 @@ export class CaseStudyPage implements OnInit {
   protected readonly glance = computed(() => {
     const s = this.study();
     if (!s?.show.results) return null;
-    const g = glance(s.groups, s.headlines.length);
+    const g = glance(s.groups, s.headlines.length + (s.savings?.headline ? 1 : 0));
     return g.improved ? g : null;
   });
-  protected readonly figures = computed(() => (this.study()?.show.results ? figurePages(this.study()!.groups) : []));
+  protected readonly figures = computed(() => (this.study()?.show.results ? withSavingsTable(figurePages(this.study()!.groups), this.study()!.savings?.items.length ?? 0) : []));
   protected readonly photos = computed(() => (this.study()?.show.photos ? photoPages(this.study()!.photos) : []));
 
   /** The page number each section starts on (the cover is 1, the unit 2). */
   protected readonly starts = computed(() => {
     const results = 3;
-    const figures = results + (this.glance()?.pages.length ?? 0);
+    const savings = results + (this.glance()?.pages.length ?? 0);
+    const figures = savings + (this.study()?.savings ? 1 : 0);
     const photos = figures + this.figures().length;
-    return { results, figures, photos, owner: photos + this.photos().length };
+    return { results, savings, figures, photos, owner: photos + this.photos().length };
   });
 
   protected readonly groupOf = (figure: string): string => this.study()?.groups.find((g) => g.figures.some((f) => f.key === figure))?.key ?? '';
@@ -82,6 +84,7 @@ export class CaseStudyPage implements OnInit {
       { id: 'cs-cover', label: t('common.caseStudy.coverChip', 'Cover') },
       { id: 'cs-unit', label: t('common.caseStudy.unit.title', 'About the unit') },
       this.glance() ? { id: 'cs-results', label: t('common.caseStudy.results.title', 'Results at a glance') } : null,
+      s.savings ? { id: 'cs-savings', label: t('common.caseStudy.savings.title', 'Savings analysis') } : null,
       this.figures().length ? { id: 'cs-figures', label: t('common.caseStudy.results.table', 'All figures') } : null,
       this.photos().length ? { id: 'cs-photos', label: t('common.caseStudy.photos.title', 'Before and after') } : null,
       s.show.owner && s.owner ? { id: 'cs-owner', label: t('common.caseStudy.owner.title', 'Hear from the owner') } : null,

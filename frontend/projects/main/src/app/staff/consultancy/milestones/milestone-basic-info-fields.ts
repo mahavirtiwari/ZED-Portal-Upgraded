@@ -12,7 +12,13 @@ export interface BasicInfoField {
   half?: boolean;
   /** Black sub-heading above the field (the energy source). */
   readonly heading?: string;
+  /** 2026-12-23: a field of the Admin's own (App Forms), with its answers. */
+  own?: BasicFormField;
 }
+
+/** 2026-12-23: the consultant's form as the case was paid with it (HandholdingBasicForm on the server). */
+export interface BasicFormField { key: string; label: string; type: string; milestone: number | null; caseStudy: string | null; better: string | null; figure: string | null; at1: string; at3: string }
+export interface BasicFormSection { key: string; custom: boolean; on: boolean; milestone: number | null; renamed: string | null; fields: BasicFormField[] }
 
 /**
  * 2026-12-14 (Basic Information redesign): which way a figure should move between milestones; a change the better way is
@@ -50,8 +56,10 @@ function measuresTaken(): string {
 }
 
 /** The "Basic Information" tab (ConsultancyBasicInformation), its sections, captions and order as on the old page. */
-export const BASIC_INFO_SECTIONS: { readonly title: string; fields: BasicInfoField[] }[] = [
+/** key: the section of the consultant's form in Admin → App Forms. */
+export const BASIC_INFO_SECTIONS: { readonly key: string; readonly title: string; fields: BasicInfoField[] }[] = [
   {
+    key: 'occupationalSafety',
     get title() { return t('staff.milestoneDetails.basicInfo.safety.title', 'Occupational (Workplace) Safety'); }, fields: [
       { field: 'NumOfAccedents', get label() { return t('staff.milestoneDetails.basicInfo.accidents.label', 'No. of accidents (incl. fatalities & disabilities caused, if any)'); } },
       { field: 'NumOfNearMisses', get label() { return t('staff.milestoneDetails.basicInfo.nearMisses.label', 'No. of near misses'); } },
@@ -60,18 +68,21 @@ export const BASIC_INFO_SECTIONS: { readonly title: string; fields: BasicInfoFie
     ],
   },
   {
+    key: 'measurementOfTimelyDelivery',
     get title() { return t('staff.milestoneDetails.basicInfo.delivery.title', 'Measurement of Timely Delivery'); }, fields: [
       { field: 'NumOfDeliveries', get label() { return t('staff.milestoneDetails.basicInfo.deliveries.label', 'Number of Deliveries'); } },
       { field: 'NumOfDeliveriesOntimeFull', get label() { return t('staff.milestoneDetails.basicInfo.otif.label', 'Number of Deliveries made On Time In Full (OTIF) per month'); } },
     ],
   },
   {
+    key: 'plannedMaintenanceCalibration',
     get title() { return t('staff.milestoneDetails.basicInfo.maintenance.title', 'Planned Maintenance & Calibration'); }, fields: [
       { field: 'MeanTimeToRepair', get label() { return t('staff.milestoneDetails.basicInfo.mttr.label', 'Mean Time To Repair (MTTR)'); } },
       { field: 'MeanTimeBetweenFailure', get label() { return t('staff.milestoneDetails.basicInfo.mtbf.label', 'Mean Time Between Failure (MTBF)'); } },
     ],
   },
   {
+    key: 'energyManagement',
     get title() { return t('staff.milestoneDetails.basicInfo.energy.title', 'Energy Management'); }, fields: [
       ...ENERGY_SOURCES.flatMap((prefix): BasicInfoField[] => [
         { field: `${prefix}Unit`, get label() { return t('staff.milestoneDetails.basicInfo.energy.unit.label', 'Unit'); }, half: true, get heading() { return energyHeading(prefix); } },
@@ -82,6 +93,7 @@ export const BASIC_INFO_SECTIONS: { readonly title: string; fields: BasicInfoFie
     ],
   },
   {
+    key: 'environmentManagement',
     get title() { return t('staff.milestoneDetails.basicInfo.environment.title', 'Environment Management'); }, fields: [
       { field: 'Cox', get label() { return t('staff.milestoneDetails.basicInfo.cox.label', 'COx (please mention unit)'); } },
       { field: 'Nox', get label() { return t('staff.milestoneDetails.basicInfo.nox.label', 'NOx (please mention unit)'); } },
@@ -98,6 +110,7 @@ export const BASIC_INFO_SECTIONS: { readonly title: string; fields: BasicInfoFie
     ],
   },
   {
+    key: 'humanResourceManagement',
     get title() { return t('staff.milestoneDetails.basicInfo.hr.title', 'Human Resource Management'); }, fields: [
       { field: 'EmpEngagedInActivities', get label() { return t('staff.milestoneDetails.basicInfo.employeesEngaged.label', '% of employees engaged in improvement activities'); } },
       { field: 'NumOfSuggestions', get label() { return t('staff.milestoneDetails.basicInfo.suggestions.label', 'No. of suggestions received'); } },
@@ -105,6 +118,7 @@ export const BASIC_INFO_SECTIONS: { readonly title: string; fields: BasicInfoFie
     ],
   },
   {
+    key: 'measurementAnalysis',
     get title() { return t('staff.milestoneDetails.basicInfo.analysis.title', 'Measurement & Analysis'); }, fields: [
       { field: 'Defects', get label() { return t('staff.milestoneDetails.basicInfo.defects.label', 'Defects (%)'); } },
       { field: 'ReWork', get label() { return t('staff.milestoneDetails.basicInfo.rework.label', 'Rework (%)'); } },
@@ -116,6 +130,7 @@ export const BASIC_INFO_SECTIONS: { readonly title: string; fields: BasicInfoFie
     ],
   },
   {
+    key: 'naturalResourcesManagement',
     get title() { return t('staff.milestoneDetails.basicInfo.resources.title', 'Natural Resources Management'); }, fields: [
       { field: 'Water', get label() { return t('staff.milestoneDetails.basicInfo.water.label', 'Water (Litres)'); } },
       { field: 'Minarals', get label() { return t('staff.milestoneDetails.basicInfo.minerals.label', 'Minerals (Coal) (Kg)'); } },
@@ -129,6 +144,7 @@ export const BASIC_INFO_SECTIONS: { readonly title: string; fields: BasicInfoFie
     ],
   },
   {
+    key: 'financialPerformance',
     get title() { return t('staff.milestoneDetails.basicInfo.finance.title', 'Financial Performance (Previous Financial Year)'); }, fields: [
       { field: 'TurnOver', get label() { return t('staff.milestoneDetails.basicInfo.turnover.label', 'Turnover'); } },
       { field: 'GrossProfit', get label() { return t('staff.milestoneDetails.basicInfo.grossProfit.label', 'Gross Profit'); } },

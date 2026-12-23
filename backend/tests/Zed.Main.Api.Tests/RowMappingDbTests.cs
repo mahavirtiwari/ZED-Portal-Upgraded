@@ -1783,6 +1783,39 @@ public sealed class RowMappingDbTests
     }
 
     /// <summary>
+    /// 2026-12-23 (migrations 0270, 0271): the handholding form's rows and answers on ZED_CONSULTANT: a section and a saving saved and read
+    /// back with their milestone, milestone 1's and 3's answers side by side, and the case's open milestone. Rolled back.
+    /// </summary>
+    [Fact]
+    public async Task The_handholding_form_keeps_sections_and_the_answers_of_each_milestone()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        b.InitialCatalog = b.InitialCatalog.Replace("ZEDCS_V2_LIVE", "ZED_CONSULTANT", StringComparison.OrdinalIgnoreCase);
+        var db = new SqlExecutor(b.ConnectionString);
+        const string Form = Zed.Core.Forms.AppFormCatalogue.ConsultantBasicInfo;
+        await Assert.ThrowsAsync<OperationCanceledException>(() => db.InTransactionAsync(async tx =>
+        {
+            var store = new Zed.Core.Forms.SqlAppFormStore(tx, Microsoft.Extensions.Logging.Abstractions.NullLogger<Zed.Core.Forms.SqlAppFormStore>.Instance);
+            await store.SaveFieldAsync(new Zed.Core.Forms.AppFormFieldRow(Form, "section:sec_dbtest", true, "Savings", null, Zed.Core.Forms.AppFormSections.Type, null, true, 900,
+                null, null, null, null, Milestones: "3"), "DBTEST", default);
+            await store.SaveFieldAsync(new Zed.Core.Forms.AppFormFieldRow(Form, "cf_dbtest", true, "Savings from energy", null, "number", false, true, 10,
+                "sec_dbtest", null, null, null, Milestones: "3", CaseStudy: "saving", CaseStudyFigure: "TotalCost"), "DBTEST", default);
+            var form = (await new Zed.Core.Forms.AppForms(store).GetAsync(Zed.Core.Http.PortalSystem.Consultancy, Form, default))!;
+            Assert.Equal(3, form.Sections.Single(s => s.Key == "sec_dbtest").Milestone);
+            Assert.Equal((3, "saving", "TotalCost"), form.Find("cf_dbtest") is { } f ? (f.Milestone, f.CaseStudy, f.CaseStudyFigure) : default);
+
+            Assert.False(await store.HasAnswersAsync(Form, ["cf_dbtest"]));
+            foreach (var (milestone, value) in new[] { (1, "10"), (3, "20"), (3, "30") })
+                await store.SaveMilestoneValuesAsync(Form, "ZEDDBTEST1", "Silver", milestone, new Dictionary<string, string?> { ["cf_dbtest"] = value }, "DBTEST");
+            Assert.Equal([(1, "10"), (3, "30")], (await store.MilestoneValuesAsync("ZEDDBTEST1", "Silver")).OrderBy(v => v.Milestone).Select(v => (v.Milestone, v.Value!)));
+            Assert.True(await store.HasAnswersAsync(Form, ["cf_dbtest"]));
+            await Zed.Core.Forms.AppFormUnit.AtMilestoneAsync(tx, "ZEDDBTEST1", "Silver", default);
+            throw new OperationCanceledException();   // nothing is kept
+        }, default));
+    }
+
+    /// <summary>
     /// 2026-12-09 (approved Financial dashboard): the fee payments, claims, TU claims, counted cases, approved invoices and agency names
     /// read as the dashboard reads them, on ZED_TEST_SQL's database and its ZED_CONSULTANT and ZED_SURVEILLANCE namesakes.
     /// </summary>

@@ -1,5 +1,6 @@
 import { formatDate } from '@angular/common';
-import type { CaseStudyFigure, CaseStudyGroupView } from '../case-study/case-study.api';
+import type { CaseStudyFigure, CaseStudyGroupView, CaseStudySavings } from '../case-study/case-study.api';
+import { labelOf } from '../case-study/case-study-labels';
 import { t } from '../content/page-text';
 import type {
   MilestoneAction, MilestoneCheckpoint, MilestoneDetail, MilestoneEvent, MilestoneParameter, MilestoneRequirement,
@@ -248,20 +249,21 @@ function peopleHeight(people: { label: string; value: string }[]): number {
 
 // ---------------------------------------------------------------- the figures
 
-export interface FigureGroup { key: string; again: boolean; figures: CaseStudyFigure[]; group: CaseStudyGroupView; mix: boolean; measures: boolean }
+export interface FigureGroup { key: string; again: boolean; figures: CaseStudyFigure[]; group: CaseStudyGroupView; mix: boolean; measures: boolean; savings?: CaseStudySavings | null }
 export interface FigurePage { left: FigureGroup[]; right: FigureGroup[] }
 
 const COLUMN = 327;
-export function figureGroupHeight(g: FigureGroup, before: boolean, label: (key: string) => string): number {
+export function figureGroupHeight(g: FigureGroup, before: boolean): number {
   const measures = [g.group.measuresBefore, g.group.measuresAfter].filter((x) => !!x) as string[];
   return 50 + (g.mix ? 48 + Math.max(g.group.mix!.before.length, g.group.mix!.after.length) * 18 + (before ? 0 : 18) : 0) +
-    g.figures.reduce((h, f) => h + (before ? 6 + lines(label(f.key), 210, 14) * 21 : 9 + 34 + lines(label(f.key), 205, 13) * 17), 0) +
+    g.figures.reduce((h, f) => h + (before ? 6 + lines(labelOf(f), 210, 14) * 21 : 9 + 34 + lines(labelOf(f), 205, 13) * 17), 0) +
+    (g.savings ? g.savings.items.reduce((h, x) => h + 6 + lines(x.label, 210, 14) * 21, 42) : 0) +
     (g.measures ? 28 + measures.reduce((h, m) => h + textLines(m, COLUMN, 13) * 19 + 19, 0) : 0);
 }
 
 /** The figure groups in two columns a page, in their order; the last page's columns as even as they can be. A long group runs on. */
-export function figurePages(groups: CaseStudyGroupView[], before: boolean, label: (key: string) => string): FigurePage[] {
-  const height = (g: FigureGroup) => figureGroupHeight(g, before, label);
+export function figurePages(groups: CaseStudyGroupView[], before: boolean, savings?: CaseStudySavings | null): FigurePage[] {
+  const height = (g: FigureGroup) => figureGroupHeight(g, before);
   const pieces: FigureGroup[] = groups.flatMap((group) => {
     const out: FigureGroup[] = [];
     let piece: FigureGroup = { key: group.key, again: false, figures: [], group, mix: !!group.mix, measures: false };
@@ -275,6 +277,11 @@ export function figurePages(groups: CaseStudyGroupView[], before: boolean, label
     piece.measures = !!(group.measuresBefore || group.measuresAfter);
     return [...out, piece];
   });
+  // 2026-12-23: Milestone 3's savings close the figures.
+  if (savings) {
+    const group: CaseStudyGroupView = { key: 'savings', chart: 'table', figures: [], mix: null, measuresBefore: null, measuresAfter: null };
+    pieces.push({ key: 'savings', again: false, figures: [], group, mix: false, measures: false, savings });
+  }
   const fill = (from: number, room: number): number => {
     let h = 0;
     let i = from;

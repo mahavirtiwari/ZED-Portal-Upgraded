@@ -25,10 +25,46 @@ namespace Zed.Core.Forms;
 /// <param name="WhenField">2026-12-09 (migration 0151): an own field is asked only when this field is answered <paramref name="WhenEquals"/>.</param>
 /// <param name="MaxLength">2026-12-09 (migration 0151): an own text field's most characters.</param>
 /// <param name="MinValue">2026-12-09 (migration 0151): an own number field's smallest and largest answer.</param>
+/// <param name="Milestones">2026-12-23 (migration 0270): an own field or section is asked at this handholding milestone only ("1" or "3"); null = both.</param>
+/// <param name="CaseStudy">2026-12-23 (migration 0270): the case study's use of the answer (<see cref="AppFormCaseStudy"/>); null = none.</param>
+/// <param name="CaseStudyBetter">"lower" or "higher": the better way of a before / after figure.</param>
+/// <param name="CaseStudyFigure">The standard figure behind a saving (a column of ConsultancyBasicInformation).</param>
 public sealed record AppFormFieldRow(string FormKey, string FieldKey, bool Custom, string? Label, string? Help, string? Type, bool? Required,
     bool Enabled, int? SortOrder, string? Section, string? OptionsJson, string? UpdatedBy, DateTime? UpdatedOn,
     string? Levels = null, string? NicSectors = null, bool? ValidationRequired = null, int? MaxItems = null,
-    string? WhenField = null, string? WhenEquals = null, int? MaxLength = null, decimal? MinValue = null, decimal? MaxValue = null);
+    string? WhenField = null, string? WhenEquals = null, int? MaxLength = null, decimal? MinValue = null, decimal? MaxValue = null,
+    string? Milestones = null, string? CaseStudy = null, string? CaseStudyBetter = null, string? CaseStudyFigure = null);
+
+/// <summary>2026-12-23 (migration 0270, the user: "Those fields should be the part of final report of case study"): what the
+/// handholding case study does with an own number of the consultant's Basic Information.</summary>
+public static class AppFormCaseStudy
+{
+    /// <summary>Rupees a year, asked at milestone 3: on the Savings analysis page and in the total.</summary>
+    public const string Saving = "saving";
+    /// <summary>Before (milestone 1) and after (milestone 3).</summary>
+    public const string Compare = "compare";
+    public const string Lower = "lower";
+    public const string Higher = "higher";
+}
+
+/// <summary>
+/// 2026-12-23 (migration 0270): the sections of a form with several of them, which the Admin can rename, move, switch off and add
+/// to: rows of dbo.V4AppFormFields with the key <c>section:&lt;key&gt;</c>.
+/// </summary>
+public static class AppFormSections
+{
+    public const string Prefix = "section:";
+    /// <summary>The type of an added section's row (not an <see cref="AppFieldTypes.Custom"/> type, so it is never read as a field).</summary>
+    public const string Type = "section";
+
+    public static bool IsRow(AppFormFieldRow r) => r.FieldKey.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Only a form of several sections has sections the Admin may change (the handholding consultant app's).</summary>
+    public static bool Editable(AppFormSpec spec) => spec.Sections.Count > 1;
+
+    /// <summary>A stored milestone ("1" or "3"), or null = every milestone.</summary>
+    public static int? Milestone(string? stored) => stored?.Trim() switch { "1" => 1, "3" => 3, _ => null };
+}
 
 /// <summary>
 /// The unit and level a form is filled for: a field limited to other levels or NIC sectors is not shown to it (V4). The
@@ -44,6 +80,34 @@ public sealed record AppFormUnit(string Level, string? NicSector)
     /// Set by <see cref="ForAsync"/>; <see cref="AppForms.GetAsync"/> builds the case's forms from them.
     /// </summary>
     public IReadOnlyList<AppFormFieldRow>? PaidFields { get; init; }
+
+    /// <summary>2026-12-23 (migration 0270): the handholding milestone it is filled at (1 or 3): own fields and sections of the other
+    /// one are not asked. Null = no milestone (the other systems).</summary>
+    public int? Milestone { get; init; }
+
+    /// <summary>The case's open milestone, by the rule of SP_APP_SA_CONSULTANCY_INSERT_BASIC_INFO.</summary>
+    public const string MilestoneSql =
+        "SELECT TOP (1) ISNULL(NcCount, 1) FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification " +
+        "AND SiteAssessorId IS NOT NULL AND SaCertificateNo IS NULL ORDER BY Id DESC;";
+
+    /// <summary><see cref="ForAsync"/> of a handholding case at its open milestone (ZED_CONSULTANT only: elsewhere NcCount is the NC round).</summary>
+    public static async Task<AppFormUnit> AtMilestoneAsync(ISqlExecutor db, string zedId, string certificationType, CancellationToken ct)
+    {
+        var unit = await ForAsync(db, zedId, certificationType, ct);
+        try
+        {
+            var open = (await db.QuerySqlAsync<int?>(MilestoneSql, new
+            {
+                ZedId = new DbString { Value = zedId.Trim(), IsAnsi = true, Length = 50 },
+                Certification = new DbString { Value = certificationType.Trim(), IsAnsi = true, Length = 50 },
+            }, ct)).FirstOrDefault();
+            return unit with { Milestone = open };
+        }
+        catch (System.Data.Common.DbException)
+        {
+            return unit;
+        }
+    }
 
     /// <summary>The case's copy of the Admin's rows (<see cref="PaidFields"/>): the newest record of the unit's level.</summary>
     public const string PaidFieldsSql =
@@ -152,26 +216,51 @@ public interface IAppFormStore
         CancellationToken ct = default);
 
     Task<IReadOnlyList<AppFormValueRow>> ValuesAsync(string zedId, string certification, CancellationToken ct = default);
+
+    /// <summary>2026-12-23 (migration 0271, ZED_CONSULTANT): the answers of one submit at a handholding milestone; the other milestone's stay.</summary>
+    Task SaveMilestoneValuesAsync(string formKey, string zedId, string certification, int milestone, IReadOnlyDictionary<string, string?> values,
+        string submittedBy, CancellationToken ct = default) => SaveValuesAsync(formKey, zedId, certification, values, submittedBy, ct);
+
+    /// <summary>The answers of a handholding case with their milestone (0 = before migration 0271).</summary>
+    async Task<IReadOnlyList<AppFormMilestoneValue>> MilestoneValuesAsync(string zedId, string certification, CancellationToken ct = default) =>
+        (await ValuesAsync(zedId, certification, ct)).Select(v => new AppFormMilestoneValue(v.FormKey, v.FieldKey, v.Value, 0)).ToList();
+
+    /// <summary>Whether any case has an answer to one of these fields (an added section with answers is kept).</summary>
+    Task<bool> HasAnswersAsync(string formKey, IReadOnlyList<string> fieldKeys, CancellationToken ct = default) => Task.FromResult(false);
 }
+
+/// <summary>2026-12-23: an answer of a handholding case and the milestone it was given at.</summary>
+public sealed record AppFormMilestoneValue(string FormKey, string FieldKey, string? Value, int Milestone);
 
 public sealed class SqlAppFormStore(ISqlExecutor db, ILogger<SqlAppFormStore> log) : IAppFormStore
 {
     public const string FieldsSql =
         "SELECT FormKey, FieldKey, Custom, Label, Help, Type, Required, Enabled, SortOrder, Section, OptionsJson, UpdatedBy, UpdatedOn, Levels, NicSectors, " +
-        "NeedsVerification AS ValidationRequired, MaxItems, WhenField, WhenEquals, MaxLength, MinValue, MaxValue FROM dbo.V4AppFormFields WHERE FormKey = @FormKey;";
+        "NeedsVerification AS ValidationRequired, MaxItems, WhenField, WhenEquals, MaxLength, MinValue, MaxValue, Milestones, CaseStudy, CaseStudyBetter, CaseStudyFigure " +
+        "FROM dbo.V4AppFormFields WHERE FormKey = @FormKey;";
+
+    /// <summary>The columns of migration 0270 as NULL (the statements before it).</summary>
+    private const string No0270 =
+        ", CAST(NULL AS varchar(10)) AS Milestones, CAST(NULL AS varchar(20)) AS CaseStudy, CAST(NULL AS varchar(10)) AS CaseStudyBetter, CAST(NULL AS varchar(50)) AS CaseStudyFigure ";
+
+    /// <summary>Before migration 0270 (no milestones or case study yet): the missing columns as NULL.</summary>
+    public const string FieldsSql0151 =
+        "SELECT FormKey, FieldKey, Custom, Label, Help, Type, Required, Enabled, SortOrder, Section, OptionsJson, UpdatedBy, UpdatedOn, Levels, NicSectors, " +
+        "NeedsVerification AS ValidationRequired, MaxItems, WhenField, WhenEquals, MaxLength, MinValue, MaxValue" + No0270 +
+        "FROM dbo.V4AppFormFields WHERE FormKey = @FormKey;";
 
     /// <summary>Before migration 0151 (no conditions or limits of own fields yet): the missing columns as NULL.</summary>
     public const string FieldsSql0094 =
         "SELECT FormKey, FieldKey, Custom, Label, Help, Type, Required, Enabled, SortOrder, Section, OptionsJson, UpdatedBy, UpdatedOn, Levels, NicSectors, " +
         "NeedsVerification AS ValidationRequired, MaxItems, " +
-        "CAST(NULL AS varchar(100)) AS WhenField, CAST(NULL AS nvarchar(100)) AS WhenEquals, CAST(NULL AS int) AS MaxLength, CAST(NULL AS decimal(19,6)) AS MinValue, CAST(NULL AS decimal(19,6)) AS MaxValue " +
+        "CAST(NULL AS varchar(100)) AS WhenField, CAST(NULL AS nvarchar(100)) AS WhenEquals, CAST(NULL AS int) AS MaxLength, CAST(NULL AS decimal(19,6)) AS MinValue, CAST(NULL AS decimal(19,6)) AS MaxValue" + No0270 +
         "FROM dbo.V4AppFormFields WHERE FormKey = @FormKey;";
 
     /// <summary>Before migration 0094 (no MaxItems yet): the missing column as NULL.</summary>
     public const string FieldsSql0080 =
         "SELECT FormKey, FieldKey, Custom, Label, Help, Type, Required, Enabled, SortOrder, Section, OptionsJson, UpdatedBy, UpdatedOn, Levels, NicSectors, " +
         "NeedsVerification AS ValidationRequired, CAST(NULL AS int) AS MaxItems, " +
-        "CAST(NULL AS varchar(100)) AS WhenField, CAST(NULL AS nvarchar(100)) AS WhenEquals, CAST(NULL AS int) AS MaxLength, CAST(NULL AS decimal(19,6)) AS MinValue, CAST(NULL AS decimal(19,6)) AS MaxValue " +
+        "CAST(NULL AS varchar(100)) AS WhenField, CAST(NULL AS nvarchar(100)) AS WhenEquals, CAST(NULL AS int) AS MaxLength, CAST(NULL AS decimal(19,6)) AS MinValue, CAST(NULL AS decimal(19,6)) AS MaxValue" + No0270 +
         "FROM dbo.V4AppFormFields WHERE FormKey = @FormKey;";
 
     /// <summary>
@@ -181,14 +270,14 @@ public sealed class SqlAppFormStore(ISqlExecutor db, ILogger<SqlAppFormStore> lo
     public const string FieldsSql0030 =
         "SELECT FormKey, FieldKey, Custom, Label, Help, Type, Required, Enabled, SortOrder, Section, OptionsJson, UpdatedBy, UpdatedOn, Levels, NicSectors, " +
         "CAST(NULL AS bit) AS ValidationRequired, CAST(NULL AS int) AS MaxItems, " +
-        "CAST(NULL AS varchar(100)) AS WhenField, CAST(NULL AS nvarchar(100)) AS WhenEquals, CAST(NULL AS int) AS MaxLength, CAST(NULL AS decimal(19,6)) AS MinValue, CAST(NULL AS decimal(19,6)) AS MaxValue " +
+        "CAST(NULL AS varchar(100)) AS WhenField, CAST(NULL AS nvarchar(100)) AS WhenEquals, CAST(NULL AS int) AS MaxLength, CAST(NULL AS decimal(19,6)) AS MinValue, CAST(NULL AS decimal(19,6)) AS MaxValue" + No0270 +
         "FROM dbo.V4AppFormFields WHERE FormKey = @FormKey;";
 
     /// <summary>Before migration 0030 (no Levels / NicSectors yet); the missing columns as NULL, as above.</summary>
     public const string FieldsSql0017 =
         "SELECT FormKey, FieldKey, Custom, Label, Help, Type, Required, Enabled, SortOrder, Section, OptionsJson, UpdatedBy, UpdatedOn, " +
         "CAST(NULL AS varchar(400)) AS Levels, CAST(NULL AS varchar(400)) AS NicSectors, CAST(NULL AS bit) AS ValidationRequired, CAST(NULL AS int) AS MaxItems, " +
-        "CAST(NULL AS varchar(100)) AS WhenField, CAST(NULL AS nvarchar(100)) AS WhenEquals, CAST(NULL AS int) AS MaxLength, CAST(NULL AS decimal(19,6)) AS MinValue, CAST(NULL AS decimal(19,6)) AS MaxValue " +
+        "CAST(NULL AS varchar(100)) AS WhenField, CAST(NULL AS nvarchar(100)) AS WhenEquals, CAST(NULL AS int) AS MaxLength, CAST(NULL AS decimal(19,6)) AS MinValue, CAST(NULL AS decimal(19,6)) AS MaxValue" + No0270 +
         "FROM dbo.V4AppFormFields WHERE FormKey = @FormKey;";
 
     public const string ValuesSql =
@@ -205,39 +294,18 @@ public sealed class SqlAppFormStore(ISqlExecutor db, ILogger<SqlAppFormStore> lo
     {
         try
         {
-            try
+            // The newest statement first; an invalid column (207) means a migration not applied yet: the one before it.
+            foreach (var sql in (string[])[FieldsSql, FieldsSql0151, FieldsSql0094, FieldsSql0080, FieldsSql0030])
             {
                 try
                 {
-                    try
-                    {
-                        return await db.QuerySqlAsync<AppFormFieldRow>(FieldsSql, new { FormKey = Ansi(formKey, 50) }, ct);
-                    }
-                    catch (SqlException ex1) when (ex1.Number == 207)
-                    {
-                        // Migration 0151 not applied yet: own fields have no conditions or limits.
-                        return await db.QuerySqlAsync<AppFormFieldRow>(FieldsSql0094, new { FormKey = Ansi(formKey, 50) }, ct);
-                    }
+                    return await db.QuerySqlAsync<AppFormFieldRow>(sql, new { FormKey = Ansi(formKey, 50) }, ct);
                 }
-                catch (SqlException ex0) when (ex0.Number == 207)
+                catch (SqlException ex) when (ex.Number == 207)
                 {
-                    // Migration 0094 not applied yet: no repeating entries of the Admin's own have limits.
-                    return await db.QuerySqlAsync<AppFormFieldRow>(FieldsSql0080, new { FormKey = Ansi(formKey, 50) }, ct);
                 }
             }
-            catch (SqlException ex) when (ex.Number == 207)
-            {
-                try
-                {
-                    // Invalid column: migration 0080 not applied yet; no field is validated.
-                    return await db.QuerySqlAsync<AppFormFieldRow>(FieldsSql0030, new { FormKey = Ansi(formKey, 50) }, ct);
-                }
-                catch (SqlException ex2) when (ex2.Number == 207)
-                {
-                    // Nor 0030: the fields apply to every level and sector.
-                    return await db.QuerySqlAsync<AppFormFieldRow>(FieldsSql0017, new { FormKey = Ansi(formKey, 50) }, ct);
-                }
-            }
+            return await db.QuerySqlAsync<AppFormFieldRow>(FieldsSql0017, new { FormKey = Ansi(formKey, 50) }, ct);
         }
         catch (SqlException ex)
         {
@@ -251,6 +319,11 @@ public sealed class SqlAppFormStore(ISqlExecutor db, ILogger<SqlAppFormStore> lo
     /// <summary>2026-12-09 (migration 0151): an own field's condition and limits.</summary>
     public const string ConditionSql =
         "UPDATE dbo.V4AppFormFields SET WhenField = @WhenField, WhenEquals = @WhenEquals, MaxLength = @MaxLength, MinValue = @MinValue, MaxValue = @MaxValue " +
+        "WHERE FormKey = @FormKey AND FieldKey = @FieldKey;";
+
+    /// <summary>2026-12-23 (migration 0270): an own field's or section's milestone and its use in the case study.</summary>
+    public const string MilestoneSql =
+        "UPDATE dbo.V4AppFormFields SET Milestones = @Milestones, CaseStudy = @CaseStudy, CaseStudyBetter = @CaseStudyBetter, CaseStudyFigure = @CaseStudyFigure " +
         "WHERE FormKey = @FormKey AND FieldKey = @FieldKey;";
 
     public async Task SaveFieldAsync(AppFormFieldRow row, string userId, CancellationToken ct = default)
@@ -268,6 +341,19 @@ public sealed class SqlAppFormStore(ISqlExecutor db, ILogger<SqlAppFormStore> lo
         {
             if (row.WhenField is not null || row.MaxLength is not null || row.MinValue is not null || row.MaxValue is not null)
                 log.LogWarning("V4AppFormFields.WhenField missing (is migration 0151 applied?); {Key} keeps no condition or limits", row.FieldKey);
+        }
+        try
+        {
+            await db.ExecuteSqlAsync(MilestoneSql, new
+            {
+                Milestones = Ansi(row.Milestones, 10), CaseStudy = Ansi(row.CaseStudy, 20), CaseStudyBetter = Ansi(row.CaseStudyBetter, 10),
+                CaseStudyFigure = Ansi(row.CaseStudyFigure, 50), FormKey = Ansi(row.FormKey, 50), FieldKey = Ansi(row.FieldKey, 100),
+            }, ct);
+        }
+        catch (SqlException ex) when (ex.Number == 207 && row.Milestones is null && row.CaseStudy is null)
+        {
+            // Migration 0270 not applied yet, and nothing of it to keep. With a milestone the save is refused: a field of milestone 3
+            // must not be asked at milestone 1 too.
         }
         try
         {
@@ -339,6 +425,51 @@ public sealed class SqlAppFormStore(ISqlExecutor db, ILogger<SqlAppFormStore> lo
                 cleared, ct);
     }
 
+    public async Task SaveMilestoneValuesAsync(string formKey, string zedId, string certification, int milestone,
+        IReadOnlyDictionary<string, string?> values, string submittedBy, CancellationToken ct = default)
+    {
+        const string Where = "FormKey = @FormKey AND ZedId = @ZedId AND CertificationType = @CertificationType AND FieldKey = @FieldKey AND Milestone = @Milestone";
+        var rows = values.Select(v => new
+        {
+            FormKey = Ansi(formKey, 50), ZedId = Ansi(zedId, 50), CertificationType = Ansi(certification, 50), FieldKey = Ansi(v.Key, 100),
+            Milestone = milestone, v.Value, SubmittedBy = Ansi(User(submittedBy), 50),
+        }).ToList();
+        if (rows.Count == 0) return;
+        try
+        {
+            await db.ExecuteSqlAsync(
+                $"DELETE FROM dbo.V4AppFormValues WHERE {Where} AND @Value IS NULL; " +
+                $"UPDATE dbo.V4AppFormValues SET Value = @Value, SubmittedBy = @SubmittedBy, UpdatedOn = SYSUTCDATETIME() WHERE {Where} AND @Value IS NOT NULL; " +
+                "IF @@ROWCOUNT = 0 AND @Value IS NOT NULL INSERT dbo.V4AppFormValues (FormKey, ZedId, CertificationType, FieldKey, Milestone, Value, SubmittedBy) " +
+                "VALUES (@FormKey, @ZedId, @CertificationType, @FieldKey, @Milestone, @Value, @SubmittedBy);", rows, ct);
+        }
+        catch (SqlException ex) when (ex.Number == 207)
+        {
+            log.LogWarning("V4AppFormValues.Milestone missing (is migration 0271 applied?); the answers of {ZedId} are kept without their milestone", zedId);
+            await SaveValuesAsync(formKey, zedId, certification, values, submittedBy, ct);
+        }
+    }
+
+    public const string MilestoneValuesSql =
+        "SELECT FormKey, FieldKey, Value, Milestone FROM dbo.V4AppFormValues WHERE ZedId = @ZedId AND CertificationType = @CertificationType;";
+
+    public async Task<IReadOnlyList<AppFormMilestoneValue>> MilestoneValuesAsync(string zedId, string certification, CancellationToken ct = default)
+    {
+        try
+        {
+            return await db.QuerySqlAsync<AppFormMilestoneValue>(MilestoneValuesSql, new { ZedId = Ansi(zedId, 50), CertificationType = Ansi(certification, 50) }, ct);
+        }
+        catch (SqlException ex)
+        {
+            if (ex.Number != 207) log.LogWarning(ex, "Could not read dbo.V4AppFormValues of {ZedId}", zedId);
+            return ex.Number != 207 ? [] : (await ValuesAsync(zedId, certification, ct)).Select(v => new AppFormMilestoneValue(v.FormKey, v.FieldKey, v.Value, 0)).ToList();
+        }
+    }
+
+    public async Task<bool> HasAnswersAsync(string formKey, IReadOnlyList<string> fieldKeys, CancellationToken ct = default) =>
+        fieldKeys.Count > 0 && (await db.QuerySqlAsync<int>(
+            "SELECT TOP (1) 1 FROM dbo.V4AppFormValues WHERE FormKey = @FormKey AND FieldKey IN @Keys;", new { FormKey = Ansi(formKey, 50), Keys = fieldKeys }, ct)).Any();
+
     public async Task<IReadOnlyList<AppFormValueRow>> ValuesAsync(string zedId, string certification, CancellationToken ct = default)
     {
         try
@@ -389,18 +520,34 @@ public sealed record AppField
     /// <summary>V4 (migration 0080): the assessor checks the answer (the Admin's own fields of a form the unit fills in).</summary>
     public bool ValidationRequired { get; init; }
 
+    /// <summary>2026-12-23 (migration 0270): asked at this handholding milestone only (its own, or its section's); null = both.</summary>
+    public int? Milestone { get; init; }
+    /// <summary>What the case study does with the answer (<see cref="AppFormCaseStudy"/>), the better way, and the figure behind a saving.</summary>
+    public string? CaseStudy { get; init; }
+    public string? CaseStudyBetter { get; init; }
+    public string? CaseStudyFigure { get; init; }
+
     /// <summary>Asked of this unit at this level (no unit: the form as a whole, every field applies).</summary>
     public bool AppliesTo(AppFormUnit? unit) =>
         unit is null
-        || ((Levels.Count == 0 || Levels.Contains(unit.Level, StringComparer.OrdinalIgnoreCase))
+        || ((Milestone is null || unit.Milestone is null || Milestone == unit.Milestone)
+            && (Levels.Count == 0 || Levels.Contains(unit.Level, StringComparer.OrdinalIgnoreCase))
             && (NicSectors.Count == 0 || unit.NicSector is null || NicSectors.Contains(unit.NicSector, StringComparer.Ordinal)));
 }
+
+/// <summary>2026-12-23 (migration 0270): a section with the Admin's changes, or one the Admin added (<paramref name="Custom"/>).</summary>
+/// <param name="Active">Enabled and asked at the unit's milestone: sent to the app.</param>
+/// <param name="Milestone">Asked at this handholding milestone only; null = both. A standard section is always asked at both.</param>
+/// <param name="StandardLabel">The catalogue's name (null for an added section).</param>
+public sealed record AppSection(string Key, string Label, string? Help, bool Enabled, bool Active, bool Custom, int Order, int? Milestone,
+    string? StandardLabel, bool Customised);
 
 /// <summary>A form as it stands on one system: the catalogue merged with the Admin's rows.</summary>
 public sealed class EffectiveAppForm
 {
-    private EffectiveAppForm(AppFormSpec spec, PortalSystem system, IReadOnlyList<AppField> fields, DateTime? updatedOn)
+    private EffectiveAppForm(AppFormSpec spec, PortalSystem system, IReadOnlyList<AppSection> sections, IReadOnlyList<AppField> fields, DateTime? updatedOn)
     {
+        Sections = sections;
         Spec = spec;
         System = system;
         Fields = fields;
@@ -410,6 +557,8 @@ public sealed class EffectiveAppForm
 
     public AppFormSpec Spec { get; }
     public PortalSystem System { get; }
+    /// <summary>The sections in display order, those switched off included.</summary>
+    public IReadOnlyList<AppSection> Sections { get; }
     /// <summary>Top-level fields in display order, disabled ones included.</summary>
     public IReadOnlyList<AppField> Fields { get; }
     public DateTime? UpdatedOn { get; }
@@ -442,6 +591,52 @@ public sealed class EffectiveAppForm
     public bool NothingRequiredUnder(string prefix) =>
         !Fields.Any(f => f.Active && f.Required && f.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// 2026-12-23: this form with a field required only where <paramref name="shown"/>, the form the app had on screen, requires it too: an app
+    /// that loads the form without a unit shows the Admin's form of today, and the case is checked by the form of its payment.
+    /// </summary>
+    public EffectiveAppForm RequiredAsShownBy(EffectiveAppForm shown) => new(Spec, System, Sections, Fields.Select(f => f with
+    {
+        Required = f.Required && shown.IsRequired(f.Key),
+        Columns = f.Columns?.Select(c => c with { Required = c.Required && shown.IsRequired(f.Key + AppFormCatalogue.ColumnSeparator + c.Key) }).ToList(),
+    }).ToList(), UpdatedOn);
+
+    private static List<AppSection> SectionsOf(AppFormSpec spec, Dictionary<string, AppFormFieldRow> saved, AppFormUnit? unit)
+    {
+        var editable = AppFormSections.Editable(spec);
+        bool At(int? milestone) => milestone is null || unit?.Milestone is null || milestone == unit.Milestone;
+        var list = spec.Sections.Select((s, i) =>
+        {
+            var r = editable ? saved.GetValueOrDefault(AppFormSections.Prefix + s.Key) : null;
+            var enabled = r?.Enabled ?? true;
+            return new AppSection(s.Key, r?.Label is { Length: > 0 } label ? label : s.Label, r?.Help is { Length: > 0 } help ? help : null, enabled, enabled,
+                false, r?.SortOrder ?? (i + 1) * 10, null, s.Label, r is not null);
+        }).ToList();
+        if (!editable) return list;
+        foreach (var r in saved.Values.Where(r => r.Custom && r.Type == AppFormSections.Type && AppFormSections.IsRow(r)))
+        {
+            var key = r.FieldKey[AppFormSections.Prefix.Length..];
+            if (key.Length == 0 || list.Any(s => string.Equals(s.Key, key, StringComparison.OrdinalIgnoreCase))) continue;
+            var milestone = AppFormSections.Milestone(r.Milestones);
+            list.Add(new AppSection(key, r.Label is { Length: > 0 } label ? label : key, r.Help is { Length: > 0 } help ? help : null, r.Enabled,
+                r.Enabled && At(milestone), true, r.SortOrder ?? 1000, milestone, null, true));
+        }
+        return list.OrderBy(s => s.Order).ThenBy(s => s.Custom).ThenBy(s => s.Key, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>
+    /// 2026-12-23: the Admin's rows for an app that asks for the form without a unit (the builds before the sections could be added): without
+    /// the added sections and their fields, and without what is asked at one milestone only. Such a build cannot complete a section it
+    /// does not know, and would ask milestone 3's fields at milestone 1.
+    /// </summary>
+    public static IEnumerable<AppFormFieldRow> WithoutUnit(AppFormSpec spec, IEnumerable<AppFormFieldRow> rows)
+    {
+        if (!AppFormSections.Editable(spec)) return rows;
+        return rows.Where(r => !r.Custom
+            || (!AppFormSections.IsRow(r) && AppFormSections.Milestone(r.Milestones) is null
+                && spec.Sections.Any(s => string.Equals(s.Key, r.Section, StringComparison.OrdinalIgnoreCase))));
+    }
+
     /// <param name="unit">The unit and level it is filled for: fields limited to other levels or sectors are not shown (V4).</param>
     public static EffectiveAppForm Build(AppFormSpec spec, PortalSystem system, IEnumerable<AppFormFieldRow> rows, AppFormUnit? unit = null)
     {
@@ -449,7 +644,8 @@ public sealed class EffectiveAppForm
         foreach (var r in rows.Where(r => string.Equals(r.FormKey, spec.Key, StringComparison.OrdinalIgnoreCase))) saved[r.FieldKey] = r;
         var standard = AppFormCatalogue.FieldsOn(spec, system).ToList();
         var standardKeys = standard.Select(s => s.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var sections = spec.Sections.Select(s => s.Key).ToList();
+        var all = SectionsOf(spec, saved, unit);
+        var sections = all.Select(s => s.Key).ToList();
 
         var fields = new List<AppField>();
         foreach (var s in standard)
@@ -467,7 +663,9 @@ public sealed class EffectiveAppForm
                                                   && AppFieldTypes.Custom.Contains(r.Type ?? "")))
         {
             // A section that no longer exists puts the field in the first one.
-            var field = FromCustom(r, sections.FirstOrDefault(x => string.Equals(x, r.Section, StringComparison.OrdinalIgnoreCase)) ?? sections[0]);
+            var field = FromCustom(r, sections.FirstOrDefault(x => string.Equals(x, r.Section, StringComparison.OrdinalIgnoreCase)) ?? spec.Sections[0].Key);
+            // 2026-12-23: a field of a section asked at one milestone is asked there too.
+            if (all.First(x => x.Key == field.Section).Milestone is { } only) field = field with { Milestone = only };
             // 2026-11-16: the Admin's repeating entries and their columns ({field}/{column}).
             if (field.Type == AppFieldTypes.Rows)
             {
@@ -487,7 +685,8 @@ public sealed class EffectiveAppForm
 
         // A field shown only for another field's answer is not shown when that field is not shown.
         var byKey = fields.ToDictionary(f => f.Key, StringComparer.OrdinalIgnoreCase);
-        bool Shown(AppField f, int depth) => f.Enabled && f.AppliesTo(unit) && (f.When is null || depth > 5 || Controls(f.When.Field, depth + 1));
+        var off = all.Where(s => !s.Active).Select(s => s.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool Shown(AppField f, int depth) => f.Enabled && !off.Contains(f.Section) && f.AppliesTo(unit) && (f.When is null || depth > 5 || Controls(f.When.Field, depth + 1));
         bool Controls(string key, int depth)
         {
             var parts = key.Split(AppFormCatalogue.ColumnSeparator, 2);
@@ -501,7 +700,7 @@ public sealed class EffectiveAppForm
         }).ToList();
 
         var updated = saved.Values.Select(r => r.UpdatedOn).Where(d => d is not null).DefaultIfEmpty(null).Max();
-        return new EffectiveAppForm(spec, system, fields, updated);
+        return new EffectiveAppForm(spec, system, all, fields, updated);
     }
 
     private static AppField FromStandard(AppFormFieldSpec s, AppFormFieldRow? r) => new()
@@ -559,6 +758,10 @@ public sealed class EffectiveAppForm
         Levels = AppFormUnit.Split(r.Levels),
         NicSectors = AppFormUnit.Split(r.NicSectors),
         ValidationRequired = r.ValidationRequired == true,
+        Milestone = AppFormSections.Milestone(r.Milestones),
+        CaseStudy = r.Type is AppFieldTypes.Number or AppFieldTypes.Decimal && r.CaseStudy is AppFormCaseStudy.Saving or AppFormCaseStudy.Compare ? r.CaseStudy : null,
+        CaseStudyBetter = r.CaseStudyBetter,
+        CaseStudyFigure = r.CaseStudyFigure,
     };
 
     // ---------- The definition the apps get (docs/mobile/APP-FORMS.md) ----------
@@ -579,9 +782,18 @@ public sealed class EffectiveAppForm
         ["form"] = Spec.Key,
         ["name"] = Spec.Name,
         ["numbered"] = Spec.Numbered,
-        ["sections"] = new JsonArray([.. Spec.Sections.Select(s => (JsonNode)new JsonObject { ["key"] = s.Key, ["label"] = s.Label })]),
+        ["sections"] = new JsonArray([.. Sections.Where(s => s.Active).Select(s => (JsonNode)SectionJson(s))]),
         ["fields"] = new JsonArray([.. Fields.Where(f => f.Active).Select(f => (JsonNode)FieldJson(f))]),
     };
+
+    private static JsonObject SectionJson(AppSection s)
+    {
+        var o = new JsonObject { ["key"] = s.Key, ["label"] = s.Label };
+        // 2026-12-23: only where the Admin set them, so the other forms' version stays.
+        if (s.Help is { } help) o["help"] = help;
+        if (s.Custom) o["custom"] = true;
+        return o;
+    }
 
     private static JsonObject FieldJson(AppField f)
     {
@@ -606,6 +818,8 @@ public sealed class EffectiveAppForm
         Add("min", f.Min);
         Add("max", f.Max);
         Add("when", f.When is { } w ? new JsonObject { ["field"] = w.Field, ["equals"] = w.EqualsValue } : null);
+        // 2026-12-23: a saving in rupees a year; the app shows their total.
+        if (f.CaseStudy == AppFormCaseStudy.Saving) o["saving"] = true;
         Add("columns", f.Columns is { } columns ? new JsonArray([.. columns.Where(c => c.Active).Select(c => (JsonNode)FieldJson(c))]) : null);
         // V4: where the field applies (for an app that filters itself; a definition asked for a unit is already filtered).
         Add("levels", f.Levels.Count > 0 ? new JsonArray([.. f.Levels.Select(x => (JsonNode)x)]) : null);
@@ -635,6 +849,11 @@ public sealed class AppForms(IAppFormStore store)
     /// </summary>
     public async Task<EffectiveAppForm?> GetEveryLevelAsync(PortalSystem system, string? formKey, AppFormUnit? unit, CancellationToken ct = default) =>
         AppFormCatalogue.Find(system, formKey) is { } spec ? EffectiveAppForm.Build(spec, system, await RowsAsync(spec, unit, ct), null) : null;
+
+    /// <summary>2026-12-23: the form for an app that names no unit (<see cref="EffectiveAppForm.WithoutUnit"/>): the Admin's form of today.</summary>
+    public async Task<EffectiveAppForm?> GetWithoutUnitAsync(PortalSystem system, string? formKey, CancellationToken ct = default) =>
+        AppFormCatalogue.Find(system, formKey) is { } spec
+            ? EffectiveAppForm.Build(spec, system, EffectiveAppForm.WithoutUnit(spec, await store.FieldsAsync(spec.Key, ct))) : null;
 
     private async Task<IReadOnlyList<AppFormFieldRow>> RowsAsync(AppFormSpec spec, AppFormUnit? unit, CancellationToken ct) =>
         unit?.PaidFields is { } paid

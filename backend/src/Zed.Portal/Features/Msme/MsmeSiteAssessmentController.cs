@@ -209,6 +209,12 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db, AppForms forms
         public IReadOnlyList<Consultancy.Milestones.MilestoneReviewController.TourSection> SiteTourSections { get; init; } = [];
 
         /// <summary>
+        /// 2026-12-23: handholding milestones only, the Basic Information form as this case was paid with it: the sections that are on,
+        /// the names the Admin gave them and the Admin's own fields with their answers (as the staff milestone page shows them).
+        /// </summary>
+        public IReadOnlyList<Consultancy.Milestones.HandholdingBasicForm.Section> BasicForm { get; init; } = [];
+
+        /// <summary>
         /// 2026-12-21 (the user: the applicant's site page "not as per instruction"; the staff site page's design): the site exterior
         /// photos of the desktop assessment (the unit's own, ZED MSME app) and of the site assessment (ZED SA app), kept apart.
         /// </summary>
@@ -250,7 +256,14 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db, AppForms forms
             ? Milestone(type, zedId, msme, assessment, da, sa)
             : Assessment(type, zedId, msme, assessment, da, sa);
         if (milestone)
-            response = response with { SiteTourSections = await TourSectionsAsync(zedId, type.Split("Milestone")[0], response.SiteTourPhotos, ct) };
+            response = response with
+            {
+                SiteTourSections = await TourSectionsAsync(zedId, type.Split("Milestone")[0], response.SiteTourPhotos, ct),
+                BasicForm = Documents.SystemDatabases.Open(HttpContext.RequestServices, PortalSystem.Consultancy) is { } consultancyDb
+                    ? await Consultancy.Milestones.HandholdingBasicForm.ReadAsync(consultancyDb, zedId, type.Split("Milestone")[0],
+                        HttpContext.RequestServices.GetRequiredService<ILogger<MsmeSiteAssessmentController>>(), ct)
+                    : Consultancy.Milestones.HandholdingBasicForm.Standard,
+            };
         else
             response = await AssessmentExtrasAsync(response, type, zedId, assessment, ct);
         // The Admin's requirement videos (2026-11-08; handholding uses this questionnaire too).

@@ -398,6 +398,118 @@ describe('AppFormsPage', () => {
     await reloaded('The standard field is shown again.');
   });
 
+  // ---------- 2026-12-23: the handholding form (approved design app-forms-sections-design.html) ----------
+
+  const consultant = (): AppFormDetails => ({
+    ...details(), canEditSections: true, caseStudyFigures: ['TotalCost'],
+    form: { ...forms[0], sections: 3, sectionsOff: 1 },
+    sections: [
+      { key: 'safety', label: 'Occupational Safety', enabled: false, custom: false, milestone: null, standardLabel: 'Occupational Safety' },
+      { key: 'basic', label: 'Energy', enabled: true, custom: false, milestone: null, standardLabel: 'Energy' },
+      { key: 'sec_savings', label: 'Savings', enabled: true, custom: true, milestone: 3, standardLabel: null },
+    ],
+    fields: [...details().fields, field('cf_energy', 'Savings from energy', { type: 'number', custom: true, section: 'sec_savings', milestone: 3, caseStudy: 'saving', caseStudyFigure: 'TotalCost' }),
+      field('safety.accidents', 'Accidents', { section: 'safety', active: false })],
+  });
+  async function openConsultant() {
+    (el.querySelector('.form-tile') as HTMLButtonElement).click();
+    await settle();
+    http.expectOne(formUrl).flush(consultant());
+    await settle();
+  }
+  async function answer(method: string, path: string, body: unknown, reply: Record<string, unknown> = { message: 'Done.' }) {
+    await settle();
+    const r = http.expectOne((x) => x.method === method && x.url === `${formUrl}${path}`);
+    expect(r.request.body).toEqual(body);
+    r.flush(reply);
+    await settle();
+    http.expectOne((x) => x.method === 'GET' && x.url === formUrl).flush(consultant());
+    await settle();
+  }
+  const card = (key: string) => el.querySelector(`article[data-section="${key}"]`) as HTMLElement;
+
+  it('switches a section on, moves it, and shows when each is asked', async () => {
+    await openConsultant();
+    expect(el.querySelector('.form-tile')!.textContent).toContain('3 sections, 1 switched off');
+    expect(card('safety').textContent).toContain('Switched off. New cases are not asked this field.');
+    expect(card('sec_savings').textContent).toContain('Milestone 3 only');
+    expect(card('sec_savings').querySelector('[data-case-study]')!.textContent).toBe('As a saving');
+    (card('safety').querySelector('input[role=switch]') as HTMLInputElement).click();
+    await answer('PUT', '/sections/enabled', { key: 'safety', enabled: true });
+    (card('safety').querySelector('[aria-label="Move down"]') as HTMLButtonElement).click();
+    await answer('PUT', '/sections/order', { keys: ['basic', 'safety', 'sec_savings'] });
+    expect((card('sec_savings').querySelector('[aria-label="Move down"]') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('adds a section and goes on to its first field, a saving with the figure behind it', async () => {
+    await openConsultant();
+    button('Add section').click();
+    await settle();
+    await type(el.querySelector('#sectionName') as HTMLInputElement, 'Savings');
+    button('Milestone 3 only').click();
+    await settle();
+    button('Save and add fields').click();
+    await answer('POST', '/sections', { key: null, label: 'Savings', help: null, milestone: 3, after: 'sec_savings' }, { message: 'Section added.', key: 'sec_savings' });
+    expect(el.querySelector('#fieldTitle')!.textContent).toContain('Add field');
+    expect((el.querySelector('#fieldSection') as HTMLSelectElement).value).toBe('sec_savings');
+    expect(el.querySelector('[data-asked-fixed]')!.textContent).toContain('Milestone 3 only');
+    const saving = () => el.querySelector('input[name=caseStudy][value=saving]') as HTMLInputElement;
+    expect(saving().disabled).toBe(true); // a text field
+    await type(el.querySelector('#fieldLabel') as HTMLInputElement, 'Savings from overtime');
+    (el.querySelector('#type-number') as HTMLInputElement).click();
+    await settle();
+    saving().click();
+    await settle();
+    const figure = el.querySelector('#caseStudyFigure') as HTMLSelectElement;
+    figure.value = 'TotalCost';
+    figure.dispatchEvent(new Event('change'));
+    await settle();
+    button('Save').click();
+    await settle();
+    const post = http.expectOne((x) => x.method === 'POST' && x.url === `${formUrl}/fields`);
+    expect(post.request.body).toMatchObject({ label: 'Savings from overtime', type: 'number', section: 'sec_savings', milestone: 3, caseStudy: 'saving', caseStudyBetter: null, caseStudyFigure: 'TotalCost' });
+    post.flush({ message: 'Added.' });
+    await settle();
+    http.expectOne(formUrl).flush(consultant());
+    await settle();
+  });
+
+  it('a before / after field is asked at both milestones; choosing one milestone takes it out of the case study', async () => {
+    await openConsultant();
+    button('Add field').click();
+    await settle();
+    (el.querySelector('#type-decimal') as HTMLInputElement).click();
+    const section = el.querySelector('#fieldSection') as HTMLSelectElement;
+    section.value = 'basic';
+    section.dispatchEvent(new Event('change'));
+    await settle();
+    const compare = () => el.querySelector('input[name=caseStudy][value=compare]') as HTMLInputElement;
+    compare().click();
+    await settle();
+    expect(button('Lower is better').classList).toContain('active');
+    button('Milestone 1 only').click();
+    await settle();
+    expect(compare().checked).toBe(false);
+    expect(button('Lower is better')).toBeUndefined();
+    button('Cancel').click();
+    await settle();
+  });
+
+  it('renames a standard section and deletes an added one after a question', async () => {
+    await openConsultant();
+    button('Edit', card('basic').querySelector('.mv')!).click();
+    await settle();
+    expect(button('Delete section')).toBeUndefined();
+    await type(el.querySelector('#sectionName') as HTMLInputElement, 'Energy and power');
+    button('Save').click();
+    await answer('PUT', '/sections', { key: 'basic', label: 'Energy and power', help: null, milestone: null, after: null });
+    vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
+    button('Edit', card('sec_savings').querySelector('.mv')!).click();
+    await settle();
+    button('Delete section').click();
+    await answer('POST', '/sections/delete', { key: 'sec_savings' });
+  });
+
   it('switches to another form', async () => {
     (el.querySelector('.form-tile[data-key="assessor.basicInfo"]') as HTMLButtonElement).click();
     await settle();

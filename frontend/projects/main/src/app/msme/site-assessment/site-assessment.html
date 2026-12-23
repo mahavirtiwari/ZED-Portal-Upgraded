@@ -350,7 +350,7 @@
       <ng-template #milestoneBasicTab>
         <!-- 2026-12-18 (the user: "side panels are missing"): the staff milestone page's Basic Information: the sections in a
              left panel, the chosen one on the right with a Milestone 1 / 2 / 3 / Compare switch. -->
-        <zed-milestone-basic-info [rows]="d.consultancyBasicInfo" [photos]="exteriorPhotos()" (openImage)="openPreview($event)" />
+        <zed-milestone-basic-info [rows]="d.consultancyBasicInfo" [photos]="exteriorPhotos()" [form]="d.basicForm ?? []" (openImage)="openPreview($event)" />
       </ng-template>
 
       <ng-template #milestoneTourTab>

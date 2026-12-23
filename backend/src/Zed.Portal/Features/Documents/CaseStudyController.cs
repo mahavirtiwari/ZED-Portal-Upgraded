@@ -151,7 +151,14 @@ public sealed class StaffCaseStudyController(ISqlExecutor db, PortalHost host, I
 [PortalSystems(PortalSystem.Main)]
 public sealed class CaseStudySettingsController(IPortalSettings settings, ReportPages pages, ILogger<CaseStudySettingsController> log) : StaffApiController
 {
-    public sealed record SettingsResponse(CaseStudyOptions Options, IReadOnlyList<CaseStudyGroupDef> Catalogue, bool Customised);
+    public sealed record SettingsResponse(CaseStudyOptions Options, IReadOnlyList<CaseStudyGroupDef> Catalogue, bool Customised)
+    {
+        /// <summary>2026-12-23: the consultant form's fields shown "As a saving" now (Consultancy's Admin → App Forms), to tick.</summary>
+        public IReadOnlyList<SavingField> SavingFields { get; init; } = [];
+    }
+
+    /// <param name="On">Asked now (its section and the field are switched on).</param>
+    public sealed record SavingField(string Key, string Label, string Section, bool On);
 
     public sealed record PreviewRequest(CaseStudyOptions? Options, string? ZedId, string? Level);
 
@@ -169,7 +176,25 @@ public sealed class CaseStudySettingsController(IPortalSettings settings, Report
     [HttpGet]
     public async Task<SettingsResponse> Get(CancellationToken ct) =>
         new(await CaseStudySettings.LoadAsync(settings, ct), CaseStudySettings.Catalogue,
-            !string.IsNullOrWhiteSpace(await settings.GetAsync(CaseStudySettings.Key, ct)));
+            !string.IsNullOrWhiteSpace(await settings.GetAsync(CaseStudySettings.Key, ct))) { SavingFields = await SavingFieldsAsync(ct) };
+
+    private async Task<IReadOnlyList<SavingField>> SavingFieldsAsync(CancellationToken ct)
+    {
+        if (SystemDatabases.Open(HttpContext.RequestServices, PortalSystem.Consultancy) is not { } consultancyDb) return [];
+        try
+        {
+            var store = new Zed.Core.Forms.SqlAppFormStore(consultancyDb, Microsoft.Extensions.Logging.Abstractions.NullLogger<Zed.Core.Forms.SqlAppFormStore>.Instance);
+            var form = await new Zed.Core.Forms.AppForms(store).GetAsync(PortalSystem.Consultancy, Zed.Core.Forms.AppFormCatalogue.ConsultantBasicInfo, ct);
+            return form is null ? [] : form.Sections.SelectMany(s => form.CustomFields
+                .Where(f => f.Section == s.Key && f.CaseStudy == Zed.Core.Forms.AppFormCaseStudy.Saving)
+                .Select(f => new SavingField(f.Key, f.Label, s.Label, s.Enabled && f.Enabled))).ToList();
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Case study settings: the savings fields could not be read");
+            return [];
+        }
+    }
 
     [HttpPut]
     public async Task<ActionResult<MessageResponse>> Save(CaseStudyOptions? req, CancellationToken ct)

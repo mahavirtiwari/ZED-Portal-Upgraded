@@ -21,7 +21,11 @@ public sealed record CaseStudyView(
     string ZedId, string Level, string LevelName, string? Badge, string FileName, bool Preview,
     CaseStudyUnit Unit, CaseStudyShow Show,
     IReadOnlyList<CaseStudyFigure> Headlines, IReadOnlyList<CaseStudyGroupView> Groups,
-    IReadOnlyList<CaseStudyPhotoRow> Photos, CaseStudyOwner? Owner);
+    IReadOnlyList<CaseStudyPhotoRow> Photos, CaseStudyOwner? Owner)
+{
+    /// <summary>2026-12-23: the savings the consultant recorded at Milestone 3; null when none (the page is left out).</summary>
+    public CaseStudySavingsView? Savings { get; init; }
+}
 
 /// <param name="Address">The selected plant's address (dbo.Msme's plant columns), as on the certificate.</param>
 /// <param name="Latitude">Where the opening meeting was held ("" when not recorded).</param>
@@ -40,7 +44,11 @@ public sealed record CaseStudyShow(bool Results, bool Photos, bool Owner);
 /// <c>BeforeOf</c> / <c>AfterOf</c>: the whole the figure is part of (OTIF deliveries of all deliveries).
 /// </summary>
 public sealed record CaseStudyFigure(string Key, string Kind, string? Better, string Before, string After, decimal? BeforeValue, decimal? AfterValue,
-    decimal? Change, string? ChangeKind, string Tone, decimal? BeforeOf = null, decimal? AfterOf = null);
+    decimal? Change, string? ChangeKind, string Tone, decimal? BeforeOf = null, decimal? AfterOf = null)
+{
+    /// <summary>2026-12-23: the name of a field of the Admin's own (Admin → App Forms); null: a standard figure, named by the page.</summary>
+    public string? Label { get; init; }
+}
 
 /// <summary>An energy source's share of the total consumption (per cent).</summary>
 public sealed record CaseStudyShare(string Source, decimal Share);
@@ -49,7 +57,11 @@ public sealed record CaseStudyMix(IReadOnlyList<CaseStudyShare> Before, IReadOnl
 
 /// <summary>A group of figures: its chart (bars, gauge, share, table), its figures, the energy mix, the "measures taken" answers.</summary>
 public sealed record CaseStudyGroupView(string Key, string Chart, IReadOnlyList<CaseStudyFigure> Figures, CaseStudyMix? Mix,
-    string? MeasuresBefore, string? MeasuresAfter);
+    string? MeasuresBefore, string? MeasuresAfter)
+{
+    /// <summary>2026-12-23: the section's name when the Admin added or renamed it; null: the page's name of the group.</summary>
+    public string? Label { get; init; }
+}
 
 public sealed record CaseStudyPhoto(string Url, string Taken, string Latitude, string Longitude);
 
@@ -238,11 +250,16 @@ public sealed partial class ReportPages
         var milestones = (await db.QuerySqlAsync<MilestoneRow>(MilestonesSql, args, ct)).ToList();
 
         // ----- figures
-        var basic = options.Results
+        var saving = options.Savings.Show;
+        var basic = options.Results || saving
             ? (await db.QuerySqlAsync<BasicRow>(BasicInfoSql, new { args.ZedId, args.Certification, Last = last }, ct)).ToList() : [];
         var before = basic.LastOrDefault(b => b.NcCount == 1);
         var after = basic.LastOrDefault(b => b.NcCount == last);
-        var groups = before is null || after is null ? [] : Groups(options, before, after);
+        // 2026-12-23: the form's sections as this case was paid with them (a section switched off is left out) and the Admin's own fields.
+        var form = options.Results || saving ? await HandholdingBasicForm.ReadAsync(db, zedId, level, log, ct) : [];
+        var groups = !options.Results || before is null || after is null ? []
+            : WithOwnFields(Groups(options, before, after), form, last, f => f.CaseStudy == Zed.Core.Forms.AppFormCaseStudy.Compare);
+        var savings = saving ? Savings(form, options.Savings, before, after) : null;
 
         // ----- photos, owner
         var photoRows = (await db.QuerySqlAsync<PhotoRow>(PhotosSql, args, ct)).ToList();
@@ -259,7 +276,7 @@ public sealed partial class ReportPages
             .Select(Photo).FirstOrDefault(p => p is not null), ct);
         return new CaseStudyView(AssessmentInput.BaseZedId(zedId), plain, LevelRegistry.NameOf(plain), await BadgeAsync(db, plain, ct),
             FileName(zedId, level, "Handholding Case Study"), preview, unit, new CaseStudyShow(options.Results, options.Photos, options.Owner),
-            Headlines(options, groups), groups, photos, owner);
+            Headlines(options, groups).Take(CaseStudySettings.MaxHeadlines - (savings is { Headline: true } ? 1 : 0)).ToList(), groups, photos, owner) { Savings = savings };
     }
 
     /// <summary>The headline tiles the Admin chose, in the groups' order: only figures that improved.</summary>

@@ -48,6 +48,15 @@ describe('MilestoneReport', () => {
     expect(text(el.querySelector('.ms-fl'))).toContain('Milestone 2');
   });
 
+  it('2026-12-23: Milestone 3 lists the savings with their total', async () => {
+    const savings = { items: [{ key: 'cf_energy', label: 'Savings from energy', amount: 420000, figure: null }], total: 420000, monthly: 35000, turnoverShare: null, figures: [], headline: true };
+    const el = await show(report(3, { ...sampleDetail(3), savings }));
+    const page = [...el.querySelectorAll('.ms-sheet')].find((s) => s.id.startsWith('ms-figures') && text(s).includes('Total savings in a year'))!;
+    expect(text(page)).toContain('Savings from energy');
+    expect(text(page)).toContain('₹4,20,000');
+    expect(text(await show(report(3, sampleDetail(3))))).not.toContain('Total savings in a year');
+  });
+
   it('gives no next steps on a rejected report and says so on the cover', async () => {
     const el = await show(report(3, sampleDetail(3), { rejected: true }));
     expect(text(el.querySelector('#ms-cover .ms-cf'))).toContain('StatusRejected');

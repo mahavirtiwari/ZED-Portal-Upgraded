@@ -1,7 +1,6 @@
 import { Component, ViewEncapsulation, computed, input } from '@angular/core';
 import { withApiBase } from '../api-base';
 import { CaseStudySweep } from '../case-study/case-study-parts';
-import { figureLabel } from '../case-study/case-study-labels';
 import { TextPipe, t } from '../content/page-text';
 import type { ReportPage } from '../report/report.api';
 import { GEARS, dayText, daysText, eventHeight, figurePages, openHeight, openItems, parameterPages, planHeight, results, rowPages, timePlan, TABLE_HEAD, ROOM } from './milestone-layout';
@@ -56,7 +55,7 @@ export class MilestoneReport {
     const visit = d.team.length || d.events.length ? rowPages(d.events, eventHeight, ROOM - 60 - (d.team.length ? 50 + Math.ceil(d.team.length / 3) * 112 : 0), ROOM) : [];
     const found = results(d, no);
     const resultRows = found.parameters.length ? rowPages(found.parameters, parameterRowHeight(found.parameters.length), no === 1 ? 640 : 590 - 32 * no, ROOM - 60) : [];
-    const figures = figurePages(d.figures, no === 1, figureLabel);
+    const figures = figurePages(d.figures, no === 1, d.savings);
     const parameters = parameterPages(d.parameters, no);
 
     // The time plan (milestone 1) or the open action items: under the last parameter page when they fit there, else on their own.

@@ -1,4 +1,4 @@
-import type { CaseStudyGroupView, CaseStudyOwner, CaseStudyPhoto } from '../case-study/case-study.api';
+import type { CaseStudyGroupView, CaseStudyOwner, CaseStudyPhoto, CaseStudySavings } from '../case-study/case-study.api';
 
 /**
  * What the handholding milestone report's pages show (2026-12-23, approved design docs/designs/milestone-reports.html;
@@ -30,5 +30,7 @@ export interface MilestoneSign { name: string; date: string }
 export interface MilestoneDetail {
   unit: MilestoneUnit; organisation: string; visitDays: string[]; team: MilestonePerson[]; events: MilestoneEvent[]; parameters: MilestoneParameter[];
   figures: CaseStudyGroupView[]; owner: CaseStudyOwner | null; closingRemarks: string;
+  /** 2026-12-23: Milestone 3's savings (App Forms fields shown "As a saving"). */
+  savings?: CaseStudySavings | null;
   submitted: MilestoneSign; checked: MilestoneSign; accepted: MilestoneSign;
 }

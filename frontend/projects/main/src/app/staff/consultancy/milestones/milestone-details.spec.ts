@@ -665,6 +665,32 @@ describe('MilestoneDetailsPage', () => {
     expect(Array.from(el.querySelectorAll('.info-table')[0].querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['Item', 'Milestone 1']);
   });
 
+  it('2026-12-23: follows the form of the case: order, names, a section switched off, own fields and the savings in rupees', async () => {
+    const own = (key: string, label: string, at1: string, at3: string, caseStudy: string | null = null) =>
+      ({ key, label, type: 'number', milestone: caseStudy ? 3 : null, caseStudy, better: null, figure: null, at1, at3 });
+    await open(details({
+      basicInformation: [{ NcCount: 1, TurnOver: '100', NumOfDeliveries: '5' }, { NcCount: 3, TurnOver: '120', NumOfDeliveries: '6' }],
+      basicForm: [
+        { key: 'financialPerformance', custom: false, on: true, milestone: null, renamed: 'Money matters', fields: [own('cf_orders', 'Orders', '4', '9')] },
+        { key: 'occupationalSafety', custom: false, on: false, milestone: null, renamed: null, fields: [] },
+        { key: 'measurementOfTimelyDelivery', custom: false, on: true, milestone: null, renamed: null, fields: [] },
+        { key: 'sec_savings', custom: true, on: true, milestone: 3, renamed: 'Savings', fields: [own('cf_energy', 'Savings from energy', '', '420000', 'saving'), own('cf_ot', 'Savings from overtime', '', '180000', 'saving')] },
+      ],
+    } as never));
+    [...el.querySelectorAll<HTMLButtonElement>('.nav-tabs button, [role=tab]')].find((b) => b.textContent!.includes('Basic Information'))?.click();
+    await settle();
+    const chips = [...el.querySelectorAll<HTMLButtonElement>('[data-bi-section]')];
+    expect(chips.map((c) => c.getAttribute('data-bi-section'))).toEqual(['photos', '8', '1', 'sec_savings']);
+    expect(chips[1].textContent).toContain('Money matters');
+    chips[1].click();
+    await settle();
+    expect(el.textContent).toContain('Orders');
+    chips[3].click();
+    await settle();
+    expect(el.textContent).toContain('₹4,20,000');
+    expect([...el.querySelectorAll('[data-bi-savings]')].map((c) => c.textContent!.trim())).toContain('₹6,00,000');
+  });
+
   it('compares the basic information and site photos of every captured milestone (2026-12-14)', async () => {
     const photo = (name: string, ncCount: number) => ({ id: ncCount, name, url: FILES + `x/${name}-${ncCount}.jpg`, createdDate: 'December 1, 2026', ncCount, assessorId: null });
     await open(details({

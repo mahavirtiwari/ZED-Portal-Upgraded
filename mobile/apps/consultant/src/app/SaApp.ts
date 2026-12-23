@@ -129,6 +129,24 @@ export class SaApp {
     ]);
   }
 
+  /** 2026-12-23: the open case's own Basic Information form (kept per milestone); no case open: the form for every unit. */
+  get basicInfoForm(): string {
+    const d = this._details;
+    return d?.certificationType ? `${CONSULTANT_BASIC_INFO}@${this.zedId}|${d.certificationType}|${d.milestone ?? ''}` : CONSULTANT_BASIC_INFO;
+  }
+
+  /** Asks the server for the open case's form; a failure keeps the last answer. */
+  async refreshBasicInfoForm(): Promise<void> {
+    const key = this.basicInfoForm;
+    const unit = key === CONSULTANT_BASIC_INFO ? undefined : { zedId: this.zedId, certificationType: this.certificationType };
+    await this.forms.refresh(key, () => this.api.getFormDefinition(CONSULTANT_BASIC_INFO, unit));
+  }
+
+  /** The case's form kept on the phone (offline use). */
+  private async loadBasicInfoForm(): Promise<void> {
+    if (this._details && !this.forms.isFromServer(this.basicInfoForm)) await this.forms.load([this.basicInfoForm]);
+  }
+
   // ----- state -----
 
   get details(): AssessmentDetails | null {
@@ -391,6 +409,7 @@ export class SaApp {
     if (ok) {
       this._details = data;
       this.remember(saId, zedId);
+      await this.loadBasicInfoForm();
       this.touch();
     }
     return ok;
@@ -403,6 +422,7 @@ export class SaApp {
     const d = await this.store.load(saId + zedId);
     this._details = d ? normalizeDetails(d) : null;
     this.remember(saId, zedId);
+    await this.loadBasicInfoForm();
     this.touch();
     return this._details;
   }
@@ -412,6 +432,7 @@ export class SaApp {
     if (this._details) return this._details;
     const d = await this.store.load(this.userId);
     this._details = d ? normalizeDetails(d) : null;
+    await this.loadBasicInfoForm();
     this.touch();
     return this._details;
   }

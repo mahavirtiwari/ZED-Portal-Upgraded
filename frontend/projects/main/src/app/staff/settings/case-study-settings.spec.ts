@@ -12,11 +12,13 @@ const options: CaseStudyOptions = {
   ],
   evidencePhotos: true, photosPerSection: 1,
   unit: true, co: true, admin: true, email: true,
+  savings: { show: true, headline: true, figures: true, hidden: ['cf_ot'] },
 };
 
 const response: CaseStudySettingsResponse = {
   options,
   customised: false,
+  savingFields: [{ key: 'cf_energy', label: 'Savings from energy', section: 'Savings', on: true }, { key: 'cf_ot', label: 'Savings from overtime', section: 'Savings', on: false }],
   catalogue: [
     { key: 'safety', fields: [{ key: 'NumOfAccedents', better: 'lower', kind: 'count' }, { key: 'NumOfNearMisses', better: 'lower', kind: 'count' }], charts: ['bars', 'table'], measures: null },
     { key: 'finance', fields: [{ key: 'TurnOver', better: 'higher', kind: 'money' }], charts: ['bars', 'table'], measures: null },
@@ -64,6 +66,23 @@ describe('Case Study Settings (2026-12-17)', () => {
     expect([...el.querySelectorAll('[data-section]')].map((x) => x.getAttribute('data-section'))).toEqual(['results', 'photos', 'owner']);
     expect(el.querySelector('input[type="radio"]')).toBeNull();
     expect([...el.querySelectorAll('.cs-inline option')].map((x) => x.textContent!.trim())).toEqual(['1', '2', 'All']);
+  });
+
+  it('2026-12-23: the Savings analysis page has its switches and a tick for each savings field of App Forms', async () => {
+    const card = el.querySelector('[data-savings]')!;
+    expect([...card.querySelectorAll('[data-saving]')].map((x) => [x.getAttribute('data-saving'), (x as HTMLInputElement).checked])).toEqual([['cf_energy', true], ['cf_ot', false]]);
+    expect(card.textContent).toContain('(switched off in App Forms)');
+    for (const s of ['[data-savings-key="headline"]', '[data-saving="cf_ot"]']) box(s).click();
+    await settle();
+    save().click();
+    await settle();
+    const put = http.expectOne((r) => r.method === 'PUT');
+    expect((put.request.body as CaseStudyOptions).savings).toEqual({ show: true, headline: false, figures: true, hidden: [] });
+    put.flush({ message: 'Saved.' });
+    await settle();
+    http.expectOne('/api/staff/settings/case-study').flush({ ...response, savingFields: [] });
+    await settle();
+    expect(el.querySelector('[data-savings]')!.textContent).toContain('No savings fields yet');
   });
 
   it('saves a new tick; switching units off also stops the mail', async () => {

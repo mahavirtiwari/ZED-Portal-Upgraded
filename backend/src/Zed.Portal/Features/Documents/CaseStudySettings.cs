@@ -33,7 +33,21 @@ public sealed record CaseStudyOptions(
     bool Results, bool Photos, bool Owner,
     IReadOnlyList<CaseStudyGroup> Groups,
     bool EvidencePhotos, int PhotosPerSection,
-    bool Unit, bool Co, bool Admin, bool Email);
+    bool Unit, bool Co, bool Admin, bool Email)
+{
+    /// <summary>2026-12-23 (the user: "Please also add this in case study section accordingly"): the Savings analysis page; settings saved before it have none (as the standard ones).</summary>
+    public CaseStudySavings Savings { get; init; } = CaseStudySavings.Standard;
+}
+
+/// <summary>The Savings analysis page: the savings the consultant recorded at Milestone 3 (App Forms fields shown "As a saving").</summary>
+/// <param name="Show">The page and the savings table under All figures.</param>
+/// <param name="Headline">The total is the first headline tile of Results at a glance.</param>
+/// <param name="Figures">"What is behind the savings": the figures chosen for the savings, before and after.</param>
+/// <param name="Hidden">The keys of savings fields left out of the case study (and of the total).</param>
+public sealed record CaseStudySavings(bool Show, bool Headline, bool Figures, IReadOnlyList<string> Hidden)
+{
+    public static readonly CaseStudySavings Standard = new(true, true, true, []);
+}
 
 public static class CaseStudySettings
 {
@@ -142,6 +156,9 @@ public static class CaseStudySettings
             Groups = groups,
             PhotosPerSection = o.PhotosPerSection is 0 or 1 or 2 ? o.PhotosPerSection : 1,
             Email = o.Email && o.Unit,
+            Savings = o.Savings is { } s
+                ? s with { Hidden = (s.Hidden ?? []).Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList() }
+                : CaseStudySavings.Standard,
         };
     }
 
@@ -149,7 +166,7 @@ public static class CaseStudySettings
     public static string? Problem(CaseStudyOptions? o)
     {
         if (o is null) return "Please send the settings.";
-        if (!(o.Results || o.Photos || o.Owner)) return "Switch on at least one section.";
+        if (!(o.Results || o.Photos || o.Owner || (o.Savings ?? CaseStudySavings.Standard).Show)) return "Switch on at least one section.";
         foreach (var g in o.Groups ?? [])
         {
             if (g is null || Catalogue.FirstOrDefault(d => string.Equals(d.Key, g.Key, StringComparison.OrdinalIgnoreCase)) is not { } def)

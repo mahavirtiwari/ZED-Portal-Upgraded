@@ -56,8 +56,9 @@
       </section>
 
       <zed-cs-unit [unit]="u" [level]="level" [badge]="s.badge" [page]="2" />
-      @if (glance(); as g) { <zed-cs-results [glance]="g" [headlines]="s.headlines" [groupOf]="groupOf" [unit]="u.name" [page]="starts().results" /> }
-      @if (figures().length) { <zed-cs-table [pages]="figures()" [unit]="u.name" [page]="starts().figures" /> }
+      @if (glance(); as g) { <zed-cs-results [glance]="g" [headlines]="s.headlines" [groupOf]="groupOf" [savings]="s.savings ?? null" [unit]="u.name" [page]="starts().results" /> }
+      @if (s.savings; as v) { <zed-cs-savings [savings]="v" [unit]="u.name" [page]="starts().savings" /> }
+      @if (figures().length) { <zed-cs-table [pages]="figures()" [savings]="s.savings ?? null" [unit]="u.name" [page]="starts().figures" /> }
       @if (photos().length) { <zed-cs-photos [pages]="photos()" [unit]="u.name" [page]="starts().photos" /> }
       @if (s.show.owner && s.owner; as o) { <zed-cs-owner [owner]="o" [unit]="u.name" [page]="starts().owner" /> }
 

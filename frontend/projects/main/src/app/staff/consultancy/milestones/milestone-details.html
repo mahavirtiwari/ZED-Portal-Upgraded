@@ -181,7 +181,7 @@
                right with a Milestone 1 / 2 / 3 / Compare switch. Compare puts every captured milestone side by side with the
                change since the first, coloured by which way the figure should move. -->
           <!-- 2026-12-18: the same component on the unit's own milestone page (zed-milestone-basic-info). -->
-          <zed-milestone-basic-info [rows]="d.basicInformation" [photos]="d.siteExterior" (openImage)="openImage($event)" />
+          <zed-milestone-basic-info [rows]="d.basicInformation" [photos]="d.siteExterior" [form]="d.basicForm ?? []" (openImage)="openImage($event)" />
         </div>
       }
 

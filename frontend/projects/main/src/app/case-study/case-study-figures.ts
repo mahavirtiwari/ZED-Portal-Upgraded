@@ -63,3 +63,13 @@ export function changeWords(f: CaseStudyFigure): string {
   const p = changeParts(f);
   return t('common.caseStudy.change.line', '{value} {words}', { value: p.value, words: p.words });
 }
+
+/** 2026-12-23: an amount in rupees, "₹8,65,000". */
+export const rupees = (amount: number): string => `₹${number(amount, 2)}`;
+
+/** A large amount short, for a headline tile: ₹8.65 lakh, ₹1.2 crore, ₹84,000. */
+export function lakh(amount: number): { value: string; unit: 'lakh' | 'crore' | '' } {
+  if (amount >= 1e7) return { value: `₹${number(amount / 1e7, 2)}`, unit: 'crore' };
+  if (amount >= 1e5) return { value: `₹${number(amount / 1e5, 2)}`, unit: 'lakh' };
+  return { value: `₹${number(amount, 0)}`, unit: '' };
+}

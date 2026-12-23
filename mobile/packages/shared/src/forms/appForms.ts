@@ -29,6 +29,8 @@ export type FormField = {
   max?: number | null;
   when?: { field: string; equals: string } | null;
   columns?: FormField[] | null;
+  /** 2026-12-23 (handholding, milestone 3): a saving in rupees a year; the section shows their total. */
+  saving?: boolean;
 };
 
 export type FormDefinition = {
@@ -37,7 +39,8 @@ export type FormDefinition = {
   form: string;
   name: string;
   numbered: boolean;
-  sections: Array<{ key: string; label: string }>;
+  /** 2026-12-23: help: the Admin's note for the section; custom: a section the Admin added. */
+  sections: Array<{ key: string; label: string; help?: string | null; custom?: boolean }>;
   fields: FormField[];
   version: string;
   updatedOn?: string | null;
@@ -321,9 +324,13 @@ export class AppForms {
     this.changed();
   }
 
-  /** The definition to fill in now. */
+  /**
+   * The definition to fill in now. 2026-12-23: a case's own form is kept under `<form>@<case>` (its unit's fields, as it was paid
+   * with); until it arrives, the form for every unit, then the app's own.
+   */
   get(formKey: string): FormDefinition {
-    const d = this.server.get(formKey) ?? this.builtIn[formKey];
+    const base = formKey.split('@')[0]!;
+    const d = this.server.get(formKey) ?? this.server.get(base) ?? this.builtIn[base];
     if (!d) throw new Error(`No form ${formKey}`);
     return d;
   }

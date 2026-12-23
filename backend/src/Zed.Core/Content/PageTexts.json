@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13741,
+  "count": 13813,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -145,6 +145,7 @@
       "files": [
         "case-study/case-study-photos.ts",
         "case-study/case-study-results.ts",
+        "case-study/case-study-savings.ts",
         "case-study/case-study-table.ts",
         "milestone-report/milestone-figures.ts"
       ]
@@ -223,6 +224,7 @@
       "files": [
         "case-study/case-study-photos.ts",
         "case-study/case-study-results.ts",
+        "case-study/case-study-savings.ts",
         "case-study/case-study-table.ts",
         "milestone-report/milestone-figures.ts"
       ]
@@ -302,6 +304,7 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
+        "case-study/case-study-savings.ts",
         "case-study/case-study-table.ts",
         "milestone-report/milestone-figures.ts"
       ]
@@ -1468,6 +1471,18 @@
       ]
     },
     {
+      "key": "common.caseStudy.results.noteSavings",
+      "standard": "Only the figures that improved are shown here. All figures come after the savings.",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-results.ts"
+      ]
+    },
+    {
       "key": "common.caseStudy.results.sub",
       "standard": "What improved during the handholding",
       "kind": "note",
@@ -1505,6 +1520,223 @@
         "case-study/case-study-results.ts",
         "milestone-report/milestone-results.ts",
         "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.behind",
+      "standard": "What is behind the savings",
+      "kind": "heading",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-savings.ts",
+        "staff/settings/case-study-settings.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.biggest",
+      "standard": "{name} is the biggest saving:",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "case-study/case-study-savings.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.month",
+      "standard": "a month",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-savings.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.ofFigure",
+      "standard": "Saving: {amount} a year",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "case-study/case-study-savings.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.share",
+      "standard": "{share}% of the total.",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [
+        "share"
+      ],
+      "files": [
+        "case-study/case-study-savings.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.source",
+      "standard": "The savings were recorded by the consultant at the end of the handholding. The total, the monthly amount and the percentages are worked out by the portal.",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-savings.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.sub",
+      "standard": "What the unit saves in a year after the handholding",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-savings.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.tableAmount",
+      "standard": "Saved in a year",
+      "kind": "label",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-table.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.tableTitle",
+      "standard": "Savings from the handholding",
+      "kind": "heading",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-table.ts",
+        "milestone-report/milestone-figures.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.tile",
+      "standard": "saved in a year",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-results.ts",
+        "case-study/case-study-savings.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.tileCrore",
+      "standard": "crore saved in a year",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-results.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.tileLakh",
+      "standard": "lakh saved in a year",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-results.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.title",
+      "standard": "Savings analysis",
+      "kind": "heading",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-page.ts",
+        "case-study/case-study-savings.ts",
+        "staff/settings/case-study-settings.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.total",
+      "standard": "Total savings",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-results.ts",
+        "case-study/case-study-table.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.totalYear",
+      "standard": "Total savings in a year",
+      "kind": "label",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-figures.ts",
+        "staff/consultancy/milestones/milestone-basic-info.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.turnover",
+      "standard": "of turnover",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-savings.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.savings.where",
+      "standard": "Where the savings come from",
+      "kind": "heading",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-savings.ts"
       ]
     },
     {
@@ -38398,6 +38630,18 @@
       ]
     },
     {
+      "key": "staff.appForms.addSectionButton",
+      "standard": "Add section",
+      "kind": "button",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
       "key": "staff.appForms.column.action",
       "standard": "Action",
       "kind": "button",
@@ -38458,6 +38702,32 @@
       ]
     },
     {
+      "key": "staff.appForms.dialog.askedAt.note",
+      "standard": "You can also add a Milestone 3 field to a section you already have, such as Energy Management.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.askedAt.sectionNote",
+      "standard": "{milestone}, as its section.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [
+        "milestone"
+      ],
+      "files": [
+        "staff/settings/app-forms-case-study.ts"
+      ]
+    },
+    {
       "key": "staff.appForms.dialog.cancelButton",
       "standard": "Cancel",
       "kind": "button",
@@ -38466,7 +38736,193 @@
       "pageName": "App forms",
       "placeholders": [],
       "files": [
+        "staff/settings/app-forms-section-dialog.ts",
         "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.betterLabel",
+      "standard": "Which is better?",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.compare",
+      "standard": "Before and after",
+      "kind": "text",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts",
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.compareNote",
+      "standard": "For a field asked at both milestones. You also choose if lower or higher is better.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.figureLabel",
+      "standard": "Show this figure behind the saving (optional)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.figureNone",
+      "standard": "None",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.figureNote",
+      "standard": "The case study then explains where the saving came from.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.figureOption",
+      "standard": "{figure}, before and after",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [
+        "figure"
+      ],
+      "files": [
+        "staff/settings/app-forms-case-study.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.higher",
+      "standard": "Higher is better",
+      "kind": "button",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.label",
+      "standard": "In the case study",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts",
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.lower",
+      "standard": "Lower is better",
+      "kind": "button",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.none",
+      "standard": "Do not show",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts",
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.noneNote",
+      "standard": "It stays on the milestone page and in the milestone report.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.numberNote",
+      "standard": "Only a number can be shown in the case study. Choose the type Whole number or Number with decimals.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.saving",
+      "standard": "As a saving, in rupees a year",
+      "kind": "text",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.caseStudy.savingNote",
+      "standard": "It goes on the Savings analysis page and is added to the total.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts"
       ]
     },
     {
@@ -38542,6 +38998,7 @@
       "pageName": "App forms",
       "placeholders": [],
       "files": [
+        "staff/settings/app-forms-section-dialog.ts",
         "staff/settings/app-forms.ts"
       ]
     },
@@ -39218,6 +39675,7 @@
       "pageName": "App forms",
       "placeholders": [],
       "files": [
+        "staff/settings/app-forms-section-dialog.ts",
         "staff/settings/app-forms.ts"
       ]
     },
@@ -39387,6 +39845,18 @@
       ]
     },
     {
+      "key": "staff.appForms.dialog.useHeading",
+      "standard": "Milestone and case study",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
       "key": "staff.appForms.dialog.validation.label",
       "standard": "Validation required",
       "kind": "label",
@@ -39546,8 +40016,44 @@
       ]
     },
     {
-      "key": "staff.appForms.paidNote",
-      "standard": "Changes apply to applications paid from now on. Applications already paid keep the fields they were paid with.",
+      "key": "staff.appForms.milestone.both",
+      "standard": "Milestones 1 and 3",
+      "kind": "text",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-card.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.milestone.one",
+      "standard": "Milestone 1 only",
+      "kind": "text",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-card.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.milestone.three",
+      "standard": "Milestone 3 only",
+      "kind": "text",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-card.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.paidFormNote",
+      "standard": "Changes apply to applications paid from now on. Applications already paid keep the form they were paid with.",
       "kind": "note",
       "portal": "staff",
       "page": "appForms",
@@ -39634,6 +40140,30 @@
       ]
     },
     {
+      "key": "staff.appForms.row.caseStudySaving",
+      "standard": "As a saving",
+      "kind": "text",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.row.caseStudyStandard",
+      "standard": "In Case Study Settings",
+      "kind": "text",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
       "key": "staff.appForms.row.changedByNote",
       "standard": "Changed {date} by {name}",
       "kind": "note",
@@ -39671,6 +40201,7 @@
       "pageName": "App forms",
       "placeholders": [],
       "files": [
+        "staff/settings/app-forms-section-card.ts",
         "staff/settings/app-forms.ts"
       ]
     },
@@ -39721,6 +40252,7 @@
       "pageName": "App forms",
       "placeholders": [],
       "files": [
+        "staff/settings/app-forms-section-card.ts",
         "staff/settings/app-forms.ts"
       ]
     },
@@ -39745,6 +40277,7 @@
       "pageName": "App forms",
       "placeholders": [],
       "files": [
+        "staff/settings/app-forms-section-card.ts",
         "staff/settings/app-forms.ts"
       ]
     },
@@ -39757,6 +40290,7 @@
       "pageName": "App forms",
       "placeholders": [],
       "files": [
+        "staff/settings/app-forms-section-card.ts",
         "staff/settings/app-forms.ts"
       ]
     },
@@ -39783,6 +40317,7 @@
       "pageName": "App forms",
       "placeholders": [],
       "files": [
+        "staff/settings/app-forms-section-card.ts",
         "staff/settings/app-forms.ts"
       ]
     },
@@ -39795,6 +40330,7 @@
       "pageName": "App forms",
       "placeholders": [],
       "files": [
+        "staff/settings/app-forms-section-card.ts",
         "staff/settings/app-forms.ts"
       ]
     },
@@ -39883,6 +40419,7 @@
         "label"
       ],
       "files": [
+        "staff/settings/app-forms-section-dialog.ts",
         "staff/settings/app-forms.ts"
       ]
     },
@@ -39897,6 +40434,7 @@
         "field"
       ],
       "files": [
+        "staff/settings/app-forms-section-card.ts",
         "staff/settings/app-forms.ts"
       ]
     },
@@ -39911,6 +40449,7 @@
         "field"
       ],
       "files": [
+        "staff/settings/app-forms-section-card.ts",
         "staff/settings/app-forms.ts"
       ]
     },
@@ -39924,6 +40463,239 @@
       "placeholders": [],
       "files": [
         "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.section.addFieldButton",
+      "standard": "Add field to this section",
+      "kind": "button",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-card.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.section.offInfo",
+      "standard": "A section that is off is not asked in the app and is left out of the reports. Its old answers are kept.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.section.offNote",
+      "standard": "Switched off. New cases are not asked these {count} fields.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/settings/app-forms-section-card.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.section.offNoteOne",
+      "standard": "Switched off. New cases are not asked this field.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-card.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDelete.confirmButton",
+      "standard": "Delete",
+      "kind": "button",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDelete.message",
+      "standard": "\"{section}\" and its fields are deleted. A section with answers cannot be deleted: switch it off instead.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [
+        "section"
+      ],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDelete.title",
+      "standard": "Delete this Section?",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDialog.addTitle",
+      "standard": "Add section",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDialog.after",
+      "standard": "Place it after",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDialog.askedAt",
+      "standard": "Asked at",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-case-study.ts",
+        "staff/settings/app-forms-section-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDialog.atTop",
+      "standard": "At the top",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDialog.deleteButton",
+      "standard": "Delete section",
+      "kind": "button",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDialog.editTitle",
+      "standard": "Edit section",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDialog.lastSection",
+      "standard": "(last section)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDialog.milestone2Note",
+      "standard": "Milestone 2 has no Basic Information in the app.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDialog.name",
+      "standard": "Section name",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDialog.note",
+      "standard": "Note for the consultant (optional)",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDialog.saveAddButton",
+      "standard": "Save and add fields",
+      "kind": "button",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.sectionDialog.standardNote",
+      "standard": "Milestones 1 and 3. This cannot be changed for a standard section.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms-section-dialog.ts"
       ]
     },
     {
@@ -40093,6 +40865,35 @@
       "pageName": "App forms",
       "placeholders": [
         "count"
+      ],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.tile.sections",
+      "standard": "{count} sections",
+      "kind": "text",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.tile.sectionsOff",
+      "standard": "{count} sections, {off} switched off",
+      "kind": "text",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [
+        "count",
+        "off"
       ],
       "files": [
         "staff/settings/app-forms.ts"
@@ -49403,6 +50204,116 @@
       "key": "staff.caseStudySettings.saveButton",
       "standard": "Save",
       "kind": "button",
+      "portal": "staff",
+      "page": "caseStudySettings",
+      "pageName": "Case study settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/case-study-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStudySettings.savings.empty",
+      "standard": "No savings fields yet. Add them on the Consultancy portal: Admin, App Forms, Handholding consultant app. Choose \"As a saving, in rupees a year\" for each field.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "caseStudySettings",
+      "pageName": "Case study settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/case-study-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStudySettings.savings.fieldOff",
+      "standard": "(switched off in App Forms)",
+      "kind": "note",
+      "portal": "staff",
+      "page": "caseStudySettings",
+      "pageName": "Case study settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/case-study-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStudySettings.savings.fields",
+      "standard": "Savings to include",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "caseStudySettings",
+      "pageName": "Case study settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/case-study-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStudySettings.savings.figuresNote",
+      "standard": "The figure chosen for each saving, before and after",
+      "kind": "note",
+      "portal": "staff",
+      "page": "caseStudySettings",
+      "pageName": "Case study settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/case-study-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStudySettings.savings.headline",
+      "standard": "Total savings as the first headline tile",
+      "kind": "text",
+      "portal": "staff",
+      "page": "caseStudySettings",
+      "pageName": "Case study settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/case-study-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStudySettings.savings.headlineNote",
+      "standard": "On Results at a glance. It takes one of the {max} tiles.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "caseStudySettings",
+      "pageName": "Case study settings",
+      "placeholders": [
+        "max"
+      ],
+      "files": [
+        "staff/settings/case-study-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStudySettings.savings.show",
+      "standard": "Show the Savings analysis page",
+      "kind": "text",
+      "portal": "staff",
+      "page": "caseStudySettings",
+      "pageName": "Case study settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/case-study-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStudySettings.savings.showNote",
+      "standard": "Also the savings table on the All figures page",
+      "kind": "note",
+      "portal": "staff",
+      "page": "caseStudySettings",
+      "pageName": "Case study settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/case-study-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStudySettings.savings.sub",
+      "standard": "A page with the total saved in a year, where the savings come from and the figures behind them. The consultant enters the savings at Milestone 3. Without savings the page is left out by itself.",
+      "kind": "note",
       "portal": "staff",
       "page": "caseStudySettings",
       "pageName": "Case study settings",

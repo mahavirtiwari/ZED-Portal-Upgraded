@@ -1,8 +1,8 @@
 import { Component, ViewEncapsulation, computed, input } from '@angular/core';
 import { TextPipe, t } from '../content/page-text';
-import { CaseStudyFigure, CaseStudyMix, CaseStudyShare } from './case-study.api';
-import { changeParts, changeWords, figureOf, figureText } from './case-study-figures';
-import { SOURCE_SLOT, figureLabel, groupIcon, groupTitle, sourceLabel } from './case-study-labels';
+import { CaseStudyFigure, CaseStudyMix, CaseStudySavings, CaseStudyShare } from './case-study.api';
+import { changeParts, changeWords, figureOf, figureText, lakh } from './case-study-figures';
+import { SOURCE_SLOT, groupIcon, labelOf, sourceLabel } from './case-study-labels';
 import { Glance, GlanceGroup, GlancePage } from './case-study-layout';
 import { CaseStudyFoot, CaseStudyHead, CaseStudyIcon, CaseStudyIconName } from './case-study-parts';
 
@@ -30,7 +30,7 @@ const dash = (r: number, share: number) => `${((2 * Math.PI * r * Math.max(0, Ma
               @if (b > 0) { <circle r="43" stroke="#a3b1b7" [attr.stroke-dasharray]="dash(43, b)" transform="rotate(-90)" /> }</g>
           </svg>
           <div>
-            <p><span>{{ label(f.key) }}</span><strong>{{ words(f) }}</strong></p>
+            <p><span>{{ label(f) }}</span><strong>{{ words(f) }}</strong></p>
             <dl class="cs-ba">
               <div><dt><i class="cs-b0"></i>{{ before }}</dt><dd>{{ valueOf(f, 'before') }} ({{ b }}%)</dd></div>
               <div><dt><i class="cs-b1"></i>{{ after }}</dt><dd>{{ valueOf(f, 'after') }} ({{ a }}%)</dd></div>
@@ -54,7 +54,7 @@ const dash = (r: number, share: number) => `${((2 * Math.PI * r * Math.max(0, Ma
         <ul class="cs-fl">
           @for (f of g.bars; track f.key) {
             <li>
-              <p><span>{{ label(f.key) }}</span><strong>{{ words(f) }}</strong></p>
+              <p><span>{{ label(f) }}</span><strong>{{ words(f) }}</strong></p>
               <div class="cs-bars">
                 <em>{{ before }}</em><span><i class="cs-b0" [style.width.%]="width(f, 'before')"></i></span><q>{{ value(f, 'before') }}</q>
                 <em>{{ after }}</em><span><i class="cs-b1" [style.width.%]="width(f, 'after')"></i></span><q>{{ value(f, 'after') }}</q>
@@ -71,10 +71,10 @@ const dash = (r: number, share: number) => `${((2 * Math.PI * r * Math.max(0, Ma
 export class CaseStudyGroup {
   readonly group = input.required<GlanceGroup>();
 
-  protected readonly title = computed(() => groupTitle(this.group().key));
+  protected readonly title = computed(() => this.group().title);
   protected readonly icon = computed(() => groupIcon(this.group().key));
   protected readonly dash = dash;
-  protected readonly label = figureLabel;
+  protected readonly label = labelOf;
   protected readonly words = changeWords;
   protected readonly value = figureText;
   protected readonly valueOf = figureOf;
@@ -104,6 +104,14 @@ export class CaseStudyGroup {
 
 /** A headline tile: the figure's group icon and how much better it is. */
 interface Tile { key: string; icon: CaseStudyIconName; value: string; words: string; label: string }
+
+/** "₹8.65 lakh saved in a year". */
+function savingTile(total: number): Tile {
+  const { value, unit } = lakh(total);
+  const words = unit === 'lakh' ? t('common.caseStudy.savings.tileLakh', 'lakh saved in a year') : unit === 'crore' ? t('common.caseStudy.savings.tileCrore', 'crore saved in a year')
+    : t('common.caseStudy.savings.tile', 'saved in a year');
+  return { key: 'savings', icon: 'rupee', value, words, label: t('common.caseStudy.savings.total', 'Total savings') };
+}
 
 /**
  * "Results at a glance" (2026-12-23): how many of the figures improved, the headline tiles the Admin chose, and the improved
@@ -146,7 +154,8 @@ interface Tile { key: string; icon: CaseStudyIconName; value: string; words: str
         <div class="cs-gs" [class.cs-single]="!p.right.length">
           @for (column of columns(p); track $index) { <div>@for (g of column; track g.key) { <zed-cs-group [group]="g" /> }</div> }
         </div>
-        @if (last) { <p class="cs-fn">{{ 'Only the figures that improved are shown here. All figures are on the next page.' | t: 'common.caseStudy.results.note' }}</p> }
+        @if (last) { <p class="cs-fn">{{ savings() ? ('Only the figures that improved are shown here. All figures come after the savings.' | t: 'common.caseStudy.results.noteSavings')
+          : ('Only the figures that improved are shown here. All figures are on the next page.' | t: 'common.caseStudy.results.note') }}</p> }
         <zed-cs-foot [unit]="unit()" [page]="page() + $index" />
       </section>
     }
@@ -162,10 +171,15 @@ export class CaseStudyResults {
   readonly groupOf = input.required<(figure: string) => string>();
   readonly unit = input.required<string>();
   readonly page = input.required<number>();
+  /** 2026-12-23: the savings: their total is the first tile when the Admin has it so. */
+  readonly savings = input<CaseStudySavings | null>(null);
 
   protected readonly ring = computed(() => dash(59, (this.glance().improved / (this.glance().total || 1)) * 100));
-  protected readonly tiles = computed<Tile[]>(() =>
-    this.headlines().map((f) => ({ key: f.key, icon: groupIcon(this.groupOf()(f.key)), label: figureLabel(f.key), ...changeParts(f) })));
+  protected readonly tiles = computed<Tile[]>(() => {
+    const s = this.savings();
+    return [...(s?.headline ? [savingTile(s.total)] : []),
+      ...this.headlines().map((f) => ({ key: f.key, icon: groupIcon(this.groupOf()(f.key)), label: labelOf(f), ...changeParts(f) }))];
+  });
 
   protected columns(p: GlancePage): GlanceGroup[][] {
     return p.right.length ? [p.left, p.right] : [p.left];

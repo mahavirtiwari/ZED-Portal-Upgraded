@@ -6,6 +6,7 @@ import { Row } from '../../assessment/assessment.api';
 import { rebaseApiUrls, withApiBase } from '../../../api-base';
 import type { Checkpoint, CheckpointSaveRequest, CheckpointStage } from '../../assessment/checkpoint-dialog';
 import type { SubmitSummary } from '../../edit-guard';
+import type { BasicFormSection } from './milestone-basic-info-fields';
 
 export type { Row };
 
@@ -147,6 +148,8 @@ export interface MilestoneDetails {
   applicantRejection?: { reasons: string; remarks: string; rejectedOn: string | null } | null;
   /** 2026-12-01: the unit's site tour sections with their photos (milestones 1 and 3 have the tour). */
   siteTourSections?: MilestoneTourSection[];
+  /** 2026-12-23: the Basic Information form as this case was paid with it: its sections and the Admin's own fields with answers. */
+  basicForm?: BasicFormSection[];
   /** 2026-12-01: milestone 3's owner video byte (the Owner video bytes tab), null while nothing has been sent. */
   ownerVideo?: MilestoneOwnerVideo | null;
   /** 2026-12-04: the answers the ZED Consultant app gave per checkpoint id at this stage; the page can't raise Partial or No to Yes. */

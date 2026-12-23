@@ -1,4 +1,5 @@
 import { t } from '../content/page-text';
+import type { CaseStudyFigure, CaseStudyGroupView } from './case-study.api';
 import type { CaseStudyIconName } from './case-study-parts';
 
 /** The names of the case study's figure groups, figures, charts and energy sources (Admin → Texts, page "Case study"). */
@@ -19,7 +20,7 @@ export function groupTitle(key: string): string {
 }
 
 const GROUP_ICONS: Record<string, CaseStudyIconName> = {
-  safety: 'shield', delivery: 'truck', maintenance: 'wrench', energy: 'bulb', environment: 'leaf', hr: 'people', quality: 'medal', resources: 'drop', finance: 'rupee',
+  safety: 'shield', delivery: 'truck', maintenance: 'wrench', energy: 'bulb', environment: 'leaf', hr: 'people', quality: 'medal', resources: 'drop', finance: 'rupee', savings: 'rupee',
 };
 export const groupIcon = (key: string): CaseStudyIconName => GROUP_ICONS[key] ?? 'chart';
 
@@ -93,3 +94,7 @@ export function sourceLabel(source: string): string {
 
 /** The fixed colour slot of each energy source (the categorical order; a source keeps its colour whatever else is shown). */
 export const SOURCE_SLOT: Record<string, number> = { Electri: 1, Solar: 2, Wind: 3, Fossil: 4, Gas: 5, Others: 6 };
+
+/** 2026-12-23: a figure's or group's name: the Admin's own (App Forms) when it has one. */
+export const labelOf = (f: Pick<CaseStudyFigure, 'key' | 'label'>): string => f.label || figureLabel(f.key);
+export const groupName = (g: Pick<CaseStudyGroupView, 'key' | 'label'>): string => g.label || groupTitle(g.key);

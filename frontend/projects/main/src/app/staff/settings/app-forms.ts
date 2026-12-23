@@ -1,4 +1,5 @@
 import { HttpClient } from '@angular/common/http';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { PortalSwitchComponent } from '../admin-portal';
 import { ConfirmService } from '../confirm-dialog';
@@ -9,6 +10,9 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { CollapseCard } from '../collapse-card';
 import { MultiSelect, MultiSelectOption } from '../users/multi-select';
 import { TextPipe, t } from '../../content/page-text';
+import { AppFormCaseStudy, FieldUse } from './app-forms-case-study';
+import { AppFormSectionCard, askedAt } from './app-forms-section-card';
+import { AppFormSectionDialog, SectionRequest } from './app-forms-section-dialog';
 
 export interface AppFormItem {
   key: string;
@@ -19,6 +23,9 @@ export interface AppFormItem {
   customFields: number;
   disabled: number;
   updatedOn: string | null;
+  /** 2026-12-23: the sections of a form whose sections can be changed (0: none). */
+  sections?: number;
+  sectionsOff?: number;
 }
 
 export interface AppFieldItem {
@@ -63,11 +70,22 @@ export interface AppFieldItem {
   max?: number | null;
   whenField?: string | null;
   whenEquals?: string | null;
+  /** 2026-12-23 (handholding form): asked at this milestone only (its own or its section's), and its use in the case study. */
+  milestone?: number | null;
+  caseStudy?: string | null;
+  caseStudyBetter?: string | null;
+  caseStudyFigure?: string | null;
 }
 
 export interface AppFormSection {
   key: string;
   label: string;
+  /** 2026-12-23: the note for the consultant, the switch, own section, one milestone only; the standard name (null: own). */
+  help?: string | null;
+  enabled?: boolean;
+  custom?: boolean;
+  milestone?: number | null;
+  standardLabel?: string | null;
 }
 
 export interface AppFormDetails {
@@ -81,6 +99,10 @@ export interface AppFormDetails {
   levels?: { code: string; name: string }[] | null;
   /** The Admin's own fields of this form can be "Validation required" (a form the unit fills in, checked by an assessor). */
   canValidate?: boolean;
+  /** 2026-12-23: sections can be added, renamed, moved and switched off, and a field asked at one milestone. */
+  canEditSections?: boolean;
+  /** The case study's figures that can stand behind a saving. */
+  caseStudyFigures?: string[];
 }
 
 interface Editing {
@@ -116,6 +138,8 @@ interface Editing {
   whenEquals: string;
   /** A column of the Admin's repeating entries edited on its own (no "Who is asked"; any own type but repeating entries). */
   isColumn: boolean;
+  /** 2026-12-23: when an own field of the handholding form is asked, and its use in the case study. */
+  use: FieldUse;
 }
 
 /** 2026-11-16: a column of the Admin's repeating entries in the pop-up (choices comma-separated). */
@@ -166,21 +190,24 @@ const TYPE_GLYPHS: Record<string, string> = {
  * V4 layout: Add field in the page head, one tile per form with its counts, a card per section with the field's levels and
  * sectors as chips; the pop-up has the field (its type as tiles) and who is asked ("every level / sector" or only the
  * ones chosen) beside the preview of the field in the app and its settings (required, shown).
+ * 2026-12-23 (approved design): the sections of the handholding form can be added, renamed, moved and switched off; a field can be
+ * asked at Milestone 3 only and shown in the case study as a saving or before and after.
  */
 @Component({
   selector: 'zed-staff-app-forms',
-  imports: [IndianTimePipe, FormsModule, CollapseCard, MultiSelect, PortalSwitchComponent, TextPipe],
+  imports: [NgTemplateOutlet, IndianTimePipe, FormsModule, CollapseCard, MultiSelect, PortalSwitchComponent, TextPipe, AppFormSectionCard, AppFormSectionDialog, AppFormCaseStudy],
   template: `
     <div class="page-head">
       <div>
         <h3 class="registration-title">{{ 'App Forms' | t: 'staff.appForms.title' }}</h3>
         <p class="page-sub">{{ 'The Basic Information forms of the mobile apps: rename, reorder, make required, limit to levels and NIC sectors, or add fields of your own.' | t: 'staff.appForms.sub' }}</p>
         <!-- 2026-12-19 (migration 0253): a case keeps the fields of its payment. -->
-        <p class="page-sub">{{ 'Changes apply to applications paid from now on. Applications already paid keep the fields they were paid with.' | t: 'staff.appForms.paidNote' }}</p>
+        <p class="page-sub">{{ 'Changes apply to applications paid from now on. Applications already paid keep the form they were paid with.' | t: 'staff.appForms.paidFormNote' }}</p>
       </div>
-      @if (details()) {
+      @if (details(); as d) {
         <div class="page-actions">
-          <button type="button" class="btn btn-primary" (click)="add()">{{ 'Add field' | t: 'staff.appForms.addButton' }}</button>
+          <button type="button" class="btn" [class.btn-primary]="!d.canEditSections" [class.btn-outline-primary]="d.canEditSections" (click)="add()">{{ 'Add field' | t: 'staff.appForms.addButton' }}</button>
+          @if (d.canEditSections) { <button type="button" class="btn btn-primary" (click)="openSection(null)">{{ 'Add section' | t: 'staff.appForms.addSectionButton' }}</button> }
         </div>
       }
     </div>
@@ -200,6 +227,7 @@ const TYPE_GLYPHS: Record<string, string> = {
             <span class="tile-name">{{ f.name }}</span>
             <span class="tile-app">{{ f.app }}</span>
             <span class="tile-counts">
+              @if (f.sections) { <span>{{ f.sectionsOff ? ('{count} sections, {off} switched off' | t: 'staff.appForms.tile.sectionsOff' : { count: f.sections, off: f.sectionsOff }) : ('{count} sections' | t: 'staff.appForms.tile.sections' : { count: f.sections }) }}</span> }
               <span>{{ f.fields === 1 ? ('{count} field' | t: 'staff.appForms.tile.field' : { count: f.fields }) : ('{count} fields' | t: 'staff.appForms.tile.fields' : { count: f.fields }) }}</span>
               @if (f.customFields) { <span>{{ '{count} added' | t: 'staff.appForms.tile.addedCount' : { count: f.customFields } }}</span> }
               @if (f.disabled) { <span>{{ '{count} disabled' | t: 'staff.appForms.tile.disabledCount' : { count: f.disabled } }}</span> }
@@ -215,8 +243,22 @@ const TYPE_GLYPHS: Record<string, string> = {
     }
 
     @if (details(); as d) {
-      @for (s of d.sections; track s.key; let first = $first) {
-        <zed-collapse-card [title]="s.label" [summary]="sectionSummary(s.key)" [open]="first">
+      @if (d.canEditSections) {
+        <p class="sync-note"><span class="info-dot" aria-hidden="true">i</span>{{ 'A section that is off is not asked in the app and is left out of the reports. Its old answers are kept.' | t: 'staff.appForms.section.offInfo' }}</p>
+        @for (s of d.sections; track s.key; let i = $index, first = $first, last = $last) {
+          <zed-app-form-section-card [section]="s" [no]="i + 1" [fields]="inSection(s.key).length" [summary]="sectionSummary(s.key)" [first]="first" [last]="last" [busy]="busy()"
+            [open]="opened() === s.key" (toggled)="toggleSection(s)" (moved)="moveSection(i, $event)" (edited)="openSection(s)" (fieldAdded)="add(s.key)">
+            <ng-container [ngTemplateOutlet]="fieldsTable" [ngTemplateOutletContext]="{ $implicit: s.key }" />
+          </zed-app-form-section-card>
+        }
+      } @else {
+        @for (s of d.sections; track s.key; let first = $first) {
+          <zed-collapse-card [title]="s.label" [summary]="sectionSummary(s.key)" [open]="first">
+            <ng-container [ngTemplateOutlet]="fieldsTable" [ngTemplateOutletContext]="{ $implicit: s.key }" />
+          </zed-collapse-card>
+        }
+      }
+      <ng-template #fieldsTable let-key>
         <div class="table-responsive">
           <table class="table table-zed fields-table">
             <!-- 2026-11-15 (design approved): a compact list; small arrows, an On/Off switch, Edit and a Reset link. -->
@@ -225,6 +267,7 @@ const TYPE_GLYPHS: Record<string, string> = {
               <col />
               <col style="width: 215px" />
               <col style="width: 92px" />
+              @if (d.canEditSections) { <col style="width: 170px" /> }
               <col style="width: 280px" />
             </colgroup>
             <thead>
@@ -233,11 +276,12 @@ const TYPE_GLYPHS: Record<string, string> = {
                 <th>{{ 'Field' | t: 'staff.appForms.column.field' }}</th>
                 <th>{{ 'Type' | t: 'staff.appForms.column.type' }}</th>
                 <th>{{ 'Required' | t: 'staff.appForms.column.required' }}</th>
+                @if (d.canEditSections) { <th>{{ 'In the case study' | t: 'staff.appForms.dialog.caseStudy.label' }}</th> }
                 <th class="text-end">{{ 'Action' | t: 'staff.appForms.column.action' }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (f of inSection(s.key); track f.key; let i = $index, last = $last) {
+              @for (f of inSection(key); track f.key; let i = $index, last = $last) {
                 <tr [class.is-off]="!f.active" [attr.data-key]="f.key">
                   <td class="text-center"><span class="order-no">{{ i + 1 }}</span></td>
                   <td>
@@ -254,6 +298,7 @@ const TYPE_GLYPHS: Record<string, string> = {
                     @if (f.options?.length) { <small class="field-note">{{ 'Choices: {choices}' | t: 'staff.appForms.row.choicesNote' : { choices: f.options!.join(', ') } }}</small> }
                     @if (f.updatedOn) { <small class="changed-on">{{ f.updatedBy ? ('Changed {date} by {name}' | t: 'staff.appForms.row.changedByNote' : { date: (f.updatedOn | indianTime), name: f.updatedBy }) : ('Changed {date}' | t: 'staff.appForms.row.changedNote' : { date: (f.updatedOn | indianTime) }) }}</small> }
                     <div class="scope" [title]="scopeText(f)">
+                      @if (f.milestone && f.milestone !== sectionOf(f.section)?.milestone) { <span class="zed-chip">{{ asked(f.milestone) }}</span> }
                       @if (f.levels?.length) {
                         @for (l of f.levels!; track l) { <span class="zed-chip">{{ levelName(l) }}</span> }
                       } @else {
@@ -268,10 +313,11 @@ const TYPE_GLYPHS: Record<string, string> = {
                   </td>
                   <td><span class="type-name">{{ typeName(f) }}</span></td>
                   <td><span class="req-chip" [class.is-yes]="f.required">{{ f.required ? ('Yes' | t: 'staff.appForms.row.requiredYes') : ('No' | t: 'staff.appForms.row.requiredNo') }}</span></td>
+                  @if (d.canEditSections) { <td data-case-study>{{ caseStudyUse(f) }}</td> }
                   <td>
                     <div class="af-actions">
-                      <button type="button" class="btn btn-outline-primary btn-sm st-move" [title]="'Move up' | t: 'staff.appForms.row.moveUpAria'" [attr.aria-label]="'Move up' | t: 'staff.appForms.row.moveUpAria'" [disabled]="i === 0 || busy()" (click)="move(s.key, i, -1)">↑</button>
-                      <button type="button" class="btn btn-outline-primary btn-sm st-move" [title]="'Move down' | t: 'staff.appForms.row.moveDownAria'" [attr.aria-label]="'Move down' | t: 'staff.appForms.row.moveDownAria'" [disabled]="last || busy()" (click)="move(s.key, i, 1)">↓</button>
+                      <button type="button" class="btn btn-outline-primary btn-sm st-move" [title]="'Move up' | t: 'staff.appForms.row.moveUpAria'" [attr.aria-label]="'Move up' | t: 'staff.appForms.row.moveUpAria'" [disabled]="i === 0 || busy()" (click)="move(key, i, -1)">↑</button>
+                      <button type="button" class="btn btn-outline-primary btn-sm st-move" [title]="'Move down' | t: 'staff.appForms.row.moveDownAria'" [attr.aria-label]="'Move down' | t: 'staff.appForms.row.moveDownAria'" [disabled]="last || busy()" (click)="move(key, i, 1)">↓</button>
                       <label class="af-switch" [class.off]="!f.enabled" [title]="status(f)">
                         <input type="checkbox" role="switch" [checked]="f.enabled" [disabled]="busy()" [attr.aria-label]="f.enabled ? ('Switch off {field}' | t: 'staff.appForms.row.switchOffAria' : { field: f.label }) : ('Switch on {field}' | t: 'staff.appForms.row.switchOnAria' : { field: f.label })" (click)="$event.preventDefault(); toggle(f)" />
                         <span class="af-track" aria-hidden="true"></span>{{ f.enabled ? ('On' | t: 'staff.appForms.row.onLabel') : ('Off' | t: 'staff.appForms.row.offLabel') }}
@@ -292,6 +338,7 @@ const TYPE_GLYPHS: Record<string, string> = {
                     </td>
                     <td><span class="type-name">{{ typeName(c) }}</span></td>
                     <td><span class="req-chip" [class.is-yes]="c.required">{{ c.required ? ('Yes' | t: 'staff.appForms.row.requiredYes') : ('No' | t: 'staff.appForms.row.requiredNo') }}</span></td>
+                    @if (d.canEditSections) { <td></td> }
                     <td>
                       <div class="af-actions">
                         <label class="af-switch" [class.off]="!c.enabled" [title]="c.enabled ? ('Shown' | t: 'staff.appForms.status.shownLabel') : ('Disabled' | t: 'staff.appForms.status.disabledLabel')">
@@ -305,15 +352,19 @@ const TYPE_GLYPHS: Record<string, string> = {
                   </tr>
                 }
               } @empty {
-                <tr><td colspan="6" style="padding: 0"><div class="no-data">{{ 'No fields' | t: 'staff.appForms.fieldsEmpty' }}</div></td></tr>
+                <tr><td [attr.colspan]="d.canEditSections ? 6 : 5" style="padding: 0"><div class="no-data">{{ 'No fields' | t: 'staff.appForms.fieldsEmpty' }}</div></td></tr>
               }
             </tbody>
           </table>
         </div>
-        </zed-collapse-card>
-      }
+      </ng-template>
     } @else if (!busy() && !forms().length) {
       <div class="no-data">{{ 'No app forms on this portal' | t: 'staff.appForms.formsEmpty' }}</div>
+    }
+
+    @if (sectionDialog(); as x) {
+      <zed-app-form-section-dialog [section]="x.section" [sections]="details()?.sections ?? []" [formName]="(details()?.form?.name ?? '') + ', ' + (details()?.form?.app ?? '')"
+        [error]="modalError()" [busy]="busy()" (saved)="saveSection($event)" (deleted)="deleteSection(x.section!)" (closed)="sectionDialog.set(null)" />
     }
 
     @if (editing(); as e) {
@@ -489,6 +540,13 @@ const TYPE_GLYPHS: Record<string, string> = {
                     </div>
                   </section>
                   }
+
+                  @if (details()?.canEditSections && e.custom && !e.isColumn) {
+                  <section class="dialog-section">
+                    <h4><span class="sec-no">3</span> {{ 'Milestone and case study' | t: 'staff.appForms.dialog.useHeading' }}</h4>
+                    <zed-app-form-case-study [(use)]="e.use" [type]="e.type" [only]="sectionOf(e.section)?.milestone ?? null" [figures]="details()?.caseStudyFigures ?? []" />
+                  </section>
+                  }
                 </div>
 
                 <aside class="dialog-side">
@@ -651,6 +709,10 @@ export class AppFormsPage {
   protected readonly error = signal('');
   protected readonly success = signal('');
   protected readonly modalError = signal('');
+  /** 2026-12-23: the section pop-up (section null: a new one); the section opened after it was added. */
+  protected readonly sectionDialog = signal<{ section: AppFormSection | null } | null>(null);
+  protected readonly opened = signal('');
+  protected readonly asked = askedAt;
   private readonly bySection = computed(() => {
     const map = new Map<string, AppFieldItem[]>();
     for (const f of this.details()?.fields ?? []) map.set(f.section, [...(map.get(f.section) ?? []), f]);
@@ -746,15 +808,17 @@ export class AppFormsPage {
     await this.loadForm();
   }
 
-  protected add(): void {
+  protected add(section?: string): void {
     const d = this.details();
     if (!d) return;
+    const into = section ?? d.sections[0]?.key ?? '';
     this.modalError.set('');
     this.editing.set({
-      field: null, custom: true, label: '', help: '', type: 'text', required: false, enabled: true, section: d.sections[0]?.key ?? '', options: [''],
+      field: null, custom: true, label: '', help: '', type: 'text', required: false, enabled: true, section: into, options: [''],
       levels: [], nicSectors: [], limitLevels: false, limitSectors: false, validationRequired: false, maxItems: null,
       columns: [{ key: null, label: '', type: 'text', required: true, options: '', maxItems: 1 }],
       photos: 1, maxLength: null, min: null, max: null, conditional: false, whenField: '', whenEquals: '', isColumn: false,
+      use: { milestone: null, caseStudy: '', better: 'lower', figure: '' },
     });
   }
 
@@ -790,6 +854,9 @@ export class AppFormsPage {
       whenField: f.whenField ?? '',
       whenEquals: f.whenEquals ?? '',
       isColumn: f.custom && f.key.includes('/'),
+      use: {
+        milestone: f.milestone ?? null, caseStudy: (f.caseStudy ?? '') as FieldUse['caseStudy'], better: f.caseStudyBetter === 'higher' ? 'higher' : 'lower', figure: f.caseStudyFigure ?? '',
+      },
     });
   }
 
@@ -856,6 +923,9 @@ export class AppFormsPage {
   }
 
   protected async save(e: Editing): Promise<void> {
+    const only = this.sectionOf(e.section)?.milestone ?? null;
+    const use = this.details()?.canEditSections && e.custom && !e.isColumn ? e.use : null;
+    const shown = use?.caseStudy || null;
     const body = {
       key: e.field?.key ?? null,
       label: e.label.trim(),
@@ -883,6 +953,9 @@ export class AppFormsPage {
         : null,
       maxItems: e.custom && e.type === 'rows' && e.maxItems ? Number(e.maxItems)
         : (e.custom && e.type === 'photo') || (!e.custom && e.field?.maxItemsLimit) ? Number(e.photos) || 1 : null,
+      ...(use ? {
+        milestone: only ?? use.milestone, caseStudy: shown, caseStudyBetter: shown === 'compare' ? use.better : null, caseStudyFigure: shown === 'saving' ? use.figure || null : null,
+      } : {}),
     };
     this.busy.set(true);
     this.modalError.set('');
@@ -899,6 +972,68 @@ export class AppFormsPage {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  // ---------- 2026-12-23: sections of the handholding form ----------
+
+  protected sectionOf(key: string): AppFormSection | undefined {
+    return this.details()?.sections.find((s) => s.key === key);
+  }
+
+  /** The "In the case study" column: "As a saving", "Before and after", or a dash (a standard field: Case Study Settings). */
+  protected caseStudyUse(f: AppFieldItem): string {
+    if (!f.custom) return t('staff.appForms.row.caseStudyStandard', 'In Case Study Settings');
+    return f.caseStudy === 'saving' ? t('staff.appForms.row.caseStudySaving', 'As a saving')
+      : f.caseStudy === 'compare' ? t('staff.appForms.dialog.caseStudy.compare', 'Before and after') : t('staff.appForms.dialog.caseStudy.none', 'Do not show');
+  }
+
+  protected openSection(section: AppFormSection | null): void {
+    this.modalError.set('');
+    this.sectionDialog.set({ section });
+  }
+
+  protected toggleSection(s: AppFormSection): Promise<void> {
+    return this.change(() => this.http.put<MessageResponse>(`${this.formUrl()}/sections/enabled`, { key: s.key, enabled: !s.enabled }));
+  }
+
+  protected moveSection(index: number, by: -1 | 1): Promise<void> {
+    const keys = (this.details()?.sections ?? []).map((s) => s.key);
+    const target = index + by;
+    if (target < 0 || target >= keys.length) return Promise.resolve();
+    [keys[index], keys[target]] = [keys[target], keys[index]];
+    return this.change(() => this.http.put<MessageResponse>(`${this.formUrl()}/sections/order`, { keys }));
+  }
+
+  /** A new section opens with the pop-up of its first field. */
+  protected async saveSection(body: SectionRequest): Promise<void> {
+    this.busy.set(true);
+    this.modalError.set('');
+    try {
+      const url = `${this.formUrl()}/sections`;
+      const r: MessageResponse & { key?: string } = await firstValueFrom(body.key ? this.http.put<MessageResponse>(url, body) : this.http.post<MessageResponse & { key: string }>(url, body));
+      this.sectionDialog.set(null);
+      this.success.set(r.message);
+      await this.loadForm();
+      if (!body.key && r.key) {
+        this.opened.set(r.key);
+        this.add(r.key);
+      }
+    } catch (err) {
+      this.modalError.set(apiErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async deleteSection(s: AppFormSection): Promise<void> {
+    const ok = await this.confirms.ask({
+      title: t('staff.appForms.sectionDelete.title', 'Delete this Section?'),
+      message: t('staff.appForms.sectionDelete.message', '"{section}" and its fields are deleted. A section with answers cannot be deleted: switch it off instead.', { section: s.label }),
+      confirmLabel: t('staff.appForms.sectionDelete.confirmButton', 'Delete'), danger: true,
+    });
+    if (!ok) return;
+    this.sectionDialog.set(null);
+    return this.change(() => this.http.post<MessageResponse>(`${this.formUrl()}/sections/delete`, { key: s.key }));
   }
 
   protected toggle(f: AppFieldItem): Promise<void> {
@@ -961,7 +1096,10 @@ export class AppFormsPage {
   private async loadForm(): Promise<void> {
     this.busy.set(true);
     try {
-      this.details.set(await firstValueFrom(this.http.get<AppFormDetails>(this.formUrl())));
+      const d = await firstValueFrom(this.http.get<AppFormDetails>(this.formUrl()));
+      this.details.set(d);
+      // The tile's counts follow the change.
+      this.forms.update((list) => list.map((f) => (f.key === d.form.key ? d.form : f)));
     } catch (err) {
       this.details.set(null);
       this.error.set(apiErrorMessage(err));
