@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Options;
 using Zed.Core.Data;
@@ -60,11 +61,29 @@ public static class AppGstin
 /// <summary>
 /// Port of MsmeController.ValidateGstinProtean: asks Protean about the GSTIN, then
 /// SP_MSME_VALIDATE_GSTIN_PROTEAN stores the answer and decides (StatusCode 1 = valid).
+/// <para>
+/// 2026-12-23 (a unit saw "Ip is not whitelisted" at the payment): when Protean refuses us or does not answer, that is not an
+/// answer about the GSTIN. The unit gets <see cref="Unavailable"/>, the real reason goes to the log (and, as before, to
+/// GstDetails_Protean), and the GSTIN stays not verified, so the payment does not go on.
+/// </para>
 /// </summary>
-public sealed class ProteanGstinVerifier(HttpClient http, ISqlExecutor db, IOptions<ProteanGstinOptions> options, ILogger<ProteanGstinVerifier> log)
+public sealed partial class ProteanGstinVerifier(HttpClient http, ISqlExecutor db, IOptions<ProteanGstinOptions> options, ILogger<ProteanGstinVerifier> log)
     : IGstinVerifier
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+
+    public const string Unavailable =
+        "We could not check your GSTIN just now because the GST checking service is not available. Your GSTIN has not been rejected and " +
+        "no payment has been taken. Please try again later. If this continues, please write to zed.support@qcin.org.";
+
+    /// <summary>Reasons about our access to the service or the service itself, never about a GSTIN.</summary>
+    [GeneratedRegex(@"white[\s-]?list|\bIP\b|user\s?id|password|credential|unauthori[sz]ed|not authori[sz]ed|access denied|subscription|quota|rate limit|limit exceeded|too many requests|service (is )?(currently |temporarily )?(not available|unavailable|down)|(server|technical) error|timed?[\s-]?out",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ServiceReason();
+
+    /// <summary>Whether a refusal comes from the service (our access, an outage, no usable answer) and not from the GSTIN.</summary>
+    public static bool IsServiceFault(System.Net.HttpStatusCode http, string status, string reason) =>
+        (int)http is 401 or 403 or 429 or >= 500 || (status.Length == 0 && reason.Length == 0) || ServiceReason().IsMatch(reason);
 
     public async Task<GstinResult> VerifyAsync(string zedId, string certification, string gstin, CancellationToken ct)
     {
@@ -78,14 +97,25 @@ public sealed class ProteanGstinVerifier(HttpClient http, ISqlExecutor db, IOpti
         request.Headers.Add("UserID", o.UserId);
         request.Headers.Add("Password", o.Password);
         request.Headers.Add("GSTINID", gstin);
-        using var response = await http.SendAsync(request, ct);
-        var body = await response.Content.ReadAsStringAsync(ct);
+        System.Net.HttpStatusCode httpStatus;
+        string body;
+        try
+        {
+            using var response = await http.SendAsync(request, ct);
+            httpStatus = response.StatusCode;
+            body = await response.Content.ReadAsStringAsync(ct);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            log.LogError(ex, "The GSTIN service (Protean) did not answer for {ZedId}/{Level}; the payment is held", zedId, certification);
+            return new GstinResult(false, Unavailable);
+        }
 
         Dictionary<string, JsonElement> r;
         try { r = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(body, JsonOptions) ?? []; }
         catch (JsonException ex)
         {
-            log.LogWarning(ex, "Protean returned a non-JSON response ({Status})", response.StatusCode);
+            log.LogWarning(ex, "Protean returned a non-JSON response ({Status})", httpStatus);
             r = [];
         }
         var ci = new Dictionary<string, JsonElement>(r, StringComparer.OrdinalIgnoreCase);
@@ -107,6 +137,13 @@ public sealed class ProteanGstinVerifier(HttpClient http, ISqlExecutor db, IOpti
             AdditionalState = F("AdditonalAddState"), AdditionalPin = F("AdditonalAddPin"),
         }, ct))[0].FirstOrDefault();
 
-        return new GstinResult(result?.Text("StatusCode") == "1", result?.Text("StatusMessage") ?? "Unable to verify the GSTIN.");
+        var valid = result?.Text("StatusCode") == "1";
+        if (!valid && IsServiceFault(httpStatus, F("Status"), F("Reason")))
+        {
+            log.LogError("The GSTIN service (Protean) refused the check for {ZedId}/{Level}; the payment is held. HTTP {Http}, Status {Status}, Error_Cd {ErrorCode}, Reason: {Reason}",
+                zedId, certification, (int)httpStatus, F("Status"), F("Error_Cd"), F("Reason"));
+            return new GstinResult(false, Unavailable);
+        }
+        return new GstinResult(valid, result?.Text("StatusMessage") ?? "Unable to verify the GSTIN.");
     }
 }
