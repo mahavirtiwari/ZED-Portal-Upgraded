@@ -187,7 +187,7 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
                 emails = await Search.UnitEmailSearch.ZedIdsAsync(db, text, ct);
             rows = rows.Where(r => PaymentsReceivedList.Matches(r, text, emails)).ToList();
         }
-        return new(rows, null);
+        return new(await MarkUnverifiedAsync(rows, ct), null);
     }
 
     /// <summary>One payment of the portal, inside the login's scope (Consultancy: its level and milestone mapped); null when not found.</summary>
@@ -200,8 +200,14 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
         }, ct)).ToList();
         rows = await ScopeFilter.ApplyAsync(HttpContext, rows, r => r.ZedId, r => r.Certification, ct);
         if (host.System == PortalSystem.Consultancy) rows = await MapHandholdingAsync(rows, ct);
-        return rows.FirstOrDefault();
+        return (await MarkUnverifiedAsync(rows, ct)).FirstOrDefault();
     }
+
+    private async Task<List<PaymentsReceivedList.Row>> MarkUnverifiedAsync(List<PaymentsReceivedList.Row> rows, CancellationToken ct) =>
+        rows.Exists(r => r.GstinNumber is { Length: > 0 })
+            ? PaymentsReceivedList.MarkUnverified(rows,
+                await Payments.UncheckedGstins.LoadAsync(Documents.SystemDatabases.Open(HttpContext.RequestServices, PortalSystem.Main), log, ct))
+            : rows;
 
     private sealed record PaymentFiles(string? Receipt, string? Invoice, string? InvoiceNo);
 

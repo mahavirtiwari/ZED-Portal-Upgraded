@@ -153,6 +153,20 @@ public sealed class PaymentGatewayTests : IDisposable
     }
 
     [Fact]
+    public async Task The_gstin_check_is_on_until_the_admin_switches_it_off()
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        const string url = "/api/staff/settings/payment-gateway";
+        Assert.True(JsonDocument.Parse(await admin.GetStringAsync(url)).RootElement.GetProperty("gstinCheckOn").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync(url + "/gstin-check", new { enabled = false })).StatusCode);
+        Assert.Contains((GstinCheckSwitch.EnabledKey, "false"), Merges());
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync(url + "/gstin-check", new { enabled = true })).StatusCode);
+        Assert.Contains(_host.Sql.Calls, c => c.Name.StartsWith("DELETE FROM dbo.V4Settings", StringComparison.Ordinal)
+                                              && FakeSql.Arg(c.Args, "SettingKey") == GstinCheckSwitch.EnabledKey);
+    }
+
+    [Fact]
     public async Task The_erp_account_is_saved_with_the_secret_encrypted_and_then_allows_invoices()
     {
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");

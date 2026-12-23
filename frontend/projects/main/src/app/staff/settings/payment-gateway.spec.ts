@@ -24,7 +24,7 @@ describe('PaymentGatewayPage', () => {
       returnBase: 'https://zedv3.qci.org.in', testAllowed: false, ...over,
     },
     invoices: { enabled: false, erpReady: false, examples: ['ZEDM/2627/1', 'ZEDS/2627/1'], ...invoices },
-    paymentsOn: true,
+    paymentsOn: true, gstinCheckOn: true,
   });
 
   async function create(data: PaymentGatewayInfo) {
@@ -69,7 +69,7 @@ describe('PaymentGatewayPage', () => {
     await type('pg-access', 'AVNEW00AA11BB22CC');
     await type('pg-key', '0123456789ABCDEF0123456789ABCDEF');
     await type('pg-rec', '0123456789ABCDEF0123456789ABCDEF');
-    forms()[1].dispatchEvent(new Event('submit'));
+    forms()[2].dispatchEvent(new Event('submit'));
     await settle();
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === url);
     expect(put.request.body).toEqual({
@@ -93,6 +93,30 @@ describe('PaymentGatewayPage', () => {
 
   const savedAccount = { merchantId: '998877', accessCode: 'AVNEW00AA11BB22CC', mode: 'live' as const, workingKeySet: true, reconciliationKeySet: true, mobileAccessCode: null, mobileWorkingKeySet: false };
 
+  it('switches the GSTIN check off only after a confirmation (2026-12-23)', async () => {
+    await create(info());
+    const ask = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValueOnce(false).mockResolvedValue(true);
+    expect(el.querySelector('[data-testid=gstin-state]')!.textContent!.trim()).toBe('On');
+    const save = () => forms()[1].querySelector('button[type=submit]') as HTMLButtonElement;
+    expect(save().disabled).toBe(true);
+    ([...el.querySelectorAll('input[name=gstinCheck]')][1] as HTMLInputElement).click();
+    await settle();
+    expect(save().disabled).toBe(false);
+    save().click();
+    await settle();
+    http.expectNone(`${url}/gstin-check`);
+    save().click();
+    await settle();
+    expect(ask).toHaveBeenCalledTimes(2);
+    const put = http.expectOne(`${url}/gstin-check`);
+    expect(put.request.body).toEqual({ enabled: false });
+    put.flush({ message: 'The GSTIN check is off.' });
+    await settle();
+    http.expectOne(url).flush({ ...info(), gstinCheckOn: false });
+    await settle();
+    expect(el.querySelector('[data-testid=gstin-state]')!.textContent!.trim()).toBe('Off');
+  });
+
   it('shows one section at a time, picked on the left (2026-11-15)', async () => {
     await create(info());
     const shown = () => forms().filter((f) => !f.hidden).length;
@@ -102,7 +126,7 @@ describe('PaymentGatewayPage', () => {
     erpButton.click();
     await settle();
     expect(shown()).toBe(1);
-    expect(forms()[3].hidden).toBe(false);
+    expect(forms()[4].hidden).toBe(false);
     expect(el.querySelector('[data-testid=erp-in-use]')!.textContent).toContain('none');
   });
 
@@ -116,7 +140,7 @@ describe('PaymentGatewayPage', () => {
     await type('erp-client', 'abc-123');
     await type('erp-secret', 's3cret');
     await type('erp-base', 'https://api.example.test/Company/');
-    forms()[3].dispatchEvent(new Event('submit'));
+    forms()[4].dispatchEvent(new Event('submit'));
     await settle();
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${url}/erp`);
     expect(put.request.body).toEqual({
@@ -132,12 +156,12 @@ describe('PaymentGatewayPage', () => {
 
   it('switches invoices off', async () => {
     await create(info({}, { enabled: true, erpReady: true }));
-    const save = () => forms()[2].querySelector('button[type=submit]') as HTMLButtonElement;
+    const save = () => forms()[3].querySelector('button[type=submit]') as HTMLButtonElement;
     expect(save().disabled).toBe(true);
     ([...el.querySelectorAll('input[name=invoices]')][1] as HTMLInputElement).click();
     await settle();
     expect(save().disabled).toBe(false);
-    forms()[2].dispatchEvent(new Event('submit'));
+    forms()[3].dispatchEvent(new Event('submit'));
     await settle();
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${url}/invoices`);
     expect(put.request.body).toEqual({ enabled: false });
@@ -175,7 +199,7 @@ describe('PaymentGatewayPage', () => {
     expect(units()).toEqual(['UDYAM-GJ-01-0013310', 'UDYAM-UP-29-0003915', 'UDYAM-KA-03-0000001']);
     expect(el.textContent).toContain('e.g. QZM/2627/1');
 
-    forms()[2].dispatchEvent(new Event('submit'));
+    forms()[3].dispatchEvent(new Event('submit'));
     await settle();
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${url}/invoices`);
     expect(put.request.body).toEqual({

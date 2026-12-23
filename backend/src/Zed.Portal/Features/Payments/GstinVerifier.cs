@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Options;
 using Zed.Core.Data;
+using Zed.Core.Payments;
 
 namespace Zed.Portal.Features.Payments;
 
@@ -66,15 +67,28 @@ public static class AppGstin
 /// answer about the GSTIN. The unit gets <see cref="Unavailable"/>, the real reason goes to the log (and, as before, to
 /// GstDetails_Protean), and the GSTIN stays not verified, so the payment does not go on.
 /// </para>
+/// <para>
+/// 2026-12-23: while the Admin has the check switched off (<see cref="GstinCheckSwitch"/>), Protean is not asked: a GSTIN of the
+/// unit's state with the unit's own PAN is accepted and kept in GstDetails_Protean as not verified (<see cref="UncheckedGstins"/>).
+/// </para>
 /// </summary>
-public sealed partial class ProteanGstinVerifier(HttpClient http, ISqlExecutor db, IOptions<ProteanGstinOptions> options, ILogger<ProteanGstinVerifier> log)
-    : IGstinVerifier
+public sealed partial class ProteanGstinVerifier(HttpClient http, ISqlExecutor db, IPortalSettings settings, IOptions<ProteanGstinOptions> options,
+    ILogger<ProteanGstinVerifier> log) : IGstinVerifier
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
     public const string Unavailable =
         "We could not check your GSTIN just now because the GST checking service is not available. Your GSTIN has not been rejected and " +
         "no payment has been taken. Please try again later. If this continues, please write to zed.support@qcin.org.";
+
+    public const string AcceptedUnchecked = "Your GSTIN is accepted. It will be verified later.";
+
+    /// <summary>With the check off nothing confirms the GSTIN, so it cannot replace the unit's PAN ("PAN Mismatch Detected").</summary>
+    public const string PanNotCorrectable =
+        "The PAN in this GSTIN is not the PAN in your Udyam details. The PAN cannot be corrected just now because the GST checking service " +
+        "is not available. Please check the GSTIN, or write to zed.support@qcin.org.";
+
+    internal const string PanSql = "SELECT DISTINCT UPPER(LTRIM(RTRIM(PanNo))) FROM dbo.MsmeBasicInformation WHERE ZedId = @ZedId AND PanNo <> '';";
 
     /// <summary>Reasons about our access to the service or the service itself, never about a GSTIN.</summary>
     [GeneratedRegex(@"white[\s-]?list|\bIP\b|user\s?id|password|credential|unauthori[sz]ed|not authori[sz]ed|access denied|subscription|quota|rate limit|limit exceeded|too many requests|service (is )?(currently |temporarily )?(not available|unavailable|down)|(server|technical) error|timed?[\s-]?out",
@@ -89,6 +103,7 @@ public sealed partial class ProteanGstinVerifier(HttpClient http, ISqlExecutor d
     {
         // 2026-12-23: a GSTIN of another state than the unit's is refused before Protean is asked.
         if ((await GstState.OfUnitAsync(db, zedId, log, ct))?.Refusal(gstin) is { } refusal) return new GstinResult(false, refusal);
+        if (!await GstinCheckSwitch.IsOnAsync(settings, ct)) return await AcceptUncheckedAsync(zedId, certification, gstin, ct);
 
         var o = options.Value;
         if (string.IsNullOrEmpty(o.Url)) throw new InvalidOperationException("ProteanGstin:Url is not configured.");
@@ -145,5 +160,20 @@ public sealed partial class ProteanGstinVerifier(HttpClient http, ISqlExecutor d
             return new GstinResult(false, Unavailable);
         }
         return new GstinResult(valid, result?.Text("StatusMessage") ?? "Unable to verify the GSTIN.");
+    }
+
+    private async Task<GstinResult> AcceptUncheckedAsync(string zedId, string certification, string gstin, CancellationToken ct)
+    {
+        var pans = await db.QuerySqlAsync<string>(PanSql, new { ZedId = new Dapper.DbString { Value = zedId, IsAnsi = true, Length = 50 } }, ct);
+        if (pans.Count != 1 || pans[0] != Certifications.PanOf(gstin)) return new GstinResult(false, PanNotCorrectable);
+
+        // The procedure answers "not valid" for a row with a reason; it is called here only to keep the row.
+        await db.QueryProcMultipleAsync("SP_MSME_VALIDATE_GSTIN_PROTEAN", new
+        {
+            ZedId = zedId, CertificationType = certification, GSTIN = gstin,
+            Status = "", Reason = UncheckedGstins.Reason, ErrorCode = UncheckedGstins.Code,
+        }, ct);
+        log.LogWarning("GSTIN of {ZedId}/{Level} accepted without Protean's check: the check is switched off", zedId, certification);
+        return new GstinResult(true, AcceptedUnchecked);
     }
 }

@@ -161,6 +161,8 @@ export interface PaymentRow {
   paid: number;
   gstinNumber: string | null;
   tanNumber: string | null;
+  /** The GSTIN was accepted while the Admin had the check with Protean switched off. */
+  gstinUnverified?: boolean;
 }
 
 export interface PaymentsSummary {

@@ -2,7 +2,9 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Zed.Core.Data;
 using Zed.Portal.Features.Payments;
 
 namespace Zed.Main.Api.Tests;
@@ -24,7 +26,7 @@ public sealed class GstinServiceFaultTests
                 : FakeSql.Sets([new { StatusCode = 0, StatusMessage = reason.Length > 0 ? reason : "GSTIN Validation Failed or Inactive" }]);
         };
         var protean = new FakeHttp { Respond = _ => answer() };
-        return new ProteanGstinVerifier(new HttpClient(new FakeHttp.Handler(protean)), _sql,
+        return new ProteanGstinVerifier(new HttpClient(new FakeHttp.Handler(protean)), _sql, new PortalSettings(_sql, NullLogger<PortalSettings>.Instance),
             Options.Create(new ProteanGstinOptions { Url = "https://protean.example.test/gstin", UserId = "the-user", Password = "the-secret" }), _log)
             .VerifyAsync("ZEDM000001", "Silver", "09ABCDE1234F1Z5", ct);
     }

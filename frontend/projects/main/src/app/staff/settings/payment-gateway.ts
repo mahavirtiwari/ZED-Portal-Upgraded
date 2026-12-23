@@ -30,7 +30,7 @@ export interface ErpInfo {
   defaults: { scope: string; customerEndpoint: string; invoiceEndpoint: string; receiptEndpoint: string };
 }
 
-type Section = 'payments' | 'gateway' | 'erp' | 'invoices';
+type Section = 'payments' | 'gstin' | 'gateway' | 'erp' | 'invoices';
 
 /** 2026-11-15: the invoice setup (what the procedures had fixed); an empty field keeps today's value. */
 export interface InvoiceSetupValues {
@@ -59,13 +59,16 @@ export interface PaymentGatewayInfo {
   invoices: { enabled: boolean; erpReady: boolean; examples: string[]; erp?: ErpInfo | null; setup?: { values: InvoiceSetupValues; defaults: InvoiceSetupValues } | null };
   /** Online payments (CCAvenue checkouts); on unless the Admin switched them off. */
   paymentsOn: boolean;
+  /** The GSTIN check with Protean; on unless the Admin switched it off. */
+  gstinCheckOn: boolean;
 }
 
 /**
  * Admin → Settings → Payment Gateway and Invoices (new in V4, main portal only).
  * CCAvenue: the account the portal uses, entered here (for example a new merchant account) instead of the server's
  * settings file. The keys are stored encrypted and never shown again; a blank key box keeps the saved key. "Use server
- * file again" removes the saved account. Online payments: on or off (off stops every new CCAvenue checkout). Invoices: on or off (off by default). On: each gateway payment gets an invoice
+ * file again" removes the saved account. Online payments: on or off (off stops every new CCAvenue checkout). GSTIN check: on or off
+ * (off: GSTINs are accepted without Protean and marked "Not verified" in Payments Received). Invoices: on or off (off by default). On: each gateway payment gets an invoice
  * number by the unit's sector (ZEDM/2627/n, ZEDS/2627/n) and is posted to QCI's ERP; it needs the server's ERP setup.
  */
 @Component({
@@ -91,6 +94,10 @@ export interface PaymentGatewayInfo {
         <button type="button" class="pg-item" [class.active]="section() === 'payments'" [attr.aria-current]="section() === 'payments'" (click)="section.set('payments')">
           <span><strong>{{ 'Online payments' | t: 'staff.paymentGateway.payments.title' }}</strong><small>{{ 'Payments on the portal and in the apps' | t: 'staff.paymentGateway.nav.paymentsNote' }}</small></span>
           <span class="chip" [class.is-good]="i.paymentsOn" [class.is-bad]="!i.paymentsOn">{{ i.paymentsOn ? ('On' | t: 'staff.paymentGateway.state.on') : ('Off' | t: 'staff.paymentGateway.state.off') }}</span>
+        </button>
+        <button type="button" class="pg-item" [class.active]="section() === 'gstin'" [attr.aria-current]="section() === 'gstin'" (click)="section.set('gstin')">
+          <span><strong>{{ 'GSTIN check' | t: 'staff.paymentGateway.gstin.title' }}</strong><small>{{ 'Checking each GSTIN with Protean' | t: 'staff.paymentGateway.nav.gstinNote' }}</small></span>
+          <span class="chip" [class.is-good]="i.gstinCheckOn" [class.is-bad]="!i.gstinCheckOn">{{ i.gstinCheckOn ? ('On' | t: 'staff.paymentGateway.state.on') : ('Off' | t: 'staff.paymentGateway.state.off') }}</span>
         </button>
         <button type="button" class="pg-item" [class.active]="section() === 'gateway'" [attr.aria-current]="section() === 'gateway'" (click)="section.set('gateway')">
           <span><strong>{{ 'CCAvenue payment gateway' | t: 'staff.paymentGateway.gateway.title' }}</strong><small>{{ i.gateway.inUse === 'page' ? ('The account saved here' | t: 'staff.paymentGateway.nav.gatewayPage') : ('The server settings file' | t: 'staff.paymentGateway.nav.gatewayFile') }}</small></span>
@@ -123,6 +130,26 @@ export interface PaymentGatewayInfo {
         </small>
         <div class="form-actions">
           <button type="submit" class="btn btn-primary" [disabled]="busy() || paymentsOn() === i.paymentsOn">{{ 'Save' | t: 'staff.paymentGateway.saveButton' }}</button>
+        </div>
+      </form>
+
+      <form class="zed-card" [hidden]="section() !== 'gstin'" (ngSubmit)="saveGstinCheck()" novalidate>
+        <div class="card-head">
+          <h5 class="card-title">{{ 'GSTIN check' | t: 'staff.paymentGateway.gstin.title' }}</h5>
+          <span class="status-badge" [class.is-active]="i.gstinCheckOn" data-testid="gstin-state">{{ i.gstinCheckOn ? ('On' | t: 'staff.paymentGateway.state.on') : ('Off' | t: 'staff.paymentGateway.state.off') }}</span>
+        </div>
+        <div class="grid">
+          <span class="lbl">{{ 'Check GSTIN with Protean' | t: 'staff.paymentGateway.gstin.label' }}</span>
+          <span class="rc-group" role="radiogroup" [attr.aria-label]="'Check GSTIN with Protean' | t: 'staff.paymentGateway.gstin.label'">
+            <label class="rc" [class.on]="gstinCheckOn() === true"><input type="radio" name="gstinCheck" [value]="true" [ngModel]="gstinCheckOn()" (ngModelChange)="gstinCheckOn.set($event)" /> {{ 'On' | t: 'staff.paymentGateway.radio.on' }}</label>
+            <label class="rc" [class.on]="gstinCheckOn() === false"><input type="radio" name="gstinCheck" [value]="false" [ngModel]="gstinCheckOn()" (ngModelChange)="gstinCheckOn.set($event)" /> {{ 'Off' | t: 'staff.paymentGateway.radio.off' }}</label>
+          </span>
+        </div>
+        <small class="muted d-block mt-2">
+          {{ 'On: a payment with a GSTIN goes on only after Protean confirms the GSTIN. Off: Protean is not asked (certification, surveillance and handholding, portal and apps). The format, the state code and the PAN are still checked, a cancelled or wrong GSTIN can be accepted, and the payment shows "Not verified" in Payments Received. Use Off only while Protean is not available.' | t: 'staff.paymentGateway.gstin.note' }}
+        </small>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="busy() || gstinCheckOn() === i.gstinCheckOn">{{ 'Save' | t: 'staff.paymentGateway.saveButton' }}</button>
         </div>
       </form>
 
@@ -395,6 +422,7 @@ export class PaymentGatewayPage {
   protected readonly mode = signal<'live' | 'test'>('live');
   protected readonly invoicesOn = signal(false);
   protected readonly paymentsOn = signal(true);
+  protected readonly gstinCheckOn = signal(true);
   /** The invoice setup being edited (an empty field keeps today's value). */
   protected inv: Omit<InvoiceSetupValues, 'excludedUdyam'> = PaymentGatewayPage.emptySetup();
   protected readonly units = signal<string[]>([]);
@@ -508,6 +536,16 @@ export class PaymentGatewayPage {
     await this.run(() => firstValueFrom(this.http.put<MessageResponse>(`${PaymentGatewayPage.url}/payments`, { enabled: this.paymentsOn() })));
   }
 
+  /** Switching the check off is confirmed first: a wrong GSTIN can then reach an invoice. */
+  protected async saveGstinCheck(): Promise<void> {
+    if (!this.gstinCheckOn() && !(await this.confirms.ask({
+      title: t('staff.paymentGateway.gstin.offConfirm.title', 'Switch the GSTIN Check Off?'),
+      message: t('staff.paymentGateway.gstin.offConfirm.message', 'Payments will accept a GSTIN without checking it with Protean, so a cancelled or wrong GSTIN can be accepted. Switch it on again when Protean is available.'),
+      confirmLabel: t('staff.paymentGateway.gstin.offConfirm.button', 'Switch Off'), danger: true,
+    }))) return;
+    await this.run(() => firstValueFrom(this.http.put<MessageResponse>(`${PaymentGatewayPage.url}/gstin-check`, { enabled: this.gstinCheckOn() })));
+  }
+
   protected async saveInvoices(): Promise<void> {
     const body = this.info()?.invoices.setup
       ? { enabled: this.invoicesOn(), setup: { ...this.inv, excludedUdyam: this.units() } }
@@ -562,6 +600,7 @@ export class PaymentGatewayPage {
       this.erpReceiptEndpoint = e?.receiptEndpoint ?? '';
       this.erpClientSecret = '';
       this.paymentsOn.set(i.paymentsOn);
+      this.gstinCheckOn.set(i.gstinCheckOn);
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {

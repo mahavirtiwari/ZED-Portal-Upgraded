@@ -59,6 +59,20 @@ public static class PaymentSwitch
         !string.Equals(await settings.GetAsync(EnabledKey, ct), "false", StringComparison.OrdinalIgnoreCase);
 }
 
+/// <summary>
+/// 2026-12-23 (the user: "Check GSTIN with Protean: On / Off"): the GSTIN check of the payment pages and the apps, on/off (Admin →
+/// Settings → Payment Gateway and Invoices), for the time Protean does not serve the portal. Off: Protean is not asked; the format,
+/// the state digits and the PAN are still checked, and the GSTIN is recorded as not verified.
+/// </summary>
+public static class GstinCheckSwitch
+{
+    /// <summary>"false" = off. Missing (the default) = on.</summary>
+    public const string EnabledKey = "GstinCheck.Enabled";
+
+    public static async Task<bool> IsOnAsync(IPortalSettings settings, CancellationToken ct) =>
+        !string.Equals(await settings.GetAsync(EnabledKey, ct), "false", StringComparison.OrdinalIgnoreCase);
+}
+
 /// <summary>Invoices on/off (Admin → Settings → Payment Gateway and Invoices); read by SP_GENERATE_NEXT_ZED_INVOICE_NO too.</summary>
 public static class InvoiceSettings
 {

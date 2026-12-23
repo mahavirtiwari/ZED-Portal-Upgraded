@@ -79,6 +79,7 @@ zed-side-drawer h4 { margin: 18px 0 8px; font-size: 11.5px; font-weight: 700; le
 .pr-dl dt:first-of-type, .pr-dl dt:first-of-type + dd { border-top: 0; }
 .pr-dl dt { font-weight: 500; color: $grey; }
 .pr-dl dd { margin: 0; color: $ink; font-weight: 600; overflow-wrap: anywhere; }
+.pr-unverified { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: #fdf1dc; color: #8a560c; font-size: 12px; font-weight: 700; }
 .pr-dl dd.none { color: $grey; font-weight: 400; font-style: italic; }
 .pr-note { margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; background: #fff7e8; font-size: 12px; color: #8a5a00; }
 .pr-foot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-start !important; }

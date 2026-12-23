@@ -17,6 +17,7 @@ namespace Zed.Portal.Features.Staff.Settings;
 /// <item>CCAvenue: the account the portal uses, saved as one set (<see cref="CcAvenueSettings"/>) or the server file's.
 /// The working keys are stored encrypted and never sent back; a blank key box keeps the saved key.</item>
 /// <item>Online payments: on or off (<see cref="PaymentSwitch"/>; on by default).</item>
+/// <item>GSTIN check with Protean: on or off (<see cref="GstinCheckSwitch"/>; on by default).</item>
 /// <item>Invoices: on or off (<see cref="InvoiceSettings"/>). Off (the default): payments get no invoice number and nothing
 /// is posted to the ERP. On: ZEDM/2627/n or ZEDS/2627/n by the unit's sector (migration 0051), posted to QCI's ERP
 /// after each gateway payment. It can be switched on only when the server allows ERP posting (Erp section).</item>
@@ -69,7 +70,7 @@ public sealed partial class PaymentGatewayController(
     public sealed record ErpRequest(string? TenantId, string? ClientId, string? ClientSecret, string? CompanyBaseUrl, string? Scope,
         string? CustomerEndpoint, string? InvoiceEndpoint, string? ReceiptEndpoint);
 
-    public sealed record PaymentGatewayResponse(GatewayView Gateway, InvoicesView Invoices, bool PaymentsOn);
+    public sealed record PaymentGatewayResponse(GatewayView Gateway, InvoicesView Invoices, bool PaymentsOn, bool GstinCheckOn);
 
     public sealed record GatewayRequest(string? Mode, string? MerchantId, string? AccessCode, string? WorkingKey, string? ReconciliationKey,
         string? MobileAccessCode, string? MobileWorkingKey);
@@ -77,6 +78,8 @@ public sealed partial class PaymentGatewayController(
     public sealed record InvoicesRequest(bool Enabled, InvoiceSetupValues? Setup = null);
 
     public sealed record PaymentsRequest(bool Enabled);
+
+    public sealed record GstinCheckRequest(bool Enabled);
 
     [HttpGet]
     public async Task<PaymentGatewayResponse> Get(CancellationToken ct)
@@ -97,7 +100,7 @@ public sealed partial class PaymentGatewayController(
             await InvoiceSettings.IsEnabledAsync(settings, ct), await ErpReadyAsync(ct),
             [$"{setup.SeriesManufacturing}/{fy}/1", $"{setup.SeriesServices}/{fy}/1"], await ErpViewAsync(ct),
             new InvoiceSetupView(ToView(setup), DefaultSetup)),
-            await PaymentSwitch.IsOnAsync(settings, ct));
+            await PaymentSwitch.IsOnAsync(settings, ct), await GstinCheckSwitch.IsOnAsync(settings, ct));
     }
 
     [HttpPut]
@@ -186,6 +189,25 @@ public sealed partial class PaymentGatewayController(
         return Ok(new MessageResponse(req.Enabled
             ? "Online payments are on: units can pay through CCAvenue again within half a minute."
             : "Online payments are off: no new CCAvenue payment starts (within half a minute). Payments already started still complete."));
+    }
+
+    /// <summary>The GSTIN check with Protean on or off (<see cref="GstinCheckSwitch"/>).</summary>
+    [HttpPut("gstin-check")]
+    public async Task<IActionResult> SaveGstinCheck(GstinCheckRequest req, CancellationToken ct)
+    {
+        try
+        {
+            await settings.SetAsync(GstinCheckSwitch.EnabledKey, req.Enabled ? null : "false", UserId, ct);
+        }
+        catch (SqlException ex)
+        {
+            log.LogError(ex, "Could not save the GSTIN check setting");
+            return this.Problem400("The setting could not be saved. Please try again.");
+        }
+        log.LogWarning("GSTIN check with Protean switched {State} by {Actor}", req.Enabled ? "on" : "off", UserId);
+        return Ok(new MessageResponse(req.Enabled
+            ? "The GSTIN check is on: each GSTIN is checked with Protean again within half a minute."
+            : "The GSTIN check is off (within half a minute): GSTINs are accepted without Protean's check and marked \"Not verified\" in Payments Received."));
     }
 
     [HttpPut("invoices")]

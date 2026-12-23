@@ -68,6 +68,9 @@ public static class PaymentsReceivedList
         string? StateName, string? District, bool? IsCouponUsed, string? PledgeEmailId, string? EmailId, string? MobileNo, string? Gender,
         string? Category)
     {
+        /// <summary>2026-12-23: the GSTIN was accepted while the check was switched off and is not verified yet (<see cref="Payments.UncheckedGstins"/>).</summary>
+        public bool GstinUnverified { get; init; }
+
         /// <summary>The joining reward was taken off this fee.</summary>
         public bool Reward => string.Equals(UseCoupon?.Trim(), "Yes", StringComparison.OrdinalIgnoreCase);
 
@@ -113,12 +116,18 @@ public static class PaymentsReceivedList
         int Id, string? ZedId, string? UnitName, string? Certification, int? Milestone, DateTime? PaidOn, string Mode, string? Reference,
         string? Size, string? Gender, string? Category, string? StateName, string? District, decimal Fee, decimal Subsidy,
         decimal? SubsidyPercentage, decimal StateShare, decimal Tds, string? TdsLabel, bool Reward, decimal RewardAmount, decimal Paid,
-        string? GstinNumber, string? TanNumber);
+        string? GstinNumber, string? TanNumber, bool GstinUnverified = false);
 
     public static ListRow ToList(Row r) => new(
         r.Id, r.ZedId, r.UnitName, r.Certification, r.Milestone, r.PaidOn, r.Mode, r.Reference, r.Size, r.Gender, r.Category, r.StateName,
         r.District, r.Fee, r.Subsidy, r.SubsidyPercentage, r.StateShare ?? 0m, r.TdsAmount, r.TdsLabel, r.Reward, r.RewardAmount, r.Paid,
-        r.GstinNumber, r.TanNumber);
+        r.GstinNumber, r.TanNumber, r.GstinUnverified);
+
+    /// <summary>The payments made with a GSTIN accepted without the check, marked.</summary>
+    public static List<Row> MarkUnverified(List<Row> rows, IReadOnlyDictionary<(string ZedId, string Gstin), DateTime> unchecked_) =>
+        unchecked_.Count == 0 ? rows : rows.Select(r =>
+            r.GstinNumber is { Length: > 0 } && unchecked_.TryGetValue(Payments.UncheckedGstins.Key(r.ZedId, r.GstinNumber), out var since) &&
+            (r.PaidOn is null || r.PaidOn >= since) ? r with { GstinUnverified = true } : r).ToList();
 
     /// <summary>One group of the "By level" (or "By milestone") strip.</summary>
     public sealed record Group(string Key, decimal Amount, int Count);

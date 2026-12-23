@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13732,
+  "count": 13741,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -122754,6 +122754,78 @@
       ]
     },
     {
+      "key": "staff.paymentGateway.gstin.label",
+      "standard": "Check GSTIN with Protean",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentGateway",
+      "pageName": "Payment gateway",
+      "placeholders": [],
+      "files": [
+        "staff/settings/payment-gateway.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentGateway.gstin.note",
+      "standard": "On: a payment with a GSTIN goes on only after Protean confirms the GSTIN. Off: Protean is not asked (certification, surveillance and handholding, portal and apps). The format, the state code and the PAN are still checked, a cancelled or wrong GSTIN can be accepted, and the payment shows \"Not verified\" in Payments Received. Use Off only while Protean is not available.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentGateway",
+      "pageName": "Payment gateway",
+      "placeholders": [],
+      "files": [
+        "staff/settings/payment-gateway.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentGateway.gstin.offConfirm.button",
+      "standard": "Switch Off",
+      "kind": "button",
+      "portal": "staff",
+      "page": "paymentGateway",
+      "pageName": "Payment gateway",
+      "placeholders": [],
+      "files": [
+        "staff/settings/payment-gateway.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentGateway.gstin.offConfirm.message",
+      "standard": "Payments will accept a GSTIN without checking it with Protean, so a cancelled or wrong GSTIN can be accepted. Switch it on again when Protean is available.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "paymentGateway",
+      "pageName": "Payment gateway",
+      "placeholders": [],
+      "files": [
+        "staff/settings/payment-gateway.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentGateway.gstin.offConfirm.title",
+      "standard": "Switch the GSTIN Check Off?",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "paymentGateway",
+      "pageName": "Payment gateway",
+      "placeholders": [],
+      "files": [
+        "staff/settings/payment-gateway.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentGateway.gstin.title",
+      "standard": "GSTIN check",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "paymentGateway",
+      "pageName": "Payment gateway",
+      "placeholders": [],
+      "files": [
+        "staff/settings/payment-gateway.ts"
+      ]
+    },
+    {
       "key": "staff.paymentGateway.inUse.file",
       "standard": "In use: server settings file",
       "kind": "text",
@@ -123243,6 +123315,18 @@
     {
       "key": "staff.paymentGateway.nav.gatewayPage",
       "standard": "The account saved here",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentGateway",
+      "pageName": "Payment gateway",
+      "placeholders": [],
+      "files": [
+        "staff/settings/payment-gateway.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentGateway.nav.gstinNote",
+      "standard": "Checking each GSTIN with Protean",
       "kind": "note",
       "portal": "staff",
       "page": "paymentGateway",
@@ -123948,6 +124032,18 @@
       ]
     },
     {
+      "key": "staff.paymentsReceived.export.column.gstinCheck",
+      "standard": "GSTIN check",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
       "key": "staff.paymentsReceived.export.column.level",
       "standard": "Level",
       "kind": "label",
@@ -124186,6 +124282,19 @@
       "placeholders": [],
       "files": [
         "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.gstin.unverified",
+      "standard": "Not verified",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html",
+        "staff/dashboard/payments-received.ts"
       ]
     },
     {

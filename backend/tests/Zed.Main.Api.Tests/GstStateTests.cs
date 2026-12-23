@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Zed.Core.Data;
 using Zed.Portal.Features.Payments;
 using Zed.Portal.Features.Staff.Masters;
 
@@ -39,7 +40,7 @@ public sealed class GstStateTests
         sql.Queries[GstState.Sql] = _ => [Activator.CreateInstance(typeof(GstState).GetNestedType("Row", System.Reflection.BindingFlags.NonPublic)!, "9", "UTTAR PRADESH")!];
         sql.Procs["SP_MSME_VALIDATE_GSTIN_PROTEAN"] = _ => FakeSql.Sets([new { StatusCode = "1", StatusMessage = "GSTIN verified." }]);
         var protean = new FakeHttp { Respond = _ => new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("{}") } };
-        var verifier = new ProteanGstinVerifier(new HttpClient(new FakeHttp.Handler(protean)), sql,
+        var verifier = new ProteanGstinVerifier(new HttpClient(new FakeHttp.Handler(protean)), sql, new PortalSettings(sql, NullLogger<PortalSettings>.Instance),
             Options.Create(new ProteanGstinOptions { Url = "https://protean.example.test/gstin", UserId = "u", Password = "p" }), NullLogger<ProteanGstinVerifier>.Instance);
 
         var r = await verifier.VerifyAsync("ZEDM000001", "Silver", gstin, CancellationToken.None);

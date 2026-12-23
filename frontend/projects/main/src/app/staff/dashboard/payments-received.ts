@@ -377,6 +377,7 @@ export class PaymentsReceivedPage {
         t('staff.paymentsReceived.export.column.subsidy', 'Subsidy (%)'), t('staff.paymentsReceived.export.column.subsidyAmount', 'Subsidy (Rs.)'),
         ...(this.system === 'surveillance' ? [] : [t('staff.paymentsReceived.export.column.stateShare', 'State share (Rs.)')]),
         t('staff.paymentsReceived.export.column.tds', 'TDS (Rs.)'), t('staff.paymentsReceived.export.column.gstin', 'GSTIN'),
+        t('staff.paymentsReceived.export.column.gstinCheck', 'GSTIN check'),
         t('staff.paymentsReceived.export.column.tan', 'TAN'), t('staff.paymentsReceived.export.column.amount', 'Amount paid (Rs.)'),
       ];
       await this.exporter.xlsx('payments-received', [{
@@ -388,7 +389,7 @@ export class PaymentsReceivedPage {
           r.size, r.gender, r.category, r.stateName, r.district, this.modeOf(r)?.label ?? '', r.reference, r.fee,
           r.reward ? yes : no, r.rewardAmount, r.subsidyPercentage, r.subsidy,
           ...(this.system === 'surveillance' ? [] : [r.stateShare]),
-          r.tds, r.gstinNumber, r.tanNumber, r.paid,
+          r.tds, r.gstinNumber, r.gstinUnverified ? t('staff.paymentsReceived.gstin.unverified', 'Not verified') : '', r.tanNumber, r.paid,
         ]),
       }]);
       const count = rows.length;

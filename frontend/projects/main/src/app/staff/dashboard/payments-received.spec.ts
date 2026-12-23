@@ -19,7 +19,7 @@ describe('PaymentsReceivedPage (2026-12-10 approved redesign)', () => {
 
   const rows: PaymentRow[] = [
     row({ id: 13, zedId: 'ZEDM000008', unitName: 'Lakshmi Auto', certification: 'Gold', paidOn: '2026-12-09T16:12:00', reference: '8812045531', fee: 94400,
-      subsidy: 56640, subsidyPercentage: 60, paid: 37760, gstinNumber: '33AACCL1234F1Z2', tanNumber: 'CHEL01234A' }),
+      subsidy: 56640, subsidyPercentage: 60, paid: 37760, gstinNumber: '33AACCL1234F1Z2', tanNumber: 'CHEL01234A', gstinUnverified: true }),
     row({ id: 12, zedId: 'ZEDM000005', unitName: 'Pump Engineers', certification: 'Bronze', paidOn: '2026-12-08T09:40:00', mode: 'ZeroAmount', fee: 11800,
       subsidy: 11800, subsidyPercentage: 100, paid: 0, reward: true, rewardAmount: 10000 }),
   ];
@@ -220,6 +220,10 @@ describe('PaymentsReceivedPage (2026-12-10 approved redesign)', () => {
     expect(sheets[0].rows[0]).toContain('33AACCL1234F1Z2');
     expect(sheets[0].rows[0]).toContain('8812045531');
     expect(sheets[0].rows[1]).toContain('Zero amount');
+    // 2026-12-23: the GSTIN accepted while the check was off.
+    expect(sheets[0].rows[0]).toContain('Not verified');
+    expect(sheets[0].rows[1]).not.toContain('Not verified');
+    expect(sheets[0].rows[0].length).toBe(sheets[0].columns.length);
   });
 
   it('works out the periods, dates and rupees', () => {
