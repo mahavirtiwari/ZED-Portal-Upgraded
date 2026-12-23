@@ -42,6 +42,21 @@ export const PAYMENT_ERROR = 'Unknown error occurred while making the payment';
 // The web payment page's formats (payment-step.ts).
 const GSTIN = /^([0][1-9]|[1-2][0-9]|[3][0-8])[A-Za-z]{5}[0-9]{4}[A-Za-z][1-9A-Za-z][zZ][0-9A-Za-z]$/;
 const TAN = /^[A-Za-z]{4}[0-9]{5}[A-Za-z]$/;
+const GSTIN_ERROR = 'Please enter valid GSTIN.';
+const TAN_ERROR = 'Please enter valid TAN Number.';
+/**
+ * 2026-12-23 (the user: "Please show the error message at the time of data entry"): the message while a number is typed, as soon as
+ * it cannot become a right one: what is typed is completed with the rest of a right example. Leaving the box also tells an unfinished one.
+ */
+const entryError = (format: RegExp, example: string, message: string) => (text: string, left = false) => {
+  const v = text.trim();
+  if (!v) return undefined;
+  // A GSTIN's first digit alone: 0 to 3 may still become a state's code (01 to 38).
+  const typed = left ? v : v.length === 1 && example.length === 15 && /[0-3]/.test(v) ? example : v + example.slice(v.length);
+  return format.test(typed) ? undefined : message;
+};
+const gstinError = entryError(GSTIN, '09ABCDE1234F1Z5', GSTIN_ERROR);
+const tanNumberError = entryError(TAN, 'ABCD12345E', TAN_ERROR);
 export const FEE_ERROR = 'The fee could not be loaded. Check your internet connection and try again.';
 export const AMOUNT_ERROR = 'The amount to pay could not be worked out. Go back and open the payment again.';
 
@@ -320,7 +335,7 @@ export function DetailsPage({
         return null;
       }
       if (!GSTIN.test(gstNum.trim())) {
-        setGstError('Please enter valid GSTIN.');
+        setGstError(GSTIN_ERROR);
         return null;
       }
       setGstError(undefined);
@@ -341,7 +356,7 @@ export function DetailsPage({
         return null;
       }
       if (!TAN.test(tan.trim())) {
-        setTanError('Please enter valid TAN Number.');
+        setTanError(TAN_ERROR);
         return null;
       }
       setTanError(undefined);
@@ -358,7 +373,7 @@ export function DetailsPage({
           <YesNo singleRow label="GSTIN Applicable?" value={gst} onChange={setGst} testID="gst" />
           {gst === YES ? (
             <View style={{ marginHorizontal: dimens.padding1 }}>
-              <OutlinedInput value={gstNum} onChangeText={t => (setGstNum(t), t.trim() && setGstError(undefined))} placeholder="Enter Unit GSTIN (required)" error={gstError} autoCapitalize="characters" testID="gstin" />
+              <OutlinedInput value={gstNum} onChangeText={t => (setGstNum(t), setGstError(gstinError(t)))} onBlur={() => setGstError(gstinError(gstNum, true))} maxLength={15} placeholder="Enter Unit GSTIN (required)" error={gstError} autoCapitalize="characters" testID="gstin" />
             </View>
           ) : null}
           <YesNo singleRow label="TDS Deductible?" value={tdsDeductible} onChange={v => (setTdsDeductible(v), v !== YES && setTds(null))} testID="tds" />
@@ -369,7 +384,7 @@ export function DetailsPage({
                 <RadioButton label="10%" selected={tds === TDS_TEN} onPress={() => setTds(TDS_TEN)} style={{ flex: 1 }} tinted />
               </View>
               <View style={{ marginHorizontal: dimens.padding1 }}>
-                <OutlinedInput value={tan} onChangeText={t => (setTan(t), t.trim() && setTanError(undefined))} placeholder="TAN Number" error={tanError} autoCapitalize="characters" testID="tan" />
+                <OutlinedInput value={tan} onChangeText={t => (setTan(t), setTanError(tanNumberError(t)))} onBlur={() => setTanError(tanNumberError(tan, true))} maxLength={10} placeholder="TAN Number" error={tanError} autoCapitalize="characters" testID="tan" />
               </View>
             </>
           ) : null}
@@ -425,7 +440,7 @@ export function DetailsPage({
             } finally {
               ui.hideLoading();
             }
-            if (!isSuccess(g)) return ui.showAlert(g.errorMessage?.trim() || 'Please enter valid GSTIN.');
+            if (!isSuccess(g)) return ui.showAlert(g.errorMessage?.trim() || GSTIN_ERROR);
             if (g.PanMatches === false) {
               setCorrectedPan('');
               setPanMismatch({ request: req, gstinPan: g.GstinPan ?? '' });

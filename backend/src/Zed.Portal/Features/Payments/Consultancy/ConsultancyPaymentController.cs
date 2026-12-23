@@ -70,6 +70,9 @@ public sealed class ConsultancyPaymentController(
     {
         /// <summary>2026-12-03: false while the Admin has switched the Consultancy portal's joining reward off.</summary>
         public bool JoiningRewardOn { get; init; } = true;
+
+        /// <summary>2026-12-23: the state the unit's GSTIN has to start with; null when the unit's state is not known.</summary>
+        public GstState? GstState { get; init; }
     }
 
     private static readonly string[] FeeFields =
@@ -97,7 +100,11 @@ public sealed class ConsultancyPaymentController(
         var rewardAvailable = fees.RewardAvailable && rewardOn;
         return new OptionsResponse(level, state.NextMilestone, rewardAvailable ? Pick(fees.WithReward!) : null, Pick(fees.WithoutReward),
             rewardAvailable, fees.UdyamPan, ConsultancyFees.IsStateRow(fees.WithoutReward),
-            ConsultancyFees.CoversAllMilestones(fees.WithoutReward), ConsultancyFees.IsPaidAtMilestone1(fees.WithoutReward)) { JoiningRewardOn = rewardOn };
+            ConsultancyFees.CoversAllMilestones(fees.WithoutReward), ConsultancyFees.IsPaidAtMilestone1(fees.WithoutReward))
+        {
+            JoiningRewardOn = rewardOn,
+            GstState = await Payments.GstState.OfUnitAsync(db, ZedId, log, ct),
+        };
     }
 
     /// <summary>

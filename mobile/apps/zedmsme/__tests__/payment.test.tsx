@@ -221,10 +221,21 @@ describe('CCAvenue checkout (PaymentActivity.makePayment)', () => {
     const type = (id: string, v: string) => act(() => r.root.findAll(n => n.props.testID === id && typeof n.props.onChangeText === 'function')[0]!.props.onChangeText(v));
     const texts = () => r.root.findAll(n => (n.type as unknown) === 'Text').map(n => [n.props.children].flat().join(''));
     await press(r, 'gst-Yes');
+    // 2026-12-23: the messages come while typing, not with the button; a right start shows none.
+    type('gstin', '27AB');
+    expect(texts()).not.toContain('Please enter valid GSTIN.');
+    type('gstin', '45');
+    expect(texts()).toContain('Please enter valid GSTIN.');
+    type('gstin', '0');
+    expect(texts()).not.toContain('Please enter valid GSTIN.');
     type('gstin', 'Hdhdjdkkdkdjdkd');
+    expect(texts()).toContain('Please enter valid GSTIN.');
     await press(r, 'tds-Yes');
     await act(async () => r.root.findAll(n => n.props.label === '10%' && typeof n.props.onPress === 'function')[0]!.props.onPress());
+    type('tan', 'DELA1');
+    expect(texts()).not.toContain('Please enter valid TAN Number.');
     type('tan', 'Hdhdjdkdkdkkxkx');
+    expect(texts()).toContain('Please enter valid TAN Number.');
     await press(r, 'payment-proceed');
     expect(texts()).toContain('Please enter valid GSTIN.');
     expect(s.last('Msme/AppVerifyGstin')).toBeUndefined();

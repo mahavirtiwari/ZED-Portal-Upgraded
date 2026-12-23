@@ -68,9 +68,12 @@ export function OutlinedInput({
   right,
   onPress,
   voice,
+  onBlur,
 }: {
   value: string;
   onChangeText?: (t: string) => void;
+  /** 2026-12-23: the user left the box (an unfinished number is then told about). */
+  onBlur?: () => void;
   error?: string | null;
   multiline?: boolean;
   keyboardType?: KeyboardTypeOptions;
@@ -110,7 +113,7 @@ export function OutlinedInput({
         placeholderTextColor={colors.labelColor}
         autoCapitalize={autoCapitalize}
         onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onBlur={() => (setFocused(false), onBlur?.())}
         textAlignVertical={multiline ? 'top' : 'center'}
         testID={testID}
         pointerEvents={onPress ? 'none' : 'auto'}

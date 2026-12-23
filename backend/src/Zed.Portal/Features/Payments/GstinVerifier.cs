@@ -68,6 +68,9 @@ public sealed class ProteanGstinVerifier(HttpClient http, ISqlExecutor db, IOpti
 
     public async Task<GstinResult> VerifyAsync(string zedId, string certification, string gstin, CancellationToken ct)
     {
+        // 2026-12-23: a GSTIN of another state than the unit's is refused before Protean is asked.
+        if ((await GstState.OfUnitAsync(db, zedId, log, ct))?.Refusal(gstin) is { } refusal) return new GstinResult(false, refusal);
+
         var o = options.Value;
         if (string.IsNullOrEmpty(o.Url)) throw new InvalidOperationException("ProteanGstin:Url is not configured.");
 

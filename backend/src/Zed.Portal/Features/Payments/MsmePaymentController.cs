@@ -48,6 +48,9 @@ public sealed class MsmePaymentController(
     {
         /// <summary>2026-12-03: false while the Admin has switched the joining reward off (the pages then leave out its notes).</summary>
         public bool JoiningRewardOn { get; init; } = true;
+
+        /// <summary>2026-12-23: the state the unit's GSTIN has to start with; null when the unit's state is not known.</summary>
+        public GstState? GstState { get; init; }
     }
 
     private static readonly string[] FeeFields =
@@ -77,6 +80,7 @@ public sealed class MsmePaymentController(
         return new OptionsResponse(cert, withReward is null ? null : Pick(withReward), Pick(withoutReward), rewardAvailable && withReward is not null, udyamPan)
         {
             JoiningRewardOn = rewardOn,
+            GstState = await Payments.GstState.OfUnitAsync(db, ZedId, log, ct),
         };
     }
 
