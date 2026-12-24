@@ -166,7 +166,8 @@ public sealed class AssessorMobileController(ISqlExecutor db, PortalHost portal,
             list.Add(new PhoneSummary(g.Key, p.App, AppName(p.App), p.Model, p.Make, p.LastLoginAt, refused, refusedAt));
         }
         list.AddRange(refusals.Select(r => new PhoneSummary(r.Key, null, null, null, null, null, true, r.Value)));
-        return list;
+        // 2026-12-24 (Master Admin audit): only the people the login's lists show.
+        return await (await LoginUserScope.ForAsync(HttpContext, ct)).EveryoneAsync(db, log, ct) is { } mine ? list.Where(p => mine.Contains(p.UserId)).ToList() : list;
     }
 
     [HttpGet("{userId}")]

@@ -12,7 +12,7 @@ import { TableExport } from '../table-export';
 import { ToastService } from '../toast';
 import { ExpenditureCasesDialog } from './cases-dialog';
 import {
-  EarlyCount, ExpenditureApi, ExpenditureFilter, ExpenditureRow, ExpenditureSummary, Option, PayeeKind, poPill, rupees, rupeesShort, shownDate, statusTone,
+  EarlyCount, ExpenditureApi, ExpenditureFilter, ExpenditureRow, ExpenditureSummary, Option, PayeeKind, countText, noRateNote, noRateText, payableText, poPill, rupees, rupeesShort, shownDate, statusTone,
 } from './expenditure.api';
 import { InvoiceList } from './invoice-list';
 import { PoCard } from './po-card';
@@ -54,6 +54,7 @@ type View = 'agencies' | 'organisations';
     .xp-table td:has(> .no-data) { position: static; box-shadow: none; }
     @media (max-width: 575.98px) { .xp-bar label { flex-basis: 100%; max-width: none; } .xp-clear { margin-left: 0; } }
     .num { text-align: right; white-space: nowrap; }
+    td small.xp-norate { color: #9a5f06; }
     td small { display: block; color: #6f8487; font-size: 11.5px; }
     .owe { color: #9a5f06; font-weight: 700; }
   `,
@@ -67,6 +68,10 @@ export class ExpenditurePage {
 
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.expenditure.crumb', 'Expenditure') }));
   protected readonly money = rupees;
+  protected readonly count = countText;
+  protected readonly payableText = payableText;
+  protected readonly noRateNote = noRateNote;
+  protected readonly noRate = noRateText;
   protected readonly date = shownDate;
   protected readonly tone = statusTone;
 
@@ -111,7 +116,7 @@ export class ExpenditurePage {
         { label: t('staff.expenditure.count.surveillance', 'Surveillance visits'), value: c.surveillance, tone: 'warn' },
       );
     list.push(
-      { label: t('staff.expenditure.count.payable', 'Payable (excl. GST)'), value: rupeesShort(c.payable) },
+      { label: t('staff.expenditure.count.payable', 'Payable (excl. GST)'), value: c.payable === 0 && c.noRate ? noRateText() : rupeesShort(c.payable), sub: noRateNote(c.noRate) || null },
       // 2026-11-21 (UI audit L6): worded as the Payable tile, "(excl. GST)" in the label.
       { label: t('staff.expenditure.count.approvedExclGst', 'Invoices approved (excl. GST)'), value: rupeesShort(c.approved), tone: 'good' },
     );
@@ -186,7 +191,7 @@ export class ExpenditurePage {
 
   protected pill(r: ExpenditureRow) {
     const p = poPill(r.poState, r.balance);
-    return r.poState === 'Stopped' ? { ...p, text: t('staff.expenditure.po.stoppedBalanceLabel', '0 · stopped') } : r.poState === 'Low' ? { ...p, text: String(r.balance ?? 0) } : p;
+    return r.poState === 'Stopped' ? { ...p, text: t('staff.expenditure.po.stoppedBalanceLabel', '0 · stopped') } : r.poState === 'Low' ? { ...p, text: countText(r.balance ?? 0) } : p;
   }
 
   protected openCases(row: ExpenditureRow): void {
@@ -200,7 +205,7 @@ export class ExpenditurePage {
 
   /** "12 cases" under the PO. */
   protected casesText(n: number): string {
-    return n === 1 ? t('staff.expenditure.row.case', '{count} case', { count: n }) : t('staff.expenditure.row.cases', '{count} cases', { count: n });
+    return n === 1 ? t('staff.expenditure.row.case', '{count} case', { count: n }) : t('staff.expenditure.row.cases', '{count} cases', { count: countText(n) });
   }
 
   protected async export(): Promise<void> {
@@ -226,7 +231,7 @@ export class ExpenditurePage {
     const noPo = t('staff.expenditure.po.noPoLabel', 'No PO');
     const body = rows.map((r) => [r.partyName, r.partyId, r.levelName, r.poLabel ?? noPo, r.poCases,
       ...(kind === 'Consultant' ? [r.milestones] : [r.completed, r.rejected, r.surveillance]),
-      r.poState === 'NoPo' ? null : r.balance, r.payable, r.invoiced, r.outstanding]);
+      r.poState === 'NoPo' ? null : r.balance, r.payable === 0 && r.noRate ? noRateText() : r.payable, r.invoiced, r.outstanding]);
     // 2026-12-15: the monthly invoices export from their own card (it follows that list's filters).
     try {
       await this.excel.xlsx(this.consultant() ? 'expenditure-consultant-organisations' : 'expenditure-assessment-agencies', [

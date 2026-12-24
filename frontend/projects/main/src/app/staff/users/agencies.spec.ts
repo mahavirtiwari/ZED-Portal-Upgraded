@@ -146,12 +146,12 @@ describe('AgenciesPage', () => {
     const req = http.expectOne('/api/staff/users/agencies/ZEDAA0001/block');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ reason: 'Complaint received', period: '7d', until: null });
-    req.flush({ message: 'User Blocked successful' });
+    req.flush({ message: 'User blocked successfully' });
     await settle();
     http.expectOne('/api/staff/users/agencies').flush([]);
     await settle();
     expect(el.querySelector('zed-confirm-dialog')).toBeNull();
-    expect(toasts.toasts().at(-1)).toMatchObject({ title: 'ZEDAA0001 Pvt Ltd blocked', message: 'User Blocked successful' });
+    expect(toasts.toasts().at(-1)).toMatchObject({ title: 'ZEDAA0001 Pvt Ltd blocked', message: 'User blocked successfully' });
   });
 
   it('shows the counts and filters by tile, status and sector type', async () => {

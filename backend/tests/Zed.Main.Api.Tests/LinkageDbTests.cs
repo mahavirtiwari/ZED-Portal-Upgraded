@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Portal.Features.Staff.Linkage;
+using Zed.Portal.Features.Staff.Users;
 
 namespace Zed.Main.Api.Tests;
 
@@ -102,6 +103,9 @@ public sealed class LinkageDbTests
                          (LinkageSql.OrganisationCaseSearchSql, typeof(LinkageSql.CaseRow)),
                          (LinkageSql.MsmeCasesSql, typeof(LinkageSql.CaseRow)),
                          (LinkageSql.OpenCountsSql(consultancy), typeof(LinkageSql.CountRow)),
+                         (LinkageSql.AllottedRowsSql(consultancy), typeof(LinkageSql.CountRow)),
+                         (LoginUserScope.EveryoneSql, typeof(LoginUserScope.LoginRow)),
+                         (Zed.Portal.Features.Staff.PasswordReset.StaffPasswordResetAdminController.TargetSql, typeof(LoginUserScope.LoginRow)),
                          (LinkageSql.NamesSql, typeof(LinkageSql.NameRow)),
                          (LinkageSql.AreasSql, typeof(LinkageSql.AreaRow)),
                          (LinkageSql.TreeAreasSql, typeof(LinkageSql.AreaRow)),
@@ -140,6 +144,21 @@ public sealed class LinkageDbTests
                 if (consultancy) await db.QuerySqlAsync<LinkageSql.CoConsultantRow>(LinkageSql.MsmeCoConsultantsSql, new { ZedId = zedId });
             }
             await db.QuerySqlAsync<LinkageSql.CountRow>(LinkageSql.OpenCountsSql(consultancy), new { Final });
+            // 2026-12-24: the duplicate check runs on this portal's Users too (nobody has this address).
+            Assert.Null(await StaffContacts.TakenAsync(db, Zed.Core.Security.UserRole.Agency, "nobody@nowhere.invalid", "0000000001", null, NullLogger.Instance, default));
+            Assert.Null(await StaffContacts.TakenAsync(db, Zed.Core.Security.UserRole.DesktopAssessor, "nobody@nowhere.invalid", null, "ZEDX", NullLogger.Instance, default));
+            // 2026-12-24: a one-sector login's counts: both sectors together never exceed everyone's.
+            var all = (await db.QuerySqlAsync<LinkageSql.CountRow>(LinkageSql.OpenCountsSql(consultancy), new { Final })).Sum(r => r.Cases);
+            var parts = 0;
+            foreach (var sector in new[] { "Manufacturing", "Services" })
+            {
+                var p = new Dapper.DynamicParameters(UserLevelCounts.Parameters(null, LoginScope.None with { Sector = sector }));
+                p.Add("Final", Final);
+                parts += (await db.QuerySqlAsync<LinkageSql.CountRow>(LinkageSql.OpenCountsSql(consultancy, scoped: true), p)).Sum(r => r.Cases);
+            }
+            Assert.True(parts >= all, $"{parts} of {all}"); // a unit without a sector is in both
+            foreach (var id in orgs)
+                await db.QuerySqlAsync<LinkageSql.CountRow>(LinkageSql.AllottedRowsSql(consultancy), new { UserId = id, From = new DateTime(2026, 1, 1) });
             await db.QuerySqlAsync<LinkageSql.AreaRow>(LinkageSql.TreeAreasSql);
             await db.QuerySqlAsync<LinkageSql.UserRow>(LinkageSql.SearchUsersSql, new { Like = LinkageSql.Like("ZED"), Text = "ZED" });
             await db.QuerySqlAsync<LinkageSql.MsmeRow>(LinkageSql.SearchMsmesSql, new { Like = LinkageSql.Like("ZED"), Text = "ZED" });

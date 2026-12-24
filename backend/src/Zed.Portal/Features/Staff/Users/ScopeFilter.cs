@@ -123,6 +123,20 @@ public static class ScopeFilter
         return !scope.IsLimited || Allows(scope, units, zedId, level, agencyUnits);
     }
 
+    /// <summary>
+    /// 2026-12-24 (Master Admin audit: a Manufacturing-only Master Admin saw Services cases on the dashboards): the units of the signed-in
+    /// login's one sector, for the screens that apply its states themselves; null when the login covers both sectors.
+    /// </summary>
+    public static async Task<IReadOnlySet<string>?> SectorUnitsAsync(HttpContext http, CancellationToken ct)
+    {
+        var scope = await http.LoginScopeAsync(ct);
+        return scope.OneSector is null ? null
+            : await http.RequestServices.GetRequiredService<ScopedUnits>().UnitsAsync(scope with { StateCodes = [] }, ct);
+    }
+
+    /// <summary>Whether a unit (its ZED ID, a rejected copy's base ID too) is among <paramref name="units"/> (null = every unit).</summary>
+    public static bool Has(IReadOnlySet<string>? units, string? zedId) => Allows(LoginScope.None, units, zedId, null);
+
     internal static bool Allows(LoginScope scope, IReadOnlySet<string>? units, string? zedId, string? level, IReadOnlySet<string>? agencyUnits = null)
     {
         if (!string.IsNullOrWhiteSpace(level) && !scope.AllowsLevel(level)) return false;

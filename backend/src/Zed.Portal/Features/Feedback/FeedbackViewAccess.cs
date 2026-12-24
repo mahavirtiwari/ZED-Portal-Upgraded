@@ -223,6 +223,25 @@ public static class FeedbackViewAccess
     {
         public string System => SystemOf(Module);
 
+        /// <summary>
+        /// 2026-12-24 (Master Admin audit): the agencies and people a login limited to a sector or states sees in the lists of people (the
+        /// ratings, the feedback's Agency / Person filter); null = as <see cref="People"/>. Its answers follow <see cref="Units"/>.
+        /// </summary>
+        public IReadOnlySet<string>? Listed { get; init; }
+
+        /// <summary>2026-12-24: the units of the login's one sector (null = both) and its levels (empty = every level).</summary>
+        public IReadOnlySet<string>? Units { get; init; }
+
+        public IReadOnlyList<string> Levels { get; init; } = [];
+
+        /// <summary>Whether a person or agency is in the login's lists of people.</summary>
+        public bool Lists(string system, string? userId) =>
+            AllowsPerson(system, userId) && (Listed is null || (!string.IsNullOrWhiteSpace(userId) && Listed.Contains(userId.Trim())));
+
+        /// <summary>Whether an answer about a unit (and level) is inside the login's sector and levels.</summary>
+        public bool AllowsUnit(string? zedId, string? level) =>
+            Staff.Users.ScopeFilter.Has(Units, zedId) && (Levels.Count == 0 || new Staff.Users.LoginScope(null, Levels, []).AllowsLevel(level));
+
         public bool AllowsPerson(string system, string? userId) =>
             string.Equals(system, System, StringComparison.OrdinalIgnoreCase)
             && (People is null || (!string.IsNullOrWhiteSpace(userId) && People.Contains(userId.Trim())));
@@ -266,8 +285,9 @@ public static class FeedbackViewAccess
             case (int)UserRole.SuperAdmin:
             {
                 var states = (await http.LoginScopeAsync(ct)).StateCodes;
+                var units = await Staff.Users.ScopeFilter.SectorUnitsAsync(http, ct);
                 return new ViewScope(Modules.Where(m => DashboardScreens.Has(user, PortalSystem.Main, ScreenKeyOf(kind, m)))
-                    .Select(m => new ModuleScope(m, null, null, states, false, true)).ToList());
+                    .Select(m => new ModuleScope(m, null, null, states, false, true) { Units = units }).ToList());
             }
             case (int)UserRole.MasterAdmin:
             {
@@ -279,7 +299,13 @@ public static class FeedbackViewAccess
                 // An operation admin limited to some assessment agencies: those agencies and their assessors.
                 if (scope.Agencies.Count > 0)
                     people = await TeamAsync(services.GetRequiredService<ISqlExecutor>(), scope.Agencies, log, ct);
-                return new ViewScope([new ModuleScope(module, people, user.UserId.Trim(), scope.StateCodes, false, people is null)]);
+                // 2026-12-24 (Master Admin audit): one limited to a sector, states or levels: the people its lists show and its units' answers.
+                var listed = module == FeedbackModules.Incentives ? null
+                    : await (await Staff.Users.LoginUserScope.ForAsync(http, ct)).EveryoneAsync(services.GetRequiredService<ISqlExecutor>(), log, ct);
+                return new ViewScope([new ModuleScope(module, people, user.UserId.Trim(), scope.StateCodes, false, people is null)
+                {
+                    Listed = listed, Units = await Staff.Users.ScopeFilter.SectorUnitsAsync(http, ct), Levels = module == FeedbackModules.Incentives ? [] : scope.Levels,
+                }]);
             }
             case (int)UserRole.Agency or (int)UserRole.DesktopAssessor when !user.IsSubUser:
             {

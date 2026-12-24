@@ -431,8 +431,8 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
     private async Task<IReadOnlyList<Person>> AgenciesFor(string zedId, string level, CancellationToken ct)
     {
         var all = await AllotmentAgencies.ForAsync(db, host, zedId, level, log, ct);
-        var scope = await HttpContext.LoginScopeAsync(ct);
-        return scope.Agencies.Count == 0 ? all : all.Where(a => scope.AllowsAgency(a.UserId)).ToList();
+        var scope = await LoginUserScope.ForAsync(HttpContext, ct);
+        return !scope.IsLimited ? all : all.Where(a => scope.AllowsAgency(a.UserId)).ToList();
     }
 }
 

@@ -27,6 +27,8 @@ export interface ExpenditureCards {
   /** The payable of the cases whose month has a submitted or approved invoice. */
   invoiced?: number;
   outstanding?: number;
+  /** 2026-12-24: the counted cases without a rate (not in payable). */
+  noRate?: number;
 }
 
 /**
@@ -66,6 +68,8 @@ export interface ExpenditureRow {
   payable: number;
   invoiced: number;
   outstanding: number;
+  /** 2026-12-24: the counted cases the Admin has set no rate for (not in payable). */
+  noRate?: number;
 }
 
 export interface ExpenditureSummary {
@@ -286,6 +290,8 @@ export interface MyMonth {
   ended: boolean;
   /** Ended, and no invoice or a returned one. Uploading also needs the tax details. */
   canUpload: boolean;
+  /** 2026-12-24: the month's cases without a rate. */
+  noRate?: number;
 }
 
 export interface MyInvoices {
@@ -538,6 +544,28 @@ const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 /** "₹ 9,80,000" (Indian grouping). */
 export function rupees(v: number | null | undefined): string {
   return v === null || v === undefined ? '—' : `₹ ${INR.format(v)}`;
+}
+
+/** A count with the Indian thousand separators: "3,087". */
+export function countText(v: number): string {
+  return INR.format(v);
+}
+
+/** 2026-12-24 (Master Admin audit): the Admin has set no rate for these cases' level and date: said so, never "₹ 0". */
+export function noRateText(): string {
+  return t('staff.expenditure.rate.noRateSet', 'No rate set');
+}
+
+/** An amount; "No rate set" when all of it is of cases without a rate. */
+export function payableText(amount: number, noRate: number | undefined): string {
+  return amount === 0 && (noRate ?? 0) > 0 ? noRateText() : rupees(amount);
+}
+
+/** The line under a payable: how many of its cases have no rate ('' when none). */
+export function noRateNote(noRate: number | undefined): string {
+  const n = noRate ?? 0;
+  return n === 0 ? '' : n === 1 ? t('staff.expenditure.rate.noRateCase', '{count} case without a rate', { count: 1 })
+    : t('staff.expenditure.rate.noRateCases', '{count} cases without a rate', { count: countText(n) });
 }
 
 /** The headline cards' short form: "₹ 41.6 L", "₹ 2.3 Cr", else the full amount. */

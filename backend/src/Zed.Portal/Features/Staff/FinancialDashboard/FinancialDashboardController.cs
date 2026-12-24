@@ -247,7 +247,7 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
             states = scope.StateCodes.Count == 0 ? null : own.Count == 0 ? ["-"] : own;
         }
         var levels = scope.Levels.Select(l => LoginScope.BaseLevel(l) ?? l).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        return new FinScope(states, levels, tabs);
+        return new FinScope(states, levels, tabs) { Units = await ScopeFilter.SectorUnitsAsync(HttpContext, ct) };
     }
 
     /// <summary>

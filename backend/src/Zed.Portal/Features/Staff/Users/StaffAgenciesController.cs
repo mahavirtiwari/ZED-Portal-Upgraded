@@ -262,6 +262,7 @@ public sealed class StaffAgenciesController(
         if (await ScopeErrorAsync(req, activity, ct) is { } scopeError) return this.Problem400(scopeError);
         var (tuState, tuDistricts, tuError) = await TuPreferenceAsync(req, ct);
         if (tuError is not null) return this.Problem400(tuError);
+        if (await StaffContacts.TakenAsync(db, UserRole.Agency, values!.EmailId, values.MobileNo, null, log, ct) is { } taken) return this.Problem400(taken);
 
         var password = SecureRandom.Password();
         var passwords = PasswordStore.For(db, HttpContext.RequestServices);
@@ -330,8 +331,12 @@ public sealed class StaffAgenciesController(
         if (ActivityError(req, out var activity) is { } activityError) return this.Problem400(activityError);
         if (await ScopeErrorAsync(req, activity, ct) is { } scopeError) return this.Problem400(scopeError);
 
-        // 2026-11-21 (the product owner: profile edits in the History): the profile before the save, for the change list.
         var r = agency.Row;
+        // 2026-12-24: only a changed address or number (agencies that share one from before stay editable).
+        if (await StaffContacts.TakenAsync(db, UserRole.Agency, StaffContacts.Changed(r.Text("Email"), values!.EmailId), StaffContacts.Changed(r.Text("MobileNo"), values.MobileNo),
+                agency.UserId, log, ct) is { } taken) return this.Problem400(taken);
+
+        // 2026-11-21 (the product owner: profile edits in the History): the profile before the save, for the change list.
         var sectors = Sectors(sets);
         var before = await StaffUserActions.HistoryProfileAsync(async () => await ProfileAsync(
             new AgencyValues(r.Text("UserName"), r.Text("SpocName"), r.Text("Email"), r.Text("MobileNo"), r.Text("Address"), r.Text("Pincode"),

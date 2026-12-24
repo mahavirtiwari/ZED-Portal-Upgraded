@@ -95,6 +95,14 @@ describe('MIS dashboard', () => {
       expect(el.textContent).toContain('All India');
     });
 
+    it('counts under "No target" only the indicators without one (2026-12-24)', async () => {
+      const d = data();
+      d.rows.push({ ...d.rows[0], indicatorId: 9, code: 'NEW', name: 'New', target: 50, achieved: null, percent: null, rag: null, projectedRag: null });
+      await open(d);
+      expect(el.querySelector('[data-tile="none"]')!.textContent).toContain('1');
+      expect(el.querySelector('[data-tile="none"]')!.textContent).not.toContain('2');
+    });
+
     it('sends the period and filters, and opens an indicator\'s notes in the right panel', async () => {
       await open();
       (el.querySelector('[data-type="Quarter"]') as HTMLButtonElement).click();

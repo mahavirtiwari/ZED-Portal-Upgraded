@@ -1,6 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
 
+const COUNT = new Intl.NumberFormat('en-IN');
+
 /** One count of the strip: a number and what it counts. */
 export interface ListCount {
   label: string;
@@ -45,10 +47,10 @@ export interface ListCount {
         <!-- 2026-12-11 (the user, Monitoring): filled tiles, the name in bold with the total, no breakdown. 2026-12-15 (approved
              design: "Increase the size by little bit ... fill better colour"): an icon in a solid square and the total in a pill. -->
         <span class="lc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon(c.fill)" /></svg></span>
-        <span class="lc-cname">{{ c.label }}</span>&ngsp;<span class="lc-cn">{{ c.value }}</span>
+        <span class="lc-cname">{{ c.label }}</span>&ngsp;<span class="lc-cn">{{ shown(c.value) }}</span>
         @if (buttons()) {<span class="lc-chev" aria-hidden="true"></span>}
       } @else {
-      <b [class]="c.tone ? 'is-' + c.tone : ''">{{ c.value }}</b>&ngsp;
+      <b [class]="c.tone ? 'is-' + c.tone : ''">{{ shown(c.value) }}</b>&ngsp;
       @if (subRows() && c.sub) {
         <!-- 2026-11-26 (the user, Monitoring: the stacked "M1 0 / M2 0 / M3 0" lines were "not looking good"): one row of chips. -->
         <span class="lc-label">{{ c.label }}</span>
@@ -123,6 +125,11 @@ export interface ListCount {
   `,
 })
 export class ListCounts {
+  /** 2026-12-24: a count with the Indian thousand separators ("3,087"); a formatted figure as it is. */
+  protected shown(v: number | string): string {
+    return typeof v === 'number' ? COUNT.format(v) : v;
+  }
+
   /** 2026-12-15: the compact tile's icon by its colour (blue scheduled, teal in progress, purple quality check, amber NC, red rejected). */
   protected icon(fill: ListCount['fill']): string {
     switch (fill) {

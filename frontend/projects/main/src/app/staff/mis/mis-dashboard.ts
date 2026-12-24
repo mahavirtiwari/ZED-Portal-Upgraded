@@ -131,8 +131,9 @@ export class MisDashboardPage {
   /** The tiles: how many indicators are on track, to watch, behind, without a target; and how many will be behind at this pace. */
   protected readonly tiles = computed(() => {
     const rows = this.data()?.rows ?? [];
-    const count = (rag: MisRag | null) => rows.filter((r) => r.rag === rag).length;
-    return { green: count('green'), amber: count('amber'), red: count('red'), none: count(null), projectedRed: rows.filter((r) => r.projectedRag === 'red').length, total: rows.length };
+    // 2026-12-24 (Master Admin audit): "No target" counts the indicators without one; an indicator with a target and no figure yet is not among them.
+    const count = (rag: MisRag) => rows.filter((r) => r.rag === rag).length;
+    return { green: count('green'), amber: count('amber'), red: count('red'), none: rows.filter((r) => r.target === null).length, projectedRed: rows.filter((r) => r.projectedRag === 'red').length, total: rows.length };
   });
 
   /** 2026-12-12: the tiles with their share of the indicators (the meter). */

@@ -592,12 +592,12 @@ describe('MyAssessorsPage', () => {
     await settle(fixture);
     expect(dialog().querySelector('.help-block')!.textContent).toContain('The assessor is on an open assessment.');
     await submit();
-    http.expectOne('/api/staff/users/assessors/ZEDBA0001/block').flush({ message: 'User Blocked successful' });
+    http.expectOne('/api/staff/users/assessors/ZEDBA0001/block').flush({ message: 'User blocked successfully' });
     await settle(fixture);
     http.expectOne('/api/staff/users/assessors/mine').flush([row('ZEDBA0001', { IsActive: false, IdStatus: 'Blocked' })]);
     await settle(fixture);
     expect(el.querySelector('zed-confirm-dialog')).toBeNull();
-    expect((await toasts()).at(-1)).toMatchObject({ tone: 'success', title: 'Assessor blocked', message: 'User Blocked successful' });
+    expect((await toasts()).at(-1)).toMatchObject({ tone: 'success', title: 'Assessor blocked', message: 'User blocked successfully' });
   });
 
   it('says the open assessments are not known when they cannot be counted', async () => {
@@ -619,7 +619,7 @@ describe('MyAssessorsPage', () => {
     await submit('zed-reason-dialog form');
     const unblock = http.expectOne('/api/staff/users/assessors/ZEDBA0002/unblock');
     expect(unblock.request.body).toEqual({ reason: 'Certificate renewed' });
-    unblock.flush({ message: 'User UnBlocked successful' });
+    unblock.flush({ message: 'User unblocked successfully' });
     await settle(fixture);
     http.expectOne('/api/staff/users/assessors/mine').flush([row('ZEDBA0002', { UserName: 'Ravi Kumar' })]);
     await settle(fixture);
@@ -765,12 +765,12 @@ describe('AssessorListPage', () => {
     await submit();
     const block = http.expectOne('/api/staff/users/assessors/ZEDDA01/block');
     expect(block.request.body).toEqual({ reason: 'Certificate expired', period: '3m', until: null });
-    block.flush({ message: 'User Blocked successful' });
+    block.flush({ message: 'User blocked successfully' });
     await settle(fixture);
     http.expectOne((r) => r.url === '/api/staff/users/assessors').flush(list);
     await settle(fixture);
     expect(el.querySelector('zed-confirm-dialog')).toBeNull();
-    expect((await toasts()).at(-1)).toMatchObject({ tone: 'success', title: 'Assessor blocked', message: 'User Blocked successful' });
+    expect((await toasts()).at(-1)).toMatchObject({ tone: 'success', title: 'Assessor blocked', message: 'User blocked successfully' });
     expect(el.querySelector('.alert-success')).toBeNull();
 
     // Unblock with its reason (2026-11-16).
@@ -781,7 +781,7 @@ describe('AssessorListPage', () => {
     await submit('zed-reason-dialog form');
     const unblock = http.expectOne('/api/staff/users/assessors/ZEDSA02/unblock');
     expect(unblock.request.body).toEqual({ reason: 'Certificate renewed' });
-    unblock.flush({ message: 'User UnBlocked successful' });
+    unblock.flush({ message: 'User unblocked successfully' });
     await settle(fixture);
     http.expectOne((r) => r.url === '/api/staff/users/assessors').flush(list);
     await settle(fixture);

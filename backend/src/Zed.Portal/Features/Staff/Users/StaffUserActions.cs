@@ -83,7 +83,7 @@ internal static class StaffUserActions
                     [nameof(StaffAccountBlockedEmail.BlockedUntil)] = BlockedUntilText(period),
                 }, ct);
         }
-        return new MessageResponse("User Blocked successful");
+        return new MessageResponse("User blocked successfully");
     }
 
     /// <summary>2026-11-16 (the user): an unblock asks for its reason too; it is recorded and mailed to the user.</summary>
@@ -108,7 +108,7 @@ internal static class StaffUserActions
                     [nameof(StaffAccountUnblockedEmail.Consultancy)] = host.IsConsultancy(),
                     [nameof(StaffAccountUnblockedEmail.Reason)] = reason,
                 }, ct);
-        return new MessageResponse("User UnBlocked successful");
+        return new MessageResponse("User unblocked successfully");
     }
 
     /// <summary>The block mail's "Blocked until" line: "10 Mar 2027 (for 3 months)" / "Permanently (until unblocked by an authorised user)".</summary>
@@ -173,6 +173,8 @@ internal static class StaffUserActions
     {
         var mobile = mobileNo?.Trim();
         if (mobile is null || !StaffUserRules.MobilePattern().IsMatch(mobile)) return c.Problem400("Invalid Mobile No");
+        if (!string.Equals(user.Row.Text("MobileNo").Trim(), mobile, StringComparison.Ordinal)
+            && await StaffContacts.TakenAsync(db, role, null, mobile, user.UserId, log, ct) is { } taken) return c.Problem400(taken);
         await db.ExecuteSqlAsync("UPDATE Users SET MobileNo = @MobileNo WHERE UserId = @UserId AND RoleId = @RoleId",
             new { MobileNo = mobile, user.UserId, RoleId = (int)role }, ct);
         log.LogInformation("Mobile number of {UserId} changed by {Actor}", user.UserId, actor);
@@ -181,7 +183,7 @@ internal static class StaffUserActions
         if (!string.Equals(was, mobile, StringComparison.Ordinal))
             await UserBlockHistory.RecordAsync(db, user.UserId, (int)role, UserBlockHistory.MobileReset, null, HistoryActor(c, actor), ActorRole(c), log, ct,
                 AccountChanges.ToJson([new AccountChange("mobile", Old: was.Length == 0 ? null : was, New: mobile)]));
-        return new MessageResponse("Mobile No updated successful");
+        return new MessageResponse("Mobile number updated successfully");
     }
 
     private static async Task<bool> SetActiveAsync(ISqlExecutor db, PortalHost host, ManagedUser user, bool active, string reason, CancellationToken ct)

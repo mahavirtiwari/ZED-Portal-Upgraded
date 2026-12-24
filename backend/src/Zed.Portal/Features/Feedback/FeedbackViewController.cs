@@ -138,7 +138,7 @@ public sealed class FeedbackViewController(ISqlExecutor db, PortalHost host, ISe
             // "system|userId" as the options list gives it.
             var parts = entity.Split('|', 2);
             if (parts.Length != 2 || parts[1].Trim().Length == 0) return this.Problem400("Unknown entity.");
-            if (!ms.AllowsPerson(parts[0].Trim(), parts[1].Trim())) return new ResponsesResponse([], false, ms.Module, ms.Anonymous);
+            if (!ms.Lists(parts[0].Trim(), parts[1].Trim())) return new ResponsesResponse([], false, ms.Module, ms.Anonymous);
             sql.Append(EntityFilter);
             p.Add("EntitySystem", parts[0].Trim());
             p.Add("Entity", parts[1].Trim());
@@ -146,7 +146,7 @@ public sealed class FeedbackViewController(ISqlExecutor db, PortalHost host, ISe
         sql.Append(ResponsesTail);
         var rows = await main.QuerySqlAsync<ResponseRow>(sql.ToString(), p, ct);
         var hide = DashboardScreens.HidesNames(CurrentUser, host.System);
-        var shown = rows.Select(r => Shown(r, ms, hide)).ToList();
+        var shown = rows.Where(r => ms.AllowsUnit(r.ZedId, r.Level)).Select(r => Shown(r, ms, hide)).ToList();
         log.LogInformation("Feedback answers of {Module} read by {UserId}: {Count}", ms.Module, ActorId, shown.Count);
         return new ResponsesResponse(shown, rows.Count >= MaxRows, ms.Module, ms.Anonymous);
     }
@@ -225,7 +225,7 @@ public sealed class FeedbackViewController(ISqlExecutor db, PortalHost host, ISe
         // 2026-12-16 (Dashboard Admin audit): no agency / person list for a login set to hide their names.
         var entities = DashboardScreens.HidesNames(CurrentUser, host.System) ? [] : (await main.QuerySqlAsync<EntityRow>(EntitiesSql,
                 new { Kinds = FeedbackViewAccess.SubjectKindsOf(ms.Module).ToArray(), System = ms.System }, ct))
-            .Where(e => ms.AllowsPerson(e.SubjectSystem, e.UserId)).ToList();
+            .Where(e => ms.Lists(e.SubjectSystem, e.UserId)).ToList();
         return new OptionsResponse(states, await main.QuerySqlAsync<string>(LevelsSql, new { Steps = keys }, ct), entities, forms, modules, ms.Module, ms.Anonymous);
     }
 }

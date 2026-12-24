@@ -227,6 +227,48 @@ public sealed class UsersTests : IDisposable
         Assert.False(UserSectorActivity.Serves("Manufacturing", "Services"));
     }
 
+    [Theory]
+    [InlineData(true, StaffContacts.EmailTaken)]
+    [InlineData(false, StaffContacts.MobileTaken)]
+    public async Task An_agency_with_another_agencys_email_or_mobile_is_refused_and_not_saved(bool sameEmail, string message)
+    {
+        // 2026-12-24 (Master Admin audit): four agencies shared one e-mail; the Operation Admins already refused it.
+        _host.Sql.Queries[StaffContacts.Sql] = _ => [new { UserId = "ZEDAA0001", CreatedBy = "MASTER1", SameEmail = sameEmail }];
+        var client = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var r = await client.PostAsJsonAsync("/api/staff/users/agencies", AgencyBody());
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(message, await r.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_INSERT_USER");
+    }
+
+    [Fact]
+    public async Task An_incentive_agency_with_the_same_email_does_not_refuse_an_assessment_agency()
+    {
+        _host.Sql.Queries[StaffContacts.Sql] = _ => [new { UserId = "INC1", CreatedBy = "MASTER1", SameEmail = true }, new { UserId = "OFF1", CreatedBy = "INC1", SameEmail = true }];
+        _host.Sql.Queries["SELECT UserId FROM dbo.Users WHERE RoleId = 2 AND AgencyKind IN"] = _ => [new { UserId = "INC1" }];
+        var client = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/staff/users/agencies", AgencyBody())).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_changed_mobile_is_checked_and_the_agencys_own_one_is_not()
+    {
+        _host.Sql.Queries[StaffContacts.Sql] = _ => [new { UserId = "ZEDAA0002", CreatedBy = "MASTER1", SameEmail = false }];
+        var client = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        // 9876543210 is the agency's own number: nothing changes, nothing is refused.
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/staff/users/agencies/ZEDAA0001/mobile", new { mobileNo = "9876543210" })).StatusCode);
+        var r = await client.PostAsJsonAsync("/api/staff/users/agencies/ZEDAA0001/mobile", new { mobileNo = "9123456780" });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(StaffContacts.MobileTaken, await r.ProblemTitle());
+        Assert.Equal("ZEDAA0001", UsersMastersLogin.Arg(_host.Sql.Calls.Last(c => c.Name == StaffContacts.Sql).Args, "Except"));
+    }
+
+    [Theory]
+    [InlineData("a@b.test", " A@B.test ", null)]
+    [InlineData("a@b.test", "c@b.test", "c@b.test")]
+    [InlineData(null, "c@b.test", "c@b.test")]
+    public void Only_a_changed_contact_is_checked(string? stored, string? value, string? expected) => Assert.Equal(expected, StaffContacts.Changed(stored, value));
+
     [Fact]
     public async Task Creating_an_agency_mails_a_set_password_link_and_never_the_password()
     {

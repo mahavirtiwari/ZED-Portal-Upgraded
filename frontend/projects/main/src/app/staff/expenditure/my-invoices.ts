@@ -12,7 +12,7 @@ import { ToastService } from '../toast';
 import { ExpenditureCasesDialog } from './cases-dialog';
 import {
   ExpenditureApi, ExpenditureCase, ExpenditureFilter, ExpenditureRow, ExpenditureSummary, MyInvoices, MyMonth, PoLevel, PoView, caseText, openBlob, poPill,
-  rupees, rupeesShort, shownDate, statusTone,
+  countText, noRateNote, noRateText, payableText, rupees, rupeesShort, shownDate, statusTone,
 } from './expenditure.api';
 import { InvoiceReviewDialog } from './invoice-review';
 import { TaxDetailsCard } from './tax-details';
@@ -129,7 +129,7 @@ export class MyInvoicesPage {
       );
     const exGst = t('staff.myInvoices.count.exGstNote', 'excl. GST');
     list.push(
-      { label: t('staff.myInvoices.count.payable', 'Payable'), value: rupeesShort(c.payable), sub: exGst },
+      { label: t('staff.myInvoices.count.payable', 'Payable'), value: c.payable === 0 && c.noRate ? noRateText() : rupeesShort(c.payable), sub: noRateNote(c.noRate) || exGst },
       { label: t('staff.myInvoices.count.invoiced', 'Invoiced'), value: rupeesShort(c.invoiced ?? 0), tone: 'info', sub: exGst },
       { label: t('staff.myInvoices.count.approved', 'Approved'), value: rupeesShort(c.approved), tone: 'good', sub: exGst },
       {
@@ -269,6 +269,10 @@ export class MyInvoicesPage {
     return poPill(l.state, l.left);
   }
 
+  protected readonly count = countText;
+  protected readonly payableText = payableText;
+  protected readonly noRateNote = noRateNote;
+
   protected rowPill(r: ExpenditureRow) {
     return poPill(r.poState, r.balance);
   }
@@ -289,7 +293,7 @@ export class MyInvoicesPage {
 
   /** "12 cases" under the PO. */
   protected casesText(n: number): string {
-    return n === 1 ? t('staff.myInvoices.row.case', '{count} case', { count: n }) : t('staff.myInvoices.row.cases', '{count} cases', { count: n });
+    return n === 1 ? t('staff.myInvoices.row.case', '{count} case', { count: n }) : t('staff.myInvoices.row.cases', '{count} cases', { count: countText(n) });
   }
 
   /** The row menu of a month with an invoice. */
@@ -438,7 +442,7 @@ export class MyInvoicesPage {
             t('staff.myInvoices.export.levels.outstanding', 'Outstanding (₹)'),
           ],
           rows: this.rows().map((r) => [r.levelName, r.poLabel ?? noPo, r.poCases, ...(consultant ? [r.milestones] : [r.completed, r.rejected, r.surveillance]),
-            r.poState === 'NoPo' ? null : r.balance, r.payable, r.invoiced, r.outstanding]),
+            r.poState === 'NoPo' ? null : r.balance, r.payable === 0 && r.noRate ? noRateText() : r.payable, r.invoiced, r.outstanding]),
         },
         {
           name: 'Purchase orders',

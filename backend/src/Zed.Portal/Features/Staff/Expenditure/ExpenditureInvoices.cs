@@ -257,7 +257,7 @@ public sealed class MyInvoicesController(
     /// the tax details (<see cref="MyResponse.Tax"/>). 2026-12-06 (Consultant Organisation audit): a month without cases has
     /// nothing to invoice (it offered Upload Invoice on every empty month).</param>
     public sealed record MonthView(string Month, string Label, int Completed, int Rejected, int Surveillance, int Milestones, int Cases,
-        decimal Amount, decimal GstPercent, decimal GstAmount, decimal Total, ExpenditureInvoices.View? Invoice, bool Ended, bool CanUpload);
+        decimal Amount, decimal GstPercent, decimal GstAmount, decimal Total, ExpenditureInvoices.View? Invoice, bool Ended, bool CanUpload, int NoRate = 0);
 
     /// <param name="Fy">2026-12-15: the financial year shown (its first year: 2026 = FY 2026-27).</param>
     /// <param name="Years">The financial years to switch to, newest first: from the first counted case or invoice to the current one.</param>
@@ -309,7 +309,8 @@ public sealed class MyInvoicesController(
             var ended = m < current;
             return new MonthView(m.ToString("yyyy-MM", CultureInfo.InvariantCulture), ExpenditureInvoices.MonthLabel(m), f.Completed, f.Rejected, f.Surveillance,
                 f.Milestones, f.Cases, f.Amount, f.Gst, f.Total - f.Amount, f.Total, inv is null ? null : ExpenditureInvoices.ToView(inv, party.Name, false),
-                ended, ended && (inv is null ? f.Cases > 0 : inv.Status == ExpenditureInvoices.Returned));
+                ended, ended && (inv is null ? f.Cases > 0 : inv.Status == ExpenditureInvoices.Returned),
+                inv?.Status == ExpenditureInvoices.Approved ? 0 : counts.Where(c => c.Month.Year == m.Year && c.Month.Month == m.Month).Sum(c => c.NoRate));
         }).ToList(), year, years);
     }
 

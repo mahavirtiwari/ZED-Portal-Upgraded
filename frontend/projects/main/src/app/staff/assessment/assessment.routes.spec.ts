@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
 import { AuthService } from '@zed/shared';
 import { ASSESSMENT_LEGACY_REDIRECTS, ASSESSMENT_ROUTES } from './assessment.routes';
+import { staffMenuGuard } from './assessment-shared';
 import { SCHEME_VERIFICATION_ROUTES } from '../scheme-verification/scheme-verification.routes';
 
 describe('assessment routes', () => {
@@ -54,6 +55,19 @@ describe('assessment routes', () => {
     expect(await run(list, '/staff/schemes-verify/verification', 3, ['SchemeDesktop'])).toBe(true);
     // The application page opened from the list has no menu check of its own.
     expect(children.find((r) => r.path === ':id')!.canActivate).toBeUndefined();
+  });
+
+  it('opens Scheme Applications to the Incentives Master Admin only (2026-12-24, Master Admin audit)', async () => {
+    const guards = SCHEME_VERIFICATION_ROUTES.find((r) => r.path === 'applications')!.canActivate!;
+    const menu = guards[guards.length - 1] as CanActivateFn;
+    expect(await run(menu, '/staff/schemes-verify/applications', 7, [])).toBe(refused('/staff/schemes-verify/applications'));
+    expect(await run(menu, '/staff/schemes-verify/applications', 7, ['IncentivesOnly'])).toBe(true);
+  });
+
+  it('opens Registered MSME by its address only to the roles of its menu entry (2026-12-24)', async () => {
+    const guard = staffMenuGuard('/staff/registered-msme');
+    expect(await run(guard, '/staff/registered-msme', 7, [])).toBe(refused('/staff/registered-msme'));
+    for (const role of [8, 10, 11, 17]) expect(await run(guard, '/staff/registered-msme', role, [])).toBe(true);
   });
 
   it('redirects the old DaDetails address with its query parameters', () => {

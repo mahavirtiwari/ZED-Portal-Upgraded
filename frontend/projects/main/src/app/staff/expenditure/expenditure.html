@@ -66,13 +66,13 @@
             <td><b>{{ r.partyName }}</b><small>{{ r.partyId }}</small></td>
             <td>{{ r.levelName }}</td>
             <td>{{ r.poLabel ?? ('No PO' | t: 'staff.expenditure.po.noPoLabel') }}@if (r.poCases) { <small>{{ casesText(r.poCases) }}</small> }</td>
-            @if (consultant()) { <td class="num">{{ r.milestones }}</td> }
-            @else { <td class="num">{{ r.completed }}</td><td class="num">{{ r.rejected }}</td><td class="num">{{ r.surveillance }}</td> }
+            @if (consultant()) { <td class="num">{{ count(r.milestones) }}</td> }
+            @else { <td class="num">{{ count(r.completed) }}</td><td class="num">{{ count(r.rejected) }}</td><td class="num">{{ count(r.surveillance) }}</td> }
             <td class="num">
               @if (r.poState === 'Stopped' || r.poState === 'Low') { <span class="status-badge" [class]="p.tone">{{ p.text }}</span> }
-              @else { {{ r.balance ?? '—' }} }
+              @else { {{ r.balance === null ? '—' : count(r.balance) }} }
             </td>
-            <td class="num"><b>{{ money(r.payable) }}</b></td>
+            <td class="num"><b>{{ payableText(r.payable, r.noRate) }}</b>@if (r.noRate) { <small class="xp-norate">{{ noRateNote(r.noRate) }}</small> }</td>
             <td class="num">{{ money(r.invoiced) }}</td>
             <td class="num" [class.owe]="r.outstanding > 0">{{ money(r.outstanding) }}</td>
             <td class="num">
@@ -112,7 +112,7 @@
               <td class="cell-lines"><strong>{{ c.zedId }}</strong><span>{{ c.unitName }}</span></td>
               <td>{{ c.level }}</td>
               <td>{{ c.countedOn ? date(c.countedOn) : '' }}</td>
-              <td class="num">{{ c.rate !== null ? money(c.rate) : '' }}</td>
+              <td class="num">{{ c.rate !== null ? money(c.rate) : noRate() }}</td>
               <td>{{ c.invoiceNo }} @if (c.invoiceStatus) { <span class="status-badge is-info">{{ c.invoiceStatus }}</span> }</td>
             </tr>
           }

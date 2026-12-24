@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13813,
+  "count": 13816,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -70542,6 +70542,46 @@
         "rate",
         "level"
       ],
+      "files": [
+        "staff/expenditure/expenditure.api.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.rate.noRateCase",
+      "standard": "{count} case without a rate",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/expenditure/expenditure.api.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.rate.noRateCases",
+      "standard": "{count} cases without a rate",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/expenditure/expenditure.api.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.rate.noRateSet",
+      "standard": "No rate set",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
       "files": [
         "staff/expenditure/expenditure.api.ts"
       ]

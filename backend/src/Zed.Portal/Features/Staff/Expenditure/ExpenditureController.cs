@@ -36,13 +36,14 @@ public sealed class ExpenditureController(
 
     /// <param name="Invoiced">The payable of the cases whose month has a submitted or approved invoice.</param>
     public sealed record Cards(int PoCases, int Completed, int Rejected, int Surveillance, int Milestones, decimal Payable, decimal Approved,
-        decimal Invoiced = 0, decimal Outstanding = 0);
+        decimal Invoiced = 0, decimal Outstanding = 0, int NoRate = 0);
 
     /// <param name="Balance">The PO's cases left (PO cases less those used and in progress); null without a PO.</param>
     /// <param name="PoState">NoPo, Open, Low (amber) or Stopped (red).</param>
+    /// <param name="NoRate">2026-12-24: the counted cases the Admin has set no rate for (not in Payable).</param>
     public sealed record SummaryRow(string PartyId, string PartyName, string Level, string LevelName, string? PoLabel, int PoCases, int Completed,
         int Rejected, int Surveillance, int Milestones, int Used, int InProgress, int? Balance, string PoState, decimal Payable, decimal Invoiced,
-        decimal Outstanding);
+        decimal Outstanding, int NoRate = 0);
 
     /// <param name="Tax">With one agency (organisation) chosen: its one-time GSTIN and PAN.</param>
     public sealed record SummaryResponse(string Kind, IReadOnlyList<Option> Parties, IReadOnlyList<Option> Levels, IReadOnlyList<string> States,
@@ -52,7 +53,7 @@ public sealed class ExpenditureController(
     public async Task<ActionResult<SummaryResponse>> Summary(string? partyId, string? level, string? state, string? from, string? to, CancellationToken ct)
     {
         if (!Filter(partyId, level, state, from, to, out var f, out var problem)) return this.Problem400(problem!);
-        var parties = await ExpenditureParties.ForAsync(db, CurrentUser, await HttpContext.LoginScopeAsync(ct), ct);
+        var parties = await ExpenditureParties.ForAsync(db, CurrentUser, await LoginUserScope.ForAsync(HttpContext, ct), ct);
         if (f.PartyId is not null && !parties.Any(p => Expenditure.Same(p.Id, f.PartyId))) return NotFound();
         await ExpenditureSweep.RunAsync(db, host, log, ct);
 
@@ -75,12 +76,12 @@ public sealed class ExpenditureController(
             return new SummaryRow(k.Party, visible[k.Party].Name, k.Level, LevelRegistry.NameOf(k.Level),
                 numbers.Count == 0 ? null : string.Join(", ", numbers), s?.Cases ?? 0, Of(Expenditure.Completed), Of(Expenditure.Rejected),
                 Of(Expenditure.Surveillance), Of(Expenditure.Milestone), s?.Used ?? 0, s?.InProgress ?? 0, s?.HasPo == true ? s.Left : null,
-                s?.State ?? "NoPo", payable, invoiced, payable - invoiced);
+                s?.State ?? "NoPo", payable, invoiced, payable - invoiced, mine.Sum(c => c.NoRate));
         }).OrderBy(r => r.PartyName).ThenBy(r => LevelOrder(r.Level)).ToList();
 
         var approved = await ApprovedAsync(f, visible, ct);
         var cards = new Cards(rows.Sum(r => r.PoCases), rows.Sum(r => r.Completed), rows.Sum(r => r.Rejected), rows.Sum(r => r.Surveillance),
-            rows.Sum(r => r.Milestones), rows.Sum(r => r.Payable), approved, rows.Sum(r => r.Invoiced), rows.Sum(r => r.Outstanding));
+            rows.Sum(r => r.Milestones), rows.Sum(r => r.Payable), approved, rows.Sum(r => r.Invoiced), rows.Sum(r => r.Outstanding), rows.Sum(r => r.NoRate));
         IEnumerable<string> levels = host.System == PortalSystem.Consultancy ? LevelRegistry.Handholding : LevelRegistry.All.Select(l => l.Code);
         if (f.PartyId is not null) levels = await PartyLevelsAsync(f, levels, counts, po, visible, ct);
         return new SummaryResponse(Expenditure.KindOf(host), parties.Select(p => new Option(p.Id, p.Name)).ToList(),
@@ -113,7 +114,7 @@ public sealed class ExpenditureController(
     public async Task<ActionResult<IReadOnlyList<CaseView>>> Cases(string? partyId, string? level, string? state, string? from, string? to, CancellationToken ct)
     {
         if (!Filter(partyId, level, state, from, to, out var f, out var problem)) return this.Problem400(problem!);
-        if (f.PartyId is null || await ExpenditureParties.FindAsync(db, CurrentUser, await HttpContext.LoginScopeAsync(ct), f.PartyId, ct) is null) return NotFound();
+        if (f.PartyId is null || await ExpenditureParties.FindAsync(db, CurrentUser, await LoginUserScope.ForAsync(HttpContext, ct), f.PartyId, ct) is null) return NotFound();
         await ExpenditureSweep.RunAsync(db, host, log, ct);
         return (await ExpenditureQueries.CasesAsync(db, host, f, log, ct))
             .Select(c => new CaseView(c.ZedId?.Trim() ?? "", c.UnitName, c.State, c.Level ?? "", c.Kind ?? "", c.Milestone,
@@ -144,7 +145,7 @@ public sealed class ExpenditureController(
     public async Task<ActionResult<IReadOnlyList<EarlyCountView>>> Review(CancellationToken ct)
     {
         if (host.System != PortalSystem.Main) return Array.Empty<EarlyCountView>();
-        var visible = (await ExpenditureParties.ForAsync(db, CurrentUser, await HttpContext.LoginScopeAsync(ct), ct)).ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
+        var visible = (await ExpenditureParties.ForAsync(db, CurrentUser, await LoginUserScope.ForAsync(HttpContext, ct), ct)).ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
         IReadOnlyList<EarlyCountRow> rows;
         try
         {
@@ -176,7 +177,7 @@ public sealed class ExpenditureController(
     [StaffRoles(UserRole.Admin, UserRole.MasterAdmin)]
     public async Task<ActionResult<IReadOnlyList<ExpenditureInvoices.View>>> Invoices(string? partyId, string? status, CancellationToken ct)
     {
-        var parties = (await ExpenditureParties.ForAsync(db, CurrentUser, await HttpContext.LoginScopeAsync(ct), ct)).ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
+        var parties = (await ExpenditureParties.ForAsync(db, CurrentUser, await LoginUserScope.ForAsync(HttpContext, ct), ct)).ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrWhiteSpace(partyId) && !parties.ContainsKey(partyId.Trim())) return NotFound();
         if (status is not (null or "" or ExpenditureInvoices.Submitted or ExpenditureInvoices.Approved or ExpenditureInvoices.Returned))
             return this.Problem400("Invalid filter.");
@@ -226,7 +227,7 @@ public sealed class ExpenditureController(
     public async Task<ActionResult<InvoicePage>> InvoiceList(string? partyId, string? status, string? q, int? fy, string? month, string? sort, int? page,
         int? pageSize, CancellationToken ct)
     {
-        var parties = (await ExpenditureParties.ForAsync(db, CurrentUser, await HttpContext.LoginScopeAsync(ct), ct)).ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
+        var parties = (await ExpenditureParties.ForAsync(db, CurrentUser, await LoginUserScope.ForAsync(HttpContext, ct), ct)).ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
         var party = string.IsNullOrWhiteSpace(partyId) ? null : partyId.Trim();
         if (party is not null && !parties.ContainsKey(party)) return NotFound();
         if (status is not (null or "" or ExpenditureInvoices.Submitted or ExpenditureInvoices.Approved or ExpenditureInvoices.Returned or Differs))
@@ -393,7 +394,7 @@ public sealed class ExpenditureController(
     [HttpGet("tax")]
     public async Task<ActionResult<ExpenditureTax.View>> Tax(string? partyId, CancellationToken ct)
     {
-        var party = await ExpenditureParties.FindAsync(db, CurrentUser, await HttpContext.LoginScopeAsync(ct), partyId, ct);
+        var party = await ExpenditureParties.FindAsync(db, CurrentUser, await LoginUserScope.ForAsync(HttpContext, ct), partyId, ct);
         if (party is null) return NotFound();
         return await ExpenditureTax.ViewAsync(db, party.Id, log, ct);
     }
@@ -403,7 +404,7 @@ public sealed class ExpenditureController(
     public async Task<IActionResult> TaxFile(string which, string? partyId, CancellationToken ct)
     {
         if (which is not (ExpenditureTax.GstFile or ExpenditureTax.PanFile)) return NotFound();
-        var party = await ExpenditureParties.FindAsync(db, CurrentUser, await HttpContext.LoginScopeAsync(ct), partyId, ct);
+        var party = await ExpenditureParties.FindAsync(db, CurrentUser, await LoginUserScope.ForAsync(HttpContext, ct), partyId, ct);
         if (party is null) return NotFound();
         var (row, _) = await ExpenditureTax.ReadAsync(db, party.Id, log, ct);
         if (row?.TaxSubmittedOn is null) return NotFound();
@@ -432,7 +433,7 @@ public sealed class ExpenditureController(
             return (null, null);
         }
         if (row?.PartyId is null) return (null, null);
-        var party = await ExpenditureParties.FindAsync(db, CurrentUser, await HttpContext.LoginScopeAsync(ct), row.PartyId, ct);
+        var party = await ExpenditureParties.FindAsync(db, CurrentUser, await LoginUserScope.ForAsync(HttpContext, ct), row.PartyId, ct);
         return party is null ? (null, null) : (row, party);
     }
 

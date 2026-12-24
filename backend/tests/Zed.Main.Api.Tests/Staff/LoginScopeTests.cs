@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -181,5 +182,51 @@ public sealed class LoginScopeTests : IDisposable
         var dashboardAdmin = new Zed.Core.Security.ZedUser("SUPER1", "Super", (int)Zed.Core.Security.UserRole.SuperAdmin, null, null, null, null, Screens: "main:dash-registered");
         Assert.True(Zed.Core.Security.DashboardScreens.Allows(dashboardAdmin, Zed.Core.Http.PortalSystem.Main, "/api/staff/login-scope"));
         Assert.True(IncentivesAdmins.Allows("GET", "/api/staff/login-scope", subUser: true, Zed.Core.Http.PortalSystem.Main));
+    }
+
+    /// <summary>2026-12-24 (Master Admin audit): AGM and ASM are Manufacturing, AGS and ASS Services.</summary>
+    private void TwoSectorPeople()
+    {
+        ScopeMaster1();
+        _host.Sql.Queries[UserSectorActivity.AgenciesSql] = _ =>
+            [new { UserId = "AGM", SectorActivity = "Manufacturing", Effective = "Manufacturing" }, new { UserId = "AGS", SectorActivity = "Services", Effective = "Services" }];
+        object[] people =
+        [
+            new { UserId = "AGM", RoleId = 2, CreatedBy = "MASTER1", SectorActivity = "Manufacturing" },
+            new { UserId = "AGS", RoleId = 2, CreatedBy = "MASTER1", SectorActivity = "Services" },
+            new { UserId = "ASM", RoleId = 3, CreatedBy = "AGM", SectorActivity = "Manufacturing" },
+            new { UserId = "ASS", RoleId = 3, CreatedBy = "AGS", SectorActivity = "Services" },
+        ];
+        _host.Sql.Queries[LoginUserScope.EveryoneSql] = _ => people;
+        _host.Sql.Queries[Zed.Portal.Features.Staff.PasswordReset.StaffPasswordResetAdminController.TargetSql] = args =>
+            people.Where(p => FakeSql.Arg(p, "UserId") == FakeSql.Arg(args, "UserId")?.ToUpperInvariant());
+    }
+
+    [Theory]
+    [InlineData("AGS")]
+    [InlineData("ASS")]
+    public async Task A_one_sector_Master_Admin_neither_finds_nor_mails_a_login_of_the_other_sector(string id)
+    {
+        TwoSectorPeople();
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(HttpStatusCode.NotFound, (await master.GetAsync($"/api/staff/password-reset/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await master.PostAsJsonAsync($"/api/staff/password-reset/{id}", new { })).StatusCode);
+        Assert.Empty(_host.Email.Sent);
+    }
+
+    [Fact]
+    public async Task Everyone_of_a_one_sector_login_is_its_sectors_agencies_and_their_people_only()
+    {
+        TwoSectorPeople();
+        using var services = _host.Services.CreateScope();
+        var http = new Microsoft.AspNetCore.Http.DefaultHttpContext
+        {
+            RequestServices = services.ServiceProvider,
+            User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+                [new(Zed.Core.Security.ZedClaims.UserId, "MASTER1"), new(Zed.Core.Security.ZedClaims.RoleId, "7")], "test")),
+        };
+        var log = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        var mine = await (await LoginUserScope.ForAsync(http, default)).EveryoneAsync(_host.Sql, log, default);
+        Assert.Equal(["AGM", "ASM"], mine!.Order());
     }
 }

@@ -19,7 +19,8 @@ const detail = () => import('./scheme-detail').then((m) => m.SchemeDetailPage);
 export const SCHEME_VERIFICATION_ROUTES: Routes = [
   {
     path: 'applications',
-    canActivate: [masterAdmin],
+    // 2026-12-24 (Master Admin audit): only the Incentives Master Admin and its Operation Admins, as the menu.
+    canActivate: [masterAdmin, staffMenuGuard('/staff/schemes-verify/applications')],
     children: [
       { path: '', title: 'ZED | Scheme Applications', data: { mode: 'admin' }, loadComponent: list },
       { path: ':id', title: 'ZED | Scheme Application', data: { mode: 'admin' }, loadComponent: detail },

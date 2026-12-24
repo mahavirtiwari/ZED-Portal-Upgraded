@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Security;
+using Zed.Portal.Features.Staff.Users;
 
 namespace Zed.Portal.Features.Staff.PasswordReset;
 
@@ -68,12 +70,33 @@ public sealed class StaffPasswordResetController(StaffPasswordResets resets, ICa
 [Route("api/staff/password-reset")]
 [StaffRoles(UserRole.MasterAdmin)]
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
-public sealed class StaffPasswordResetAdminController(StaffPasswordResets resets) : StaffApiController
+public sealed class StaffPasswordResetAdminController(StaffPasswordResets resets, ISqlExecutor db) : StaffApiController
 {
     [HttpPost("{userId}")]
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]
     public async Task<ActionResult<MessageResponse>> Send(string userId, CancellationToken ct) =>
-        this.ToResponse(await resets.SendByAdminAsync(userId, CurrentUser, HttpContext.Connection.RemoteIpAddress?.ToString(), ct));
+        !await InScopeAsync(HttpContext, db, userId, ct) ? NotFound()
+        : this.ToResponse(await resets.SendByAdminAsync(userId, CurrentUser, HttpContext.Connection.RemoteIpAddress?.ToString(), ct));
+
+    internal const string TargetSql =
+        "SELECT TOP (1) UserId, RoleId, CreatedBy, SectorActivity FROM dbo.Users WHERE UserId = @UserId ORDER BY CASE WHEN IsActive = 1 THEN 0 ELSE 1 END;";
+
+    /// <summary>
+    /// 2026-12-24 (Master Admin audit): a login limited to a sector, states or agencies found, and could send a link to, every agency and
+    /// assessor by its user ID: only the ones its lists show. Other accounts: the send's own rules.
+    /// </summary>
+    internal static async Task<bool> InScopeAsync(HttpContext http, ISqlExecutor db, string? userId, CancellationToken ct)
+    {
+        var scope = await LoginUserScope.ForAsync(http, ct);
+        if (!scope.IsLimited || userId?.Trim() is not { Length: > 0 and <= 50 } id) return true;
+        var row = (await db.QuerySqlAsync<LoginUserScope.LoginRow>(TargetSql, new { UserId = id }, ct)).FirstOrDefault();
+        return row?.RoleId switch
+        {
+            (int)UserRole.Agency => scope.AllowsAgency(row.UserId),
+            (int)UserRole.DesktopAssessor or 33 => scope.AllowsPerson(row.UserId, row.CreatedBy, row.SectorActivity),
+            _ => true,
+        };
+    }
 }
 
 public static class StaffPasswordResetResults

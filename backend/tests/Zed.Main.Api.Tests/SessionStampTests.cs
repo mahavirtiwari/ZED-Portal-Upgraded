@@ -62,11 +62,28 @@ public sealed class SessionStampTests : IDisposable
     }
 
     [Fact]
-    public async Task The_stamp_is_read_once_a_minute_per_user_not_on_every_request()
+    public async Task The_stamp_is_kept_for_a_few_seconds_per_user_not_on_every_request()
     {
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
         for (var i = 0; i < 3; i++) Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/staff/accounts")).StatusCode);
         Assert.Equal(1, StampReads("ADMIN1")); // at sign-in; the requests use the cached value
+    }
+
+    [Fact]
+    public async Task A_login_blocked_on_this_server_is_signed_out_at_its_next_request_in_spite_of_the_cache()
+    {
+        // 2026-12-24 (Master Admin audit): it worked on for up to a minute. The cache stays on here (no NoCache).
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/staff/accounts")).StatusCode);
+        _stamps["ADMIN1"] = "changed";
+        // A change made elsewhere is seen when the few seconds are over ...
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/staff/accounts")).StatusCode);
+        // ... one made here at once, and another user's change does not matter.
+        await SessionStamps.BumpAsync(_host.Sql, "SOMEONE", default);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/staff/accounts")).StatusCode);
+        await SessionStamps.BumpAsync(_host.Sql, "admin1", default);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await admin.GetAsync("/api/staff/accounts")).StatusCode);
+        Assert.InRange(SessionStampValidator.DefaultCacheLifetime.TotalSeconds, 1, 5);
     }
 
     [Fact]

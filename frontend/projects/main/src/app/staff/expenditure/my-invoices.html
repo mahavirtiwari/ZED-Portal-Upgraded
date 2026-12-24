@@ -82,13 +82,13 @@
           <tr>
             <td>{{ r.levelName }}</td>
             <td>{{ r.poLabel ?? ('No PO' | t: 'staff.expenditure.po.noPoLabel') }}@if (r.poCases) { <small>{{ casesText(r.poCases) }}</small> }</td>
-            @if (consultant()) { <td class="num">{{ r.milestones }}</td> }
-            @else { <td class="num">{{ r.completed }}</td><td class="num">{{ r.rejected }}</td><td class="num">{{ r.surveillance }}</td> }
+            @if (consultant()) { <td class="num">{{ count(r.milestones) }}</td> }
+            @else { <td class="num">{{ count(r.completed) }}</td><td class="num">{{ count(r.rejected) }}</td><td class="num">{{ count(r.surveillance) }}</td> }
             <td class="num">
               @if (r.poState === 'Stopped' || r.poState === 'Low') { <span class="status-badge" [class]="p.tone">{{ p.text }}</span> }
-              @else { {{ r.balance ?? '—' }} }
+              @else { {{ r.balance === null ? '—' : count(r.balance) }} }
             </td>
-            <td class="num"><b>{{ money(r.payable) }}</b></td>
+            <td class="num"><b>{{ payableText(r.payable, r.noRate) }}</b>@if (r.noRate) { <small class="mi-wrap">{{ noRateNote(r.noRate) }}</small> }</td>
             <td class="num">{{ money(r.invoiced) }}</td>
             <td class="num" [class.owe]="r.outstanding > 0">{{ money(r.outstanding) }}</td>
             <td class="num"><button type="button" class="btn btn-default btn-sm" (click)="openCases(r)">{{ 'Cases' | t: 'staff.myInvoices.casesButton' }}</button></td>
@@ -131,7 +131,7 @@
           <tr [attr.data-month]="m.month">
             <td class="mi-nowrap">{{ m.label }}</td>
             <td class="num">{{ m.cases }}<small>{{ breakdown(m) }}</small></td>
-            <td class="num">{{ money(m.amount) }}</td>
+            <td class="num">{{ payableText(m.amount, m.noRate) }}@if (m.noRate) { <small class="mi-wrap">{{ noRateNote(m.noRate) }}</small> }</td>
             <td class="num">{{ money(m.gstAmount) }}<small>{{ m.gstPercent }}%</small></td>
             <td class="num"><b>{{ money(m.total) }}</b></td>
             <td>@if (m.invoice) { {{ m.invoice.invoiceNo }}<small>{{ '{date} · {amount}' | t: 'staff.myInvoices.months.invoiceText' : { date: date(m.invoice.invoiceDate), amount: money(m.invoice.invoiceAmount) } }}</small> } @else { — }</td>

@@ -7,7 +7,7 @@ import { ADMIN_PORTAL } from '../admin-portal';
 import { STAFF_SYSTEM } from '../staff-menu';
 import { TableExport } from '../table-export';
 import { ExpenditurePage } from './expenditure';
-import { ExpenditureSummary, Invoice, InvoiceDetail, InvoicePage, TaxDetails, caseText, poPill, rateLineText, rupees, rupeesShort } from './expenditure.api';
+import { ExpenditureSummary, Invoice, InvoiceDetail, InvoicePage, TaxDetails, caseText, countText, noRateNote, payableText, poPill, rateLineText, rupees, rupeesShort } from './expenditure.api';
 
 const summary = (kind: 'Agency' | 'Consultant' = 'Agency'): ExpenditureSummary => ({
   kind,
@@ -111,6 +111,16 @@ describe('ExpenditurePage', () => {
     expect(rows[1].querySelector('.status-badge')!.textContent!.trim()).toBe('0 · stopped');
     expect(el.textContent).toContain('MA/26-27/031');
     expect(button('Review')).toBeTruthy();
+  });
+
+  it('says "No rate set" instead of ₹ 0, and separates thousands in the counts (2026-12-24)', async () => {
+    expect(payableText(0, 3)).toBe('No rate set');
+    expect(payableText(0, 0)).toBe('₹ 0');
+    expect(payableText(500, 1)).toBe('₹ 500');
+    expect(noRateNote(0)).toBe('');
+    expect(noRateNote(1)).toBe('1 case without a rate');
+    expect(noRateNote(3087)).toBe('3,087 cases without a rate');
+    expect(countText(3087)).toBe('3,087');
   });
 
   it('filters by agency and opens the cases of a row', async () => {

@@ -113,13 +113,16 @@ public static class LinkageSql
     /// <summary>
     /// The open cases of each person (the Organisation tree): one grouped query, a case counted once per person whatever its part.
     /// </summary>
-    public static string OpenCountsSql(bool consultancy) =>
-        "SELECT P.UserId, COUNT(DISTINCT C.Id) AS Cases FROM dbo.MsmeCertifications C " +
+    /// <param name="scoped">2026-12-24 (Master Admin audit): a limited login counts the cases inside its scope only, per level (its levels
+    /// are applied to the rows), with <see cref="Users.UserLevelCounts.ScopeFilter"/> and its parameters.</param>
+    public static string OpenCountsSql(bool consultancy, bool scoped = false) =>
+        "SELECT P.UserId, " + (scoped ? "C.Certification AS Level, " : "") + "COUNT(DISTINCT C.Id) AS Cases FROM dbo.MsmeCertifications C " +
         "CROSS APPLY (SELECT LTRIM(RTRIM(C.DesktopAssessorId)) AS UserId WHERE ISNULL(C.DesktopAssessorId, '') <> '' AND ISNULL(C.DesktopReasonForRejection, '') = '' " +
         "UNION SELECT LTRIM(RTRIM(C.SiteAssessorId)) WHERE ISNULL(C.SiteAssessorId, '') <> '' " +
         "UNION SELECT LTRIM(RTRIM(C.CoAssessorId)) WHERE ISNULL(C.CoAssessorId, '') <> '' " +
         "UNION SELECT LTRIM(RTRIM(C.CertificationBodyUserId)) WHERE ISNULL(C.CertificationBodyUserId, '') <> '' AND ISNULL(C.ReasonForRejection, '') = '') P " +
-        "WHERE " + Open + (consultancy ? "" : " AND NOT (C.CertificationStatus = 6 AND ISNULL(C.DaCertificateNo, '') <> '')") + " GROUP BY P.UserId;";
+        "WHERE " + Open + (consultancy ? "" : " AND NOT (C.CertificationStatus = 6 AND ISNULL(C.DaCertificateNo, '') <> '')") +
+        (scoped ? " " + Users.UserLevelCounts.ScopeFilter + "GROUP BY P.UserId, C.Certification;" : " GROUP BY P.UserId;");
 
     /// <summary>The names of logins (the people and organisations of a case).</summary>
     public const string NamesSql = "SELECT UserId, UserName, RoleId FROM dbo.Users WHERE UserId IN @Ids AND RoleId IN " + Roles + ";";
@@ -159,6 +162,11 @@ public static class LinkageSql
         "SELECT COUNT(DISTINCT h.ZedId + '|' + ISNULL(h.CertificationType, '')) AS Cases FROM dbo.MsmeHistory h WITH (NOLOCK) " +
         "CROSS APPLY (SELECT LTRIM(RTRIM(LEFT(SUBSTRING(h.Descrip, CHARINDEX(' Alotted to Agency ', h.Descrip) + 19, 50), 50))) AS AgencyId) x " +
         "WHERE h.Descrip LIKE '% Alotted to Agency %' AND h.CreatedDate >= @From AND x.AgencyId = @UserId;";
+
+    /// <summary>2026-12-24: the same allotments as rows (unit in UserId, level), for a login limited to a sector, states or levels.</summary>
+    public static string AllottedRowsSql(bool consultancy) => (consultancy ? AllottedFromLinesSql : AllottedFromTableSql)
+        .Replace("COUNT(DISTINCT h.ZedId + '|' + ISNULL(h.CertificationType, '')) AS Cases", "DISTINCT h.ZedId AS UserId, h.CertificationType AS Level, 1 AS Cases")
+        .Replace("COUNT(DISTINCT ZedId + '|' + ISNULL(CertificationType, '')) AS Cases", "DISTINCT ZedId AS UserId, CertificationType AS Level, 1 AS Cases");
 
     /// <summary>The units the agency let lapse (Users.AcceptanceLapses, migration 0136; main and ZED_SURVEILLANCE).</summary>
     public const string LapsesSql = "SELECT ISNULL(AcceptanceLapses, 0) AS Cases FROM dbo.Users WHERE RoleId = 2 AND UserId = @UserId;";
@@ -228,6 +236,8 @@ public static class LinkageSql
     public sealed class CountRow
     {
         public string? UserId { get; init; }
+        /// <summary>The level (the counts of a limited login only).</summary>
+        public string? Level { get; init; }
         public int Cases { get; init; }
     }
 

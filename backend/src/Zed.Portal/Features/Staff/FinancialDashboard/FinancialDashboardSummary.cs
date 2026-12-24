@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Zed.Portal.Features.Staff.Dashboard;
+using Zed.Portal.Features.Staff.Users;
 using static Zed.Portal.Features.Staff.FinancialDashboard.FinancialDashboardSettings;
 
 namespace Zed.Portal.Features.Staff.FinancialDashboard;
@@ -19,6 +20,9 @@ public sealed record FinScope(IReadOnlyList<string>? States, IReadOnlyList<strin
 {
     /// <summary>2026-12-12 (approved Dashboards panel): an agency's or organisation's user ID: only its own payouts (null = no limit).</summary>
     public string? Party { get; init; }
+
+    /// <summary>2026-12-24 (Master Admin audit): the units of the login's one sector (null = both sectors).</summary>
+    public IReadOnlySet<string>? Units { get; init; }
 
     /// <summary>A module the login sees at all (an agency: the payouts only).</summary>
     public bool Allows(string kind) => Party is null || kind == FinancialDashboardSettings.Payout;
@@ -146,6 +150,7 @@ public static partial class FinancialDashboardSummary
             if (!kinds.TryGetValue(e.Module, out var kind) || s.Of(e.Module) is not { On: true }) continue;
             if (!scope.Tabs.Contains(FinancialDashboardTabs.Of(e))) continue;
             if (scope.Party is { } party && (!scope.Allows(kind) || !string.Equals(e.PartyId?.Trim(), party, StringComparison.OrdinalIgnoreCase))) continue;
+            if (!ScopeFilter.Has(scope.Units, e.ZedId)) continue;
             if (scope.States is { } states && (e.StateCode is null || !states.Contains(e.StateCode))) continue;
             if (scope.Levels.Count > 0 && (e.Level is null || !scope.Levels.Any(l => Zed.Portal.Features.Staff.Users.LoginScope.BaseLevel(e.Level) is { } b
                 && string.Equals(b, l, StringComparison.OrdinalIgnoreCase)))) continue;

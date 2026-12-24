@@ -65,7 +65,7 @@ public static class RatingsViewScope
             if (FeedbackViewAccess.ModuleOfRated(type, system, op.IncentivesAdmin) != ms.Module) return false;
             if (ms.OwnerOfOperationAdmins is { } owner && !string.Equals(op.OwnerUserId, owner, StringComparison.OrdinalIgnoreCase)) return false;
         }
-        else if (ms.People is { } people && !people.Contains(id.Trim())) return false;
+        else if (!ms.Lists(system, id)) return false;
         if (ms.StateCodes.Count > 0 && type != RatingCatalog.OperationAdmin
             && !(stateName is { } st && StateNames(ms.StateCodes).Contains(st.Trim()))) return false;
         return true;

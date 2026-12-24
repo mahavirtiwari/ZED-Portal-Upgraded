@@ -5,7 +5,7 @@ import { AdminPortal } from '../admin-portal';
 import { PagedView, PagerComponent } from '../pager';
 import { TableExport } from '../table-export';
 import { ToastService } from '../toast';
-import { ExpenditureApi, ExpenditureCase, ExpenditureFilter, caseText, rupees, shownDate } from './expenditure.api';
+import { ExpenditureApi, ExpenditureCase, ExpenditureFilter, caseText, noRateText, rupees, shownDate } from './expenditure.api';
 import { TextPipe, t } from '../../content/page-text';
 
 /** The "Cases" pop-up of an Expenditure row: each counted case with the date it counted and its frozen rate (Excel export). */
@@ -42,7 +42,7 @@ import { TextPipe, t } from '../../content/page-text';
                 @for (c of view.page(); track $index) {
                   <tr>
                     <td class="nowrap">{{ c.zedId }}</td><td>{{ c.unitName || '—' }}</td><td>{{ c.state || '—' }}</td>
-                    <td>{{ caseText(c) }}</td><td class="nowrap">{{ date(c.countedOn) }}</td><td class="num">{{ money(c.rate) }}</td>
+                    <td>{{ caseText(c) }}</td><td class="nowrap">{{ date(c.countedOn) }}</td><td class="num">{{ c.rate === null ? noRate() : money(c.rate) }}</td>
                   </tr>
                 } @empty {
                   <tr><td colspan="6"><div class="no-data">{{ 'No case counted in this period.' | t: 'staff.expenditure.cases.empty' }}</div></td></tr>
@@ -82,6 +82,7 @@ export class ExpenditureCasesDialog implements OnInit {
   protected readonly view = new PagedView<ExpenditureCase>(this.shown, 25);
   protected readonly error = signal('');
   protected readonly money = rupees;
+  protected readonly noRate = noRateText;
   protected readonly date = shownDate;
 
   ngOnInit(): void {
@@ -110,7 +111,7 @@ export class ExpenditureCasesDialog implements OnInit {
           t('staff.expenditure.cases.export.column.case', 'Case'), t('staff.expenditure.cases.export.column.countedOn', 'Counted on'),
           t('staff.expenditure.cases.export.column.rate', 'Rate (₹, excl. GST)'),
         ],
-        rows: rows.map((c) => [c.zedId, c.unitName, c.state, c.level, this.caseText(c), c.countedOn, c.rate]),
+        rows: rows.map((c) => [c.zedId, c.unitName, c.state, c.level, this.caseText(c), c.countedOn, c.rate ?? noRateText()]),
       }]);
     } catch (e) {
       this.toast.error(t('staff.expenditure.cases.toast.exportFailed', 'Export failed'), apiErrorMessage(e));

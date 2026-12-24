@@ -141,7 +141,7 @@ describe('surveillance agencies and assessors', () => {
     await submit(fixture);
     const post = http.expectOne('/api/staff/surveillance-users/assessors/ZEDAS0001/block');
     expect(post.request.body).toEqual({ reason: 'Left', period: '15d', until: null });
-    post.flush({ message: 'User Blocked successful' });
+    post.flush({ message: 'User blocked successfully' });
     await settle(fixture);
     http.expectOne('/api/staff/surveillance-users/assessors').flush([{ ...assessor, isActive: false, blockedUntil: '2026-12-25T00:00:00' }]);
     await settle(fixture);
@@ -149,7 +149,7 @@ describe('surveillance agencies and assessors', () => {
     expect(el.querySelector('tbody .status-badge')!.textContent!.trim()).toBe('Blocked until 25 Dec 2026');
     expect(el.querySelector('zed-confirm-dialog')).toBeNull();
     expect(el.querySelector('.alert-success')).toBeNull();
-    expect(lastToast()).toMatchObject({ tone: 'success', title: 'Assessor blocked', message: 'User Blocked successful' });
+    expect(lastToast()).toMatchObject({ tone: 'success', title: 'Assessor blocked', message: 'User blocked successfully' });
   });
 
   it('shows the agency rows as designed: the SPOC contact in full, Bronze surveillance as a button, the rest in the row menu', async () => {
@@ -204,7 +204,7 @@ describe('surveillance agencies and assessors', () => {
     await submit(fixture, 'zed-reason-dialog form');
     const post = http.expectOne('/api/staff/surveillance-users/assessors/ZEDAS0001/unblock');
     expect(post.request.body).toEqual({ reason: 'Back on the panel' });
-    post.flush({ message: 'User UnBlocked successful' });
+    post.flush({ message: 'User unblocked successfully' });
     await settle(fixture);
     http.expectOne('/api/staff/surveillance-users/assessors').flush([assessor]);
     await settle(fixture);

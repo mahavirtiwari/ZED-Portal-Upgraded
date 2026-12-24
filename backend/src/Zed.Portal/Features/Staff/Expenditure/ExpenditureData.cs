@@ -130,10 +130,12 @@ public static class ExpenditureParties
     /// 2026-12-05 (Operation Admin audit): the parties inside the login's scope. An operation admin limited to some assessment
     /// agencies (migration 0087) saw every agency's figures, POs and payable here while its Agencies page listed only its own.
     /// </summary>
-    public static async Task<List<ExpenditureParty>> ForAsync(ISqlExecutor db, ZedUser user, Users.LoginScope scope, CancellationToken ct) =>
-        (await ForAsync(db, user, ct)).Where(p => scope.AllowsAgency(p.Id)).ToList();
+    /// 2026-12-24 (Master Admin audit): the same limit as the Agencies page (its sector and states too). A purchase order and an invoice
+    /// are per agency, so an agency serving both sectors keeps its full figures.
+    public static async Task<List<ExpenditureParty>> ForAsync(ISqlExecutor db, ZedUser user, Users.LoginUserScope scope, CancellationToken ct) =>
+        (await ForAsync(db, user, ct)).Where(p => user.RoleId == (int)UserRole.Agency ? scope.Scope.AllowsAgency(p.Id) : scope.AllowsAgency(p.Id)).ToList();
 
-    public static async Task<ExpenditureParty?> FindAsync(ISqlExecutor db, ZedUser user, Users.LoginScope scope, string? id, CancellationToken ct) =>
+    public static async Task<ExpenditureParty?> FindAsync(ISqlExecutor db, ZedUser user, Users.LoginUserScope scope, string? id, CancellationToken ct) =>
         string.IsNullOrWhiteSpace(id) ? null : (await ForAsync(db, user, scope, ct)).FirstOrDefault(p => Expenditure.Same(p.Id, id));
 }
 
@@ -365,6 +367,8 @@ public sealed class ExpenditureCount
     public decimal Amount { get; init; }
     /// <summary>The amount of the cases whose month has a submitted or approved invoice.</summary>
     public decimal Invoiced { get; init; }
+    /// <summary>2026-12-24: the cases with no rate (the Admin set none for the day they counted): shown as "No rate set", not ₹ 0.</summary>
+    public int NoRate { get; init; }
 }
 
 /// <summary>One counted case (the "Cases" pop-up, the invoice's month).</summary>
@@ -408,7 +412,7 @@ public static class ExpenditureQueries
 
     private static string CountSql(string rows, string stateDb) =>
         "SELECT X.PartyId, X.Level, X.Kind, COUNT(*) AS Cases, SUM(ISNULL(X.Rate, 0)) AS Amount, " +
-        "SUM(CASE WHEN I.Id IS NULL THEN 0 ELSE ISNULL(X.Rate, 0) END) AS Invoiced FROM " + rows + InvoiceJoin +
+        "SUM(CASE WHEN I.Id IS NULL THEN 0 ELSE ISNULL(X.Rate, 0) END) AS Invoiced, SUM(CASE WHEN X.Rate IS NULL THEN 1 ELSE 0 END) AS NoRate FROM " + rows + InvoiceJoin +
         " WHERE 1 = 1" + Filter + StateFilter(stateDb) + " GROUP BY X.PartyId, X.Level, X.Kind;";
 
     private static string CaseSql(string rows, string stateDb) =>
@@ -462,10 +466,12 @@ public static class ExpenditureQueries
         public string? Kind { get; init; }
         public int Cases { get; init; }
         public decimal Amount { get; init; }
+        public int NoRate { get; init; }
     }
 
     private static string MonthSql(string rows) =>
-        "SELECT DATEFROMPARTS(YEAR(X.CountedOn), MONTH(X.CountedOn), 1) AS Month, X.Kind, COUNT(*) AS Cases, SUM(ISNULL(X.Rate, 0)) AS Amount FROM " + rows +
+        "SELECT DATEFROMPARTS(YEAR(X.CountedOn), MONTH(X.CountedOn), 1) AS Month, X.Kind, COUNT(*) AS Cases, SUM(ISNULL(X.Rate, 0)) AS Amount, " +
+        "SUM(CASE WHEN X.Rate IS NULL THEN 1 ELSE 0 END) AS NoRate FROM " + rows +
         " WHERE X.PartyId = @PartyId AND X.CountedOn >= @From AND X.CountedOn < @To GROUP BY DATEFROMPARTS(YEAR(X.CountedOn), MONTH(X.CountedOn), 1), X.Kind;";
 
     internal static readonly string MainMonthSql = MonthSql(Cases(""));

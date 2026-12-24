@@ -438,6 +438,7 @@ public sealed class StaffAssessorsController(
                 break;
         }
         if (professional is null) return this.Problem400(message!);
+        if (await StaffContacts.TakenAsync(db, UserRole.DesktopAssessor, professional.Email, professional.MobileNo, null, log, ct) is { } taken) return this.Problem400(taken);
 
         var password = SecureRandom.Password();
         var stored = Passwords.StoredValueFor(password);
@@ -467,6 +468,7 @@ public sealed class StaffAssessorsController(
         var (values, valuesError) = ValidateCommon(req.Address, req.PinCode, req.IdProofType, req.IdProofNumber, null,
             req.States, req.NicSectors, req.AreasOfKnowledge, sectors, areas, existing: null);
         if (valuesError is not null) return this.Problem400(valuesError);
+        if (await StaffContacts.TakenAsync(db, UserRole.DesktopAssessor, mail, mobile, null, log, ct) is { } taken) return this.Problem400(taken);
 
         var password = SecureRandom.Password();
         return await InsertAsync(ConsultancyParameters(values!, null, ConsultancyUsers.TechnicalExpertRole, name!, mail!, mobile, Passwords.StoredValueFor(password), null, null),
@@ -622,6 +624,8 @@ public sealed class StaffAssessorsController(
         {
             mobile = req.MobileNo.Trim();
             if (!StaffUserRules.MobilePattern().IsMatch(mobile)) return this.Problem400("Please enter a valid 10 digit mobile number.");
+            if (await StaffContacts.TakenAsync(db, UserRole.DesktopAssessor, null, StaffContacts.Changed(r.Text("MobileNo"), mobile), a.UserId, log, ct) is { } taken)
+                return this.Problem400(taken);
         }
         // 2026-11-21 (the product owner: profile edits in the History): the profile before the save, for the change list.
         var before = await StaffUserActions.HistoryProfileAsync(async () => Profile(r.Text("UserName"), r.Text("Email"), r.Text("MobileNo"),

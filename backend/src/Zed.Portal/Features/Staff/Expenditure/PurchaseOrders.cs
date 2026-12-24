@@ -607,7 +607,7 @@ public sealed partial class PurchaseOrdersController(
     private ObjectResult Forbidden() =>
         this.Problem(title: $"Only the master admin who created this {ExpenditureInvoiceMails.PartyWord(host)} can change its purchase orders.", statusCode: 403);
 
-    private async Task<ExpenditureParty?> PartyAsync(string? partyId, CancellationToken ct) => await ExpenditureParties.FindAsync(db, CurrentUser, await HttpContext.LoginScopeAsync(ct), partyId, ct);
+    private async Task<ExpenditureParty?> PartyAsync(string? partyId, CancellationToken ct) => await ExpenditureParties.FindAsync(db, CurrentUser, await LoginUserScope.ForAsync(HttpContext, ct), partyId, ct);
 
     private async Task<ExpenditureParty?> ManagedAsync(string? partyId, CancellationToken ct) =>
         await PartyAsync(partyId, ct) is { CanManage: true } p ? p : null;

@@ -61,7 +61,8 @@ public sealed class AgencyAcceptanceController(AgencyAcceptance acceptance, ILog
     public async Task<IReadOnlyList<AgencyAcceptance.AgencyStats>> Agencies(CancellationToken ct)
     {
         var stats = await acceptance.AgencyStatsAsync(DateTime.Now, ct) ?? [];
-        var scope = await HttpContext.LoginScopeAsync(ct);
-        return scope.Agencies.Count == 0 ? stats : stats.Where(s => scope.AllowsAgency(s.AgencyId)).ToList();
+        // 2026-12-24 (Master Admin audit): and one limited to a sector or states, the agencies its Agencies page lists.
+        var scope = await LoginUserScope.ForAsync(HttpContext, ct);
+        return !scope.IsLimited ? stats : stats.Where(s => scope.AllowsAgency(s.AgencyId)).ToList();
     }
 }

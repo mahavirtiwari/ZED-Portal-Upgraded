@@ -173,11 +173,19 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
     /// <summary>
     /// 2026-12-12 (approved Dashboards panel): an agency or organisation sees its whole team's cases (the cases allotted to it) or, by its
     /// type's choice, only the ones it holds itself (and its closed ones); an assessor, consultant or verification officer the cases it
-    /// holds or assessed. The type's tick is read live, so unticking it closes the page at once. The admin logins: no limit here.
+    /// holds or assessed. The type's tick is read live, so unticking it closes the page at once. The admin logins: their sector, levels and agencies.
     /// </summary>
     private async Task<ReachResult> ReachAsync(CancellationToken ct)
     {
-        if (PeopleType is not { } type) return new(true, null);
+        if (PeopleType is not { } type)
+        {
+            // 2026-12-24 (Master Admin audit): a login limited to a sector, levels or agencies sees only their cases (its states: ScopeAsync).
+            var scope = await HttpContext.LoginScopeAsync(ct);
+            if (scope.OneSector is null && scope.Levels.Count == 0 && scope.Agencies.Count == 0) return new(true, null);
+            var units = await ScopeFilter.SectorUnitsAsync(HttpContext, ct);
+            return new(true, c => ScopeFilter.Has(units, c.ZedId) && scope.AllowsAgency(c.AgencyId)
+                && (c.Module == TatDashboardData.Incentives || scope.AllowsLevel(c.Level)));
+        }
         var ticks = await DashboardTypeAccess.ReadAsync(HttpContext.RequestServices, host.System, log, ct);
         if (!ticks.Has(type, DashboardTypeAccess.Tat)) return new(false, null);
         var me = UserId.Trim();

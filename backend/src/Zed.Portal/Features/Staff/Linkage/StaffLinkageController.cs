@@ -28,7 +28,8 @@ namespace Zed.Portal.Features.Staff.Linkage;
 /// The same checks as the agency / assessor pages: the Master Admin only (an Incentives Master Admin is refused by
 /// <see cref="IncentivesAdminFilter"/>), an operation admin only with the "Agencies and their assessors" screen
 /// (<see cref="SubUsers.SubUserPermissions"/>), and an operation admin's scope (<see cref="LoginScope"/>): its agencies, plant
-/// states and levels narrow the organisations, people, units and cases shown. The incentive verification agencies (main) have
+/// states and levels narrow the organisations, people, units and cases shown. 2026-12-24 (Master Admin audit): so does a sector: the
+/// organisations and people of the Agencies / Assessors lists (<see cref="LoginUserScope"/>), the units of its sector and their cases. The incentive verification agencies (main) have
 /// their own pages and are not listed, as on the agency list. E-mail, mobile and PAN are shown in full (signed-in staff page).
 /// Read-only.
 /// </summary>
@@ -132,7 +133,8 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
         var text = (q ?? "").Trim();
         if (text.Length > 100) text = text[..100];
         if (text.Length < MinSearch) return new SearchResponse(text, [], true);
-        var scope = await HttpContext.LoginScopeAsync(ct);
+        var users = await LoginUserScope.ForAsync(HttpContext, ct);
+        var scope = users.Scope;
         var hidden = await HiddenAgenciesAsync(ct);
         var args = new { Like = Arg(LinkageSql.Like(text), 110), Text = Arg(text, 100) };
         var hits = new List<Hit>();
@@ -142,7 +144,7 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
             {
                 if (Clean(u.UserId) is not { } id) continue;
                 var org = u.RoleId == 2 ? id : Clean(u.CreatedBy);
-                if (hidden.Contains(org ?? "") || !scope.AllowsAgency(org)) continue;
+                if (hidden.Contains(org ?? "") || !Allows(users, u, id)) continue;
                 hits.Add(new Hit(u.RoleId == 2 ? "organisation" : "person", id, NameOf(u.UserName, id), u.RoleId ?? 0, u.IsActive != false,
                     Clean(u.Email), Clean(u.MobileNo), Clean(u.PanNo),
                     u.RoleId != 2 && org is not null && Clean(u.OrganisationName) is { } on ? new Ref(org, on) : null, null));
@@ -154,8 +156,9 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
         }
         try
         {
+            var sectorUnits = await ScopeFilter.SectorUnitsAsync(HttpContext, ct);
             var units = (await db.QuerySqlAsync<LinkageSql.MsmeRow>(LinkageSql.SearchMsmesSql, args, ct))
-                .Where(m => Clean(m.ZedId) is not null && scope.AllowsState(m.PStateName)).ToList();
+                .Where(m => Clean(m.ZedId) is not null && scope.AllowsState(m.PStateName) && ScopeFilter.Has(sectorUnits, m.ZedId)).ToList();
             if (scope.Agencies.Count > 0 && units.Count > 0)
             {
                 var allowed = await UnitsOfScopeAgenciesAsync(units.Select(m => m.ZedId!.Trim()), scope, ct);
@@ -179,11 +182,13 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
         if (!StaffUserRules.IsUserId(userId)) return NotFound();
         var user = (await db.QuerySqlAsync<LinkageSql.UserRow>(LinkageSql.UserSql, new { UserId = Arg(userId.Trim(), 50) }, ct)).FirstOrDefault();
         if (user is null || Clean(user.UserId) is not { } id) return NotFound();
-        var scope = await HttpContext.LoginScopeAsync(ct);
+        var users = await LoginUserScope.ForAsync(HttpContext, ct);
+        var scope = users.Scope;
         var hidden = await HiddenAgenciesAsync(ct);
         var isOrganisation = user.RoleId == 2;
         var orgId = isOrganisation ? id : Clean(user.CreatedBy);
-        if (hidden.Contains(orgId ?? "") || !scope.AllowsAgency(orgId)) return NotFound();
+        if (hidden.Contains(orgId ?? "") || !Allows(users, user, id)) return NotFound();
+        var units = await ScopeFilter.SectorUnitsAsync(HttpContext, ct);
 
         var areas = (await AreasAsync([id], ct)).GetValueOrDefault(id) ?? Areas.Empty;
         var history = LinkHistory(await UserBlockHistory.ListAsync(db, id, log, ct));
@@ -193,7 +198,7 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
         if (isOrganisation)
         {
             var rows = (await CasesAsync(LinkageSql.OrganisationCasesSql, new { UserId = Arg(id, 50), Final = FinalStatuses() }, ct))
-                .Where(c => InScope(c, scope)).ToList();
+                .Where(c => InScope(c, scope, units)).ToList();
             var open = rows.Where(IsOpen).ToList();
             // 2026-12-08 (STATUS-NAMESv2): main names each case's status by its flow, so a code may give two groups (SA / RA scheduled).
             var nameOf = await CaseNamesAsync(open, ct);
@@ -205,16 +210,16 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
             var viewOf = new Dictionary<LinkageSql.CaseRow, CaseView>(ReferenceEqualityComparer.Instance);
             for (var i = 0; i < latest.Count; i++) viewOf[latest[i]] = cases[i];
             var byStatus = groups.Select(g => new StatusCount(g.Key.Status, g.Key.Name, g.Count(), g.Take(StatusCasesShown).Select(r => viewOf[r]).ToList())).ToList();
-            var members = await db.QuerySqlAsync<LinkageSql.UserRow>(LinkageSql.MembersSql, new { UserId = Arg(id, 50) }, ct);
-            var counts = await OpenCountsAsync(ct);
+            var members = (await db.QuerySqlAsync<LinkageSql.UserRow>(LinkageSql.MembersSql, new { UserId = Arg(id, 50) }, ct))
+                .Where(m => Clean(m.UserId) is { } member && users.AllowsPerson(member, id, m.SectorActivity)).ToList();
+            var counts = await OpenCountsAsync(scope, ct);
             return new UserView("organisation", id, NameOf(user.UserName, id), 2, active, blockReason, Clean(user.Email), Clean(user.MobileNo), Clean(user.PanNo),
                 Clean(user.SpocName), Clean(user.Address), Clean(user.SectorActivity), user.CreatedDate, null, await OrganisationLevelsAsync(id, ct),
                 areas.States, areas.Sectors, cases, open.Count, byStatus,
-                members.Where(m => Clean(m.UserId) is not null)
-                    .Select(m => new MemberView(m.UserId!.Trim(), NameOf(m.UserName, m.UserId!.Trim()), m.RoleId ?? 3, m.IsActive != false, Clean(m.Email), Clean(m.MobileNo),
+                members.Select(m => new MemberView(m.UserId!.Trim(), NameOf(m.UserName, m.UserId!.Trim()), m.RoleId ?? 3, m.IsActive != false, Clean(m.Email), Clean(m.MobileNo),
                         counts.GetValueOrDefault(m.UserId!.Trim()))).ToList(),
                 await PurchaseOrdersAsync(id, ct), [], await RatingAsync(id, ct), history,
-                await WorkloadAsync(id, open.Count, scope, ct), await AllStatesAsync(areas.States, ct));
+                await WorkloadAsync(id, open.Count, scope, units, ct), await AllStatesAsync(areas.States, ct));
         }
 
         Ref? organisation = null;
@@ -222,7 +227,7 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
             && (await db.QuerySqlAsync<LinkageSql.UserRow>(LinkageSql.UserSql, new { UserId = Arg(orgId, 50) }, ct)).FirstOrDefault() is { RoleId: 2 } org)
             organisation = new Ref(orgId, NameOf(org.UserName, orgId));
         var mine = (await CasesAsync(LinkageSql.PersonCasesSql(Consultancy), new { UserId = Arg(id, 50), Final = FinalStatuses() }, ct))
-            .Where(c => IsOpen(c) && InScope(c, scope)).ToList();
+            .Where(c => IsOpen(c) && InScope(c, scope, units)).ToList();
         var coConsultants = Consultancy ? await CoConsultantsOfAsync(mine.Select(c => c.ZedId!.Trim()).Distinct(), ct) : [];
         return new UserView("person", id, NameOf(user.UserName, id), user.RoleId ?? 3, active, blockReason, Clean(user.Email), Clean(user.MobileNo), Clean(user.PanNo),
             null, Clean(user.Address), Clean(user.SectorActivity), user.CreatedDate, organisation, await PersonLevelsAsync(id, ct),
@@ -241,14 +246,16 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
         if (!StaffUserRules.IsUserId(userId)) return NotFound();
         var user = (await db.QuerySqlAsync<LinkageSql.UserRow>(LinkageSql.UserSql, new { UserId = Arg(userId.Trim(), 50) }, ct)).FirstOrDefault();
         if (user is not { RoleId: 2 } || Clean(user.UserId) is not { } id) return NotFound();
-        var scope = await HttpContext.LoginScopeAsync(ct);
-        if ((await HiddenAgenciesAsync(ct)).Contains(id) || !scope.AllowsAgency(id)) return NotFound();
+        var users = await LoginUserScope.ForAsync(HttpContext, ct);
+        var scope = users.Scope;
+        if ((await HiddenAgenciesAsync(ct)).Contains(id) || !users.AllowsAgency(id)) return NotFound();
+        var units = await ScopeFilter.SectorUnitsAsync(HttpContext, ct);
         var text = (q ?? "").Trim();
         if (text.Length > 100) text = text[..100];
         if (text.Length < MinSearch) return new CaseSearchResponse(text, [], true);
         var rows = (await CasesAsync(LinkageSql.OrganisationCaseSearchSql,
                 new { UserId = Arg(id, 50), Final = FinalStatuses(), Like = Arg(LinkageSql.Like(text), 110), Text = Arg(text, 100) }, ct))
-            .Where(c => IsOpen(c) && InScope(c, scope)).Take(CaseSearchShown).ToList();
+            .Where(c => IsOpen(c) && InScope(c, scope, units)).Take(CaseSearchShown).ToList();
         return new CaseSearchResponse(text, await ViewsAsync(rows, [], ct), false);
     }
 
@@ -261,7 +268,7 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
         if (id.Length is < 4 or > 50 || !id.StartsWith("ZED", StringComparison.Ordinal)) return NotFound();
         var unit = (await db.QuerySqlAsync<LinkageSql.MsmeRow>(LinkageSql.MsmeSql, new { ZedId = Arg(id, 50) }, ct)).FirstOrDefault();
         var scope = await HttpContext.LoginScopeAsync(ct);
-        if (unit is null || !scope.AllowsState(unit.PStateName)) return NotFound();
+        if (unit is null || !scope.AllowsState(unit.PStateName) || !ScopeFilter.Has(await ScopeFilter.SectorUnitsAsync(HttpContext, ct), id)) return NotFound();
         var rows = (await CasesAsync(LinkageSql.MsmeCasesSql, new { ZedId = Arg(id, 50) }, ct))
             .Where(c => Current(c.ZedId) && scope.AllowsLevel(c.Certification) && scope.AllowsAgency(c.CertificationBodyUserId)).ToList();
         if (scope.Agencies.Count > 0 && rows.Count == 0) return NotFound();
@@ -275,15 +282,16 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
     [HttpGet("tree")]
     public async Task<TreeResponse> Tree(CancellationToken ct)
     {
-        var scope = await HttpContext.LoginScopeAsync(ct);
+        var users = await LoginUserScope.ForAsync(HttpContext, ct);
+        var scope = users.Scope;
         var hidden = await HiddenAgenciesAsync(ct);
         var all = (await db.QuerySqlAsync<LinkageSql.UserRow>(LinkageSql.TreeSql, null, ct)).Where(u => Clean(u.UserId) is not null).ToList();
         var areas = await TreeAreasAsync(ct);
-        var counts = await OpenCountsAsync(ct);
+        var counts = await OpenCountsAsync(scope, ct);
         var orgLevels = await AllOrganisationLevelsAsync(ct);
         var personLevels = host.System == PortalSystem.Main ? await AssessorScope.ByRoleAsync(db, log, ct) : [];
         var orgs = all.Where(u => u.RoleId == 2).GroupBy(u => u.UserId!.Trim(), StringComparer.OrdinalIgnoreCase).Select(g => g.First())
-            .Where(o => !hidden.Contains(o.UserId!.Trim()) && scope.AllowsAgency(o.UserId)).ToList();
+            .Where(o => !hidden.Contains(o.UserId!.Trim()) && users.AllowsAgency(o.UserId)).ToList();
         var orgIds = orgs.Select(o => o.UserId!.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         IReadOnlyList<string> StatesOf(string id) => areas.GetValueOrDefault(id)?.States ?? [];
         TreeMember Member(LinkageSql.UserRow u)
@@ -293,7 +301,7 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
             return new TreeMember(id, NameOf(u.UserName, id), u.RoleId ?? 3, u.IsActive != false, StatesOf(id), levels, counts.GetValueOrDefault(id));
         }
         var people = all.Where(u => u.RoleId is 3 or 33).GroupBy(u => u.UserId!.Trim(), StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
-        var byOrg = people.Where(p => Clean(p.CreatedBy) is { } c && orgIds.Contains(c))
+        var byOrg = people.Where(p => Clean(p.CreatedBy) is { } c && orgIds.Contains(c) && users.AllowsPerson(p.UserId, c, p.SectorActivity))
             .GroupBy(p => p.CreatedBy!.Trim(), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
         var tree = orgs.Select(o =>
         {
@@ -302,8 +310,8 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
                 orgLevels.GetValueOrDefault(id) ?? [], counts.GetValueOrDefault(id),
                 (byOrg.GetValueOrDefault(id) ?? []).Select(Member).OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList());
         }).OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        // Unlinked people: only for an unlimited login (an operation admin limited to agencies sees its agencies' people only).
-        var unlinked = scope.Agencies.Count > 0 ? [] : people
+        // Unlinked people: only for an unlimited login (a limited one sees the people of its organisations only).
+        var unlinked = scope.IsLimited ? [] : people
             .Where(p => !(Clean(p.CreatedBy) is { } c && (orgIds.Contains(c) || hidden.Contains(c)))).Select(Member)
             .OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
         var levelNames = tree.SelectMany(o => o.Levels.Concat(o.Members.SelectMany(m => m.Levels))).Concat(unlinked.SelectMany(m => m.Levels))
@@ -334,8 +342,12 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
         Current(c.ZedId) && !FinalStatuses().Contains(c.CertificationStatus ?? 0)
         && !(!Consultancy && c.CertificationStatus == 6 && !string.IsNullOrWhiteSpace(c.DaCertificateNo));
 
-    private static bool InScope(LinkageSql.CaseRow c, LoginScope scope) =>
-        scope.AllowsState(c.PStateName) && scope.AllowsLevel(c.Certification) && scope.AllowsAgency(c.CertificationBodyUserId);
+    private static bool InScope(LinkageSql.CaseRow c, LoginScope scope, IReadOnlySet<string>? units) =>
+        ScopeFilter.Has(units, c.ZedId) && scope.AllowsState(c.PStateName) && scope.AllowsLevel(c.Certification) && scope.AllowsAgency(c.CertificationBodyUserId);
+
+    /// <summary>Whether the login sees the organisation or person, as the Agencies / Assessors lists.</summary>
+    private static bool Allows(LoginUserScope users, LinkageSql.UserRow u, string id) =>
+        u.RoleId == 2 ? users.AllowsAgency(id) : users.AllowsPerson(id, Clean(u.CreatedBy), u.SectorActivity);
 
     /// <summary>The status names of these cases: main's by each case's flow (<see cref="CaseStatusNames"/>), the other portals' TatCatalog's.</summary>
     private async Task<Func<LinkageSql.CaseRow, string>> CaseNamesAsync(IReadOnlyList<LinkageSql.CaseRow> rows, CancellationToken ct)
@@ -434,12 +446,19 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
         return allowed;
     }
 
-    private async Task<Dictionary<string, int>> OpenCountsAsync(CancellationToken ct)
+    private async Task<Dictionary<string, int>> OpenCountsAsync(LoginScope scope, CancellationToken ct)
     {
         try
         {
-            return (await db.QuerySqlAsync<LinkageSql.CountRow>(LinkageSql.OpenCountsSql(Consultancy), new { Final = FinalStatuses() }, ct))
-                .Where(r => Clean(r.UserId) is not null).GroupBy(r => r.UserId!.Trim(), StringComparer.OrdinalIgnoreCase)
+            object args = new { Final = FinalStatuses() };
+            if (scope.IsLimited)
+            {
+                var p = new Dapper.DynamicParameters(UserLevelCounts.Parameters(null, scope));
+                p.Add("Final", FinalStatuses());
+                args = p;
+            }
+            return (await db.QuerySqlAsync<LinkageSql.CountRow>(LinkageSql.OpenCountsSql(Consultancy, scope.IsLimited), args, ct))
+                .Where(r => Clean(r.UserId) is not null && (!scope.IsLimited || scope.AllowsLevel(r.Level))).GroupBy(r => r.UserId!.Trim(), StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.Sum(r => r.Cases), StringComparer.OrdinalIgnoreCase);
         }
         catch (DbException ex)
@@ -551,14 +570,20 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
     }
 
     /// <summary>The organisation's workload (<see cref="WorkloadView"/>); a figure that cannot be read is left out (logged).</summary>
-    private async Task<WorkloadView> WorkloadAsync(string id, int openCases, LoginScope scope, CancellationToken ct)
+    private async Task<WorkloadView> WorkloadAsync(string id, int openCases, LoginScope scope, IReadOnlySet<string>? units, CancellationToken ct)
     {
         var now = DateTime.Now;
         var monthStart = new DateTime(now.Year, now.Month, 1);
         var allotted = 0;
         try
         {
-            allotted = (await db.QuerySqlAsync<LinkageSql.CountRow>(Consultancy ? LinkageSql.AllottedFromLinesSql : LinkageSql.AllottedFromTableSql,
+            if (scope.IsLimited)
+            {
+                var all = await ScopeFilter.ForAsync(HttpContext, ct);
+                allotted = (await db.QuerySqlAsync<LinkageSql.CountRow>(LinkageSql.AllottedRowsSql(Consultancy), new { UserId = Arg(id, 50), From = monthStart }, ct))
+                    .Count(r => ScopeFilter.Allows(scope, all.Units, r.UserId, r.Level));
+            }
+            else allotted = (await db.QuerySqlAsync<LinkageSql.CountRow>(Consultancy ? LinkageSql.AllottedFromLinesSql : LinkageSql.AllottedFromTableSql,
                 new { UserId = Arg(id, 50), From = monthStart }, ct)).FirstOrDefault()?.Cases ?? 0;
         }
         catch (DbException ex)
@@ -573,7 +598,7 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
         if (await acceptance.WaitingAsync(now, refresh: false, ct) is { } rows)
         {
             var mine = rows.Where(r => string.Equals(r.Row.Agency?.Trim(), id, StringComparison.OrdinalIgnoreCase)
-                && scope.AllowsState(r.Row.PStateName) && scope.AllowsLevel(r.Row.Certification)).ToList();
+                && ScopeFilter.Has(units, r.Row.ZedId) && scope.AllowsState(r.Row.PStateName) && scope.AllowsLevel(r.Row.Certification)).ToList();
             waiting = mine.Count;
             overdue = mine.Count(r => r.Window.Overdue(now));
         }

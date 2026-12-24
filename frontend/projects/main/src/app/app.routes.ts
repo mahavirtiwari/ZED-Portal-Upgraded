@@ -28,6 +28,8 @@ const STAFF_MSME_PROFILE: Route = {
 // 2026-11-21 (Assessor UI audit): a menu screen also checks its menu entries on this portal (sub-roles, kinds of agency), so the
 // address opens only for the logins the menu gives it; the pages opened from links (details) keep the role check only.
 const REPORTS = staffScreenGuard([R.SuperAdmin, R.CitizenFeedback, R.Ministry, R.Agency, R.StateCoordinator], [], [], '/staff/reports');
+// 2026-12-24 (Master Admin audit): the list opened empty by its address for a role this portal's menu has no entry for (its API refuses them).
+const REGISTERED_MSME = staffMenuGuard('/staff/registered-msme');
 const HISTORY = staffScreenGuard([R.MasterAdmin, R.SuperAdmin, R.CitizenFeedback, R.QC]);
 const NEFT = staffScreenGuard([R.StateCoordinator]);
 const FINANCIAL_ASSISTANCE = staffScreenGuard([R.MasterAdmin, R.Agency, R.DesktopAssessor]);
@@ -105,7 +107,7 @@ const MAIN_STAFF_CHILDREN: Routes = [
   { path: 'dashboard', title: 'ZED | Dashboard', canActivate: [staffDashboardGuard], loadComponent: () => import('./staff/dashboard/staff-dashboard').then((m) => m.StaffDashboardPage) },
   // 2026-11-14: the Admin's hub of every screen (the staff home page, without the landing redirect).
   { path: 'administration', title: 'ZED | All settings', loadComponent: () => import('./staff/staff-home').then((m) => m.StaffHomePage) },
-  { path: 'registered-msme', title: 'ZED | Registered MSME', loadComponent: () => import('./staff/dashboard/registered-msme').then((m) => m.RegisteredMsmePage) },
+  { path: 'registered-msme', title: 'ZED | Registered MSME', canActivate: [REGISTERED_MSME], loadComponent: () => import('./staff/dashboard/registered-msme').then((m) => m.RegisteredMsmePage) },
   {
     path: 'failed-transactions',
     title: 'ZED | Failed Transactions',
@@ -537,7 +539,7 @@ const SYSTEM_COMMON_STAFF_CHILDREN: Routes = [
   { path: 'dashboard', title: 'ZED | Dashboard', canActivate: [staffDashboardGuard], loadComponent: () => import('./staff/dashboard/staff-dashboard').then((m) => m.StaffDashboardPage) },
   // 2026-11-14: the Admin's hub of every screen (the staff home page, without the landing redirect).
   { path: 'administration', title: 'ZED | All settings', loadComponent: () => import('./staff/staff-home').then((m) => m.StaffHomePage) },
-  { path: 'registered-msme', title: 'ZED | Registered MSME', loadComponent: () => import('./staff/dashboard/registered-msme').then((m) => m.RegisteredMsmePage) },
+  { path: 'registered-msme', title: 'ZED | Registered MSME', canActivate: [REGISTERED_MSME], loadComponent: () => import('./staff/dashboard/registered-msme').then((m) => m.RegisteredMsmePage) },
   {
     path: 'failed-transactions',
     title: 'ZED | Failed Transactions',

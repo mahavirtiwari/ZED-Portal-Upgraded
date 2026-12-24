@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -16,8 +17,9 @@ namespace Zed.Core.Security;
 /// of the three databases). Sign-in copies the user's stamp into the cookie (<see cref="ZedClaims.SessionStamp"/>);
 /// <see cref="SessionStampValidator"/> compares it on every request and ends the session when it differs. Wherever a
 /// user's access changes (password, block, role or sub-roles, deactivation) the portal calls <see cref="BumpAsync"/> or
-/// <see cref="EndSessionsAsync"/>, which set a new value: every session of that user, on every server and browser, ends
-/// within <see cref="SessionStampValidator.DefaultCacheLifetime"/>.
+/// <see cref="EndSessionsAsync"/>, which set a new value: every session of that user ends at its next request on this server
+/// (2026-12-24, Master Admin audit: a blocked login worked on for up to a minute; <see cref="Version"/>), and on the other portals and
+/// servers within <see cref="SessionStampValidator.DefaultCacheLifetime"/>.
 /// <para>
 /// NULL (never changed) and a missing row read as "". Until 0040 is deployed the column does not exist: the statements
 /// check for it, so reads give "" and bumps do nothing, without an error (deploy order).
@@ -25,6 +27,20 @@ namespace Zed.Core.Security;
 /// </summary>
 public static class SessionStamps
 {
+    private static readonly ConcurrentDictionary<string, long> Changes = new(StringComparer.OrdinalIgnoreCase);
+    private static long everyone;
+
+    /// <summary>
+    /// 2026-12-24: grows whenever this process changes the user's stamp (or many users' at once): a stamp kept in memory from before the
+    /// change is not used any more. Read it before the database, so a change made meanwhile is not missed.
+    /// </summary>
+    public static (long User, long Everyone) Version(string userId) =>
+        (Changes.GetValueOrDefault(userId.Trim()), Interlocked.Read(ref everyone));
+
+    private static void Changed(string userId) => Changes.AddOrUpdate(userId.Trim(), 1, (_, n) => n + 1);
+
+    private static void ChangedMany() => Interlocked.Increment(ref everyone);
+
     /// <summary>One user's stamp (parameter <c>@UserId</c>): always one row, NULL when there is none or before 0040.</summary>
     public const string SelectSql =
         "DECLARE @Stamp varchar(36); " +
@@ -88,6 +104,7 @@ public static class SessionStamps
         {
             await db.ExecuteSqlAsync(string.Format(System.Globalization.CultureInfo.InvariantCulture, BumpRolesSql,
                 string.Join(", ", roles.Distinct().Order())), null, ct);
+            ChangedMany();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -111,8 +128,11 @@ public static class SessionStamps
     }
 
     /// <summary>Sets a new stamp (NEWID()) for <paramref name="userId"/> in <paramref name="db"/>; nothing before migration 0040.</summary>
-    public static Task BumpAsync(ISqlExecutor db, string userId, CancellationToken ct) =>
-        db.ExecuteSqlAsync(BumpSql, new { UserId = userId }, ct);
+    public static async Task BumpAsync(ISqlExecutor db, string userId, CancellationToken ct)
+    {
+        await db.ExecuteSqlAsync(BumpSql, new { UserId = userId }, ct);
+        Changed(userId);
+    }
 
     /// <summary>
     /// Ends every web session of <paramref name="userId"/> on the portal of <paramref name="system"/> (its host database
@@ -127,7 +147,11 @@ public static class SessionStamps
         try
         {
             await BumpAsync(db, userId, ct);
-            if (withAssessors) await db.ExecuteSqlAsync(BumpAssessorsSql, new { UserId = userId }, ct);
+            if (withAssessors)
+            {
+                await db.ExecuteSqlAsync(BumpAssessorsSql, new { UserId = userId }, ct);
+                ChangedMany();
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -151,7 +175,8 @@ public static class SessionStamps
 /// Checks the cookie's <see cref="ZedClaims.SessionStamp"/> against <see cref="SessionStamps"/> on every request
 /// (<c>CookieAuthenticationEvents.OnValidatePrincipal</c>); a session whose stamp differs is rejected and signed out, so
 /// the API answers 401. The database's value is kept for <see cref="DefaultCacheLifetime"/> per user
-/// (<c>Security:SessionStampCacheSeconds</c>, 0 = no cache), and read again before a session is refused.
+/// (<c>Security:SessionStampCacheSeconds</c>, 0 = no cache), dropped at once when this process changes it
+/// (<see cref="SessionStamps.Version"/>), and read again before a session is refused.
 /// <para>
 /// The Admin's sessions on the Consultancy and Surveillance portals come from the main portal's hand-over
 /// (<see cref="ZedClaims.SessionStampSource"/> = <see cref="MainSource"/>): their stamp is main's, read through the
@@ -162,7 +187,8 @@ public static class SessionStamps
 public sealed class SessionStampValidator
 {
     public const string CacheSetting = "Security:SessionStampCacheSeconds";
-    public static readonly TimeSpan DefaultCacheLifetime = TimeSpan.FromSeconds(60);
+    /// <summary>2026-12-24: 5 seconds (it was 60): how long a login blocked on another portal or server can still work here.</summary>
+    public static readonly TimeSpan DefaultCacheLifetime = TimeSpan.FromSeconds(5);
 
     /// <summary>Value of <see cref="ZedClaims.SessionStampSource"/> for a session handed over from the main portal.</summary>
     public const string MainSource = "Main";
@@ -194,8 +220,9 @@ public sealed class SessionStampValidator
     {
         if (principal.Identity is not ClaimsIdentity identity || string.IsNullOrEmpty(userId)) return;
         onMain = onMain && system != PortalSystem.Main;
+        var version = SessionStamps.Version(userId);
         var stamp = Database(onMain) is { } db ? await SessionStamps.ReadAsync(db, userId, ct) : "";
-        Remember(onMain, userId, stamp);
+        Remember(onMain, userId, stamp, version);
         if (stamp.Length > 0) identity.AddClaim(new Claim(ZedClaims.SessionStamp, stamp));
         if (onMain) identity.AddClaim(new Claim(ZedClaims.SessionStampSource, MainSource));
     }
@@ -225,7 +252,9 @@ public sealed class SessionStampValidator
         }
         var claimed = principal.FindFirst(ZedClaims.SessionStamp)?.Value ?? "";
         var onMain = system != PortalSystem.Main && principal.FindFirst(ZedClaims.SessionStampSource)?.Value == MainSource;
-        if (lifetime > TimeSpan.Zero && cache.TryGetValue(Key(onMain, userId), out string? cached) && Same(cached, claimed)) return;
+        var version = SessionStamps.Version(userId);
+        if (lifetime > TimeSpan.Zero && cache.TryGetValue(Key(onMain, userId), out Kept? kept) && kept is not null && kept.Version == version
+            && Same(kept.Stamp, claimed)) return;
 
         string current;
         try
@@ -244,7 +273,7 @@ public sealed class SessionStampValidator
             log.LogWarning(ex, "Session stamp of {UserId} could not be read; the session is kept", userId);
             return;
         }
-        Remember(onMain, userId, current);
+        Remember(onMain, userId, current, version);
         if (Same(current, claimed)) return;
 
         log.LogInformation("Session of {UserId} ended: the account's access changed since sign-in", userId);
@@ -257,9 +286,11 @@ public sealed class SessionStampValidator
         await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     }
 
-    private void Remember(bool onMain, string userId, string stamp)
+    private sealed record Kept(string Stamp, (long User, long Everyone) Version);
+
+    private void Remember(bool onMain, string userId, string stamp, (long, long) version)
     {
-        if (lifetime > TimeSpan.Zero) cache.Set(Key(onMain, userId), stamp, lifetime);
+        if (lifetime > TimeSpan.Zero) cache.Set(Key(onMain, userId), new Kept(stamp, version), lifetime);
     }
 
     private static string Key(bool onMain, string userId) => "session-stamp:" + (onMain ? "main:" : "own:") + userId.Trim().ToUpperInvariant();
@@ -283,7 +314,7 @@ public sealed class SessionStampValidator
 /// 2026-12-19 (security audit L-04): sign-ins ended on the server. Logout puts the cookie's <see cref="ZedClaims.SessionId"/> in the
 /// distributed cache (in memory on one server, Cache:SqlServerTable for several) until the cookie could have expired anyway
 /// (<see cref="IdleLifetime"/> after its last use, plus a margin); every request of that cookie is then refused. Each server keeps
-/// the answer for a session for Security:SessionStampCacheSeconds (60), as the session stamps: a logout on one server ends the
+/// the answer for a session for Security:SessionStampCacheSeconds (default 60): a logout on one server ends the
 /// session there at once and on the others within that time. A cache that cannot be read keeps the session (logged).
 /// </summary>
 public sealed class SessionRevocations(IServiceProvider services, IMemoryCache memory, IConfiguration config, ILogger<SessionRevocations> log)
@@ -295,7 +326,7 @@ public sealed class SessionRevocations(IServiceProvider services, IMemoryCache m
     private static readonly TimeSpan Keep = IdleLifetime + TimeSpan.FromMinutes(15);
 
     private readonly TimeSpan check = int.TryParse(config[SessionStampValidator.CacheSetting], out var s) && s >= 0
-        ? TimeSpan.FromSeconds(s) : SessionStampValidator.DefaultCacheLifetime;
+        ? TimeSpan.FromSeconds(s) : TimeSpan.FromSeconds(60);
 
     /// <summary>Security:SessionAbsoluteHours (whole hours, 0 = no limit), default <see cref="DefaultAbsoluteHours"/>.</summary>
     public static TimeSpan AbsoluteLifetime(IConfiguration config) =>

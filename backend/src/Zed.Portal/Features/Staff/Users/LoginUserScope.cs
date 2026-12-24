@@ -129,6 +129,39 @@ public sealed class LoginUserScope
     internal const string PeopleSql =
         "SELECT LTRIM(RTRIM(UserId)) AS UserId, LTRIM(RTRIM(CreatedBy)) AS CreatedBy, SectorActivity FROM dbo.Users WHERE RoleId IN (3, 33);";
 
+    internal const string EveryoneSql =
+        "SELECT LTRIM(RTRIM(UserId)) AS UserId, RoleId, LTRIM(RTRIM(CreatedBy)) AS CreatedBy, SectorActivity FROM dbo.Users " +
+        "WHERE RoleId IN (2, 3, 33) AND NULLIF(LTRIM(UserId), '') IS NOT NULL;";
+
+    public sealed class LoginRow
+    {
+        public string? UserId { get; init; }
+        public int RoleId { get; init; }
+        public string? CreatedBy { get; init; }
+        public string? SectorActivity { get; init; }
+    }
+
+    /// <summary>
+    /// 2026-12-24 (Master Admin audit): the agencies and people of this portal the login sees, for the lists that hold only user IDs
+    /// (ratings, feedback, registered phones); null for an unlimited login. Not readable: nobody rather than everybody.
+    /// </summary>
+    public async Task<IReadOnlySet<string>?> EveryoneAsync(ISqlExecutor db, ILogger log, CancellationToken ct)
+    {
+        if (!byUnits && Scope.Agencies.Count == 0) return null;
+        try
+        {
+            return (await db.QuerySqlAsync<LoginRow>(EveryoneSql, null, ct))
+                .Where(r => !string.IsNullOrWhiteSpace(r.UserId)
+                    && (r.RoleId == 2 ? AllowsAgency(r.UserId) : AllowsPerson(r.UserId, r.CreatedBy, r.SectorActivity)))
+                .Select(r => r.UserId!.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+        catch (DbException ex)
+        {
+            log.LogError(ex, "The people of a limited login not read");
+            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
     /// <summary>The signed-in login's scope with the agencies' sectors and states it needs (read once per request).</summary>
     public static async Task<LoginUserScope> ForAsync(HttpContext http, CancellationToken ct)
     {

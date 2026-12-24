@@ -31,7 +31,7 @@ public sealed class StaffPasswordResetLookupController(StaffPasswordResets reset
         var o = resets.Options;
         if (!o.Enabled) return this.Problem400("Password reset is switched off on this portal.");
         var id = Clean(userId);
-        if (id.Length == 0) return NotFound();
+        if (id.Length == 0 || !await StaffPasswordResetAdminController.InScopeAsync(HttpContext, db, id, ct)) return NotFound();
         var row = (await db.QueryProcMultipleAsync("SP_V4_STAFF_RESET_ACCOUNT", new { UserId = id }, ct))[0].FirstOrDefault();
         if (row is null) return NotFound();
 
