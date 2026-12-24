@@ -333,7 +333,7 @@ export class IncentiveAgencyFormPage {
     if (!m.spocName.trim()) out['spocName'] = t('staff.schemeOnsite.form.error.spocRequired', 'Please enter the SPOC name.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.emailId.trim())) out['emailId'] = m.emailId.trim()
       ? t('staff.schemeOnsite.form.error.email', 'Please enter a valid SPOC e-mail address.') : t('staff.schemeOnsite.form.error.emailRequired', 'Please enter the SPOC e-mail.');
-    if (!/^\d{10}$/.test(m.mobileNo.trim())) out['mobileNo'] = m.mobileNo.trim()
+    if (!/^[6-9]\d{9}$/.test(m.mobileNo.trim())) out['mobileNo'] = m.mobileNo.trim()
       ? t('staff.schemeOnsite.form.error.mobile', 'Please enter a valid 10 digit SPOC mobile number.') : t('staff.schemeOnsite.form.error.mobileRequired', 'Please enter the SPOC mobile number.');
     const noDistrict = this.areas().find((a) => !a.whole && a.districts.size === 0);
     if (this.areas().length === 0) out['states'] = t('staff.schemeOnsite.form.error.states', 'Please add at least one state the agency serves.');

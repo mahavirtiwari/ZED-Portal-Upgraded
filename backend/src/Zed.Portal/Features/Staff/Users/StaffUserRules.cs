@@ -24,7 +24,8 @@ public static partial class StaffUserRules
     public const string ProfessionalPhotoPrefix = "https://training.zed.org.in/";
 
     [GeneratedRegex(@"^[A-Za-z0-9]{1,50}$")] public static partial Regex UserIdPattern();
-    [GeneratedRegex(@"^\d{10}$")] public static partial Regex MobilePattern();
+    /// <summary>An Indian mobile number: 10 digits, the first 6 to 9 (2026-12-24, Admin audit: every staff login, as registration and sub-users).</summary>
+    [GeneratedRegex(@"^[6-9]\d{9}$")] public static partial Regex MobilePattern();
     [GeneratedRegex(@"^\d{6}$")] public static partial Regex PinCodePattern();
     [GeneratedRegex(@"^[0-9A-Za-z]{1,20}$")] private static partial Regex GstPattern();
     [GeneratedRegex(@"^\d{12}$")] private static partial Regex AadhaarPattern();

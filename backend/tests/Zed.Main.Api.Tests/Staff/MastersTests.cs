@@ -70,6 +70,20 @@ public sealed class MastersTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync(url)).StatusCode);
     }
 
+    /// <summary>2026-12-24 (Admin audit): the masters are varchar columns, "₹" and Hindi letters were saved as "?": refused, nothing saved.</summary>
+    [Theory]
+    [InlineData("/api/staff/masters/sectors", "{\"code\":\"98\",\"name\":\"धातु\",\"activity\":\"Manufacturing\"}")]
+    [InlineData("/api/staff/masters/categories", "{\"code\":\"C9\",\"name\":\"Up to ₹ 5 lakh\"}")]
+    [InlineData("/api/staff/masters/parameters/Bronze", "{\"sectionCode\":\"99\",\"sectionName\":\"Output ≥ 5\",\"description\":\"x\"}")]
+    public async Task Letters_the_masters_cannot_keep_are_refused(string url, string body)
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var res = await admin.PostAsync(url, new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Contains("cannot be saved", await res.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("SP_MASTER_INSERT", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task Non_admins_cannot_change_masters_or_upload()
     {

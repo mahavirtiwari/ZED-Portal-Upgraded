@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AuthService } from '@zed/shared';
+import { ContentService } from '../../content/content-text';
+import { LoginShell } from '../login-shell/login-shell';
 import { LoginPage } from './login';
 
 describe('LoginPage', () => {
@@ -63,8 +65,20 @@ describe('LoginPage', () => {
 
   it('shows Apnaenge ZED! and the four benefits of ZED (2026-11-16, option A), each an Admin text', () => {
     expect(el.querySelector('[data-apnaenge]')!.textContent).toContain('Apnaenge ZED!');
-    expect([...el.querySelectorAll('.ml-benefits strong')].map((s) => s.textContent!.trim())).toEqual(['Up to 80% subsidy', 'Joining reward', 'Handholding', 'Incentives']);
+    expect([...el.querySelectorAll('.ml-benefits strong')].map((s) => s.textContent!.trim())).toEqual(['Up to 80% subsidy', 'Handholding', 'Incentives']);
     expect(el.querySelector('[data-key="msme.login.hero.benefit4.text"]')).not.toBeNull();
+  });
+
+  it('2026-12-24: offers the joining reward only when the server says it is on', () => {
+    const benefits = (enabled: boolean) => {
+      const key = 'msme.login.hero.benefit2.title';
+      vi.spyOn(TestBed.inject(ContentService), 'text').mockImplementation((k) => (k === key ? { key, enabled, html: 'Joining reward' } : null));
+      const shell = TestBed.createComponent(LoginShell);
+      shell.detectChanges();
+      return [...shell.nativeElement.querySelectorAll('.ml-benefits > li')].length;
+    };
+    expect(benefits(true)).toBe(4);
+    expect(benefits(false)).toBe(3);
   });
 
   it('forgot password: finds the units of a PAN, sends the link for the chosen one and shows the hidden e-mail', async () => {

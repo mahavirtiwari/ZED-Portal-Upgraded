@@ -76,9 +76,9 @@ public sealed class DashboardAdminTests : IDisposable
         var save = Assert.Single(_host.Sql.Calls, c => c.Name == StaffAccountsController.SaveScreensSql);
         Assert.Equal("main:dash-registered,surveillance:reports,main:hide-names", FakeSql.Arg(save.Args, "ScreenAccess"));
 
-        // 2026-12-12: a Dashboard Admin may have no screen of its own (only its type's dashboards from the panel).
-        var none = await admin.PostAsJsonAsync("/api/staff/accounts", new { userId = "DASH02", roleId = 10, userName = "D", email = "d@zed.test", mobileNo = "9876543210", screens = new[] { "main:hide-names" } });
-        Assert.True(none.IsSuccessStatusCode, await none.Content.ReadAsStringAsync());
+        // 2026-12-24: no screen, and no dashboard ticked for its type in the Dashboards panel: the login would open nothing.
+        var nothing = await admin.PostAsJsonAsync("/api/staff/accounts", new { userId = "DASH02", roleId = 10, userName = "D", email = "d@zed.test", mobileNo = "9876543210", screens = new[] { "main:hide-names" } });
+        Assert.Equal("Please tick at least one screen: this login would have nothing to open.", await nothing.ProblemTitle());
         var bad = await admin.PostAsJsonAsync("/api/staff/accounts", new { userId = "DASH03", roleId = 10, userName = "D", email = "d@zed.test", mobileNo = "9876543210", screens = new[] { "consultancy:incentive-submissions" } });
         Assert.Equal("Please choose the screens from the list.", await bad.ProblemTitle());
     }

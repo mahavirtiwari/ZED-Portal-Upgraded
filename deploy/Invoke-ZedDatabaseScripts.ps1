@@ -557,6 +557,10 @@ $Migrations = @(
     # 0270, 0271 (2026-12-23): App Forms sections on / off / added, fields of one milestone, savings in the case study.
     @{ File = '0270_app_form_sections.sql'; Dbs = @($Main, $Cons, $Surv); Markers = @('COL:dbo.V4AppFormFields.Milestones', 'COL:dbo.V4AppFormFields.CaseStudy', 'COL:dbo.V4AppFormFields.CaseStudyBetter', 'COL:dbo.V4AppFormFields.CaseStudyFigure') }
     @{ File = '0271_app_form_milestones.sql'; Dbs = @($Cons); Markers = @('COL:dbo.V4AppFormValues.Milestone', 'DEF:dbo.FN_V4_PAID_APP_FORMS_AT:V4 0271', 'DEF:dbo.SP_V4_PAID_COPY:V4 0271') }
+    # 0272 (2026-12-24, the user: "fix it"): the three Ministry reports whose procedures were missing.
+    @{ File = '0272_ministry_reports.sql'; Dbs = @($Main); Markers = @('P:dbo.SP_DYNAMIC_REPORT_LIST_OF_CERTIFIED_UNITS_MINISTRY', 'P:dbo.SP_DYNAMIC_REPORT_LIST_OF_REGISTERED_UNITS_MINISTRY_UPTO_2025_26', 'P:dbo.SP_DYNAMIC_REPORT_LIST_OF_REGISTERED_UNITS_MINISTRY_FROM_2026_27') }
+    # 0273 (2026-12-24, the user: "clear it"): the security scan's rows in Incentives and Categories; kept in *_Removed20261224.
+    @{ File = '0273_remove_scanner_junk.sql'; Dbs = @($Main); Markers = @('U:dbo.Incentives_Removed20261224', 'U:dbo.Categories_Removed20261224') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

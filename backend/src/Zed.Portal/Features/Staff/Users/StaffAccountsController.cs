@@ -262,8 +262,21 @@ public sealed class StaffAccountsController(
             if (!offered.Contains(key)) return (null, "Please choose the screens from the list.");
             if (!chosen.Contains(key)) chosen.Add(key);
         }
-        // 2026-12-12: no screen is allowed: the Dashboard Admin may have only the dashboards of its type (User Management → Dashboards).
+        // 2026-12-12: no screen is allowed when its type has dashboards (User Management → Dashboards); else NothingToOpenAsync refuses it.
         return (string.Join(',', chosen), null);
+    }
+
+    /// <summary>
+    /// 2026-12-24 (Admin audit): a Dashboard Admin with no screen ticked, while its type has no dashboard in the Dashboards panel either,
+    /// signed in to an empty page. Refused with the reason; the privacy and edit ticks open nothing themselves.
+    /// </summary>
+    private async Task<string?> NothingToOpenAsync(AccountType type, string? screens, CancellationToken ct)
+    {
+        if (!type.HasScreens) return null;
+        if ((DashboardScreens.Parse(screens) ?? new HashSet<string>()).Any(s => !DashboardScreens.IsSetting(s[(s.IndexOf(':') + 1)..]))) return null;
+        var ticks = await DashboardTypeAccess.ReadAsync(HttpContext.RequestServices, PortalSystem.Main, log, ct);
+        return DashboardTypeAccess.Dashboards.Any(d => ticks.Has(DashboardTypeAccess.DashboardAdmin, d)) ? null
+            : "Please tick at least one screen: this login would have nothing to open.";
     }
 
     private async Task SaveScreensAsync(string userId, string? screens, CancellationToken ct)
@@ -507,6 +520,7 @@ public sealed class StaffAccountsController(
         if (scopeError is not null) return this.Problem400(scopeError);
         var (screens, screensError) = ValidateScreens(type!, req);
         if (screensError is not null) return this.Problem400(screensError);
+        if (await NothingToOpenAsync(type!, screens, ct) is { } nothing) return this.Problem400(nothing);
         var (districts, lists, dfoError) = await ValidateDfoAsync(type!, req, LoginScope.Split(scope!.States), ct);
         if (dfoError is not null) return this.Problem400(dfoError);
         if (type!.HasNeftLists) { scope = scope! with { Districts = districts }; screens = lists; values = values! with { StateCode = LoginScope.Split(scope.States)[0] }; }
@@ -553,6 +567,7 @@ public sealed class StaffAccountsController(
         if (scopeError is not null) return this.Problem400(scopeError);
         var (screens, screensError) = ValidateScreens(type!, req);
         if (screensError is not null) return this.Problem400(screensError);
+        if (await NothingToOpenAsync(type!, screens, ct) is { } nothing) return this.Problem400(nothing);
         var (districts, lists, dfoError) = await ValidateDfoAsync(type!, req, LoginScope.Split(scope!.States), ct);
         if (dfoError is not null) return this.Problem400(dfoError);
         if (type!.HasNeftLists) { scope = scope! with { Districts = districts }; screens = lists; values = values! with { StateCode = LoginScope.Split(scope.States)[0] }; }

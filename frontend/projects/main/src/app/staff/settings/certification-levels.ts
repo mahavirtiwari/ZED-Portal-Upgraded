@@ -288,7 +288,6 @@ const API = '/api/staff/settings/levels';
       @for (i of levels(); track i.level.code) {
         @let l = i.level;
         <article class="lv-box" [class.is-off]="!l.isEnabled" [attr.aria-label]="l.name" [style.--accent]="accent(l.code)">
-          <div class="lv-band"></div>
           <div class="lv-top">
             @if (i.logoUrl) {
               <img class="lv-logo" [src]="i.logoUrl" [alt]="'{name} logo' | t: 'staff.levels.card.logoAlt' : { name: l.name }" />
@@ -719,14 +718,13 @@ const API = '/api/staff/settings/levels';
     .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: #b7c3c4; }
     .dot.on { background: #2e9e5b; }
 
-    /* A card per level, with the level's colour on top. */
+    /* A card per level, with a light tint of the level's colour behind its logo (2026-12-24: no colour stripe on top). */
     .lv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-    .lv-box { --accent: var(--zt-mid); position: relative; display: flex; flex-direction: column; gap: 10px; padding: 18px 16px 14px; background: #fff;
+    .lv-box { --accent: var(--zt-mid); position: relative; display: flex; flex-direction: column; gap: 10px; padding: 18px 16px 14px;
+      background: linear-gradient(color-mix(in srgb, var(--accent) 12%, #fff), #fff 110px);
       border: 1px solid #dfe9ea; border-radius: 14px; box-shadow: 0 2px 8px rgba(16, 61, 64, 0.06); overflow: hidden; transition: box-shadow .15s; }
     .lv-box:hover { box-shadow: 0 6px 18px rgba(16, 61, 64, 0.12); }
-    .lv-band { position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--accent); }
     .lv-box.is-off { background: #f6f8f8; }
-    .lv-box.is-off .lv-band { opacity: .35; }
     .lv-box.is-off .lv-logo, .lv-box.is-off h5, .lv-box.is-off .lv-desc { opacity: .55; }
     .lv-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .lv-top .status-badge { text-transform: none; letter-spacing: 0; white-space: nowrap; flex: none; }

@@ -180,7 +180,7 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
   const out: Record<string, string> = {};
   if (!f.userName?.trim()) out['userName'] = t('staff.neftAdmins.form.nameError', 'Please enter the name.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email?.trim() ?? '')) out['email'] = t('staff.neftAdmins.form.emailError', 'Please enter a valid e-mail address.');
-  if (!/^\d{10}$/.test(f.mobileNo?.trim() ?? '')) out['mobileNo'] = t('staff.neftAdmins.form.mobileError', 'Please enter a valid 10 digit mobile number.');
+  if (!/^[6-9]\d{9}$/.test(f.mobileNo?.trim() ?? '')) out['mobileNo'] = t('staff.neftAdmins.form.mobileError', 'Please enter a valid 10 digit mobile number.');
   if (adding && !/^[A-Za-z0-9]{4,50}$/.test(f.userId?.trim() ?? '')) out['userId'] = t('staff.neftAdmins.form.userIdError', 'Please enter a User ID of 4 to 50 letters and digits.');
   return out;
 }

@@ -2349,5 +2349,15 @@ public sealed class RowMappingDbTests
         Assert.Equal(Zed.Portal.Features.CertLevels.SurveillanceRounds.IsDesktop(round.AssessmentFlow), record.SurveillanceDesktop);
     }
 
+    /// <summary>2026-12-24 (Admin audit): the LG Directory's Export Excel failed: its row type did not match the query's order.</summary>
+    [Fact]
+    public async Task The_lg_directory_export_reads_the_real_districts()
+    {
+        if (Db() is not { } db) return;
+        var rows = (await db.QuerySqlAsync<Zed.Portal.Features.Staff.Masters.LgdDirectoryController.ExportRow>(
+            Zed.Portal.Features.Staff.Masters.LgdDirectoryController.ExportSql)).ToList();
+        Assert.All(rows, r => Assert.False(string.IsNullOrWhiteSpace(r.DistrictCode)));
+    }
+
     private sealed class RollBack : Exception;
 }

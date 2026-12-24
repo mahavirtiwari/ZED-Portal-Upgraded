@@ -285,7 +285,8 @@ export function axisTicks(max: number): number[] {
           @for (t of ticks(); track $index) { <span [style.bottom.%]="$index * 25">{{ tick(t) }}</span> }
         </div>
         <div class="gc-area">
-          @for (t of ticks(); track $index) { <span class="gc-grid" [style.bottom.%]="$index * 25" aria-hidden="true"></span> }
+          <!-- 2026-12-24: the lines stand in a box of the plot's height, as the numbers do (the area also holds the labels below). -->
+          <div class="gc-lines" aria-hidden="true">@for (t of ticks(); track $index) { <span class="gc-grid" [style.bottom.%]="$index * 25"></span> }</div>
           <div class="gc-plot" [style.--cols]="items().length || 1" role="img" [attr.aria-label]="ariaLabel()" (mouseleave)="hover.set(-1)">
             @for (it of items(); track it.label; let p = $index) {
               <div class="gc-group" tabindex="0" (mouseenter)="hover.set(p)" (mouseleave)="hover.set(-1)" (focus)="hover.set(p)" (blur)="hover.set(-1)"
@@ -320,6 +321,7 @@ export function axisTicks(max: number): number[] {
     .gc-ticks { position: relative; height: var(--h, 200px); min-width: 28px; }
     .gc-ticks span { position: absolute; right: 0; transform: translateY(50%); font-size: 11px; font-weight: 500; color: #6f8487; font-variant-numeric: tabular-nums; }
     .gc-area { position: relative; min-width: 0; }
+    .gc-lines { position: absolute; left: 0; right: 0; top: 0; height: var(--h, 200px); }
     .gc-grid { position: absolute; left: 0; right: 0; border-top: 1px solid #edf2f2; }
     .gc-grid:first-child { border-color: #cbd9da; }
     .gc-plot { position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 10px; align-items: end; height: var(--h, 200px); }

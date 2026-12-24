@@ -41,6 +41,19 @@ public sealed class DashboardTypeAccessTests : IDisposable
 
     private static D.StartRow Row(int role, string? screens, string? access) => new() { RoleId = role, ScreenAccess = screens, DashboardAccess = access };
 
+    /// <summary>2026-12-12 and 2026-12-24: a Dashboard Admin may have no screen of its own only while its type has a dashboard here.</summary>
+    [Fact]
+    public async Task A_dashboard_admin_without_screens_needs_a_dashboard_of_its_type()
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        object Login(string id) => new { userId = id, roleId = 10, userName = "D", email = "d@zed.test", mobileNo = "9876543210", screens = Array.Empty<string>() };
+        var refused = await admin.PostAsJsonAsync("/api/staff/accounts", Login("DASH08"));
+        Assert.Equal("Please tick at least one screen: this login would have nothing to open.", await refused.ProblemTitle());
+        (await admin.PutAsJsonAsync(Url, new { types = new[] { new { type = D.DashboardAdmin, cells = new[] { new { dashboard = D.Tat, on = true, chosen = Array.Empty<string>() } } } } })).EnsureSuccessStatusCode();
+        var saved = await admin.PostAsJsonAsync("/api/staff/accounts", Login("DASH09"));
+        Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync());
+    }
+
     [Fact]
     public void The_ticks_are_stored_as_type_dashboard_and_options()
     {

@@ -242,6 +242,8 @@ public sealed partial class QuestionnaireController
     {
         if (!StaffUserRules.TryText(req.RequirementName, RequirementNameMax, true, true, out var requirementName))
             return (null, $"Please enter the requirement (up to {RequirementNameMax} characters).");
+        // 2026-12-24 (Admin audit): varchar columns; the purpose, benefits and actions are nvarchar and keep any letter.
+        if (LegacyText.Problem(requirementName, "requirement") is { } unsaved) return (null, unsaved);
         if (!StaffUserRules.TryText(req.Purpose, PurposeMax, false, true, out var purpose)) return (null, $"Purpose can be up to {PurposeMax} characters.");
         if (!StaffUserRules.TryText(req.Benefits, PurposeMax, false, true, out var benefits)) return (null, $"Benefits can be up to {PurposeMax} characters.");
         if (!TryVideoUrl(req.VideoUrl, out var video))
@@ -252,6 +254,7 @@ public sealed partial class QuestionnaireController
             if (p is null) continue;
             var n = points.Count + 1;
             if (!StaffUserRules.TryText(p.Text, PointMax, true, true, out var text)) return (null, $"Checkpoint {n}: the checkpoint text is required (up to {PointMax} characters).");
+            if (LegacyText.Problem(text, "checkpoint text") is { } unsavedText) return (null, $"Checkpoint {n}: {unsavedText}");
             var (evidences, evError) = ValidateChecklistEvidences(p.Evidences, $"Checkpoint {n}");
             if (evError is not null) return (null, evError);
             var actions = new List<string>();
@@ -283,6 +286,7 @@ public sealed partial class QuestionnaireController
             if (!StaffUserRules.TryText(e.EvidenceName, EvidenceMax, false, false, out var name)) return (null, $"{where}: each evidence can be up to {EvidenceMax} characters.");
             if (name is null) continue;
             if (!StaffUserRules.TryText(e.HelpText, HelpTextMax, false, true, out var help)) return (null, $"{where}: the help text can be up to {HelpTextMax} characters.");
+            if ((LegacyText.Problem(name, "evidence name") ?? LegacyText.Problem(help, "help text")) is { } unsaved) return (null, $"{where}: {unsaved}");
             var sample = Trim(e.SampleFile) is { Length: > 0 } s ? s : null;
             if (sample is not null && !IsSampleName(sample)) return (null, $"{where}: the sample copy of \"{name}\" is not valid. Please upload it again.");
             result.Add(new EvidenceIn(name, e.Mandatory, sample, help, e.ValidationRequired, e.AskInApp));

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Portal.Features.Staff.Users;
 
@@ -133,6 +134,13 @@ public sealed partial class StaffMastersController
             row.Errors.Add(error.Replace($"{label} Code", "Code", StringComparison.Ordinal).Replace($"{label} Name", nameColumn, StringComparison.Ordinal));
     }
 
+    /// <summary>2026-12-24 (Admin audit): text the varchar columns cannot keep ("₹", Hindi letters) is an error of the row, column by column from the first.</summary>
+    private static void NotSavedErrors(SheetRowContext row, params string[] columns)
+    {
+        for (var i = 0; i < columns.Length; i++)
+            if (LegacyText.Problem(row.Cell(i), columns[i]) is { } unsaved) row.Errors.Add(unsaved);
+    }
+
     // ---- Technologies -------------------------------------------------------------------------
 
     [HttpGet("technologies/excel")]
@@ -194,6 +202,7 @@ public sealed partial class StaffMastersController
             else if (row.Current is null && row.Cell(0).Length > TechnologyCodeMax) row.Errors.Add($"Code can be up to {TechnologyCodeMax} characters.");
             if (!StaffUserRules.TryText(row.Cell(1), 200, true, false, out _)) row.Errors.Add("Technology is required (up to 200 characters).");
             if (!StaffUserRules.TryText(row.Cell(2), 2000, false, true, out _)) row.Errors.Add("Description can be up to 2000 characters.");
+            NotSavedErrors(row, "Code", "Technology", "Description");
             var existing = row.Current is null ? null : data.Technologies.First(t => SameCode(t.TechnologyCode, row.Cell(0)));
             row.Cells[3] = CodesIn(row, MasterSheet.Codes(row.Cell(3)), data.SectorLabels.Concat(existing?.Sectors ?? []).Select(SectorCodeOf), "NIC sector", "Master → Sectors");
             row.Cells[4] = CodesIn(row, MasterSheet.Codes(row.Cell(4)), data.CategoryLabels.Concat(existing?.Categories ?? []).Select(CategoryCodeOf), "Category", "Master → Categories");
@@ -283,6 +292,7 @@ public sealed partial class StaffMastersController
             else if (row.Current is null && ParameterCode(row.Cell(0)) is null) row.Errors.Add("Code must be a number, e.g. 1.");
             if (!StaffUserRules.TryText(row.Cell(1), 200, true, false, out _)) row.Errors.Add("Name is required (up to 200 characters).");
             if (!StaffUserRules.TryText(row.Cell(2), 1990, false, true, out _)) row.Errors.Add("Description can be up to 1990 characters.");
+            NotSavedErrors(row, "Code", "Name", "Description");
             row.Cells[3] = CodesIn(row, MasterSheet.Codes(row.Cell(3)), sectors, "NIC sector", "Master → Sectors");
             if (MasterSheet.YesNo(row.Cell(4)) is { } yes) row.Cells[4] = yes;
             else row.Errors.Add("In surveillance must be Yes or No.");

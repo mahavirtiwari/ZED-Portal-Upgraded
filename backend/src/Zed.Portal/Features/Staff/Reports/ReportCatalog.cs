@@ -77,8 +77,7 @@ public static class ReportCatalog
         (UserRole.CitizenFeedback, "Master Report 2024-2025", "SP_DYNAMIC_REPORT_LIST_OF_UNITS_STATUS_MINISTRY_2024-2025"),
         (UserRole.CitizenFeedback, "Master Report 2025-2026", "SP_DYNAMIC_REPORT_LIST_OF_UNITS_STATUS_MINISTRY_2025-2026"),
         (UserRole.CitizenFeedback, "Master Report 2026-2027", "SP_DYNAMIC_REPORT_LIST_OF_UNITS_STATUS_MINISTRY_2026-2027"),
-        // These three were on the page but do not exist in the reference database (ZEDCS_V2_LIVE copy); kept
-        // because the page listed them: running one where it is missing fails with "report not available".
+        // These three had no procedure in the databases until migration 0272 (2026-12-24).
         (UserRole.CitizenFeedback, "Master Report Of All Certified Units (All Years)", "SP_DYNAMIC_REPORT_LIST_OF_CERTIFIED_UNITS_MINISTRY"),
         (UserRole.CitizenFeedback, "Master Report Of Registered Units (Up to 2025-26)", "SP_DYNAMIC_REPORT_LIST_OF_REGISTERED_UNITS_MINISTRY_UPTO_2025_26"),
         (UserRole.CitizenFeedback, "Master Report Of Registered Units (From 2026-27)", "SP_DYNAMIC_REPORT_LIST_OF_REGISTERED_UNITS_MINISTRY_FROM_2026_27"),

@@ -249,7 +249,7 @@ const MAIN_STAFF_CHILDREN: Routes = [
   // 2026-11-20 (phase 2): onsite verification — the Master Admin's onsite agencies, the onsite agency's onsite allotment and QC.
   { path: 'scheme-onsite', loadChildren: () => import('./staff/scheme-onsite/scheme-onsite.routes').then((m) => m.SCHEME_ONSITE_ROUTES) },
   // 2026-11-20 (the product owner): the Master Admin's Incentive Verification Agencies (desktop and onsite).
-  { path: 'scheme-agencies', loadChildren: () => import('./staff/scheme-onsite/scheme-onsite.routes').then((m) => m.SCHEME_AGENCY_ROUTES) },
+  { path: 'scheme-agencies', canActivate: [staffMenuGuard('/staff/scheme-agencies')], loadChildren: () => import('./staff/scheme-onsite/scheme-onsite.routes').then((m) => m.SCHEME_AGENCY_ROUTES) },
   // 2026-11-20: Admin → Incentive Schemes (before 'incentives/:group', which would catch it).
   { path: 'incentives/schemes', loadChildren: () => import('./staff/incentives-admin/incentives-admin.routes').then((m) => m.INCENTIVES_ADMIN_ROUTES) },
   { path: 'incentives/:group', title: 'ZED | Incentives', canActivate: [staffScreenGuard([R.Admin])], loadComponent: () => import('./staff/schemes/incentive-master').then((m) => m.IncentiveMasterPage) },

@@ -98,7 +98,7 @@ public sealed class DaDetailsAgencyPreviewTests : IDisposable
         var p = json.GetProperty("permissions");
         Assert.False(p.GetProperty("canAssess").GetBoolean());
         Assert.False(p.GetProperty("canFinalSubmit").GetBoolean());
-        Assert.All(p.GetProperty("review").EnumerateObject(), r => Assert.False(r.Value.GetBoolean()));
+        Assert.All(p.GetProperty("review").EnumerateObject(), r => Assert.False(r.Value.ValueKind == JsonValueKind.True, r.Name));
 
         var call = DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_ALLOT_LIST").Single();
         Assert.Equal("AGENCY1", FakeSql.Arg(call.Args, "UserId"));

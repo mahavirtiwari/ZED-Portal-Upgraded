@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { PortalLinksService } from '@zed/shared';
 import { BrandingService } from '../../branding';
 import { PublicLevels, levelLogo } from '../shared/levels';
-import { ContentTextComponent } from '../../content/content-text';
+import { ContentService, ContentTextComponent } from '../../content/content-text';
 import { ApnaengeBanner } from './apnaenge-banner';
 import { TextPipe } from '../../content/page-text';
 
@@ -59,7 +59,8 @@ export function loginLevels(list: readonly { code: string; name: string }[]) {
             <div class="ml-blk">
             <p class="ml-label ml-label-rule"><zed-text key="msme.login.hero.benefitsHeading" [inline]="true">Benefits of ZED</zed-text></p>
             <ul class="ml-benefits">
-              @for (b of benefits; track b.title; let i = $index) {
+              @for (i of shownBenefits(); track i) {
+                @let b = benefits[i];
                 <li>
                   <span class="ml-ic" aria-hidden="true">
                     <svg viewBox="0 0 24 24">
@@ -134,6 +135,15 @@ export class LoginShell {
     { title: 'Handholding', text: 'Expert support to reach the next level' },
     { title: 'Incentives', text: 'Technology upgradation, state and bank benefits' },
   ];
+  private readonly content = inject(ContentService);
+  /**
+   * 2026-12-24 (Admin audit): the benefits by number, without those whose title is not shown (Texts). The joining reward stands only
+   * once the server says it is on (Admin → Fees): it was offered here while switched off.
+   */
+  protected readonly shownBenefits = computed(() => this.benefits.map((_, i) => i).filter((i) => {
+    const title = this.content.text(`msme.login.hero.benefit${i + 1}.title`);
+    return i === 1 ? title?.enabled === true : title?.enabled !== false;
+  }));
   /**
    * The enabled levels as the Admin named them (Certification Levels; built-in until they arrive), coloured as the design:
    * the numbered steps (Bronze, Silver, Gold and any other) and ZED-X (Export) apart.

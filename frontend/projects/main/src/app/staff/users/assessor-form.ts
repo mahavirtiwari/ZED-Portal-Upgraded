@@ -73,7 +73,7 @@ const ICON = {
 
 const PAN_PATTERN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MOBILE_PATTERN = /^\d{10}$/;
+const MOBILE_PATTERN = /^[6-9]\d{9}$/;
 
 function emptyAssessor(): AssessorModel {
   return {

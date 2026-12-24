@@ -61,7 +61,9 @@ public sealed class ProfessionalVerificationTests : IDisposable
 
     private (string Name, object? Args) Call(string name) => _host.Sql.Calls.Last(c => c.Name == name);
 
-    private IEnumerable<(string Name, object? Args)> Merges() => _host.Sql.Calls.Where(c => c.Name.StartsWith("MERGE dbo.V4Settings", StringComparison.Ordinal));
+    private IEnumerable<(string Name, object? Args)> Merges() => _host.Sql.Calls.Where(c => c.Name.StartsWith("MERGE dbo.V4Settings", StringComparison.Ordinal)
+        // The sign-in stores the Dashboards panel's start once (DashboardTypeAccess), not this setting.
+        && FakeSql.Arg(c.Args, "SettingKey") != Zed.Portal.Features.Staff.Users.DashboardTypeAccess.Setting);
 
     private string? Saved(string key) => FakeSql.Arg(Merges().LastOrDefault(c => FakeSql.Arg(c.Args, "SettingKey") == key).Args, "SettingValue");
 

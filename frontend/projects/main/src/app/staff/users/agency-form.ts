@@ -16,7 +16,7 @@ import { revealError } from '../reveal-error';
 
 /** The server's formats (StaffUserRules): shown as you type, so they are fixed before submit. */
 const PIN = /^\d{6}$/;
-const MOBILE = /^\d{10}$/;
+const MOBILE = /^[6-9]\d{9}$/;
 const GST = /^[0-9A-Za-z]{1,20}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** The first field message of the form (2026-11-21, UI audit F3/F4: scrolled into view on a failed submit). */

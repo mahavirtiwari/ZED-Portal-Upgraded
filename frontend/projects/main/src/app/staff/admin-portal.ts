@@ -281,6 +281,8 @@ export interface PortalSwitchExtra {
     }
   `,
   styles: `
+    /* 2026-12-24: on a phone the tabs scroll in their own row; beside another button the row pushed the page wider. */
+    :host { min-width: 0; max-width: 100%; }
     .portal-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; }
     .ps-label { font-size: 12px; font-weight: 700; color: #5f6f70; text-transform: uppercase; letter-spacing: .05em; margin-right: 4px; }
     .ps-tab { border: 1px solid var(--zt-soft, #d9eef0); border-radius: 6px; padding: 5px 14px; font-weight: 700; font-size: 13px; color: var(--zt-ink, #174a4e); background: var(--zt-soft, #d9eef0); }

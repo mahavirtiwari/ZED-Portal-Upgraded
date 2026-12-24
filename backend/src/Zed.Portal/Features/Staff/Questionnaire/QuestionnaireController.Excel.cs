@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
+using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Portal.Features.Staff.Masters;
 using Zed.Portal.Features.Staff.Users;
@@ -161,6 +162,8 @@ public sealed partial class QuestionnaireController
             if (actions.Any(a => a.Length > ActionMax)) row.Errors.Add($"Each action needed can be up to {ActionMax} characters.");
             if (actions.Count > MaxActions) row.Errors.Add($"At most {MaxActions} actions for a checkpoint.");
             if (!StaffUserRules.TryText(row.Cell(8), RequirementNameMax, false, true, out _)) row.Errors.Add($"Requirement text can be up to {RequirementNameMax} characters.");
+            foreach (var (cell, column) in new[] { (4, "Checkpoint text"), (5, "Evidence"), (8, "Requirement text") })
+                if (LegacyText.Problem(row.Cell(cell), column) is { } unsaved) row.Errors.Add(unsaved);
             if (row.Errors.Count > 0) return;
 
             row.Cells[0] = requirementNo.ToString(CultureInfo.InvariantCulture);

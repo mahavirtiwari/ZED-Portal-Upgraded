@@ -46,7 +46,8 @@ export const HEAT_MAX = 8;
       </ul>
     </div>
     @if (columns().length) {
-      <table class="table table-zed hm-table">
+      <div class="hm-scroll">
+      <table class="table table-zed hm-table" [style.min-width.px]="150 + columns().length * 128">
         <thead><tr>
           <th class="hm-state">{{ 'State' | t: 'staff.mis.column.state' }}</th>
           @for (i of columns(); track i.indicatorId) { <th class="num">{{ i.name }}</th> }
@@ -62,6 +63,7 @@ export const HEAT_MAX = 8;
           }
         </tbody>
       </table>
+      </div>
       @if (hidden()) { <p class="hm-hint">{{ '{n} states with no activity are hidden.' | t: 'staff.mis.heat.hiddenCount' : { n: hidden() } }}</p> }
     } @else {
       <p class="hm-none">{{ 'No figures by state' | t: 'staff.mis.heat.none' }}</p>
@@ -74,7 +76,7 @@ export const HEAT_MAX = 8;
     .hm-pick summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid #9fbcbf; border-radius: 7px; background: #fff; font-size: 12px; font-weight: 700; color: var(--zt-dark); list-style: none; }
     .hm-pick summary::-webkit-details-marker { display: none; }
     .hm-pick summary::after { content: ''; width: 6px; height: 6px; margin: -3px 0 0 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-    .hm-list { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; width: 340px; max-height: 320px; overflow-y: auto; padding: 8px 12px;
+    .hm-list { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; width: min(340px, 78vw); max-height: 320px; overflow-y: auto; padding: 8px 12px;
       background: #fff; border: 1px solid #dde7e8; border-radius: 10px; box-shadow: 0 6px 18px rgba(16, 61, 64, .14); }
     .hm-list label { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; overflow-wrap: anywhere; }
     .hm-list label.off { color: #6f8487; }
@@ -85,11 +87,13 @@ export const HEAT_MAX = 8;
     .sw { width: 14px; height: 10px; border-radius: 2px; }
     .sw.green { background: #cfead9; } .sw.amber { background: #f8e2b4; } .sw.red { background: #f6cdc8; }
     .sw.ramp { width: 40px; background: linear-gradient(90deg, var(--zt-tint-2), var(--zt-soft-2), var(--zt-dark)); }
+    /* 2026-12-24: on a phone the table scrolls in its card, not the page. */
+    .hm-scroll { position: relative; overflow-x: auto; }
     .hm-table { table-layout: fixed; width: 100%; margin: 0; font-size: 12.5px; border-collapse: separate; border-spacing: 2px; }
     .hm-table th { font-size: 11.5px; line-height: 14px; vertical-align: bottom; overflow-wrap: anywhere; }
     .hm-table td { padding: 6px 8px; border-radius: 4px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
     .hm-table .num { text-align: right; }
-    .hm-state { width: 170px; text-align: left; }
+    .hm-state { width: 150px; text-align: left; }
     .hm-table td.hm-state { font-weight: 600; }
     td.green { background: #cfead9; color: #1e5a37; font-weight: 700; }
     td.amber { background: #f8e2b4; color: #6b4708; font-weight: 700; }

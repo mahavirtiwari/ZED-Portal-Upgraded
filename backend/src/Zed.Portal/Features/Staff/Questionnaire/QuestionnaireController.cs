@@ -218,11 +218,14 @@ public sealed partial class QuestionnaireController(
             if (point is null) continue;
             if (!StaffUserRules.TryText(point.Name, PointMax, true, true, out var name))
                 return (null, $"Each point must have text (up to {PointMax} characters).");
+            // 2026-12-24 (Admin audit): the questionnaire's varchar columns kept "₹", "≥" or Hindi letters as "?".
+            if (LegacyText.Problem(name, "point") is { } unsaved) return (null, unsaved);
             var bullets = new List<string>();
             foreach (var b in point.Bullets ?? [])
             {
                 if (!StaffUserRules.TryText(b, BulletMax, false, false, out var bullet))
                     return (null, $"Bullet points can be up to {BulletMax} characters.");
+                if (LegacyText.Problem(bullet, "bullet point") is { } unsavedBullet) return (null, unsavedBullet);
                 if (bullet is not null) bullets.Add(bullet);
             }
             if (bullets.Count > MaxBullets) return (null, $"A point can have at most {MaxBullets} bullets.");
@@ -245,6 +248,7 @@ public sealed partial class QuestionnaireController(
                 return (null, $"Each evidence must have a name (up to {EvidenceMax} characters).");
             if (!StaffUserRules.TryText(e.HelpText, HelpTextMax, false, true, out var help))
                 return (null, $"The help text (iButton) can be up to {HelpTextMax} characters.");
+            if ((LegacyText.Problem(name, "evidence name") ?? LegacyText.Problem(help, "help text")) is { } unsaved) return (null, unsaved);
             result.Add(new EvidenceInput(name!, help, e.ValidationRequired));
         }
         if (result.Count > MaxEvidences) return (null, $"At most {MaxEvidences} evidences of each kind.");

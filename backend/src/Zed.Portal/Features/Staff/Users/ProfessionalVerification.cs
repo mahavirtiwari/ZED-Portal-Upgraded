@@ -336,6 +336,7 @@ public sealed class ProfessionalApiClient(HttpClient http, ILogger<ProfessionalA
         var digits = new string(value.Where(char.IsDigit).ToArray());
         if (digits.Length == 12 && digits.StartsWith("91", StringComparison.Ordinal)) digits = digits[2..];
         else if (digits.Length == 11 && digits[0] == '0') digits = digits[1..];
-        return StaffUserRules.MobilePattern().IsMatch(digits) ? digits : null;
+        // Any 10 digits: the number is the register's own, not typed here (StaffUserRules.MobilePattern is for typed ones).
+        return digits.Length == 10 ? digits : null;
     }
 }

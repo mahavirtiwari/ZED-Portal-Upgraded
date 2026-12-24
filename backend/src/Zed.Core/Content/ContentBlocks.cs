@@ -103,9 +103,9 @@ public sealed class SqlContentBlockStore(ISqlExecutor db, PortalHost host, IConf
 public sealed record ContentSnapshot(IReadOnlyList<ContentText> Texts, string ETag);
 
 /// <summary>The texts of a system and channel as shown (served to the web pages and to the apps).</summary>
-public sealed class ContentTexts(IContentBlockStore store)
+public sealed class ContentTexts(IContentBlockStore store, IPortalSettings? settings = null)
 {
-    private readonly ConcurrentDictionary<(PortalSystem, ContentChannel), (object Saved, ContentSnapshot Snapshot)> built = new();
+    private readonly ConcurrentDictionary<(PortalSystem, ContentChannel, bool), (object Saved, ContentSnapshot Snapshot)> built = new();
 
     public async Task<IReadOnlyList<ContentText>> ForAsync(PortalSystem system, ContentChannel channel, CancellationToken ct = default) =>
         (await SnapshotAsync(system, channel, ct)).Texts;
@@ -118,7 +118,9 @@ public sealed class ContentTexts(IContentBlockStore store)
     public async Task<ContentSnapshot> SnapshotAsync(PortalSystem system, ContentChannel channel, CancellationToken ct = default)
     {
         var saved = await store.AllAsync(ct);
-        if (built.TryGetValue((system, channel), out var b) && ReferenceEquals(b.Saved, saved)) return b.Snapshot;
+        // 2026-12-24: the joining reward switched off (Admin → Fees): the texts do not offer it (JoiningRewardTexts).
+        var reward = settings is null || await Payments.JoiningRewardSwitch.IsOnAsync(settings, ct);
+        if (built.TryGetValue((system, channel, reward), out var b) && ReferenceEquals(b.Saved, saved)) return b.Snapshot;
         var texts = ContentCatalogue.For(system).Where(x => x.Channel == channel).Select(x =>
         {
             var o = saved.GetValueOrDefault(x.Key);
@@ -131,8 +133,9 @@ public sealed class ContentTexts(IContentBlockStore store)
                 if (PageTextCatalogue.Find(system, o.BlockKey) is { } p) texts.Add(new ContentText(p.Key, true, o.BodyHtml!));
             }
         }
+        if (!reward) texts = texts.Select(Payments.JoiningRewardTexts.Without).ToList();
         var snapshot = new ContentSnapshot(texts, ETagOf(texts));
-        built[(system, channel)] = (saved, snapshot);
+        built[(system, channel, reward)] = (saved, snapshot);
         return snapshot;
     }
 

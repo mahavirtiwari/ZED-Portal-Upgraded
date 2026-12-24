@@ -124,6 +124,8 @@ public sealed class ConsultancyPaymentController(
         if (state.Phase is not ("NotStarted" or "InProgress")) return NoContent();
         FeeOption? fee;
         try { fee = (await ConsultancyFees.LoadAsync(db, ZedId, level, ct)).WithoutReward; }
+        // 2026-12-24: the procedure refuses a level paid already with this error; nothing is wrong, so nothing is logged as a warning.
+        catch (DbException ex) when (ex.Message.Contains("PAYMENT DONE", StringComparison.OrdinalIgnoreCase)) { return NoContent(); }
         catch (DbException ex)
         {
             log.LogWarning(ex, "Handholding cost not read for {ZedId}/{Level}", ZedId, level);

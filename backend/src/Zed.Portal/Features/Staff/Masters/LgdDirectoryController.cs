@@ -47,8 +47,10 @@ public sealed class LgdDirectoryController(ISqlExecutor db, ILogger<LgdDirectory
         "no longer listed, then tick the changes to apply.");
 
     internal const string ExportSql =
-        "SELECT LTRIM(RTRIM(d.DistrictCode)) AS DistrictCode, d.DistrictName, LTRIM(RTRIM(d.StateCode)) AS StateCode, " +
-        "ISNULL((SELECT TOP 1 s.StateName FROM dbo.States s WHERE LTRIM(RTRIM(s.StateCode)) = LTRIM(RTRIM(d.StateCode))), d.StateName) AS StateName " +
+        // In ExportRow's order (2026-12-24: in another order Dapper found no matching constructor and the export failed).
+        "SELECT LTRIM(RTRIM(d.StateCode)) AS StateCode, " +
+        "ISNULL((SELECT TOP 1 s.StateName FROM dbo.States s WHERE LTRIM(RTRIM(s.StateCode)) = LTRIM(RTRIM(d.StateCode))), d.StateName) AS StateName, " +
+        "LTRIM(RTRIM(d.DistrictCode)) AS DistrictCode, d.DistrictName " +
         "FROM dbo.Districts d WHERE ISNULL(d.IsActive, 1) = 1;";
 
     public sealed record ExportRow(string StateCode, string? StateName, string DistrictCode, string? DistrictName);

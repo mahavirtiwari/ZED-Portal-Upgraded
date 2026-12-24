@@ -102,6 +102,7 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
         var sector = (await LoadSectorsAsync(ct, includeDisabled: true)).FirstOrDefault(s => s.Id == id);
         if (sector is null) return NotFound();
         if (!StaffUserRules.TryText(req.Name, 200, true, false, out var name)) return this.Problem400("Sector Name required (up to 200 characters).");
+        if (LegacyText.Problem(name, "Sector Name") is { } unsaved) return this.Problem400(unsaved);
         if (Activity(req.Activity) is not { } activity) return this.Problem400("Please select whether the sector is Manufacturing or Services.");
         await db.ExecuteProcAsync("SP_MASTER_UPDATE_SECTOR", new { Id = id.ToString(), SectorCode = sector.Code, SectorName = name }, ct);
         await db.ExecuteSqlAsync("UPDATE dbo.Sectors SET SectorType = @SectorType WHERE Id = @Id;", new { SectorType = activity, Id = id }, ct);
@@ -139,6 +140,7 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
         var category = (await LoadCategoriesAsync(ct)).FirstOrDefault(s => s.Id == id);
         if (category is null) return NotFound();
         if (!StaffUserRules.TryText(req.Name, 200, true, false, out var name)) return this.Problem400("Category Name required (up to 200 characters).");
+        if (LegacyText.Problem(name, "Category Name") is { } unsaved) return this.Problem400(unsaved);
         await db.ExecuteProcAsync("SP_MASTER_UPDATE_CATEGORY", new { Id = id.ToString(), CategoryCode = category.Code, CategoryName = name }, ct);
         log.LogInformation("Category {Id} renamed by {Actor}", id, UserId);
         return new MessageResponse("Category data updated.");
@@ -268,6 +270,7 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
         code = number;
         if (!StaffUserRules.TryText(req.SectionName, 200, true, false, out var name)) return this.Problem400("Parameter Name required (up to 200 characters).");
         if (!StaffUserRules.TryText(req.Description, 1990, false, true, out var description)) return this.Problem400("The description can be up to 1990 characters.");
+        if ((LegacyText.Problem(name, "Parameter Name") ?? LegacyText.Problem(description, "description")) is { } unsaved) return this.Problem400(unsaved);
         if (!ShownAsValid(req.ShownAs, out var shownAs)) return this.Problem400(ShownAsRule);
         // Trimmed (2026-11-08): SQL compares "1" and "1 " as the same code, and a duplicate breaks SP_ASSESSMENT_DA_DETAILS.
         if ((await LoadParametersAsync(type, ct)).Any(p => string.Equals(p.SectionCode?.Trim(), code?.Trim(), StringComparison.OrdinalIgnoreCase)))
@@ -337,6 +340,7 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
         if (current is null) return NotFound();
         if (!StaffUserRules.TryText(req.SectionName, 200, true, false, out var name)) return this.Problem400("Parameter Name required (up to 200 characters).");
         if (!StaffUserRules.TryText(req.Description, 1990, false, true, out var description)) return this.Problem400("The description can be up to 1990 characters.");
+        if ((LegacyText.Problem(name, "Parameter Name") ?? LegacyText.Problem(description, "description")) is { } unsaved) return this.Problem400(unsaved);
         if (!ShownAsValid(req.ShownAs, out var shownAs)) return this.Problem400(ShownAsRule);
         var (sectors, sectorsError) = await NicSectorsAsync(req.NicSectors, ct);
         if (sectorsError is not null) return this.Problem400(sectorsError);
@@ -508,6 +512,8 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
         if (!StaffUserRules.TryText(req.Code, 50, true, false, out var code)) return (null, null, $"{label} Code required (up to 50 characters).");
         if (code!.Contains(',')) return (null, null, $"{label} Code cannot contain a comma.");
         if (!StaffUserRules.TryText(req.Name, 200, true, false, out var name)) return (null, null, $"{label} Name required (up to 200 characters).");
+        // 2026-12-24 (Admin audit): the masters are varchar columns: "₹" or Hindi letters were saved as "?".
+        if ((LegacyText.Problem(code, $"{label} Code") ?? LegacyText.Problem(name, $"{label} Name")) is { } unsaved) return (null, null, unsaved);
         return (code, name, null);
     }
 
@@ -532,6 +538,7 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
         }
         if (!StaffUserRules.TryText(req.TechnologyName, 200, true, false, out var name)) return (null, "Technology Name required (up to 200 characters).");
         if (!StaffUserRules.TryText(req.Description, 2000, false, true, out var description)) return (null, "The description can be up to 2000 characters.");
+        if ((LegacyText.Problem(code, "Technology Code") ?? LegacyText.Problem(name, "Technology Name") ?? LegacyText.Problem(description, "description")) is { } unsaved) return (null, unsaved);
         var sectors = StaffUserRules.OnlyAllowed(req.Sectors, (await LoadSectorsAsync(ct)).Select(SectorLabel).Concat(current?.Sectors ?? []));
         if (sectors is null) return (null, "Please select valid NIC sectors.");
         var categories = StaffUserRules.OnlyAllowed(req.Categories, (await LoadCategoriesAsync(ct)).Select(CategoryLabel).Concat(current?.Categories ?? []));

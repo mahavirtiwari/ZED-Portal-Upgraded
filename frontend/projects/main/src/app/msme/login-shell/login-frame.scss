@@ -24,6 +24,8 @@ p { margin: 0; }
 .ml-benefits li:nth-child(odd) { border-right: 2px solid var(--ml-line); }
 .ml-benefits li:nth-child(even) { padding-left: 20px; }
 .ml-benefits li:nth-child(-n + 2) { border-bottom: 2px solid var(--ml-line); }
+// An odd number of benefits (the joining reward off): the last one takes the whole row.
+.ml-benefits li:last-child:nth-child(odd) { grid-column: 1 / -1; border-right: 0; }
 .ml-ic { flex: none; width: 40px; height: 40px; background: var(--zt-soft, #d4ebe6); display: flex; align-items: center; justify-content: center; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ml-ic svg { color: var(--zt-dark, #1f5c61); }
