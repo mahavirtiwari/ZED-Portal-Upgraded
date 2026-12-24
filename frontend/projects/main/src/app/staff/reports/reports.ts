@@ -142,7 +142,9 @@ const STATUS_HINTS: Record<string, readonly string[]> = {
     .rp-filterbox { padding: 12px 14px 8px; margin-bottom: 14px; }
     .rp-dates { display: flex; align-items: center; gap: 8px; }
     .rp-dates span { font-size: 12.5px; color: #6f8487; }
-    .rp-range { flex: 1 1 300px; }
+    /* 2026-12-24 (consultant organisation audit): wide enough for both dates (the second one stood outside the card at 1022px). */
+    .filter.rp-range.rp-range { flex: 1 1 300px; min-width: min(300px, 100%); max-width: 360px; }
+    .rp-dates .form-control { flex: 1 1 0; min-width: 0; }
     .rp-clear { align-self: flex-end; }
     .rp-note { margin: 8px 0 0; font-size: 12px; color: #6f8487; }
     .rp-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 14px; }

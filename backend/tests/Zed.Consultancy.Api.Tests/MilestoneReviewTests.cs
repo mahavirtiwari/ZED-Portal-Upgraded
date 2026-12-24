@@ -300,6 +300,9 @@ public sealed class MilestoneReviewTests : IDisposable
         // A requirement of another unit.
         Assert.Equal(HttpStatusCode.NotFound, (await lead.PostAsJsonAsync(Base + "/requirements/13", new { field = "Intervention", value = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await lead.PostAsJsonAsync(Base + "/requirements/11", new { field = "EstimatedTimeInDays", value = new string('9', 51) })).StatusCode);
+        // 2026-12-24: the estimated time is a whole number of days, as in the app.
+        foreach (var value in new[] { "abc", "-5", "0", "1.5", "10 days", "10000" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await lead.PostAsJsonAsync(Base + "/requirements/11", new { field = "EstimatedTimeInDays", value })).StatusCode);
         Assert.Single(_host.Sql.Calls, c => IsUpdate(c.Name));
         Assert.Empty(CallsTo("SP_CONSULTANCY_UPDATE_COLUMN_VALUE"));
     }

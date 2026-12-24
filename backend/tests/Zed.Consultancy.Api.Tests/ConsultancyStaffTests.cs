@@ -288,7 +288,7 @@ public sealed class ConsultancyStaffTests : IDisposable
         // 2026-11-21: with PAN Card as the ID proof, its number must be the PAN entered above (asked once).
         Assert.Equal("The PAN Card number must be the PAN entered above.", await (await client.PostAsJsonAsync("/api/staff/users/assessors", body)).ProblemTitle());
         body["idProofNumber"] = "PQRST6789Z";
-        Assert.Equal("User Already mapped to another agency", await (await client.PostAsJsonAsync("/api/staff/users/assessors", body)).ProblemTitle());
+        Assert.Equal("This certificate number is already used by another active login.", await (await client.PostAsJsonAsync("/api/staff/users/assessors", body)).ProblemTitle());
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_INSERT_USER");
 
         _host.Sql.Queries["SELECT COUNT(*) FROM dbo.Users WHERE RoleId = 3 AND IsActive = 1"] = _ => [0];

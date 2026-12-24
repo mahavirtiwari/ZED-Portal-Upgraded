@@ -310,6 +310,11 @@ public sealed class SubUsersTests : IDisposable
         (await agency.PostAsync("/api/staff/sub-users/AGENCY1S01/reset-password", null)).EnsureSuccessStatusCode();
         Assert.Single(Sql("UPDATE dbo.V4SubUsers SET PasswordHash"));
         Assert.Equal("ravi@zed.test", Assert.Single(_host.Email.Sent).To);
+
+        // 2026-12-24: no new password to a blocked sub-user.
+        SubUser("AGENCY1S01", "AGENCY1", "reports", active: false);
+        Assert.Equal(HttpStatusCode.BadRequest, (await agency.PostAsync("/api/staff/sub-users/AGENCY1S01/reset-password", null)).StatusCode);
+        Assert.Single(_host.Email.Sent);
     }
 
     [Fact]

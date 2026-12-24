@@ -39,6 +39,23 @@ public sealed class ZedIdHistoryController(ISqlExecutor db, ILogger<ZedIdHistory
     public sealed record HistoryRow(
         string? Source_DB, string? ZedId, string? Description, DateTime? CreatedDate, string? CertificationType, string? StatusType, string? MiletoneNo);
 
+    /// <summary>
+    /// 2026-12-24 (consultant organisation audit): the allotment procedures store "SA for Silver Alotted toHCC1 and  and "; shown
+    /// as "SA for Silver allotted to HCC1". Every other text as stored (the rows themselves are read by the ratings and stay).
+    /// </summary>
+    internal static string? Readable(string? description)
+    {
+        const string mark = " Alotted to";
+        if (description?.IndexOf(mark, StringComparison.Ordinal) is not (>= 0 and var at)) return description;
+        // A sub-user's line ends with " - by sub-user … of …" (names may hold " and "): kept as it is.
+        var by = description.IndexOf(" - by sub-user ", at, StringComparison.Ordinal);
+        var end = by < 0 ? description.Length : by;
+        var people = description[(at + mark.Length)..end].Split(" and ", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(p => p.EndsWith(" and", StringComparison.Ordinal) ? p[..^4].TrimEnd() : p).Where(p => p.Length > 0 && p != "and")
+            .Select(p => p.Replace(",", ", ", StringComparison.Ordinal));
+        return $"{description[..at]} allotted to {string.Join(", ", people)}{description[end..]}";
+    }
+
     [HttpGet("{zedId}")]
     public async Task<ActionResult<List<Dictionary<string, object?>>>> Get(string zedId, CancellationToken ct)
     {
@@ -50,7 +67,7 @@ public sealed class ZedIdHistoryController(ISqlExecutor db, ILogger<ZedIdHistory
         // The procedure's column names, as the page reads them.
         return rows.Select(r => new Dictionary<string, object?>
         {
-            [Columns[0]] = r.Source_DB, [Columns[1]] = r.ZedId, [Columns[2]] = r.Description, [Columns[3]] = r.CreatedDate,
+            [Columns[0]] = r.Source_DB, [Columns[1]] = r.ZedId, [Columns[2]] = Readable(r.Description), [Columns[3]] = r.CreatedDate,
             [Columns[4]] = r.CertificationType, [Columns[5]] = r.StatusType, [Columns[6]] = r.MiletoneNo,
         }).ToList();
     }

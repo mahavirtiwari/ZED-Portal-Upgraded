@@ -176,6 +176,8 @@ public sealed class SubUsersController(
     {
         if (CurrentUser.IsSubUser) return Forbidden();
         if (await MineAsync(userId, ct) is not { } row) return NotFound();
+        // 2026-12-24 (consultant organisation audit): as for the other logins, no new password to a blocked one.
+        if (!row.IsActive) return this.Problem400("This user is blocked. Unblock the account first.");
         if (row.Email is not { Length: > 0 } to) return this.Problem400("Please add the e-mail address first.");
         var password = SecureRandom.Password();
         await store.SetPasswordAsync(row.UserId, PasswordStore.Hash(password), UserId, ct);
@@ -298,7 +300,7 @@ public sealed class SubUsersController(
 
     private (Values? Values, string? Error) Validate(SubUserRequest req)
     {
-        if (!StaffUserRules.TryText(req.UserName, 100, required: true, multiline: false, out var name)) return (null, "Please enter the name (up to 100 characters).");
+        if (!StaffUserRules.TryName(req.UserName, 100, required: true, out var name)) return (null, "Please enter the name (up to 100 characters).");
         var mail = req.Email?.Trim();
         if (!StaffUserRules.IsEmail(mail)) return (null, "Please enter a valid e-mail address.");
         var mobile = string.IsNullOrWhiteSpace(req.MobileNo) ? null : req.MobileNo.Trim();

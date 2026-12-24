@@ -497,6 +497,8 @@ public sealed class MilestoneReviewController(
         var value = AssessmentInput.Text(req.Value);
         if (value is null) return this.Problem400("Please enter a value.");
         if (value.Length > field.MaxLength) return this.Problem400($"The value must be at most {field.MaxLength} characters.");
+        // 2026-12-24 (consultant organisation audit): the app takes digits only; the web page accepted "abc" and "-5".
+        if (field.Column == "EstimatedTimeInDays" && MilestoneFields.Days(value) is null) return this.Problem400(MilestoneFields.DaysMessage);
 
         var row = await Item(MilestoneFields.RequirementSql, id, ctx, ct);
         if (row is null || row.NcCount != 1) return NotFound();

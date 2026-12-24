@@ -54,8 +54,8 @@ public static partial class ProfessionalVerification
     public const string DefaultEmailField = "email";
     public const string DefaultMobileField = "mobile";
 
-    /// <summary>As the training portal's procedure answers a certificate already in use.</summary>
-    public const string AlreadyMapped = "User Already mapped to another agency";
+    /// <summary>A certificate already in use: by another agency, or by another person of the same one (2026-12-24: the old text named another agency only).</summary>
+    public const string AlreadyMapped = "This certificate number is already used by another active login.";
 
     public const string OffLookupMessage = "Verification is off: enter the details on the form.";
 

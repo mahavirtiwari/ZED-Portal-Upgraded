@@ -405,7 +405,7 @@ public sealed class StaffAssessorsController(
         }
         else if (mode == ProfessionalVerificationMode.Off)
         {
-            if (!StaffUserRules.TryText(req.UserName, 100, true, false, out typedName)) return this.Problem400("Please enter the name (up to 100 characters).");
+            if (!StaffUserRules.TryName(req.UserName, 100, true, out typedName)) return this.Problem400("Please enter the name (up to 100 characters).");
             mail = req.EmailId?.Trim();
             if (!StaffUserRules.IsEmail(mail)) return this.Problem400("Please enter a valid Email ID.");
             typedMobile = req.MobileNo?.Trim();
@@ -459,7 +459,7 @@ public sealed class StaffAssessorsController(
     /// </summary>
     private async Task<ActionResult<StaffAgenciesController.CreatedUserResponse>> CreateTechnicalExpertAsync(CreateRequest req, CancellationToken ct)
     {
-        if (!StaffUserRules.TryText(req.UserName, 100, true, false, out var name)) return this.Problem400("Please enter the name (up to 100 characters).");
+        if (!StaffUserRules.TryName(req.UserName, 100, true, out var name)) return this.Problem400("Please enter the name (up to 100 characters).");
         var mail = req.EmailId?.Trim();
         if (!StaffUserRules.IsEmail(mail)) return this.Problem400("Please enter a valid Email ID.");
         var mobile = req.MobileNo?.Trim();
@@ -482,7 +482,7 @@ public sealed class StaffAssessorsController(
     /// </summary>
     private async Task<ActionResult<StaffAgenciesController.CreatedUserResponse>> CreateOfficerAsync(CreateRequest req, CancellationToken ct)
     {
-        if (!StaffUserRules.TryText(req.UserName, 100, true, false, out var name)) return this.Problem400("Please enter the name (up to 100 characters).");
+        if (!StaffUserRules.TryName(req.UserName, 100, true, out var name)) return this.Problem400("Please enter the name (up to 100 characters).");
         var mail = req.EmailId?.Trim();
         if (!StaffUserRules.IsEmail(mail)) return this.Problem400("Please enter a valid Email ID.");
         var mobile = req.MobileNo?.Trim();

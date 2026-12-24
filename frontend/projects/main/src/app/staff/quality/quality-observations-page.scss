@@ -109,6 +109,8 @@ $green: #1e8a4c;
 /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ 
 .qo-list tbody tr[data-turn='yours'] td { background: #fff4e8; }
 .qo-list small { display: block; color: $grey; font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+// 2026-12-24 (consultant organisation audit): the ZED ID on one line (the narrow column cut it into three).
+.qo-uname + small { white-space: nowrap; overflow-wrap: normal; }
 .qo-nowrap { white-space: nowrap; }
 .qo-sevchip, .qo-state { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; border-radius: 10px; padding: 2px 9px; white-space: nowrap; }
 .qo-sevchip { background: #eef2f2; color: #3f4754; }

@@ -55,6 +55,13 @@ public static partial class StaffUserRules
         return true;
     }
 
+    /// <summary>
+    /// 2026-12-24 (consultant organisation audit): the name of a person or an organisation. As <see cref="TryText"/>, and no
+    /// angle brackets: a name such as "&lt;b&gt;x&lt;/b&gt;" was stored and shown with its tags on every list, mail and report.
+    /// </summary>
+    public static bool TryName(string? value, int max, bool required, out string? result) =>
+        TryText(value, max, required, multiline: false, out result) && (result is null || result.AsSpan().IndexOfAny('<', '>') < 0);
+
     public static bool IsEmail(string? value) =>
         value is { Length: > 3 and <= 100 } && System.Net.Mail.MailAddress.TryCreate(value, out var a) &&
         a.Address == value && value.Contains('.', StringComparison.Ordinal);

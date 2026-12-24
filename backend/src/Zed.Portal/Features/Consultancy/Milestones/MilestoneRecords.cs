@@ -1,3 +1,4 @@
+using System.Globalization;
 using Zed.Core.Data;
 using Zed.Core.Security;
 using Zed.Portal.Features.Staff.Assessment;
@@ -189,6 +190,12 @@ public static class MilestoneFields
         ["ProgressReviewRemarks"] = Requirement("ProgressReviewRemarks", 2, 2000),
         ["ProgressReviewRemarks2"] = Requirement("ProgressReviewRemarks2", 3, 2000),
     };
+
+    public const string DaysMessage = "Please enter the estimated time as a number of days (1 to 9999).";
+
+    /// <summary>The estimated time: a whole number of days, 1 to 9999; else null.</summary>
+    public static int? Days(string value) =>
+        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var days) && days is >= 1 and <= 9999 ? days : null;
 
     /// <summary>MsmeRequirementBullets.ReqType values: the bullet lists of milestone 1.</summary>
     public static readonly string[] BulletTypes = ["BaselineDiagnostic", "HandholdingActionPlan", "TechnologyIntervention"];

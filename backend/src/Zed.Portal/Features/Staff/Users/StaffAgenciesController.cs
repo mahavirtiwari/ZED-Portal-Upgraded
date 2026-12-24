@@ -580,8 +580,8 @@ public sealed class StaffAgenciesController(
     private static (AgencyValues? Values, string? Error) Validate(AgencyRequest req, List<Sector> sectors, IEnumerable<string> partners, ManagedUser? existing)
     {
         var isUpdate = existing is not null;
-        if (!StaffUserRules.TryText(req.UserName, 100, true, false, out var name)) return (null, "Please enter the agency name (up to 100 characters).");
-        if (!StaffUserRules.TryText(req.SpocName, 100, true, false, out var spoc)) return (null, "Please enter the SPOC name (up to 100 characters).");
+        if (!StaffUserRules.TryName(req.UserName, 100, true, out var name)) return (null, "Please enter the agency name (up to 100 characters).");
+        if (!StaffUserRules.TryName(req.SpocName, 100, true, out var spoc)) return (null, "Please enter the SPOC name (up to 100 characters).");
         var mail = req.EmailId?.Trim();
         if (!StaffUserRules.IsEmail(mail)) return (null, "Please enter a valid SPOC Email ID.");
         var mobile = req.MobileNo?.Trim();

@@ -198,7 +198,7 @@ public sealed class NeftAdminsController(
     {
         mail = req.Email?.Trim();
         mobile = req.MobileNo?.Trim() ?? "";
-        if (!StaffUserRules.TryText(req.UserName, 100, required: true, multiline: false, out name)) return "Please enter the name (up to 100 characters).";
+        if (!StaffUserRules.TryName(req.UserName, 100, required: true, out name)) return "Please enter the name (up to 100 characters).";
         if (!StaffUserRules.IsEmail(mail)) return "Please enter a valid e-mail address.";
         if (!StaffUserRules.MobilePattern().IsMatch(mobile)) return "Please enter a valid 10 digit mobile number.";
         return null;

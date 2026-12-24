@@ -327,8 +327,8 @@ public sealed class IncentiveAgenciesController(
     /// <param name="existingStates">On an update, the agency's states (kept valid even if no longer in the masters or the scope).</param>
     private async Task<(Values? Values, string? Error)> ValidateAsync(AgencyRequest req, string kind, CancellationToken ct, IEnumerable<string>? existingStates = null)
     {
-        if (!StaffUserRules.TryText(req.UserName, 100, true, false, out var name)) return (null, "Please enter the agency name (up to 100 characters).");
-        if (!StaffUserRules.TryText(req.SpocName, 100, true, false, out var spoc)) return (null, "Please enter the SPOC name (up to 100 characters).");
+        if (!StaffUserRules.TryName(req.UserName, 100, true, out var name)) return (null, "Please enter the agency name (up to 100 characters).");
+        if (!StaffUserRules.TryName(req.SpocName, 100, true, out var spoc)) return (null, "Please enter the SPOC name (up to 100 characters).");
         var mail = req.EmailId?.Trim();
         if (!StaffUserRules.IsEmail(mail)) return (null, "Please enter a valid SPOC Email ID.");
         var mobile = req.MobileNo?.Trim();
