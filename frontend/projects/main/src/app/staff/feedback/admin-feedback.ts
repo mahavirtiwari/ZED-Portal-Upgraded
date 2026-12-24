@@ -7,7 +7,9 @@ import { TextPipe, t } from '../../content/page-text';
 import { FeedbackField, FeedbackFieldType, PendingFeedback, StoredFeedbackAnswer } from '../../msme/feedback/feedback-api';
 import { FeedbackCard } from '../../msme/feedback/feedback-card';
 import { levelName } from '../../msme/shared/levels';
+import { PageHead } from '../../msme/shared/page-head';
 import { SideDrawer } from '../side-drawer';
+import { staffCrumbs } from '../staff-crumbs';
 import { StaffRole } from '../staff-menu';
 import { TableExport } from '../table-export';
 import { IndianTimePipe, indianTime } from '../utc-time';
@@ -187,11 +189,12 @@ interface Trend {
  */
 @Component({
   selector: 'zed-admin-feedback',
-  imports: [FormsModule, SideDrawer, TextPipe, IndianTimePipe, FeedbackCard, FeedbackModuleTabs],
+  imports: [PageHead, FormsModule, SideDrawer, TextPipe, IndianTimePipe, FeedbackCard, FeedbackModuleTabs],
   templateUrl: './admin-feedback.html',
   styleUrl: './admin-feedback.scss',
 })
 export class AdminFeedbackPage implements OnInit {
+  protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.feedback.crumb', 'Feedback') }));
   private readonly http = inject(HttpClient);
   private readonly exporter = inject(TableExport);
   private readonly auth = inject(AuthService);

@@ -79,6 +79,8 @@ const DISABLE_NOTE_KEY = 'staff.users.agencyLevel.disableNote';
     .ag-table th.c-act { width: 220px; }
     .ag-table.is-levels th.c-cat { width: 280px; }
     .ag-table th.c-lv { width: 150px; }
+    /* 2026-12-24 (audit): narrower windows left 120px for the agency, so its name and button ran over the next column. */
+    @media (min-width: 768px) and (max-width: 1399.98px) { .ag-table:not(.is-levels):not(.is-cols) { min-width: 1120px; } .ag-table.is-levels { min-width: 860px; } .ag-table.is-levels th.c-cat { width: 190px; } .ag-table.is-levels th.c-lv { width: 104px; } }
     .ag-table td { vertical-align: middle; }
     /* 2026-12-15 (the user, Consultant Organisations): separator lines between the columns. */
     .ag-table.is-cols th + th, .ag-table.is-cols td + td { border-left: 1px solid #d9e4e5; }

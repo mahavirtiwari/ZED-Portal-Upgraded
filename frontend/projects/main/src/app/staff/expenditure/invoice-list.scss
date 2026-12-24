@@ -24,6 +24,7 @@
 .il-filters label { margin: 0; min-width: 0; }
 .il-filters label > span { display: block; font-size: 12px; font-weight: 700; color: #5d7275; margin-bottom: 4px; }
 .il-filters .form-control, .il-filters .form-select { height: 38px; width: 100%; }
+@media (min-width: 768px) and (max-width: 1199.98px) { .il-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } .il-clear { justify-self: start; } }
 .il-clear { border: 0; background: none; color: var(--zt-dark); font-weight: 700; padding: 8px 4px; white-space: nowrap; }
 .il-clear:disabled { color: #9aabad; }
 .il-table { table-layout: fixed; width: 100%; margin: 0; }

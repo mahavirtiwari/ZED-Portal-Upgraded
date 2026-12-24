@@ -90,7 +90,14 @@ public sealed record ExpenditureParty(string Id, string Name, string? CreatedBy,
 /// </summary>
 public static class ExpenditureParties
 {
-    internal const string PartiesSql = "SELECT UserId, UserName, CreatedBy, IsActive FROM dbo.Users WHERE RoleId = 2;";
+    /// <summary>
+    /// 2026-12-24 (Services Master Admin audit): not main's incentive verification agencies, which take no certification case. Only
+    /// main has Users.AgencyKind (migration 0106); on the other portals the name resolves to the NULL beside it.
+    /// </summary>
+    internal const string PartiesSql =
+        "SELECT P.UserId, P.UserName, P.CreatedBy, P.IsActive FROM (SELECT CAST(NULL AS nvarchar(20)) AS AgencyKind) N " +
+        "CROSS APPLY (SELECT UserId, UserName, CreatedBy, IsActive, AgencyKind AS Kind FROM dbo.Users WHERE RoleId = 2) P " +
+        "WHERE ISNULL(P.Kind, '') NOT IN ('SchemeDesktop', 'SchemeOnsite');";
     /// <summary>2026-11-24: not an Incentives Master Admin (no Expenditure screen): what it created stays with the Master Admins.</summary>
     internal const string MastersSql = "SELECT UserId FROM dbo.Users WHERE RoleId = 7 AND ISNULL(ScreenAccess, '') <> 'incentives';";
 

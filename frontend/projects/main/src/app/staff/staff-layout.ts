@@ -133,7 +133,7 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
                             [attr.aria-expanded]="openGroup() === entry.group" (click)="toggleGroup(entry.group, $event)">
                       {{ menuGroupText(entry.group) }}
                     </button>
-                    <ul class="dropdown-menu" [class.show]="openGroup() === entry.group">
+                    <ul class="dropdown-menu" [class.show]="openGroup() === entry.group" [class.to-left]="toLeft()">
                       @for (section of entry.sections; track $index) {
                         @if (section.heading) { <li><span class="dropdown-header">{{ menuGroupText(section.heading) }}</span></li> }
                         @for (item of section.items; track item.label + (item.route ?? item.legacyPath)) {
@@ -163,7 +163,7 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
                 <li class="nav-item dropdown tag d-none d-lg-block more">
                   <button type="button" class="nav-link dropdown-toggle btn btn-link" [class.active]="moreActive()"
                           [attr.aria-expanded]="openGroup() === moreGroup" (click)="toggleGroup(moreGroup, $event)">{{ 'More' | t: 'staff.layout.menu.moreButton' }}</button>
-                  <ul class="dropdown-menu dropdown-menu-end more-menu" [class.show]="openGroup() === moreGroup">
+                  <ul class="dropdown-menu more-menu" [class.show]="openGroup() === moreGroup" [class.to-left]="toLeft()">
                     @for (entry of entries(); track $index) {
                       @if ($index >= fit()) {
                         @if ('group' in entry) {
@@ -342,6 +342,8 @@ export class StaffLayout {
   /** The menu bar: long menus fold into drop-downs as in the old layout (StaffMenuItem.group). */
   protected readonly entries = computed(() => menuEntries(this.menu()));
   protected readonly openGroup = signal<string | null>(null);
+  protected readonly toLeft = signal(false);
+  private readonly injector = inject(Injector);
   protected readonly year = new Date().getFullYear();
   protected readonly menuOpen = signal(false);
   protected readonly userMenuOpen = signal(false);
@@ -397,7 +399,7 @@ export class StaffLayout {
     });
 
     // The row: measure the entries (all shown), then keep as many as fit; again when the menu or the width changes.
-    const injector = inject(Injector);
+    const injector = this.injector;
     effect(() => {
       this.entries();
       untracked(() => {
@@ -478,7 +480,15 @@ export class StaffLayout {
   protected toggleGroup(group: string, event: Event): void {
     event.stopPropagation();
     this.userMenuOpen.set(false);
+    this.toLeft.set(false);
     this.openGroup.update((g) => (g === group ? null : group));
+    if (this.openGroup()) afterNextRender(() => this.keepInside(), { injector: this.injector });
+  }
+
+  /** 2026-12-24: the open drop-down starts at its tab; it ends there instead when the window has no room on the right. */
+  private keepInside(): void {
+    const list = this.bar()?.nativeElement.querySelector('.dropdown-menu.show');
+    if (list && window.innerWidth >= 992) this.toLeft.set(list.getBoundingClientRect().right > document.documentElement.clientWidth - 8);
   }
 
   /** Entries that differ only by query parameters (incentive types) are active only for their own parameters. */

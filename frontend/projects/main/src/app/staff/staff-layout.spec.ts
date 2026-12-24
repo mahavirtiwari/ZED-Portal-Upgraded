@@ -118,6 +118,25 @@ describe('StaffLayout (2026-11-18 designs)', () => {
     expect(el.querySelector('.ss-all a')!.getAttribute('href')).toBe('/staff/administration?q=incentive%20tat');
   });
 
+  // 2026-12-24 (the user: the "More" list was cut at the left of a narrower window): a list opens rightwards, and leftwards only
+  // when it would pass the window's right edge.
+  it.each([[900, false], [1100, true]])('keeps an open menu list inside the window (right edge at %i: to the left %s)', async (right, toLeft) => {
+    const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000);
+    const box = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ right } as DOMRect);
+    try {
+      const el = await render({}, { userId: 'ZEDV4AD01', userName: 'ADMIN', roleId: 1, role: 'Admin' });
+      (el.querySelector('#staff-menu .nav > li.dropdown:not(.user-menu) > button') as HTMLButtonElement).click();
+      TestBed.inject(ApplicationRef).tick();
+      TestBed.inject(ApplicationRef).tick();
+      const list = el.querySelector('#staff-menu .nav > li.dropdown:not(.user-menu) > .dropdown-menu')!;
+      expect(list.classList).toContain('show');
+      expect(list.classList.contains('to-left')).toBe(toLeft);
+    } finally {
+      width.mockRestore();
+      box.mockRestore();
+    }
+  });
+
   // 2026-11-23 (the user, staff dashboard: "remove highlighted part"): the footer has the copyright and the logo, no links.
   it('shows the footer with the copyright and the logo only', async () => {
     const el = await render();

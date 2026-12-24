@@ -228,9 +228,14 @@ public sealed class SubUsersController(
             .Where(s => !bounds.StatesLimited || bounds.States.Contains(s.Key, StringComparer.OrdinalIgnoreCase))
             .OrderBy(s => s.Value, StringComparer.Ordinal).Select(s => new Option(s.Key, s.Value)).ToList();
 
-    private async Task<IReadOnlyList<Option>> AgencyOptionsAsync(CancellationToken ct) =>
-        (await db.QuerySqlAsync<Option>(host.System == PortalSystem.Main ? MainAgenciesSql : AgenciesSql, null, ct)).Where(a => !string.IsNullOrWhiteSpace(a.Code))
+    /// <summary>2026-12-24 (Services Master Admin audit): only the agencies of the owner's own list (its sector and states).</summary>
+    private async Task<IReadOnlyList<Option>> AgencyOptionsAsync(CancellationToken ct)
+    {
+        var scope = await LoginUserScope.ForAsync(HttpContext, ct);
+        return (await db.QuerySqlAsync<Option>(host.System == PortalSystem.Main ? MainAgenciesSql : AgenciesSql, null, ct))
+            .Where(a => !string.IsNullOrWhiteSpace(a.Code) && scope.AllowsAgency(a.Code))
             .Select(a => a with { Code = a.Code.Trim(), Name = (a.Name ?? a.Code).Trim() }).ToList();
+    }
 
     /// <summary>The fields, then the states (known ones, within the owner's) and the agencies (Master Admin; active agencies).</summary>
     /// <param name="editing">The sub-user being changed: the states and levels it has already stay allowed (Block / Unblock sends them
@@ -282,7 +287,8 @@ public sealed class SubUsersController(
         {
             if (!AgencyScope) return (null, "Only an operation admin can be limited to assessment agencies.");
             var known = (await AgencyOptionsAsync(ct)).Select(o => o.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if (agencies.Any(a => !known.Contains(a))) return (null, "Please select only the assessment agencies shown.");
+            var kept = LoginScope.Split(editing?.ScopeAgencies);
+            if (agencies.Any(a => !known.Contains(a) && !kept.Contains(a, StringComparer.OrdinalIgnoreCase))) return (null, "Please select only the assessment agencies shown.");
             // 2026-11-26 (zedv3: a consultant organisation added later was not in the list of an Operation Admin saved with every
             // organisation ticked): every agency ticked is "every agency", so the ones added later are seen too.
             if (known.All(agencies.Contains)) agencies = [];

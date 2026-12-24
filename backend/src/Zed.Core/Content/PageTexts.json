@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13853,
+  "count": 13854,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -79675,6 +79675,18 @@
       "placeholders": [],
       "files": [
         "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.crumb",
+      "standard": "Feedback",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
       ]
     },
     {

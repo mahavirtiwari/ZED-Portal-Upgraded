@@ -132,6 +132,26 @@ public sealed class SubUsersTests : IDisposable
         Assert.Null(mail.Cc);
     }
 
+    /// <summary>2026-12-24 (Services Master Admin audit): the agencies of the other sector are neither offered nor accepted.</summary>
+    [Fact]
+    public async Task A_one_sector_master_admin_limits_to_its_own_agencies_only()
+    {
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.LoginScopes.Sql] = args => FakeSql.Arg(args, "UserId") == "MASTER1"
+            ? [new { SectorActivity = "Services", ScopeLevels = (string?)null, ScopeStates = (string?)null }]
+            : [];
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.UserSectorActivity.AgenciesSql] = _ =>
+            [new { UserId = "AGENCYM", SectorActivity = "Manufacturing", Effective = "Manufacturing" },
+             new { UserId = "AGENCYS", SectorActivity = "Services", Effective = "Services" },
+             new { UserId = "AGENCYB", SectorActivity = "Both", Effective = "Both" }];
+        _host.Sql.Queries[SubUsersController.MainAgenciesSql] = _ =>
+            [new { Code = "AGENCYM", Name = "Makers" }, new { Code = "AGENCYS", Name = "Servers" }, new { Code = "AGENCYB", Name = "Both" }];
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var list = (await master.GetFromJsonAsync<SubUsersController.SubUsersResponse>("/api/staff/sub-users"))!;
+        Assert.Equal(["AGENCYS", "AGENCYB"], list.Agencies!.Select(x => x.Code));
+        Assert.Equal("Please select only the assessment agencies shown.", await (await master.PostAsJsonAsync("/api/staff/sub-users",
+            new { userName = "Ops", email = "ops@zed.test", permissions = new[] { "allot" }, agencies = new[] { "AGENCYM" } })).ProblemTitle());
+    }
+
     /// <summary>2026-11-16 (approved): an operation admin's states and assessment agencies; an agency sub-user's states.</summary>
     [Fact]
     public async Task Owners_give_states_and_a_master_admin_also_agencies()

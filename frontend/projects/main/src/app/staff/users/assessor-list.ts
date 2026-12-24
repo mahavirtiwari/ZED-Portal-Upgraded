@@ -343,7 +343,7 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
        the clipped right edge. Actions keeps the room of View + ⋮; the rest are shares; a scroll only below 1180px. */
     /* 2026-11-27 (UI review: the table scrolled inside its card on a 1366px screen): fits from 1000px; the name column is
        wider and the sector chip column narrower. */
-    .as-table.is-main { min-width: 1000px; table-layout: fixed; }
+    .as-table.is-main { min-width: 1120px; table-layout: fixed; }
     .as-table .c-who { width: 15%; }
     .as-table .c-lv { width: 11.5%; }
     .as-table .c-alloc { width: 13%; }

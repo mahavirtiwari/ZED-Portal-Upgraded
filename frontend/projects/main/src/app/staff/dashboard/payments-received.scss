@@ -31,7 +31,7 @@ $teal: var(--zt-dark);
 .pr-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
 
 .pr-filters { padding: 12px 14px; margin-bottom: 12px; }
-.pr-filters .form-label { font-size: 11.5px; font-weight: 600; color: $grey; }
+.pr-filters ::ng-deep .form-label { font-size: 11.5px; font-weight: 600; color: $grey; }
 .pr-filters .filter { flex: 0 1 200px; min-width: 180px; }
 .pr-filters .filter.pr-search { order: -1; flex: 1 1 340px; max-width: 100%; position: relative; }
 .pr-search .pr-ico { position: absolute; left: 12px; bottom: 12px; color: $grey; }

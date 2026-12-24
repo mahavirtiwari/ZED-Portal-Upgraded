@@ -51,7 +51,34 @@ time, .date, .num, td.num, .text-nowrap {
 .table > tbody > tr > td > .row-actions.row-actions { flex-direction: row; flex-wrap: nowrap; }
 .table > tbody > tr > td:has(> .row-actions),
 .table > tbody > tr > td.actions,
-.table > thead > tr > th.actions { width: 1%; white-space: nowrap; }
+.table > thead > tr > th.actions { white-space: nowrap; }
+// (Not on phones, where many tables become cards: the action cell takes the card's width.)
+@media (min-width: 768px) {
+  .table > tbody > tr > td:has(> .row-actions),
+  .table > tbody > tr > td.actions,
+  .table > thead > tr > th.actions { width: 1%; }
+}
+
+// 2026-12-24 (Master Admin audit): on a narrower window the row's buttons were past the right edge of a wide table, with nothing
+// to say so. The last column stays in view while the table scrolls sideways, when it holds the row's buttons. (Phones: most of
+// these tables become cards.) An open row menu lifts its cell over the rows below.
+@media (min-width: 768px) {
+  .table > tbody > tr > td:last-child:not(:only-child):not([colspan]):has(:is(.btn, .rm-btn)) {
+    --bs-table-bg: #fff;
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    &:has(.rm-btn[aria-expanded='true']) { z-index: 5; }
+  }
+  .table:has(> tbody > tr > td:last-child:not(:only-child):not([colspan]) :is(.btn, .rm-btn)) > thead > tr > th:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+  }
+}
+@media (min-width: 768px) and (max-width: 1399.98px) {
+  .table > tbody > tr > td:last-child:not(:only-child):not([colspan]):has(:is(.btn, .rm-btn)) { box-shadow: -8px 0 8px -8px rgba(16, 61, 64, 0.35); }
+}
 
 // ---- On/off switches inside tables ----------------------------------------------------------------------------------
 // The switches' hidden <input> is position: absolute; with no positioned box between it and the page it was placed against a
@@ -296,9 +323,13 @@ input[type='file'].form-control::file-selector-button { margin: 0 12px 0 0; marg
 // is switched on again); no change to the fee cards' own markup.
 zed-staff-fee-structure:has(.jr-switch.is-off) .lv-reward { background: #eef1f1; color: #7a8889; text-decoration: line-through; }
 
-// 2026-12-08 (approved Admin menu regroup): a menu drop-down that is the bar's first entry (the Admin's Dashboards) opens
-// rightwards from its tab; the old layout's right-aligned drop-down went past the left edge of the page.
-.zed-navbar .nav > li.dropdown:first-child > .dropdown-menu { left: 0; right: auto; }
+// 2026-12-08 (approved Admin menu regroup), 2026-12-24 (the user: "More" was cut at the left on a narrower window): every menu
+// drop-down opens rightwards from its tab (the old layout's right-aligned one went past the left edge of the page); .to-left when
+// the window has no room on the right (staff-layout.ts keepInside).
+@media (min-width: 992px) {
+  .zed-navbar.zed-navbar .nav > li.dropdown:not(.user-menu) > .dropdown-menu { left: 0; right: auto; max-width: calc(100vw - 24px); }
+  .zed-navbar.zed-navbar .nav > li.dropdown:not(.user-menu) > .dropdown-menu.to-left { left: auto; right: 0; }
+}
 
 // 2026-12-16 (the user: "please fix the UI issue", Confirm Final Submit): a tick box and its sentence on one row, the box at
 // the top left of the text. The Admin's wording (Texts) arrives as paragraphs, which put the sentence under the box; Bootstrap's

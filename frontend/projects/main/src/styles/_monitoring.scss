@@ -25,7 +25,8 @@
   .mo-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; }
   .mo-tags .mo-id { display: inline; }
   .mo-rj { display: inline-block; padding: 1px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; background: #fde8e8; color: #9b1c1c; }
-  .mo-lv, .mo-md { display: inline-block; padding: 1px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--zt-tint); color: var(--zt-dark); }
+  // Not the filters' boxes, which have the same names beside .mo-sel (2026-12-24: the Level filter was drawn as a chip).
+  .mo-lv:not(.mo-sel), .mo-md:not(.mo-sel) { display: inline-block; padding: 1px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--zt-tint); color: var(--zt-dark); }
   .mo-lv[data-level='Bronze'] { background: #f6e7dd; color: #8a4b22; }
   .mo-lv[data-level='Silver'] { background: #eceff1; color: #4a5560; }
   .mo-lv[data-level='Gold'] { background: #fbf0c9; color: #7a5b00; }
