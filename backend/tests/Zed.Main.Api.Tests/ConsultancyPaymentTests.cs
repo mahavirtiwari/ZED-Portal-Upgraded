@@ -389,13 +389,13 @@ public sealed class ConsultancyPaymentTests : IDisposable
             ["StateContributionAfterSubsidy"] = share, ["ApplicantContributionAfterSubsidy"] = ".00", ["SubsidyAmount"] = ".00", ["GstAfterSubsidy"] = ".00",
             ["TdsDeductible"] = "No",
         };
-        var state = Assert.Single(ConsultancyPaymentSummary.Lines(Row(11800.00m)), l => l.Label.StartsWith("Andhra Pradesh"));
+        var state = Assert.Single(ConsultancyPaymentSummary.Lines(Row(11800.00m), state: "ANDHRA PRADESH"), l => l.Label.StartsWith("Andhra Pradesh"));
         Assert.Equal(("Andhra Pradesh Govt. Subsidy (100%)", "- ₹ 11,800.00"), (state.Label, state.Value));
         // A state row whose share is nothing has no state line; a record without the column keeps the procedure's figure.
-        Assert.DoesNotContain(ConsultancyPaymentSummary.Lines(Row(".00")), l => l.Label.StartsWith("Andhra Pradesh"));
+        Assert.DoesNotContain(ConsultancyPaymentSummary.Lines(Row(".00"), state: "ANDHRA PRADESH"), l => l.Label.StartsWith("Andhra Pradesh"));
         var old = Row(null);
         old.Remove("StateContributionAfterSubsidy");
-        Assert.Equal("- ₹ 59,000.00", Assert.Single(ConsultancyPaymentSummary.Lines(old), l => l.Label.StartsWith("Andhra Pradesh")).Value);
+        Assert.Equal("- ₹ 59,000.00", Assert.Single(ConsultancyPaymentSummary.Lines(old, state: "ANDHRA PRADESH"), l => l.Label.StartsWith("Andhra Pradesh")).Value);
     }
 
     [Fact]
@@ -412,7 +412,7 @@ public sealed class ConsultancyPaymentTests : IDisposable
             ["GstAfterSubsidy"] = ".00", ["TdsDeductible"] = "No",
         };
         string? State(Dictionary<string, object?> row) =>
-            PaymentSummary.Lines(row).SingleOrDefault(l => l.Label.StartsWith("Andhra Pradesh"))?.Value;
+            PaymentSummary.Lines(row, "ANDHRA PRADESH").SingleOrDefault(l => l.Label.StartsWith("Andhra Pradesh"))?.Value;
         Assert.Equal("- ₹ 11,800.00", State(Row("No", 11800.00m)));
         Assert.Equal("- ₹ 10,800.00", State(Row("Yes", 10800.00m)));
         Assert.Null(State(Row("No", ".00")));

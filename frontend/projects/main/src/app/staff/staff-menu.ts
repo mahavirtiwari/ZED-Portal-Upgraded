@@ -385,6 +385,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Face Check', route: '/staff/settings/face-check', roles: [R.Admin], menu: 'Admin Assessment', group: 'Workflow rules' },
   // Fees & Finance.
   { label: 'Payments', legacyPath: '/Assessment/PaymentDetails', route: '/staff/fees', roles: [R.Admin], menu: 'Fees & Finance' },
+  // 2026-12-24: which states pay a share of the fee (Andhra Pradesh now), per level, for certification and handholding.
+  { label: 'State Subsidies', route: '/staff/fees/state-subsidies', roles: [R.Admin], menu: 'Fees & Finance' },
   { label: 'Expenditure Rates', route: '/staff/fees/expenditure-rates', roles: [R.Admin], menu: 'Fees & Finance' },
   // 2026-12-09 (approved Financial dashboard): what it shows (modules, amounts, cards and charts, unit, default period).
   { label: 'Financial dashboard settings', route: '/staff/settings/financial-dashboard', roles: [R.Admin], menu: 'Fees & Finance' },
@@ -716,6 +718,7 @@ const MENU_TEXTS: Readonly<Record<string, () => string>> = {
   'Documents/Videos': () => t('staff.menu.item.documentsVideosLabel', 'Documents/Videos'),
   'Sectors': () => t('staff.menu.item.sectorsLabel', 'Sectors'),
   'Payments': () => t('staff.menu.item.paymentsLabel', 'Payments'),
+  'State Subsidies': () => t('staff.menu.item.stateSubsidiesLabel', 'State Subsidies'),
   'Expenditure Rates': () => t('staff.menu.item.expenditureRatesLabel', 'Expenditure Rates'),
   'Subsidy Regions': () => t('staff.menu.item.subsidyRegionsLabel', 'Subsidy Regions'),
   'LG Directory': () => t('staff.menu.item.lgDirectoryLabel', 'LG Directory'),

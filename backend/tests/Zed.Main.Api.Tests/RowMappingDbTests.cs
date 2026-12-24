@@ -148,7 +148,7 @@ public sealed class RowMappingDbTests
         var rows = await db.QuerySqlAsync<FullFeeRow>(
             "SELECT Id, AssessmentFee, Gst, Total, Coupon, SubsidyPer, GstAfterSubsidy, ApplicantContributionAfterSubsidy, Tds15, NetPaybleTds15, SubsidyPercentage FROM dbo.V4_FEE_ROWS;");
         var admin = await db.QuerySqlAsync<int>("SELECT COUNT(*) FROM dbo.AssessmentFee;");
-        Assert.Equal(admin.Single(), rows.Count(r => r.Id > 0));
+        Assert.Equal(admin.Single(), rows.Count(r => r.Id is > 0 and < 100000));   // from 100000: the rows with a state's share (0283)
         Assert.All(rows.Where(r => r.Id < 0), r =>
         {
             Assert.Null(r.Coupon);

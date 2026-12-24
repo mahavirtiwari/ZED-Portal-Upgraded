@@ -357,6 +357,10 @@ describe('Handholding Support in the app', () => {
     expect(handholdingNotes({ ...FEE, StateSubsidyLabel: 'Andhra Pradesh Govt. subsidy (100%)', PayAllAtMilestone1: 1 } as never, 'Gold')).toEqual([
       'Andhra Pradesh Govt. subsidy (100%)',
     ]);
+    // The server sends the share alone and the state's name in capitals.
+    expect(handholdingNotes({ ...FEE, StateSubsidyLabel: '(100%)', StateName: 'ANDHRA PRADESH' } as never, 'Gold')).toEqual([
+      'Andhra Pradesh Govt. subsidy (100%)',
+    ]);
     expect(handholdingNotes(FEE as never, 'Gold')).toEqual([]);
   });
 });

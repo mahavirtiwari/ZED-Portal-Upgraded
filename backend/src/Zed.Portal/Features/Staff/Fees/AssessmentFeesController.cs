@@ -224,13 +224,10 @@ public sealed class AssessmentFeesController(ISqlExecutor db, PortalHost host, I
         var (updated, error) = ByMilestone ? ApplyConsultancySubsidy(current, req) : ByRound ? ApplySubsidyEveryRound(current, req) : ApplySubsidy(current, req);
         if (error is not null) return this.Problem400(error);
         var changed = await WriteAsync(current, updated!, ct);
-        // 2026-11-17 (the user): the Andhra Pradesh state fee rows take the share too (ZED_SURVEILLANCE has none). They have no
-        // date of effect (StateAssessmentFee), so only a change of the set in force reaches them.
-        var stateChanged = host.System == PortalSystem.Surveillance || fs!.Status != FeeSets.Current
-            ? 0 : await StateFeeSubsidy.ApplyAsync(db, type, current, updated!, ByMilestone, ct);
+        // 2026-12-24: a state's subsidy is worked out from these rows when it is charged (dbo.V4_STATE_FEE_ROWS, migrations 0282/0283).
         loggers.CreateLogger(AuditCategory).LogInformation(
-            "Subsidy share of {EnterpriseType} {Certification} category {Category} saved by {Actor} (all levels {AllLevels}): {Changed} row(s) changed, {StateChanged} state row(s)",
-            type, req.AllLevels ? "all" : req.Certification, req.Category, UserId, req.AllLevels, changed, stateChanged);
+            "Subsidy share of {EnterpriseType} {Certification} category {Category} saved by {Actor} (all levels {AllLevels}): {Changed} row(s) changed",
+            type, req.AllLevels ? "all" : req.Certification, req.Category, UserId, req.AllLevels, changed);
         return new MessageResponse(changed == 0 ? "No changes to save." : "Subsidy share updated.");
     }
 

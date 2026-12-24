@@ -59,7 +59,7 @@ public sealed class PaymentCompletion(
     {
         var sets = await db.QueryProcMultipleAsync("SP_MSME_GET_DETAILS", new { ZedId = zedId, CertificationType = certification }, ct);
         var payment = sets[4].FirstOrDefault();
-        return new(sets[0].FirstOrDefault(), sets[1].FirstOrDefault(), payment, payment is null ? [] : PaymentSummary.Lines(payment));
+        return new(sets[0].FirstOrDefault(), sets[1].FirstOrDefault(), payment, payment is null ? [] : PaymentSummary.Lines(payment, sets[0].FirstOrDefault()?.Text("PStateName")));
     }
 
     /// <summary>The receipt's file name in PDFs/SA/{ZedId} (GenerateReceipt's name: the level, then _Payment_Receipt.pdf or ..._V2.pdf).</summary>

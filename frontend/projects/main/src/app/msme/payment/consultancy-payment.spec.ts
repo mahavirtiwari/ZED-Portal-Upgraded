@@ -177,7 +177,7 @@ describe('ConsultancyPaymentPage', () => {
     expect(el.textContent).toContain('23,600.00');
     expect(button('Back to Handholding support').getAttribute('href')).toBe('/msme/handholding?level=Silver');
     expect(el.textContent).not.toContain('Apply reward');
-    expect(el.textContent).not.toContain('Andhra Pradesh');
+    expect(el.textContent).not.toContain('Govt. subsidy');
 
     choose('tdsDeductible', 'Yes');
     await settled();
@@ -187,10 +187,16 @@ describe('ConsultancyPaymentPage', () => {
     expect(el.textContent).toContain('21,600.00');
   });
 
-  it('shows the Andhra Pradesh subsidy line for a state fee row', async () => {
-    await toPayment(options({ stateSubsidy: true, withoutReward: { ...options().withoutReward, StateSubsidyLabel: '(20%)', StateContributionAfterSubsidy: 23600, ApplicantContributionAfterSubsidy: 0 } }));
-    expect(el.textContent).toContain('Andhra Pradesh Govt. subsidy');
+  it('shows the subsidy line with the name of the state for a state fee row', async () => {
+    await toPayment(options({ stateSubsidy: true, withoutReward: { ...options().withoutReward, StateSubsidyLabel: '(20%)', StateName: 'Karnataka', StateContributionAfterSubsidy: 23600, ApplicantContributionAfterSubsidy: 0 } }));
+    expect(el.textContent).toContain('Karnataka Govt. subsidy');
     expect(el.textContent).toContain('(20%)');
+    expect(el.textContent).toContain('On what is left after the subsidy above');
+  });
+
+  it('has no line for the state when nothing is left after the central subsidy', async () => {
+    await toPayment(options({ stateSubsidy: true, withoutReward: { ...options().withoutReward, StateSubsidyLabel: '(100%)', StateName: 'Karnataka', StateContributionAfterSubsidy: 0, ApplicantContributionAfterSubsidy: 0 } }));
+    expect(el.textContent).not.toContain('Govt. subsidy');
   });
 
   it('says when milestone 1 covers all three milestones, and when a milestone was paid with it', async () => {

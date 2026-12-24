@@ -18,7 +18,7 @@ export interface ConsultancyConfirmation extends PaymentConfirmation {
 export interface ConsultancyOptions extends PaymentOptions {
   /** Milestone the payment is for (decided by the server). */
   milestone: number;
-  /** Andhra Pradesh state subsidy row (StateAssessmentFee). */
+  /** A row with the state's share (Admin → State Subsidies). */
   stateSubsidy: boolean;
   /** Milestone 1 charged for all three milestones (the schedule "pay all at milestone 1"). */
   coversAllMilestones?: boolean;

@@ -19,4 +19,9 @@ export const FEES_ROUTES: Routes = [
     path: 'expenditure-rates', title: 'ZED | Expenditure Rates',
     canActivate: [admin], loadComponent: () => import('./expenditure-rates').then((m) => m.ExpenditureRatesPage),
   },
+  // 2026-12-24 (the user): a state's subsidy on or off per state and level, for certification and handholding.
+  {
+    path: 'state-subsidies', title: 'ZED | State Subsidies',
+    canActivate: [admin], loadComponent: () => import('./state-subsidies').then((m) => m.StateSubsidiesPage),
+  },
 ];

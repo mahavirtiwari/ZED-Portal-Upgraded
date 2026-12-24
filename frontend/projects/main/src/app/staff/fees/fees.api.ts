@@ -151,6 +151,44 @@ export interface JoiningRewardSwitch {
 }
 
 /** Client for api/staff/fees (Zed.Main.Api AssessmentFeesController). Admin only; amounts are computed on the server. */
+/** A state's subsidy for one level: on or off, and its share (percent of what is left after the central subsidy) per enterprise type. */
+export interface StateLevelRule {
+  level: string;
+  name: string;
+  on: boolean;
+  micro: number;
+  small: number;
+  medium: number;
+  updatedBy: string | null;
+  updatedOn: string | null;
+}
+
+export type StateScheme = 'certification' | 'handholding';
+
+export interface StateRules {
+  code: string;
+  name: string;
+  certification: StateLevelRule[];
+  handholding: StateLevelRule[];
+}
+
+export interface StateSubsidies {
+  /** False before the database has the settings. */
+  ready: boolean;
+  states: StateRules[];
+  /** The states without a setting yet. */
+  others: { code: string; name: string }[];
+  /** The levels a state can be set for. */
+  levels: Record<StateScheme, { level: string; name: string }[]>;
+}
+
+export interface StateRuleRequest {
+  on: boolean;
+  micro: number | null;
+  small: number | null;
+  medium: number | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class FeesApi {
   private readonly http = inject(HttpClient);
@@ -226,6 +264,15 @@ export class FeesApi {
   /** Switches the portal's joining reward on or off. */
   switchJoiningReward(enabled: boolean): Observable<MessageResponse> {
     return this.http.put<MessageResponse>('/api/staff/fees/joining-reward', { enabled });
+  }
+
+  /** The state subsidies (2026-12-24): one setting for the three portals, whichever is chosen. */
+  stateSubsidies(): Observable<StateSubsidies> {
+    return this.http.get<StateSubsidies>('/api/staff/fees/state-subsidies');
+  }
+
+  saveStateSubsidy(state: string, scheme: StateScheme, level: string, req: StateRuleRequest): Observable<MessageResponse> {
+    return this.http.put<MessageResponse>(`/api/staff/fees/state-subsidies/${encodeURIComponent(state)}/${scheme}/${encodeURIComponent(level)}`, req);
   }
 
   /** Consultancy: milestone by milestone, or all three at milestone 1 from a date (Micro, Small and Medium alike). */

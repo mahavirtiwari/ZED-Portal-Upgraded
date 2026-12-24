@@ -334,7 +334,19 @@ public static class PaymentSummary
     /// </summary>
     internal static string Inr(string v) => Consultancy.ConsultancyPaymentSummary.Inr(v);
 
-    public static List<SummaryLine> Lines(IDictionary<string, object?> p)
+    /// <summary>
+    /// 2026-12-24 (the user: other states may give a subsidy too): "Andhra Pradesh Govt. Subsidy", with the name of the state of the
+    /// unit's plant (Msme.PStateName, written in capitals); "State Govt. Subsidy" when it is not known.
+    /// </summary>
+    internal static string StateLabel(string? state) =>
+        (string.IsNullOrWhiteSpace(state) ? "State" : StateName(state)) + " Govt. Subsidy ";
+
+    /// <summary>A state name of the masters (in capitals) as it is written: "ANDHRA PRADESH" → "Andhra Pradesh".</summary>
+    internal static string StateName(string name) =>
+        CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name.Trim().ToLowerInvariant()).Replace(" And ", " and ", StringComparison.Ordinal);
+
+    /// <param name="state">The state of the unit's plant, for the state subsidy's line.</param>
+    public static List<SummaryLine> Lines(IDictionary<string, object?> p, string? state = null)
     {
         var lines = new List<SummaryLine> { new("Certification Fee", "₹ " + Inr(V(p, "Total"))) };
         if (V(p, "UseCoupon") == "Yes")
@@ -343,14 +355,14 @@ public static class PaymentSummary
             lines.Add(new("Final Certification Fee", "₹ " + Inr(V(p, "TotalAfterCoupon")), "(After adjusting joining reward)"));
             lines.Add(new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + Inr(V(p, "SubsidyCoupon")), "(On final certification fee)"));
             if (StateShare(p, "StateSubsidyCoupon") is { } sc)
-                lines.Add(new("Andhra Pradesh Govt. Subsidy " + V(p, "StateSubsidyLabel"), "- ₹ " + Inr(sc), "(On final certification fee)"));
+                lines.Add(new(StateLabel(state) + V(p, "StateSubsidyLabel"), "- ₹ " + Inr(sc), "(On final certification fee)"));
         }
         else
         {
             lines.Add(new("Final Certification Fee", "₹ " + Inr(V(p, "Total"))));
             lines.Add(new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + Inr(V(p, "Subsidy"))));
             if (StateShare(p, "StateSubsidy") is { } ss)
-                lines.Add(new("Andhra Pradesh Govt. Subsidy " + V(p, "StateSubsidyLabel"), "- ₹ " + Inr(ss)));
+                lines.Add(new(StateLabel(state) + V(p, "StateSubsidyLabel"), "- ₹ " + Inr(ss)));
         }
         lines.Add(new("Amount Payable", "₹ " + Inr(V(p, "ApplicantContributionAfterSubsidy"))));
         lines.Add(new("Amount", "₹ " + Inr(V(p, "SubsidyAmount"))));

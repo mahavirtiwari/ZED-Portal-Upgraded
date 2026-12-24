@@ -126,8 +126,8 @@
                   }
                 }
                 <div class="less"><span>{{ 'Subsidy {rate}' | t: 'msme.payment.summary.subsidyLabel' : { rate: text('SubsidyLabel') } }}<small>{{ 'On the handholding fee' | t: 'msme.handholdingPayment.summary.subsidyNote' }}</small></span><strong>− ₹ {{ n('Subsidy') | inr }}</strong></div>
-                @if (text('StateSubsidyLabel')) {
-                  <div class="less"><span>{{ 'Andhra Pradesh Govt. subsidy {rate}' | t: 'msme.payment.summary.stateSubsidyLabel' : { rate: text('StateSubsidyLabel') } }}<small>{{ 'On the handholding fee' | t: 'msme.handholdingPayment.summary.subsidyNote' }}</small></span><strong>− ₹ {{ n('StateContributionAfterSubsidy') | inr }}</strong></div>
+                @if (text('StateSubsidyLabel') && n('StateContributionAfterSubsidy') > 0) {
+                  <div class="less"><span>{{ '{state} Govt. subsidy {rate}' | t: 'msme.payment.summary.stateShareLabel' : { state: text('StateName') || 'State', rate: text('StateSubsidyLabel') } }}<small>{{ 'On what is left after the subsidy above' | t: 'msme.payment.summary.stateShareNote' }}</small></span><strong>− ₹ {{ n('StateContributionAfterSubsidy') | inr }}</strong></div>
                 }
                 <div><span>{{ 'Amount before GST' | t: 'msme.payment.summary.beforeGstLabel' }}</span><strong>₹ {{ n('SubsidyAmount') | inr }}</strong></div>
                 <div><span>{{ gstLabel() }}</span><strong>₹ {{ n('GstAfterSubsidy') | inr }}</strong></div>

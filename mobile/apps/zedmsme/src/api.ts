@@ -107,6 +107,8 @@ export type PaymentDetails = {
   /** Handholding fee rows (SP_CONSULTANCY_MSME_GET_PAYMENT_DETAILS): the milestone, a state subsidy's label, and "pay all at milestone 1". */
   MileStone?: number | string | null;
   StateSubsidyLabel?: string | null;
+  /** The state whose subsidy it is (2026-12-24: any state the Admin switched on), in capitals. */
+  StateName?: string | null;
   PayAllAtMilestone1?: boolean | number | string | null;
 };
 

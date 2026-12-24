@@ -65,14 +65,9 @@ SELECT 'Micro', f.C, f.Fee, f.Fee * 0.18, f.Fee * 1.18, NULL, f.Fee, f.Fee * 0.1
        f.Fee * 0.2, f.Fee * 0.2, f.Fee * 0.2 * 0.18, f.Fee * 0.2 * 1.18, f.Fee * 0.2 * 0.02, f.Fee * 0.2 * 0.10,
        f.Fee * 0.2 * 1.18 - f.Fee * 0.2 * 0.02, f.Fee * 0.2 * 1.18 - f.Fee * 0.2 * 0.10, 1, 0, 80, m.M, 0
 FROM (VALUES ('Silver', 50000), ('Gold', 75000)) f (C, Fee) CROSS JOIN (VALUES (1), (2), (3)) m (M);
-DELETE FROM ZEDV4CHK_ZED_CONSULTANT.dbo.StateAssessmentFee WHERE StateCode = '28' AND EnterpriseTypee = 'Micro';
-INSERT ZEDV4CHK_ZED_CONSULTANT.dbo.StateAssessmentFee (StateName, EnterpriseTypee, Certification, AssessmentFee, Gst, Total, Coupon,
-        AssessmentFeeAfterCoupon, GstAfterCoupon, TotalAfterCoupon, SubsidyPer, SubsidyAmount, GstAfterSubsidy, ApplicantContributionAfterSubsidy,
-        StateContributionAfterSubsidy, Tds15, Tds75, NetPaybleTds15, NetPaybleTds75, IsActive, SpecialCategory, SubsidyPercentage, MileStone,
-        StateSubsidyPercentage, StateCode, BeforeStateSubsidyAmount, BeforeStateGstAfterSubsidy)
-SELECT 'ANDHRA PRADESH', 'Micro', f.C, f.Fee, f.Fee * 0.18, f.Fee * 1.18, NULL, f.Fee, f.Fee * 0.18, f.Fee * 1.18,
-       0, 0, 0, 0, f.Fee * 0.2 * 1.18, 0, 0, 0, 0, 1, 0, 80, m.M, 100, '28', f.Fee * 0.2, f.Fee * 0.2 * 0.18
-FROM (VALUES ('Silver', 50000), ('Gold', 75000)) f (C, Fee) CROSS JOIN (VALUES (1), (2), (3)) m (M);
+-- Andhra Pradesh pays what is left after the central subsidy (Admin -> State Subsidies, migration 0282).
+UPDATE ZEDV4CHK_ZED_CONSULTANT.dbo.StateAssessmentFee SET StateSubsidyOn = 1, StateSubsidyPercentage = 100
+WHERE StateCode = '28' AND StateSubsidyOn IS NOT NULL AND Certification IN ('Silver', 'Gold');
 
 -- The three units: certified on main, then copied to the Handholding database as a certified unit is.
 DECLARE @units TABLE (Zed varchar(50), MsmeId varchar(10), Name varchar(100), Lvl varchar(10), N int);

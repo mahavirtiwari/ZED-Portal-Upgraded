@@ -125,7 +125,7 @@ public sealed class ConsultancyPaymentCompletion(
         // A state-subsidy payment (StateAssessmentFee row) is never "pay all".
         var coversAll = milestone == "1" && payment is not null && payment.Text("StateSubsidyLabel").Length == 0
             && await CoversAllAsync(payment.Text("PaymentRefId"), ct);
-        return new(msme, payment, milestone, payment is null ? [] : ConsultancyPaymentSummary.Lines(payment, coversAll),
+        return new(msme, payment, milestone, payment is null ? [] : ConsultancyPaymentSummary.Lines(payment, coversAll, msme?.Text("PStateName")),
             sets[5].FirstOrDefault()?.Text("AutoEmailForAgency"), coversAll);
     }
 
@@ -264,7 +264,8 @@ public static class ConsultancyPaymentSummary
     }
 
     /// <param name="coversAll">2026-12-17: milestone 1 paid for all three milestones: the fee line says so.</param>
-    public static List<SummaryLine> Lines(IDictionary<string, object?> p, bool coversAll = false)
+    /// <param name="state">The state of the unit's plant, for the state subsidy's line.</param>
+    public static List<SummaryLine> Lines(IDictionary<string, object?> p, bool coversAll = false, string? state = null)
     {
         // A milestone paid at milestone 1 ("pay all at milestone 1", migration 0044): its Rs. 0 record.
         if (V(p, "PaymentType") == "PaidAtMilestone1")
@@ -275,7 +276,7 @@ public static class ConsultancyPaymentSummary
             new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + Inr(V(p, "Subsidy"))),
         };
         if (StateShare(p) is { } ss)
-            lines.Add(new("Andhra Pradesh Govt. Subsidy " + V(p, "StateSubsidyLabel"), "- ₹ " + Inr(ss)));
+            lines.Add(new(PaymentSummary.StateLabel(state) + V(p, "StateSubsidyLabel"), "- ₹ " + Inr(ss)));
         lines.Add(new("Amount Payable", "₹ " + Inr(V(p, "ApplicantContributionAfterSubsidy"))));
         lines.Add(new("Amount", "₹ " + Inr(V(p, "SubsidyAmount"))));
         lines.Add(new("GST(18%)", "₹ " + Inr(V(p, "GstAfterSubsidy"))));

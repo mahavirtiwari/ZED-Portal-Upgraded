@@ -77,7 +77,7 @@ public sealed class ConsultancyPaymentController(
 
     private static readonly string[] FeeFields =
     [
-        "Total", "Coupon", "TotalAfterCoupon", "SubsidyLabel", "Subsidy", "StateSubsidyLabel", "StateContributionAfterSubsidy",
+        "Total", "Coupon", "TotalAfterCoupon", "SubsidyLabel", "Subsidy", "StateSubsidyLabel", "StateName", "StateContributionAfterSubsidy",
         "ApplicantContributionAfterSubsidy", "SubsidyAmount", "GstAfterSubsidy", "Tds15", "Tds75", "NetPaybleTds15", "NetPaybleTds75",
     ];
 
@@ -343,7 +343,7 @@ public sealed class ConsultancyPaymentController(
         await HandholdingEligibility.StatusAsync(db, zedId, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, ct);
 
     private static Dictionary<string, object?> Pick(FeeOption fee) =>
-        FeeFields.ToDictionary(f => f, f => fee.Row.TryGetValue(f, out var v) && v is not DBNull ? v : null);
+        FeeFields.ToDictionary(f => f, f => fee.Row.TryGetValue(f, out var v) && v is not DBNull ? (f == "StateName" && v is string s ? PaymentSummary.StateName(s) : v) : null);
 
     /// <summary>
     /// Msme/GetUdyam + Msme/UpdateUdyamDetails as the handholding page used them: when the Udyam service
@@ -396,7 +396,7 @@ public sealed record ConsultancyFees(FeeOption? WithReward, FeeOption? WithoutRe
     public static Task<bool> RewardOnAsync(ISqlExecutor db, IServiceProvider services, ILogger log, CancellationToken ct) =>
         JoiningRewardSwitch.IsOnForAsync(PortalSystem.Consultancy, db, services.GetRequiredService<IPortalSettings>(), log, ct);
 
-    /// <summary>A StateAssessmentFee row (Andhra Pradesh state subsidy): it has a StateSubsidyLabel.</summary>
+    /// <summary>A row with a state's share (dbo.V4_STATE_FEE_ROWS): it has a StateSubsidyLabel.</summary>
     public static bool IsStateRow(FeeOption fee) => fee.Row.Text("StateSubsidyLabel").Length > 0;
 
     /// <summary>A "pay all at milestone 1" row (AssessmentFee.PayAllAtMilestone1, migration 0044), not a state row.</summary>

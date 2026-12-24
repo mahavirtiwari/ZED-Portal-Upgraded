@@ -153,7 +153,7 @@ describe('SurveillancePaymentPage', () => {
     expect(el.querySelector('.pay-lv')!.textContent).toContain('Bronze Surveillance');
     expect(el.textContent).toContain('Surveillance Assessment Fee');
     expect(el.textContent).toContain('1,180.00');
-    expect(el.textContent).not.toContain('Andhra Pradesh');
+    expect(el.textContent).not.toContain('Govt. subsidy');
     expect(el.querySelector('.payment-reward-block [data-key="msme.surveillance.payment.joiningReward.note"]')).not.toBeNull();
 
     button('Apply reward').click();

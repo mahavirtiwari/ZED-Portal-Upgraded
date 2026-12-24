@@ -47,12 +47,17 @@ export const milestoneTitle = (n: number) => MILESTONE_TITLES[n - 1] ?? '';
 
 const yes = (v: unknown) => v === true || v === 1 || v === '1' || (typeof v === 'string' && v.toLowerCase() === 'true');
 
+/** "ANDHRA PRADESH" as "Andhra Pradesh". */
+const stateName = (v: string | null | undefined) =>
+  (v ?? '').trim().toLowerCase().replace(/(^|\s)([a-z])/g, (m) => m.toUpperCase()).replace(/ And /g, ' and ') || 'State';
+
 /** The web page's notes over the summary: a state subsidy row, "pay all at milestone 1" (milestone 1, or 2 and 3 already paid). */
 export function handholdingNotes(fee: PaymentDetails | null | undefined, level: string): string[] {
   if (!fee) return [];
   const notes: string[] = [];
   const state = (fee.StateSubsidyLabel ?? '').trim();
-  if (state) notes.push(state);
+  // The label is the share alone, "(100%)": the state's name goes before it, as on the web page.
+  if (state) notes.push(state.startsWith('(') ? `${stateName(fee.StateName)} Govt. subsidy ${state}` : state);
   else if (yes(fee.PayAllAtMilestone1)) {
     const m = String(fee.MileStone ?? '');
     if (m === '1') notes.push(`This payment covers all three milestones of ${level} handholding. Milestones 2 and 3 will have nothing more to pay.`);

@@ -55,7 +55,7 @@ public sealed class MsmePaymentController(
 
     private static readonly string[] FeeFields =
     [
-        "Total", "Coupon", "TotalAfterCoupon", "SubsidyLabel", "Subsidy", "StateSubsidyLabel", "StateContributionAfterSubsidy",
+        "Total", "Coupon", "TotalAfterCoupon", "SubsidyLabel", "Subsidy", "StateSubsidyLabel", "StateName", "StateContributionAfterSubsidy",
         "ApplicantContributionAfterSubsidy", "SubsidyAmount", "GstAfterSubsidy", "Tds15", "Tds75", "NetPaybleTds15", "NetPaybleTds75",
         "IsEligibleStateSubsidy",
     ];
@@ -305,7 +305,7 @@ public sealed class MsmePaymentController(
     }
 
     private static Dictionary<string, object?> Pick(FeeOption fee) =>
-        FeeFields.ToDictionary(f => f, f => fee.Row.TryGetValue(f, out var v) && v is not DBNull ? v : null);
+        FeeFields.ToDictionary(f => f, f => fee.Row.TryGetValue(f, out var v) && v is not DBNull ? (f == "StateName" && v is string s ? PaymentSummary.StateName(s) : v) : null);
 
     /// <summary>
     /// MsmeController.UpdateUdyamDetails as the dashboard used it: when the Udyam service reports a
