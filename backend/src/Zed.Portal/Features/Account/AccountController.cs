@@ -41,7 +41,7 @@ public sealed class AccountController(
     {
         var user = ZedUser.FromPrincipal(User)!;
         if (string.IsNullOrEmpty(req.OldPassword)) return this.Problem400("Please enter valid data.");
-        if (req.NewPassword != req.ConfirmPassword) return this.Problem400("NewPassword and ConfirmPassword should be same.");
+        if (req.NewPassword != req.ConfirmPassword) return this.Problem400("The new password and the confirm password do not match.");
         if (PasswordPolicy.Validate(req.NewPassword) is { } policyError) return this.Problem400(policyError);
         if (user.IsSubUser) return await ChangeSubUserPasswordAsync(user, req, ct);
 
@@ -80,7 +80,7 @@ public sealed class AccountController(
         }
 
         await HttpContext.SignOutZedUserAsync();
-        return new MessageResponse("Password changed successful. Please login with your new password.");
+        return new MessageResponse("Password changed successfully. Please login with your new password.");
     }
 
     /// <summary>A sub-user changes its own password (dbo.V4SubUsers), never its owner's.</summary>
@@ -110,6 +110,6 @@ public sealed class AccountController(
             }
         }
         await HttpContext.SignOutZedUserAsync();
-        return new MessageResponse("Password changed successful. Please login with your new password.");
+        return new MessageResponse("Password changed successfully. Please login with your new password.");
     }
 }

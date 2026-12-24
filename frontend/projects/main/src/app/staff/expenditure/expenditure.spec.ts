@@ -251,6 +251,7 @@ describe('ExpenditurePage', () => {
 
   it('formats rupees, pills and rate lines', () => {
     expect(rupees(2049000)).toBe('₹ 20,49,000');
+    expect(rupees(1234.5)).toBe('₹ 1,234.50');
     expect(rupeesShort(28200000)).toBe('₹ 2.8 Cr');
     expect(poPill('Low', 9)).toEqual({ text: '9 left', tone: 'is-pending' });
     expect(poPill('NoPo', null).text).toBe('No PO');

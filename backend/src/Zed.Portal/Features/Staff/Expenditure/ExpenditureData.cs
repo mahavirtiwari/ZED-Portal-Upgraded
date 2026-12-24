@@ -129,9 +129,9 @@ public static class ExpenditureParties
     /// <summary>
     /// 2026-12-05 (Operation Admin audit): the parties inside the login's scope. An operation admin limited to some assessment
     /// agencies (migration 0087) saw every agency's figures, POs and payable here while its Agencies page listed only its own.
-    /// </summary>
     /// 2026-12-24 (Master Admin audit): the same limit as the Agencies page (its sector and states too). A purchase order and an invoice
     /// are per agency, so an agency serving both sectors keeps its full figures.
+    /// </summary>
     public static async Task<List<ExpenditureParty>> ForAsync(ISqlExecutor db, ZedUser user, Users.LoginUserScope scope, CancellationToken ct) =>
         (await ForAsync(db, user, ct)).Where(p => user.RoleId == (int)UserRole.Agency ? scope.Scope.AllowsAgency(p.Id) : scope.AllowsAgency(p.Id)).ToList();
 

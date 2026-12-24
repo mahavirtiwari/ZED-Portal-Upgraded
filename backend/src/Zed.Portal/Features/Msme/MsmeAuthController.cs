@@ -139,7 +139,7 @@ public sealed class MsmeAuthController(
     public async Task<ActionResult<MessageResponse>> ResetPassword(ResetPasswordRequest req, [FromServices] MsmePasswordResets resets, CancellationToken ct)
     {
         if (req.NewPassword != req.ConfirmPassword)
-            return this.Problem400("NewPassword and ConfirmPassword should be same.");
+            return this.Problem400("The new password and the confirm password do not match.");
         if (PasswordPolicy.Validate(req.NewPassword) is { } policyError)
             return this.Problem400(policyError);
 

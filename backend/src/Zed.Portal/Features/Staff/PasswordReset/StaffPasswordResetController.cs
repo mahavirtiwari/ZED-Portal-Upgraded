@@ -55,7 +55,7 @@ public sealed class StaffPasswordResetController(StaffPasswordResets resets, ICa
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]
     public async Task<ActionResult<MessageResponse>> Reset(NewPasswordRequest req, CancellationToken ct)
     {
-        if (req.NewPassword != req.ConfirmPassword) return this.Problem400("NewPassword and ConfirmPassword should be same.");
+        if (req.NewPassword != req.ConfirmPassword) return this.Problem400("The new password and the confirm password do not match.");
         if (PasswordPolicy.Validate(req.NewPassword) is { } policyError) return this.Problem400(policyError);
         var error = await resets.ResetAsync(req.Token, req.NewPassword!, HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
         if (error is not null) return this.Problem400(error);

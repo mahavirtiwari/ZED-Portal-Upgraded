@@ -45,6 +45,7 @@ type View = 'agencies' | 'organisations';
     .xp-card { padding: 0; overflow: hidden; margin-bottom: 16px; }
     .xp-card h2 { margin: 0; padding: 14px 16px; font-size: 16px; font-weight: 700; color: var(--zt-ink); display: flex; align-items: center; gap: 8px; }
     .xp-card h2 .btn { margin-left: auto; }
+    .xp-early > p { margin: 0; padding: 0 16px 12px; }
     .xp-table { min-width: 1040px; margin: 0; }
     .xp-table th, .xp-table td { padding-left: 10px; padding-right: 10px; }
     .xp-table th { white-space: nowrap; }

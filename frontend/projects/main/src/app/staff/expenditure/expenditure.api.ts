@@ -540,10 +540,11 @@ function params(f: object): HttpParams {
 }
 
 const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+const INR_PAISE = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** "₹ 9,80,000" (Indian grouping). */
+/** "₹ 9,80,000" (Indian grouping); paise always as two digits: "₹ 1,234.50". */
 export function rupees(v: number | null | undefined): string {
-  return v === null || v === undefined ? '—' : `₹ ${INR.format(v)}`;
+  return v === null || v === undefined ? '—' : `₹ ${(Number.isInteger(v) ? INR : INR_PAISE).format(v)}`;
 }
 
 /** A count with the Indian thousand separators: "3,087". */
