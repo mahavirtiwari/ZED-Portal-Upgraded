@@ -61,6 +61,7 @@ public sealed class SurveillanceMsmeController(
         // The procedure always returns a row; its columns are NULL for a unit that is not in this database.
         if (row.Count == 0 || !row.TryGetValue("BronzeStatus", out var bronze) || bronze is null or DBNull)
             return LegacyJson(new MsmeStatus { status = "0", errorMessage = "Invalid ZED ID." });
+        await ZedXAppStatus.MergeAsync(db, zedId, row, log, ct, surveillance: true);   // 2026-12-24: ZED-X and the added levels, as main's
         var status = MsmeController.StatusFrom(row);
         status.status = "1";
         return LegacyJson(status);

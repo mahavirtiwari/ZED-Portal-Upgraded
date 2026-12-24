@@ -42,13 +42,19 @@ internal static class ZedXAppStatus
         "CASE WHEN dbo.FN_V4_FLOW_DESKTOP(c.AssessmentFlow, 'ZEDX') = 1 THEN 'Desktop' ELSE 'Site' END AS ZEDXAssessmentMode " +
         "FROM dbo.Msme m LEFT JOIN dbo.MsmeCertifications c ON c.ZedId = m.ZedId AND c.Certification = 'ZEDX' WHERE m.ZedId = @ZedId;";
 
+    /// <summary>
+    /// 2026-12-24 (full application run): the same for a surveillance round, on ZED_SURVEILLANCE: remote or onsite, never desktop, and
+    /// dbo.FN_V4_FLOW_DESKTOP is main's only. Without ZED-X's columns the app had no surveillance NC to open for it.
+    /// </summary>
+    internal static string Surveillance(string sql) => System.Text.RegularExpressions.Regex.Replace(sql, @"dbo\.FN_V4_FLOW_DESKTOP\([^)]*\) = 1", "1 = 0");
+
     /// <summary>ZED-X's row for the unit, or null (unknown unit, or migration 0029 not applied).</summary>
-    public static async Task<Row?> ReadAsync(ISqlExecutor db, string? zedId, ILogger log, CancellationToken ct)
+    public static async Task<Row?> ReadAsync(ISqlExecutor db, string? zedId, ILogger log, CancellationToken ct, bool surveillance = false)
     {
         if (string.IsNullOrWhiteSpace(zedId)) return null;
         try
         {
-            return (await db.QuerySqlAsync<Row>(Sql, new { ZedId = zedId }, ct)).FirstOrDefault();
+            return (await db.QuerySqlAsync<Row>(surveillance ? Surveillance(Sql) : Sql, new { ZedId = zedId }, ct)).FirstOrDefault();
         }
         catch (DbException ex)
         {
@@ -61,11 +67,11 @@ internal static class ZedXAppStatus
     /// Adds ZED-X's columns to a status row of SP_APP_MSME_STATUS (left as it is when they cannot be read), and since
     /// 2026-11-08 those of every other V4 level (the levels the Admin added) under the same names ({Code}Status, ...).
     /// </summary>
-    public static async Task MergeAsync(ISqlExecutor db, string? zedId, IDictionary<string, object?> row, ILogger log, CancellationToken ct)
+    public static async Task MergeAsync(ISqlExecutor db, string? zedId, IDictionary<string, object?> row, ILogger log, CancellationToken ct, bool surveillance = false)
     {
-        await MergeZedXAsync(db, zedId, row, log, ct);
+        await MergeZedXAsync(db, zedId, row, log, ct, surveillance);
         foreach (var level in LevelRegistry.V4Codes.Where(c => c != Level))
-            await MergeLevelAsync(db, zedId, level, row, log, ct);
+            await MergeLevelAsync(db, zedId, level, row, log, ct, surveillance);
     }
 
     /// <summary>The columns of a V4 level other than ZED-X, under fixed names (the level's code is letters and digits).</summary>
@@ -101,12 +107,13 @@ internal static class ZedXAppStatus
     }
 
     /// <summary>Another V4 level's row for the unit, or null (unknown unit, or its column not added yet).</summary>
-    public static async Task<LevelRow?> ReadLevelAsync(ISqlExecutor db, string? zedId, string level, ILogger log, CancellationToken ct)
+    public static async Task<LevelRow?> ReadLevelAsync(ISqlExecutor db, string? zedId, string level, ILogger log, CancellationToken ct, bool surveillance = false)
     {
         if (string.IsNullOrWhiteSpace(zedId) || !LevelRegistry.IsV4(level)) return null;
+        var sql = LevelSql(LevelRegistry.Canonical(level)!);
         try
         {
-            return (await db.QuerySqlAsync<LevelRow>(LevelSql(LevelRegistry.Canonical(level)!), new { ZedId = zedId, Level = LevelRegistry.Canonical(level) }, ct))
+            return (await db.QuerySqlAsync<LevelRow>(surveillance ? Surveillance(sql) : sql, new { ZedId = zedId, Level = LevelRegistry.Canonical(level) }, ct))
                 .FirstOrDefault();
         }
         catch (DbException ex)
@@ -116,9 +123,9 @@ internal static class ZedXAppStatus
         }
     }
 
-    private static async Task MergeLevelAsync(ISqlExecutor db, string? zedId, string level, IDictionary<string, object?> row, ILogger log, CancellationToken ct)
+    private static async Task MergeLevelAsync(ISqlExecutor db, string? zedId, string level, IDictionary<string, object?> row, ILogger log, CancellationToken ct, bool surveillance)
     {
-        if (await ReadLevelAsync(db, zedId, level, log, ct) is not { } r) return;
+        if (await ReadLevelAsync(db, zedId, level, log, ct, surveillance) is not { } r) return;
         row[level + "Status"] = r.Status;
         row[level + "StatusOfNc"] = r.StatusOfNc;
         row[level + "StatusOfNc1"] = r.StatusOfNc1;
@@ -136,9 +143,9 @@ internal static class ZedXAppStatus
         row[level + "AssessmentMode"] = r.AssessmentMode;
     }
 
-    private static async Task MergeZedXAsync(ISqlExecutor db, string? zedId, IDictionary<string, object?> row, ILogger log, CancellationToken ct)
+    private static async Task MergeZedXAsync(ISqlExecutor db, string? zedId, IDictionary<string, object?> row, ILogger log, CancellationToken ct, bool surveillance)
     {
-        if (await ReadAsync(db, zedId, log, ct) is not { } r) return;
+        if (await ReadAsync(db, zedId, log, ct, surveillance) is not { } r) return;
         row["ZEDXStatus"] = r.ZEDXStatus;
         row["ZEDXStatusOfNc"] = r.ZEDXStatusOfNc;
         row["ZEDXStatusOfNc1"] = r.ZEDXStatusOfNc1;

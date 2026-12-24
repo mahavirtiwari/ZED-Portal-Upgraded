@@ -61,8 +61,12 @@ public static class SiteReviewFiles
             ? null
             : Url(zedId, certification, $"mobileapi/{(moved ? "CertifiedPhotos" : "Photos")}/{zedId}/{certification}/{folder}/{file.Trim()}");
 
-    /// <summary>The path, its moved/not-moved counterpart, and both again in the MSME's own folder.</summary>
-    public static IEnumerable<string> StorageCandidates(string relative, string zedId)
+    /// <summary>
+    /// The path, its moved/not-moved counterpart, and both again in the MSME's own folder. 2026-12-24 (full application run): a
+    /// surveillance round shows main's evidences and the unit's own NC replies under the same address; the replies are stored by the
+    /// surveillance app server, so its folder comes last (<paramref name="surveillance"/>). They answered 404 before.
+    /// </summary>
+    public static IEnumerable<string> StorageCandidates(string relative, string zedId, bool surveillance = false)
     {
         var s = relative.Split('/');
         var variants = new List<string[]> { s };
@@ -75,6 +79,8 @@ public static class SiteReviewFiles
         var baseId = AssessmentInput.BaseZedId(zedId);
         if (!Eq(baseId, s[2]))
             variants.AddRange(variants.ToList().Select(v => { var c = (string[])v.Clone(); c[2] = baseId; return c; }));
+        if (surveillance && Eq(s[0], "mobileapi") && (Eq(s[1], "Photos") || Eq(s[1], "CertifiedPhotos")))
+            variants.AddRange(variants.ToList().Select(v => { var c = (string[])v.Clone(); c[0] = "surveillancemobileapi"; return c; }));
         return variants.Select(v => string.Join('/', v)).Distinct(StringComparer.OrdinalIgnoreCase);
     }
 

@@ -105,6 +105,25 @@ public sealed class SurveillanceMsmeNcTests : IDisposable
         Assert.Equal(Zed, SurveillanceAppHost.Arg(_t.Args("SP_APP_MSME_STATUS"), "ZedId"));
     }
 
+    /// <summary>2026-12-24 (full application run): without ZED-X's status the app had no NC to open, so the unit could not reply to it.</summary>
+    [Fact]
+    public async Task GetMsmeStatus_answers_ZED_Xs_surveillance_nc_without_mains_flow_function()
+    {
+        _t.Fake.Procs["SP_APP_MSME_STATUS"] = _ => FakeSql.Sets([new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["BronzeStatus"] = 0, ["SilverStatus"] = 0, ["GoldStatus"] = 0, ["FinancialAssistanceStatus"] = 0,
+        }]);
+        _t.Fake.Queries["SELECT CASE WHEN 1 = 0 THEN"] = _ => [new
+        {
+            ZEDXStatus = 3, ZEDXStatusOfNc = 1, ZEDXStatusOfNc1 = 1, ZEDXStatusOfNc2 = 0, ZEDXStatusOfNc3 = 0, ZEDXStatusOfNc4 = 0,
+            ZEDXStatusOfNc5 = 0, ZEDXSelfieStatus = 0, Nc1StatusTextZEDX = "NC 1 raised", ZEDXAssessmentMode = "Site",
+        }];
+        var e = await Post("/Msme/GetMsmeStatus", new { userName = Zed, version = "2.0" }, await MainToken());
+        AssertOk(e);
+        Assert.Equal(1, e.GetProperty("zedx").GetProperty("nc1Status").GetInt32());
+        Assert.Equal("NC 1 raised", e.GetProperty("zedx").GetProperty("nc1StatusText").GetString());
+    }
+
     [Fact]
     public async Task GetMsmeStatus_of_a_unit_without_a_surveillance_row_keeps_the_old_failure()
     {
