@@ -30,16 +30,19 @@ public sealed partial class RemoteAssessmentController
         "INSERT INTO dbo.ZedDailyAttendance (ZedId, Certification, ConsultantId, [Timestamp], CreatedDate, RefId, AttendanceType, Comments) " +
         "VALUES (@ZedId, @Certification, @UserId, @Stamp, GETDATE(), @RefId, @Type, @Comments);";
 
-    /// <summary>A refusal when the lead assessor has no punch-in or no punch-out on this unit, else no row.</summary>
+    /// <summary>
+    /// A refusal when the lead assessor has no punch-in or no punch-out on this unit, else no row. 2026-12-24: only punches made
+    /// since this application or surveillance round began count (an earlier round's stay under the same ZED ID).
+    /// </summary>
     internal const string AttendanceCompleteSql = """
         SELECT CASE
             WHEN NOT EXISTS (SELECT 1 FROM dbo.ZedDailyAttendance A JOIN dbo.MsmeCertifications C ON C.ZedId = A.ZedId AND C.Certification = A.Certification
                              WHERE A.ZedId = @ZedId AND A.Certification = @Certification AND A.ConsultantId = C.SiteAssessorId
-                               AND A.FinancialAssistanceId IS NULL AND UPPER(LTRIM(RTRIM(A.AttendanceType))) = 'LOGIN')
+                               AND A.CreatedDate >= ISNULL(C.CreatedDate, '19000101') AND A.FinancialAssistanceId IS NULL AND UPPER(LTRIM(RTRIM(A.AttendanceType))) = 'LOGIN')
                 THEN 'Please punch in on the Attendance tab.'
             WHEN NOT EXISTS (SELECT 1 FROM dbo.ZedDailyAttendance A JOIN dbo.MsmeCertifications C ON C.ZedId = A.ZedId AND C.Certification = A.Certification
                              WHERE A.ZedId = @ZedId AND A.Certification = @Certification AND A.ConsultantId = C.SiteAssessorId
-                               AND A.FinancialAssistanceId IS NULL AND UPPER(LTRIM(RTRIM(A.AttendanceType))) = 'LOGOUT')
+                               AND A.CreatedDate >= ISNULL(C.CreatedDate, '19000101') AND A.FinancialAssistanceId IS NULL AND UPPER(LTRIM(RTRIM(A.AttendanceType))) = 'LOGOUT')
                 THEN 'Please punch out on the Attendance tab before the final submit.'
         END AS ErrorMessage;
         """;

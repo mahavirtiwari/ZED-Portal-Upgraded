@@ -12,12 +12,19 @@ namespace Zed.Portal.Features.Staff.SiteReview;
 /// </summary>
 public static class SiteAttendance
 {
+    /// <remarks>
+    /// 2026-12-24 (full application run): only the punches made since the record began. The procedures that keep an earlier
+    /// surveillance round, a rejected application or an earlier certificate under a ZED ID of its own never moved the punches, so
+    /// the next round or application showed the old ones.
+    /// </remarks>
     internal const string Sql =
         "SELECT A.ConsultantId, U.UserName AS AssessorName, A.AttendanceType, A.[Timestamp] AS Stamp, A.CreatedDate, A.Latitude, A.Longitude, A.PhotoId, " +
         // 2026-12-04: the punch selfie face check (migration 0134).
         "A.FaceStatus, A.FaceScore, A.FaceAttempts " +
         "FROM dbo.ZedDailyAttendance A LEFT JOIN dbo.Users U ON U.UserId = A.ConsultantId " +
-        "WHERE A.ZedId = @ZedId AND A.Certification = @Certification AND A.FinancialAssistanceId IS NULL ORDER BY A.CreatedDate, A.Id;";
+        "WHERE A.ZedId = @ZedId AND A.Certification = @Certification AND A.FinancialAssistanceId IS NULL " +
+        "AND A.CreatedDate >= ISNULL((SELECT MAX(C.CreatedDate) FROM dbo.MsmeCertifications C WHERE C.ZedId = A.ZedId AND C.Certification = A.Certification), '19000101') " +
+        "ORDER BY A.CreatedDate, A.Id;";
 
     public sealed class Punch
     {

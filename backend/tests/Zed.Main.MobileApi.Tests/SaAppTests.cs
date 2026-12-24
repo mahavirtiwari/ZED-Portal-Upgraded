@@ -626,6 +626,28 @@ public sealed class SaAppTests : IDisposable
     }
 
     /// <summary>
+    /// 2026-12-24 (full application run): a remote surveillance round opens in the app only when it was begun there; the app's
+    /// punches of the unit's earlier onsite round do not make it so. On ZED_SURVEILLANCE next to ZED_TEST_SQL's main database.
+    /// </summary>
+    [Fact]
+    public async Task An_earlier_rounds_punch_does_not_open_a_remote_round_in_the_app()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        b.InitialCatalog = b.InitialCatalog.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.Ordinal);
+        await using var conn = new Microsoft.Data.SqlClient.SqlConnection(b.ConnectionString);
+        await conn.OpenAsync();
+        await using var tx = conn.BeginTransaction();
+        var key = new { ZedId = "ZEDMPUNCHES2", Certification = "Silver" };
+        const string punch = "INSERT dbo.ZedDailyAttendance (ZedId, Certification, ConsultantId, AttendanceType, CreatedDate) VALUES (@ZedId, @Certification, 'LEAD1', 'LOGIN', ";
+        await Dapper.SqlMapper.ExecuteAsync(conn, punch + "DATEADD(MONTH, -20, GETDATE()))", key, tx);
+        await Dapper.SqlMapper.ExecuteAsync(conn, "INSERT dbo.MsmeCertifications (ZedId, Certification, AssessmentVisit, CreatedDate) VALUES (@ZedId, @Certification, 'Remote', DATEADD(DAY, -1, GETDATE()))", key, tx);
+        Assert.Equal(0, await Dapper.SqlMapper.ExecuteScalarAsync<int>(conn, SaAppData.SurveillanceOnsiteVisitSql, key, tx));
+        await Dapper.SqlMapper.ExecuteAsync(conn, punch + "GETDATE())", key, tx);
+        Assert.Equal(1, await Dapper.SqlMapper.ExecuteScalarAsync<int>(conn, SaAppData.SurveillanceOnsiteVisitSql, key, tx));
+    }
+
+    /// <summary>
     /// 2026-12-03: the paged reports and their counts on a real database (ZED_TEST_SQL = a connection string of a migrated
     /// database, e.g. the local ZEDV4CHK_ZEDCS_V2_LIVE): the rows map, a page holds what the counts say, every filter runs.
     /// </summary>
