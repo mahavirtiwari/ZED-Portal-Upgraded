@@ -106,7 +106,7 @@ public sealed partial class ReportLinks(IDataProtectionProvider protection, IOpt
 
     /// <summary>The file of a genuine photo token, checked again against the record's folder; null otherwise.</summary>
     /// <param name="appRoots">Where the consultant app's files are (<c>c</c> tokens; none on a host that does not show them).</param>
-    public string? OpenPhoto(string? token, string storageRoot, Func<string, string?> findStored,
+    public string? OpenPhoto(string? token, IReadOnlyList<string> storageRoots, Func<string, string?> findStored,
         IReadOnlyList<(string Root, bool AppLayout)>? appRoots = null)
     {
         if (Unprotect(PhotoProtector, token) is not { } payload) return null;
@@ -114,7 +114,7 @@ public sealed partial class ReportLinks(IDataProtectionProvider protection, IOpt
         if (parts.Length != 3 || !AssessmentInput.IsId(parts[1])) return null;
         return parts[0] switch
         {
-            "p" => ReportPhotos.Open(storageRoot, parts[1], parts[2]),
+            "p" => ReportPhotos.Open(storageRoots, parts[1], parts[2]),
             "c" when appRoots is not null && !parts[2].EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) => AppFile(parts[1], parts[2], appRoots),
             "m" when MapPattern().Match(parts[2]) is { Success: true } m &&
                      string.Equals(m.Groups["id"].Value, AssessmentInput.BaseZedId(parts[1]), StringComparison.OrdinalIgnoreCase) => findStored(parts[2]),

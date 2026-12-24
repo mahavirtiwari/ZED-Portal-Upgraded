@@ -23,6 +23,9 @@ public sealed class PortalOptions
     /// </summary>
     public string StorageRoot { get; set; } = "App_Data/storage";
 
+    /// <summary>The folder of the mobile apps' files when it is not <see cref="StorageRoot"/> (Portal:AssessmentStorageRoot); empty = the same.</summary>
+    public string? AssessmentStorageRoot { get; set; }
+
     /// <summary>
     /// V4: whether the staff dashboard figures count the four test Udyam numbers the ministry's Power BI leaves out. Not set:
     /// counted everywhere but in Production, so units registered on the test server with them show up.

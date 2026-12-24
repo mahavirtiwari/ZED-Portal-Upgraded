@@ -12,8 +12,10 @@ namespace Zed.Portal.Features.Documents;
 /// Besides the stores of <see cref="SitePhotoPaths"/>, the surveillance app's desktop stores
 /// (<c>surveillancemobileapi/Photos</c> and <c>/CertifiedPhotos</c>, used by the surveillance report) are known here.
 /// </summary>
-public sealed partial class ReportPhotos(string storageRoot, string recordZedId) : IDisposable
+public sealed partial class ReportPhotos(IReadOnlyList<string> storageRoots, string recordZedId) : IDisposable
 {
+    public ReportPhotos(string storageRoot, string recordZedId) : this([storageRoot], recordZedId) { }
+
     private const int MaxPixels = 900;
     private readonly Dictionary<string, SKImage?> _cache = new(StringComparer.OrdinalIgnoreCase);
     private readonly string _baseZedId = AssessmentInput.BaseZedId(recordZedId);
@@ -69,15 +71,16 @@ public sealed partial class ReportPhotos(string storageRoot, string recordZedId)
     /// The file of a path <see cref="Locate"/> gave, checked again (a photo store, the record's own folder, inside the storage
     /// root), else null.
     /// </summary>
-    public static string? Open(string storageRoot, string recordZedId, string relative)
+    public static string? Open(IReadOnlyList<string> storageRoots, string recordZedId, string relative)
     {
-        var photos = new ReportPhotos(storageRoot, recordZedId);
+        var photos = new ReportPhotos(storageRoots, recordZedId);
         return photos.Relative(relative) is { } checkedPath ? photos.FullPath(checkedPath) : null;
     }
 
+    /// <summary>The apps write {root}\mobileapi\Photos or {root}\Photos (<see cref="MsmeFilePaths.AppLayoutCandidates"/>); both are read.</summary>
     private string? FullPath(string relative) =>
-        StorageCandidates(relative)
-            .Select(c => MsmeFilePaths.Resolve(storageRoot, c))
+        storageRoots
+            .SelectMany(root => StorageCandidates(relative).SelectMany(MsmeFilePaths.AppLayoutCandidates).Select(c => MsmeFilePaths.Resolve(root, c)))
             .FirstOrDefault(p => p is not null && File.Exists(p));
 
     private string? Relative(string value)

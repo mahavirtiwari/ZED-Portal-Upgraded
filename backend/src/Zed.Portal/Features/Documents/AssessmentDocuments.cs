@@ -575,7 +575,7 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         using var lastPage = Image(assets, "ReportLastPage.jpg");
         // The old page showed ~/GoogleMaps/{ZedId}_{Level}.jpg when a static map had been downloaded earlier.
         using var map = Map(surveillance ? "Surveillance/" : "", zedId, level);
-        using var photos = new ReportPhotos(_storage.Root, zedId);
+        using var photos = new ReportPhotos(_storage.PhotoRoots, zedId);
         // The disclaimer states the level's validity (Administration → Certification Levels; main's, also for surveillance).
         var settings = await CertificationLevels.FindAsync(db, level, log, ct, fromOtherDatabase: surveillance);
 
@@ -616,7 +616,7 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         using var desired = Image(assets, $"Level{level}.png");
         using var lastPage = Image(assets, "ReportLastPage.jpg");
         using var map = Map("Consultancy/", zedId, level);
-        using var photos = new ReportPhotos(_storage.Root, zedId);
+        using var photos = new ReportPhotos(_storage.PhotoRoots, zedId);
 
         var numbers = await Zed.Core.Assessment.ParameterNumbers.LoadAsync(consultancyDb, "dbo", level, log, ct);   // ZED_CONSULTANT's own questionnaire
         var pdf = MilestoneReport.Render(sets, new MilestoneReport.Assets(cover, header, existing, desired, lastPage, map), photos, numbers);

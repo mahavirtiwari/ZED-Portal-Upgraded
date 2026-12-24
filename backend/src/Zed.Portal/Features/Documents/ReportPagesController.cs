@@ -68,7 +68,7 @@ public sealed class ReportPagesController(
     public IActionResult Photo(string? t)
     {
         var storage = new DocumentStorage(env, portal);
-        if (links.OpenPhoto(t, storage.Root, storage.Find, AppRoots()) is not { } path) return NotFound();
+        if (links.OpenPhoto(t, storage.PhotoRoots, storage.Find, AppRoots()) is not { } path) return NotFound();
         using var image = ReportPhotos.Downscale(path, PhotoPixels);
         if (image is null)
         {

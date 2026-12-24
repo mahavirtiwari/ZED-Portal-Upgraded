@@ -409,6 +409,30 @@ public sealed class DocumentsTests : IDisposable
         Assert.True(Math.Max(big.Width, big.Height) <= 900);
     }
 
+    /// <summary>2026-12-24 (full application run): the live app server writes {AssessmentStorageRoot}\SaPhotos, without the mobileapi folder;
+    /// the reports looked in {StorageRoot}\mobileapi only and showed no photos.</summary>
+    [Fact]
+    public void Report_photos_are_found_where_the_live_apps_write_them()
+    {
+        _host.AssessmentStorageRoot = _host.StorageRoot + "-services";
+        var env = _host.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
+        var storage = new DocumentStorage(env, _host.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Zed.Core.Http.PortalOptions>>());
+        Assert.Equal([Path.GetFullPath(_host.AssessmentStorageRoot), Path.GetFullPath(_host.StorageRoot)], storage.PhotoRoots);
+
+        var file = Path.Combine(_host.AssessmentStorageRoot, "SaPhotos", Me, "Silver", "BasicInfo", "P1.jpg");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.Copy(Directory.GetFiles(_host.StorageRoot, "p1.jpg", SearchOption.AllDirectories)[0], file);
+        var asked = $"https://loginzed.msme.gov.in/mobileapi/SaPhotos/{Me}/Silver/BasicInfo/P1.jpg";
+
+        using var photos = new ReportPhotos(storage.PhotoRoots, Me);
+        Assert.NotNull(photos.Load(asked));
+        var relative = photos.Locate([asked]);
+        Assert.Equal(file, ReportPhotos.Open(storage.PhotoRoots, Me, relative!), ignoreCase: true);
+        Assert.Null(ReportPhotos.Open(storage.PhotoRoots, Other, relative!));
+        using var old = new ReportPhotos(_host.StorageRoot, Me);
+        Assert.Null(old.Load(asked));
+    }
+
     // ----- regeneration
 
     [Fact]

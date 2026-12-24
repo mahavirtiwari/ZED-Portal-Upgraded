@@ -144,7 +144,7 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
         var visit = VisitOf(flow);
         string Final(ReportRequirement r) => FinalConformance(caseRows, r, flow);
 
-        using var photos = new ReportPhotos(_renderer.Storage.Root, recordId);
+        using var photos = new ReportPhotos(_renderer.Storage.PhotoRoots, recordId);
         string? Photo(IEnumerable<string> candidates) => photos.Locate(candidates) is { } relative ? links.Photo(recordId, relative) : null;
 
         // ----- findings (the first assessment) and their results by section
@@ -325,7 +325,7 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
         var consultant = unit.Text("DesktopAssessorName");
         var dates = own ? MilestoneReport.Dates(unit, data.Milestone).Replace("\n", " · ", StringComparison.Ordinal) : "";
 
-        using var photos = new ReportPhotos(_renderer.Storage.Root, zedId);
+        using var photos = new ReportPhotos(_renderer.Storage.PhotoRoots, zedId);
         // An earlier round's photos moved to its label's folder (GoldR1, HandholdingRounds.MoveEarlierFolder).
         string? Photo(IEnumerable<string> candidates) =>
             photos.Locate(Zed.Core.Handholding.HandholdingRounds.EarlierPaths(candidates, zedId, level)) is { } relative ? links.Photo(zedId, relative) : null;

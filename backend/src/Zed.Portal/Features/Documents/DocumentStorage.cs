@@ -176,6 +176,19 @@ public sealed class DocumentStorage(IWebHostEnvironment env, IOptions<PortalOpti
 {
     public string Root { get; } = Path.GetFullPath(Path.Combine(env.ContentRootPath, portal.Value.StorageRoot));
 
+    /// <summary>
+    /// Where a report looks for the apps' photos, in order: Portal:AssessmentStorageRoot when set, then <see cref="Root"/>, as
+    /// every other page (<see cref="MsmeFilePaths.AppFileRoots"/>). 2026-12-24 (full application run): the reports read
+    /// <see cref="Root"/> only, so with the live layout they had no product and site photos.
+    /// </summary>
+    public IReadOnlyList<string> PhotoRoots { get; } =
+    [
+        .. new[] { portal.Value.AssessmentStorageRoot, portal.Value.StorageRoot }
+            .Where(r => !string.IsNullOrWhiteSpace(r))
+            .Select(r => Path.GetFullPath(Path.Combine(env.ContentRootPath, r!)))
+            .Distinct(StringComparer.OrdinalIgnoreCase),
+    ];
+
     /// <summary>Folder of the bundled templates (certificate backgrounds, report images).</summary>
     public string AssetsFolder { get; } = Path.Combine(AppContext.BaseDirectory, "Assets", "Documents");
 
