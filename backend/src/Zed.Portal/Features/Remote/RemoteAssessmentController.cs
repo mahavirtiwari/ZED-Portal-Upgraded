@@ -1472,7 +1472,8 @@ public sealed partial class RemoteAssessmentController(
 
     /// <summary>
     /// The checks the surveillance procedure makes after the recording link (closing meeting comments and two participants,
-    /// remarks for each "No"), with its texts; NULL when all pass. Used for an onsite visit only.
+    /// remarks for each "No"), with its texts; NULL when all pass. Used for an onsite visit only. 2026-12-24 (migration 0281): the
+    /// remarks only of a requirement without checkpoints, as <see cref="RequirementRemarks.MissingSql"/> (the page has no box for the others).
     /// </summary>
     internal const string OnsiteVisitConfirmSql = """
         SELECT CASE
@@ -1480,7 +1481,9 @@ public sealed partial class RemoteAssessmentController(
                 THEN 'Please submit closing meeting comments.'
             WHEN (SELECT COUNT(*) FROM MeetingParticipants WHERE CertificationType = @Certification AND ZedId = @ZedId AND MeetingType = 'Close Meeting') < 2
                 THEN 'Minimum two participants needed in closing meeting.'
-            WHEN EXISTS (SELECT 1 FROM MsmeRequirements WHERE SectionType = @Certification AND ZedId = @ZedId AND SaConformance = 'No' AND SaAssessorRemarks IS NULL)
+            WHEN EXISTS (SELECT 1 FROM MsmeRequirements R WHERE R.SectionType = @Certification AND R.ZedId = @ZedId AND R.SaConformance = 'No' AND R.SaAssessorRemarks IS NULL
+                         AND NOT EXISTS (SELECT 1 FROM MsmeOptions O WHERE O.ZedId = R.ZedId AND O.SectionType = R.SectionType
+                             AND LTRIM(RTRIM(O.SectionCode)) = LTRIM(RTRIM(R.SectionCode)) AND LTRIM(RTRIM(O.RequirementCode)) = LTRIM(RTRIM(R.RequirementCode))))
                 THEN 'Please provide remarks for the parameters with SaConformance as "No"'
         END AS ErrorMessage;
         """;

@@ -196,8 +196,8 @@ public sealed partial class SAController(
             return new UnitAnswer(null, RemoteOnWeb + requestedZedId, null);
         // 2026-12-18 (Admin review; the user: "When backend admin has set remote, it will be remote only"): a surveillance round on
         // the meeting link (the Admin's Remote) is filled in on the web too: no attendance or meetings here. Only an onsite visit
-        // opens; a round whose opening meeting is already in (begun in the app before) keeps going.
-        if (portal.System == PortalSystem.Surveillance && !sets.FirstRow(8).Bool("OpenMeetingSubmitted")
+        // opens; a round begun in the app before keeps going (SurveillanceOnsiteVisitSql).
+        if (portal.System == PortalSystem.Surveillance
             && (await db.QuerySqlAsync<int>(SaAppData.SurveillanceOnsiteVisitSql,
                 new { ZedId = Ansi(unit.Text("ZedId")), Certification = Ansi(unit.Text("CertificationType")) }, ct)).FirstOrDefault() == 0)
             return new UnitAnswer(null, RemoteOnWeb + requestedZedId, null);

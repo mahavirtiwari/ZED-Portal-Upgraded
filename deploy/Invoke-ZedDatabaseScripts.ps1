@@ -568,6 +568,8 @@ $Migrations = @(
                       $Surv = @('DEF:dbo.SP_V4_STAFF_RESET_USE:V4 0274') } }
     # 0280 (2026-12-24, full application run): an index on Id for the case tables, so a save waits for no other case's save (deadlocks).
     @{ File = '0280_case_tables_id_index.sql'; Dbs = @($Main, $Cons, $Surv); Markers = @('I:dbo.MsmeCertifications.IX_MsmeCertifications_Id', 'I:dbo.MsmeSections.IX_MsmeSections_Id', 'I:dbo.MsmeRequirements.IX_MsmeRequirements_Id', 'I:dbo.MsmeOptions.IX_MsmeOptions_Id', 'I:dbo.MsmeEvidences.IX_MsmeEvidences_Id', 'I:dbo.MsmeProducts.IX_MsmeProducts_Id') }
+    # 0281 (2026-12-24, full application run): a surveillance round with a No could not be submitted (requirement remarks the page has no box for).
+    @{ File = '0281_surveillance_submit_remarks.sql'; Dbs = @($Surv); Markers = @('DEF:dbo.SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT:V4 0281') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

@@ -304,9 +304,15 @@ public static class SaAppData
         WHERE (C.SiteAssessorId = @UserId OR C.CoAssessorId = @UserId) AND ISNULL(C.AssessmentVisit, '') <> 'Onsite' AND CHARINDEX('_', C.ZedId) = 0;
         """;
 
-    /// <summary>2026-12-18: the round is an onsite visit (ZED_SURVEILLANCE, migration 0075).</summary>
+    /// <summary>
+    /// 2026-12-18: the round is an onsite visit (ZED_SURVEILLANCE, migration 0075), or was begun in this app before that date.
+    /// 2026-12-24 (full application run): "begun" is a punch of this app, not an opening meeting: the allotment of a remote round
+    /// itself writes an empty Open Meeting row, so every remote round opened here. The web's own punches do not count.
+    /// </summary>
     public const string SurveillanceOnsiteVisitSql =
-        "SELECT COUNT(*) FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification AND AssessmentVisit = 'Onsite';";
+        "SELECT COUNT(*) FROM dbo.MsmeCertifications C WHERE C.ZedId = @ZedId AND C.Certification = @Certification AND (C.AssessmentVisit = 'Onsite' " +
+        "OR EXISTS (SELECT 1 FROM dbo.ZedDailyAttendance A WHERE A.ZedId = C.ZedId AND A.Certification = C.Certification " +
+        "AND ISNULL(A.Comments, '') <> 'Remote assessment (web)'));";
 
     public sealed record UnitKey(string? ZedId, string? Certification);
 
