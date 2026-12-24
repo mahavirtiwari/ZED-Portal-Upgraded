@@ -264,6 +264,7 @@ public static class MsmeMyDocuments
         foreach (var level in Zed.Core.Data.LevelRegistry.V4Codes)
             row[level] = certified.FirstOrDefault(c => string.Equals(c.Certification?.Trim(), level, StringComparison.OrdinalIgnoreCase)) is { } c
                 ? Documents.DocumentLevels.CertificatePath(zedId, level, c.AtDesktop) : null;
+        await Zed.Core.Assessment.SurveillanceCertificates.ApplyAsync(db, zedId, row, null, ct);
     }
 
     /// <summary>

@@ -212,6 +212,25 @@ public sealed class ZedXCertificateTests : IDisposable
         Assert.Null(MsmeMyDocuments.ToClient(sets, Me)["Certificates"][0]["ZEDX"]);
     }
 
+    /// <summary>2026-12-24: Bronze (now after a visit) and ZED-X listed the first certificate after a passed surveillance.</summary>
+    [Fact]
+    public async Task My_documents_list_the_surveillance_certificate_of_bronze_and_zedx()
+    {
+        var sets = FakeSql.Sets([], [new Dictionary<string, object?> { ["Pledge"] = null, ["Bronze"] = $"Certificates/SA/{Me}/Bronze.pdf", ["Silver"] = null, ["Gold"] = null }], [], []);
+        _host.Sql.Queries[MsmeMyDocuments.V4CertificatesSql] = _ => [new { Certification = "ZEDX" }];
+        _host.Sql.Queries[Zed.Core.Assessment.SurveillanceCertificates.Sql] = _ =>
+            [new { Certification = "ZEDX", AtDesktop = false }, new { Certification = "Bronze", AtDesktop = false }];
+        await MsmeMyDocuments.AddV4LevelsAsync(_host.Sql, sets, Me, default);
+        var row = MsmeMyDocuments.ToClient(sets, Me)["Certificates"][0];
+        Assert.Equal($"/api/msme/files/Surveillance/Certificates/SA/{Me}/ZEDX.pdf", row["ZEDX"]);
+        Assert.Equal($"/api/msme/files/Surveillance/Certificates/SA/{Me}/Bronze.pdf", row["Bronze"]);
+
+        // Not certified on main (any more): a passed surveillance alone lists nothing.
+        _host.Sql.Queries[MsmeMyDocuments.V4CertificatesSql] = _ => [];
+        await MsmeMyDocuments.AddV4LevelsAsync(_host.Sql, sets, Me, default);
+        Assert.Null(MsmeMyDocuments.ToClient(sets, Me)["Certificates"][0]["ZEDX"]);
+    }
+
     [Fact]
     public async Task The_msme_downloads_its_zedx_certificate_from_my_documents()
     {

@@ -174,5 +174,6 @@ internal static class ZedXAppStatus
         // 2026-11-08: every other V4 level's certificate too, under its code.
         foreach (var level in LevelRegistry.V4Codes.Where(c => c != Level))
             certificates[level] = (await ReadLevelAsync(db, zedId, level, log, ct))?.CertificatePath;
+        await Zed.Core.Assessment.SurveillanceCertificates.ApplyAsync(db, zedId, certificates, log, ct);
     }
 }
