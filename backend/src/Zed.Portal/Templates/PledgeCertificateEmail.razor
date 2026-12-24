@@ -46,8 +46,12 @@
     {
         <p style="font-size: 13px; margin-bottom: 0;">To sign in, please set your password with "Forgot password" on the MSME login page, using your ZED ID.</p>
     }
-    <span style="font-size: 13px; line-height: 20px; margin-top: 10px; display: inline-block; margin-bottom: 10px;">You are now eligible for the following incentives:</span>
-    <ul style="font-size: 13px; line-height: 20px; margin: 0 0 10px;"><li>Joining reward of Rs. 10,000/- for ZED Certification.</li></ul>
+    @* 2026-12-24: the amount the Admin set; nothing while the joining reward is switched off. *@
+    @if (!string.IsNullOrEmpty(JoiningReward))
+    {
+        <span style="font-size: 13px; line-height: 20px; margin-top: 10px; display: inline-block; margin-bottom: 10px;">You are now eligible for the following incentives:</span>
+        <ul style="font-size: 13px; line-height: 20px; margin: 0 0 10px;"><li>Joining reward of @JoiningReward for ZED Certification.</li></ul>
+    }
     <span style="font-size: 13px; line-height: 20px; margin-top: 10px; display: inline-block; margin-bottom: 10px;">The Ministry has instituted various other benefits and incentives which you can avail after completing any one ZED Certification Level (Bronze, Silver or Gold).</span>
     <div style="text-align: center; padding: 30px 0;">
         <a href="@(PublicBaseUrl.TrimEnd('/'))/msme/login" target="_blank" style="display: block; margin: 0 auto; width: 300px; line-height: 42px; color: #ffffff; background-color: #45A5AD; text-decoration: none; border-radius: 4px; text-align: center;">Click here to Login</a>
@@ -68,5 +72,7 @@
     [Parameter] public int SetPasswordValidHours { get; set; }
     /// <summary>The copy for the office mailbox (Email Settings), without the password.</summary>
     [Parameter] public bool OfficeCopy { get; set; }
+    /// <summary>The joining reward the unit may get ("Rs. 10,000/-", as the Admin set it), or null: not offered (LevelTextValues).</summary>
+    [Parameter] public string? JoiningReward { get; set; }
     [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
 }

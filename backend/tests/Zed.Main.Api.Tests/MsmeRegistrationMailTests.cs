@@ -70,4 +70,29 @@ public sealed partial class MsmeRegistrationTests
         Assert.NotEqual(otp, stored);
         Assert.Equal("pledge@acme.test", FakeSql.Arg(insert.Args, "Email"));
     }
+
+    /// <summary>
+    /// 2026-12-24 (full application run): the registration mail promised a fixed "Joining reward of Rs. 10,000/-" although the Admin had
+    /// switched the reward off. It gives the Admin's amount for the unit's size, and says nothing while the switch is off or no fee has one.
+    /// </summary>
+    [Theory]
+    [InlineData("1", 8000, "Joining reward of Rs. 8,000/- for ZED Certification.")]
+    [InlineData("0", 8000, null)]
+    [InlineData("1", null, null)]
+    public async Task The_registration_mail_follows_the_admins_joining_reward(string stored, int? amount, string? line)
+    {
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ =>
+            [new Zed.Core.Data.PortalSettings.SettingRow(Zed.Core.Payments.JoiningRewardSwitch.EnabledKey, stored)];
+        _host.Sql.Queries[LevelTextValues.UnitSql] = _ => [new LevelTextValues.UnitRow("24", "Micro")];
+        _host.Sql.Queries[LevelTextValues.RewardSql] = a =>
+        {
+            Assert.Equal("Micro", FakeSql.Arg(a, "EnterpriseType"));
+            return [new LevelTextValues.AmountRow(amount)];
+        };
+        await RegisterAsync();
+        var mail = Assert.Single(_host.Email.Sent, m => m.Subject.StartsWith(MsmeRegistrationService.RegistrationSubject, StringComparison.Ordinal));
+        if (line is null) Assert.DoesNotContain("oining reward", mail.HtmlBody);
+        else Assert.Contains(line, mail.HtmlBody);
+        Assert.Equal(line is not null, mail.HtmlBody.Contains("eligible for the following incentives", StringComparison.Ordinal));
+    }
 }

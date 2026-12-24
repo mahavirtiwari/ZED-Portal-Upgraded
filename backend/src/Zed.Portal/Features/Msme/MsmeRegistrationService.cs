@@ -290,12 +290,14 @@ public sealed class MsmeRegistrationService(
 
     private async Task<bool> SendRegistrationMailAsync(string zedId, string unitName, string password, string to, CancellationToken ct)
     {
+        var reward = await LevelTextValues.RegistrationRewardAsync(db, services.GetRequiredService<IPortalSettings>(), log, zedId, ct);
         Task<string> Render(bool officeCopy) => templates.RenderAsync<PledgeCertificateEmail>(new Dictionary<string, object?>
         {
             [nameof(PledgeCertificateEmail.UnitName)] = unitName,
             [nameof(PledgeCertificateEmail.ZedId)] = zedId,
             [nameof(PledgeCertificateEmail.Password)] = officeCopy ? null : password,
             [nameof(PledgeCertificateEmail.OfficeCopy)] = officeCopy,
+            [nameof(PledgeCertificateEmail.JoiningReward)] = reward,
             [nameof(PledgeCertificateEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
         });
 

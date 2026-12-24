@@ -151,6 +151,7 @@ public sealed class UdyamiApiController(
             {
                 log.LogError(ex, "Set-password link for {ZedId} could not be created (Udyami RegisterPlant)", zedId);
             }
+            var reward = await LevelTextValues.RegistrationRewardAsync(db, HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), log, zedId, ct);
             Task<string> Render(bool officeCopy) => templates.RenderAsync<PledgeCertificateEmail>(new Dictionary<string, object?>
             {
                 [nameof(PledgeCertificateEmail.UnitName)] = unitName,
@@ -158,6 +159,7 @@ public sealed class UdyamiApiController(
                 [nameof(PledgeCertificateEmail.SetPasswordUrl)] = officeCopy ? null : setPasswordUrl,
                 [nameof(PledgeCertificateEmail.SetPasswordValidHours)] = MsmePasswordResets.SetPasswordValidMinutes / 60,
                 [nameof(PledgeCertificateEmail.OfficeCopy)] = officeCopy,
+                [nameof(PledgeCertificateEmail.JoiningReward)] = reward,
                 [nameof(PledgeCertificateEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
             });
             await email.SendAsync(new EmailMessage(msme.UserEmail!, MsmeRegistrationService.RegistrationSubject + zedId,

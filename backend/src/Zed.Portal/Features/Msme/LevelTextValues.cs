@@ -158,6 +158,28 @@ public static class LevelTextValues
         return max is { } amount ? Rupees(amount) : RewardUnknown;
     }
 
+    /// <summary>
+    /// 2026-12-24 (full application run): the joining reward the registration mail may promise: the amount of the unit's size as the
+    /// Admin set it (Master -> Payments), or null when the Admin switched the reward off, no fee offers one or it cannot be read,
+    /// and the mail then says nothing of it. The mail had a fixed "Rs. 10,000/-" whatever the Admin's setting.
+    /// </summary>
+    public static async Task<string?> RegistrationRewardAsync(ISqlExecutor db, IPortalSettings settings, ILogger log, string zedId, CancellationToken ct)
+    {
+        try
+        {
+            if (!await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct)) return null;
+            var unit = (await db.QuerySqlAsync<UnitRow>(UnitSql, new { ZedId = zedId }, ct)).FirstOrDefault();
+            var type = string.IsNullOrWhiteSpace(unit?.EnterpriseType) ? null : unit.EnterpriseType.Trim();
+            var amount = (await db.QuerySqlAsync<AmountRow>(RewardSql, new { EnterpriseType = type }, ct)).FirstOrDefault()?.Amount;
+            return amount is > 0 and var a ? Rupees(a) : null;
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Joining reward for the registration mail of {ZedId} not readable; left out", zedId);
+            return null;
+        }
+    }
+
     /// <summary>The amount the unit got as joining reward, or null (dashboard pop-up: the procedure says a fixed 10000).</summary>
     public static async Task<decimal?> UsedRewardAsync(ISqlExecutor db, ILogger log, string zedId, CancellationToken ct) =>
         await TryAsync(log, "used reward", () => db.QuerySqlAsync<AmountRow>(UsedRewardSql, new { ZedId = zedId }, ct), r => r.FirstOrDefault()?.Amount);
