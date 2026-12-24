@@ -10,7 +10,7 @@ namespace Zed.Core.Data;
 /// </summary>
 public static partial class ZedIds
 {
-    [GeneratedRegex(@"^(?:ZEDMSME\d{1,12}|ZED[MS]\d{6,12})$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:ZEDMSME[0-9]{1,12}|ZED[MS][0-9]{6,12})$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex UnitPattern();
 
     /// <summary>A unit's own ZED ID, old (ZEDMSME000123) or new (ZEDM000123 / ZEDS000123); nothing else.</summary>

@@ -373,7 +373,7 @@ export function DetailsPage({
           <YesNo singleRow label="GSTIN Applicable?" value={gst} onChange={setGst} testID="gst" />
           {gst === YES ? (
             <View style={{ marginHorizontal: dimens.padding1 }}>
-              <OutlinedInput value={gstNum} onChangeText={t => (setGstNum(t), setGstError(gstinError(t)))} onBlur={() => setGstError(gstinError(gstNum, true))} maxLength={15} placeholder="Enter Unit GSTIN (required)" error={gstError} autoCapitalize="characters" testID="gstin" />
+              <OutlinedInput value={gstNum} onChangeText={t => (setGstNum(t), setGstError(gstinError(t)))} onBlur={() => setGstError(gstinError(gstNum, true))} maxLength={15} placeholder="Enter Unit GSTIN (required)" error={gstError} autoCapitalize="characters" idText testID="gstin" />
             </View>
           ) : null}
           <YesNo singleRow label="TDS Deductible?" value={tdsDeductible} onChange={v => (setTdsDeductible(v), v !== YES && setTds(null))} testID="tds" />
@@ -384,7 +384,7 @@ export function DetailsPage({
                 <RadioButton label="10%" selected={tds === TDS_TEN} onPress={() => setTds(TDS_TEN)} style={{ flex: 1 }} tinted />
               </View>
               <View style={{ marginHorizontal: dimens.padding1 }}>
-                <OutlinedInput value={tan} onChangeText={t => (setTan(t), setTanError(tanNumberError(t)))} onBlur={() => setTanError(tanNumberError(tan, true))} maxLength={10} placeholder="TAN Number" error={tanError} autoCapitalize="characters" testID="tan" />
+                <OutlinedInput value={tan} onChangeText={t => (setTan(t), setTanError(tanNumberError(t)))} onBlur={() => setTanError(tanNumberError(tan, true))} maxLength={10} placeholder="TAN Number" error={tanError} autoCapitalize="characters" idText testID="tan" />
               </View>
             </>
           ) : null}
@@ -454,7 +454,7 @@ export function DetailsPage({
         <ZedDialog visible title="PAN Mismatch Detected" cancelable={false} onClose={() => setPanMismatch(null)}>
           <Text style={styles.body}>PAN registered in your Udyam portal is not matching with given GSTIN Number.</Text>
           <Text style={textStyles.defaultLabel}>Please enter the correct PAN number:</Text>
-          <OutlinedInput value={correctedPan} onChangeText={setCorrectedPan} placeholder="Enter Correct PAN" autoCapitalize="characters" maxLength={10} testID="corrected-pan" />
+          <OutlinedInput value={correctedPan} onChangeText={setCorrectedPan} placeholder="Enter Correct PAN" autoCapitalize="characters" maxLength={10} idText testID="corrected-pan" />
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: dimens.padding3 }}>
             <ZedButton title="Cancel" small style={{ backgroundColor: colors.labelColor, marginRight: dimens.padding2 }} onPress={() => setPanMismatch(null)} testID="pan-cancel" />
             <ZedButton

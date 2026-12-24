@@ -1,4 +1,4 @@
-import { isNetworkError, takeAppToken } from '@zed/shared';
+import { isNetworkError, plainId, takeAppToken } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
 import { textsOf } from '../content/texts';
 import { PREFS } from '../db/stores';
@@ -14,7 +14,7 @@ export type LoginInput = { assessorId: string; password: string; zedId: string }
 /** LoginActivity.initialize: assessor and ZED ID trimmed and upper-cased, the password trimmed. */
 export function normalizeLoginInput(assessorId: string, password: string, zedId: string): LoginInput | null {
   if (assessorId.trim() === '' || password.trim() === '' || zedId.trim() === '') return null;
-  return { assessorId: assessorId.trim().toUpperCase(), password: password.trim(), zedId: zedId.trim().toUpperCase() };
+  return { assessorId: plainId(assessorId).trim().toUpperCase(), password: password.trim(), zedId: plainId(zedId).trim().toUpperCase() };
 }
 
 export type LoginOutcome =
@@ -128,7 +128,7 @@ export type SignInOutcome = { kind: 'proceed'; toast?: string } | { kind: 'updat
 /** The sign-in page: assessor ID and password, trimmed (the ID upper-cased) as before. */
 export function normalizeSignIn(assessorId: string, password: string): { assessorId: string; password: string } | null {
   if (assessorId.trim() === '' || password.trim() === '') return null;
-  return { assessorId: assessorId.trim().toUpperCase(), password: password.trim() };
+  return { assessorId: plainId(assessorId).trim().toUpperCase(), password: password.trim() };
 }
 
 /**

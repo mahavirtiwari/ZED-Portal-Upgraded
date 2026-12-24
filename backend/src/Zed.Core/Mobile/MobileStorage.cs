@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
+using Zed.Core.Data;
 
 namespace Zed.Core.Mobile;
 
@@ -32,7 +33,7 @@ public sealed class MobileStorage(IOptions<MobileOptions> options, IWebHostEnvir
     public string Folder(params string?[] segments)
     {
         var path = Root;
-        foreach (var s in segments) path = Path.Combine(path, Segment(s));
+        foreach (var s in segments) path = Path.Combine(path, FolderSegment(s));
         EnsureUnderRoot(path);
         Directory.CreateDirectory(path);
         return path;
@@ -42,7 +43,7 @@ public sealed class MobileStorage(IOptions<MobileOptions> options, IWebHostEnvir
     public bool Exists(string fileName, params string?[] segments)
     {
         var path = Root;
-        foreach (var s in segments) path = Path.Combine(path, Segment(s));
+        foreach (var s in segments) path = Path.Combine(path, FolderSegment(s));
         path = Path.Combine(path, Segment(fileName));
         EnsureUnderRoot(path);
         return File.Exists(path);
@@ -65,6 +66,16 @@ public sealed class MobileStorage(IOptions<MobileOptions> options, IWebHostEnvir
         var ext = Extension(file.FileName, allowed);
         var name = Path.GetFileNameWithoutExtension(Path.GetFileName(file.FileName.Replace('\\', '/')));
         return Segment(name) + ext;
+    }
+
+    /// <summary>
+    /// 2026-12-24: a folder's name: a plain name in plain letters and digits only. A look-alike digit (²) made a second folder beside
+    /// the ZED ID's own, where the web pages do not look for the pictures.
+    /// </summary>
+    public static string FolderSegment(string? value)
+    {
+        var s = Segment(value is null ? null : PlainIds.Of(value));
+        return PlainIds.IsPlain(s) ? s : throw new UnsafePathException($"'{value}' is not a valid folder name.");
     }
 
     public static string Segment(string? value)

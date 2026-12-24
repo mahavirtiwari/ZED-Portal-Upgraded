@@ -1,5 +1,5 @@
 import { AssessorStore, PREFS } from '../src/db/stores';
-import { login, normalizeLoginInput } from '../src/flows/login';
+import { login, normalizeLoginInput, normalizeSignIn } from '../src/flows/login';
 import {
   addEntry,
   attendanceDays,
@@ -59,6 +59,11 @@ describe('Login (LoginActivity)', () => {
   it('trims and upper-cases the IDs; a blank field stops', () => {
     expect(normalizeLoginInput(' zedcc1 ', ' pw ', 'zedmsme1')).toEqual({ assessorId: 'ZEDCC1', password: 'pw', zedId: 'ZEDMSME1' });
     expect(normalizeLoginInput('A', ' ', 'Z')).toBeNull();
+  });
+
+  it('reads look-alike digits of a phone keyboard as plain ones (2026-12-24); the password stays as typed', () => {
+    expect(normalizeSignIn('zedcc\u00b2\u2075', 'pw\u00b2')).toEqual({ assessorId: 'ZEDCC25', password: 'pw\u00b2' });
+    expect(normalizeLoginInput('ZEDCC\uff11', 'pw', 'zedmsme\u2075\u200b1')).toEqual({ assessorId: 'ZEDCC1', password: 'pw', zedId: 'ZEDMSME51' });
   });
 
   it('calls the consultancy host, stores the first answer and keeps the offline credential as a hash', async () => {

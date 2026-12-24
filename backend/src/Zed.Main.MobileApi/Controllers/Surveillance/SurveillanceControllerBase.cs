@@ -66,7 +66,7 @@ public abstract class SurveillanceControllerBase : LegacyMobileController
 
         private string Add(string[] folder, string fileName, string? base64, IFormFile? file)
         {
-            foreach (var s in folder) MobileStorage.Segment(s);
+            foreach (var s in folder) MobileStorage.FolderSegment(s);
             MobileStorage.Segment(fileName);
             items.Add((folder, fileName, base64, file));
             return fileName;

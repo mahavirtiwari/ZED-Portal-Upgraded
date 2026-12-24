@@ -4,10 +4,10 @@
  * conformance_choice, empty_state, ...) so every screen is drawn from the same parts.
  */
 import React from 'react';
-import { Dimensions, Keyboard, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance, type ScrollViewProps, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Dimensions, Keyboard, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { BrandLogo, useBrandTheme, VoiceInputButton, ZedTextInput, type BrandTheme } from '@zed/shared';
+import { BrandLogo, useBrandTheme, VoiceInputButton, ZedTextInput, type BrandTheme, type ZedTextInputProps } from '@zed/shared';
 import { useT } from '../content/texts';
 
 export const C = {
@@ -466,7 +466,7 @@ export function Field({
   style,
   voice,
   ...input
-}: TextInputProps & {
+}: ZedTextInputProps & {
   label?: string;
   icon?: IconName;
   right?: React.ReactNode;

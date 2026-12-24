@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Logging;
+using Zed.Core.Data;
 
 namespace Zed.Core.Mobile;
 
@@ -75,7 +76,10 @@ public sealed class LegacyRequestValues
             files = form.Files;
         }
 
-        var parsed = new LegacyRequestValues(Normalize(result), files);
+        var tree = Normalize(result);
+        // 2026-12-24: IDs and numbers in plain letters and digits, before any check, query or folder uses them.
+        PlainIds.InRequest(tree);
+        var parsed = new LegacyRequestValues(tree, files);
         http.Items[ItemKey] = parsed;
         return parsed;
     }

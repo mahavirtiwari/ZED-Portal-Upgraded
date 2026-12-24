@@ -189,7 +189,7 @@ export function LoginScreen() {
         <Text style={[z.h1, { textAlign: 'center', marginTop: 10 }]}>{t('login.title')}</Text>
         <Text style={[z.sub, { textAlign: 'center', marginTop: 6, marginBottom: 20 }]}>{t('login.subtitle')}</Text>
         <Card style={{ padding: 16, paddingBottom: 24 }}>
-          <Field label={t('login.id')} icon="shield" value={assessorId} onChangeText={setAssessorId} autoCapitalize="characters" autoCorrect={false} testID="login-assessor-id" />
+          <Field label={t('login.id')} icon="shield" value={assessorId} onChangeText={setAssessorId} autoCapitalize="characters" idText testID="login-assessor-id" />
           <Field
             label={t('login.password')}
             icon="lock"

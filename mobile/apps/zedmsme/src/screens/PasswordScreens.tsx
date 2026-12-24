@@ -141,6 +141,7 @@ export function ForgotPasswordScreen() {
           placeholder={mode.placeholder}
           autoCapitalize={by === 'email' ? 'none' : 'characters'}
           keyboardType={by === 'email' ? 'email-address' : 'default'}
+          idText={by !== 'email'}
           testID="forgot-zed-id"
         />
         <Text style={styles.note}>{mode.hint}</Text>

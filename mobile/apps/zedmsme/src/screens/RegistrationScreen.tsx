@@ -424,6 +424,7 @@ function RegInput({
           keyboardType={keyboardType}
           maxLength={maxLength}
           autoCapitalize={autoCapitalize}
+          idText={autoCapitalize === 'characters'}
           autoCorrect={false}
           placeholder={placeholder}
           placeholderTextColor={colors.labelColor}

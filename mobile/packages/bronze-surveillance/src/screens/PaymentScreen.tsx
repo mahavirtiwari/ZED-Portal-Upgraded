@@ -262,7 +262,7 @@ function DetailsPage({
           <YesNo singleRow label="GSTIN Applicable?" value={gst} onChange={setGst} testID="gst" />
           {gst === YES ? (
             <View style={{ marginHorizontal: dimens.padding1 }}>
-              <OutlinedInput value={gstNum} onChangeText={t => (setGstNum(t), t.trim() && setGstError(undefined))} placeholder="Enter Unit GSTIN (required)" error={gstError} />
+              <OutlinedInput value={gstNum} onChangeText={t => (setGstNum(t), t.trim() && setGstError(undefined))} placeholder="Enter Unit GSTIN (required)" error={gstError} idText />
             </View>
           ) : null}
           <YesNo singleRow label="TDS Deductible?" value={tdsDeductible} onChange={v => (setTdsDeductible(v), v !== YES && setTds(null))} testID="tds" />
@@ -273,7 +273,7 @@ function DetailsPage({
                 <RadioButton label="10%" selected={tds === TDS_TEN} onPress={() => setTds(TDS_TEN)} style={{ flex: 1 }} />
               </View>
               <View style={{ marginHorizontal: dimens.padding1 }}>
-                <OutlinedInput value={tan} onChangeText={t => (setTan(t), t.trim() && setTanError(undefined))} placeholder="TAN Number" error={tanError} />
+                <OutlinedInput value={tan} onChangeText={t => (setTan(t), t.trim() && setTanError(undefined))} placeholder="TAN Number" error={tanError} idText />
               </View>
             </>
           ) : null}

@@ -12,6 +12,7 @@ import {
   isNetworkError,
   isSuccess,
   OutlinedInput,
+  plainId,
   ScreenFrame,
   SESSION_EXPIRED_PARAM,
   textStyles,
@@ -147,7 +148,7 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   const login = async () => {
     // A blank field shows its error marker and stops (in this order). The ZED ID is read upper-cased; the password as
     // typed (the portal's password is case-sensitive; the Bronze surveillance build upper-cased it).
-    const username = zedId.trim().toUpperCase();
+    const username = plainId(zedId).trim().toUpperCase();
     if (username === '') return setErrors({ zedId: '' });
     if (password.trim() === '') return setErrors({ password: '' });
     const pwd = password;
@@ -198,7 +199,7 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
       <BrandLogo fallback={images.zed_banner} style={[styles.banner, { marginBottom: dimens.padding2 }]} testID="login-logo" />
       <Text style={[textStyles.defaultLabel, styles.label]}>ZED ID</Text>
       <View style={styles.input}>
-        <OutlinedInput value={zedId} onChangeText={t => (setZedId(t), setErrors({}))} error={errors.zedId} autoCapitalize="characters" testID="login-zed-id" />
+        <OutlinedInput value={zedId} onChangeText={t => (setZedId(t), setErrors({}))} error={errors.zedId} autoCapitalize="characters" idText testID="login-zed-id" />
       </View>
       <Text style={[textStyles.defaultLabel, styles.label]}>Password</Text>
       <View style={styles.input}>

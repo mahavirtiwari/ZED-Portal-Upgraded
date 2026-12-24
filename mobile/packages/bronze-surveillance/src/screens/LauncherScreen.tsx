@@ -8,6 +8,7 @@ import {
   isNetworkError,
   isSuccess,
   OutlinedInput,
+  plainId,
   ScreenFrame,
   SESSION_EXPIRED_PARAM,
   textStyles,
@@ -134,9 +135,9 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
 
   const login = async () => {
     // Fields are read upper-cased; a blank field shows its error marker and stops (in this order).
-    const username = zedId.toUpperCase();
+    const username = plainId(zedId).toUpperCase();
     if (username.trim() === '') return setErrors({ zedId: '' });
-    const assessor = assessorId.toUpperCase();
+    const assessor = plainId(assessorId).toUpperCase();
     if (assessor.trim() === '') return setErrors({ assessorId: '' });
     const pwd = password.toUpperCase();
     if (pwd.trim() === '') return setErrors({ password: '' });
@@ -187,7 +188,7 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
       <Image source={images.zed_banner} style={[styles.banner, { marginBottom: dimens.padding2 }]} resizeMode="contain" />
       <Text style={[textStyles.defaultLabel, styles.label]}>ZED ID</Text>
       <View style={styles.input}>
-        <OutlinedInput value={zedId} onChangeText={t => (setZedId(t), setErrors({}))} error={errors.zedId} autoCapitalize="characters" testID="login-zed-id" />
+        <OutlinedInput value={zedId} onChangeText={t => (setZedId(t), setErrors({}))} error={errors.zedId} autoCapitalize="characters" idText testID="login-zed-id" />
       </View>
       <Text style={[textStyles.defaultLabel, styles.label]}>Assessor ID</Text>
       <View style={styles.input}>
@@ -196,6 +197,7 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
           onChangeText={t => (setAssessorId(t), setErrors({}))}
           error={errors.assessorId}
           autoCapitalize="characters"
+          idText
           testID="login-assessor-id"
         />
       </View>

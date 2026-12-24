@@ -317,7 +317,8 @@ describe('Login (LoginFragment)', () => {
     const type = (id: string, v: string) => act(() => handler(r, id, 'onChangeText').props.onChangeText(v));
     await act(async () => handler(r, 'login-button', 'onPress').props.onPress());
     expect(byTestId(r, 'dashboard')).toHaveLength(0);
-    type('login-zed-id', ZED_ID.toLowerCase());
+    // 2026-12-24: digits of another keyboard (full-width) are the plain ones; the ID kept for every later call is the unit's own.
+    type('login-zed-id', ZED_ID.toLowerCase().replace(/\d/g, d => String.fromCharCode(0xff10 + Number(d))));
     type('login-password', 'pw');
     await act(async () => {
       await handler(r, 'login-button', 'onPress').props.onPress();

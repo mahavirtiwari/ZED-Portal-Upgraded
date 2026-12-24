@@ -1,5 +1,5 @@
 import { AssessorStore, PREFS } from '../src/db/stores';
-import { login, normalizeLoginInput } from '../src/flows/login';
+import { login, normalizeLoginInput, normalizeSignIn } from '../src/flows/login';
 import { attendanceDays, addEntry, formatMinutes, isAttendanceTakenToday, isLoggedOutToday, lastLogoutEntry, newAttendance, gsonDate, todayPairs } from '../src/attendance';
 import { base64Decode, base64EncodeDefault } from '../src/util/base64';
 import { FakeServer, makeApp } from './helpers/harness';
@@ -36,6 +36,11 @@ describe('Login (LoginActivity)', () => {
   it('trims and upper-cases the IDs; a blank field stops', () => {
     expect(normalizeLoginInput(' zedas1 ', ' pw ', 'zedmsme1')).toEqual({ assessorId: 'ZEDAS1', password: 'pw', zedId: 'ZEDMSME1' });
     expect(normalizeLoginInput('A', ' ', 'Z')).toBeNull();
+  });
+
+  it('reads look-alike digits of a phone keyboard as plain ones (2026-12-24); the password stays as typed', () => {
+    expect(normalizeSignIn('zedas\u00b2\u2075', 'pw\u00b2')).toEqual({ assessorId: 'ZEDAS25', password: 'pw\u00b2' });
+    expect(normalizeLoginInput('ZEDAS\uff11', 'pw', 'zedmsme\u2075\u200b1')).toEqual({ assessorId: 'ZEDAS1', password: 'pw', zedId: 'ZEDMSME51' });
   });
 
   it('stores the first answer, sends version and deviceInfo, and keeps the offline credential as a hash', async () => {

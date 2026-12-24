@@ -385,6 +385,7 @@ function Field({
         onChangeText={onChange}
         keyboardType={numeric ? 'numeric' : 'default'}
         autoCapitalize={caps ? 'characters' : 'sentences'}
+        idText={caps}
         multiline={multiline}
         editable={editable}
         testID={testID}

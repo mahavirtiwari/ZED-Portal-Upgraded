@@ -69,8 +69,11 @@ export function OutlinedInput({
   onPress,
   voice,
   onBlur,
+  idText,
 }: {
   value: string;
+  /** 2026-12-24: an ID or code: plain letters and digits only (ZedTextInput). */
+  idText?: boolean;
   onChangeText?: (t: string) => void;
   /** 2026-12-23: the user left the box (an unfinished number is then told about). */
   onBlur?: () => void;
@@ -106,6 +109,7 @@ export function OutlinedInput({
         multiline={multiline}
         numberOfLines={multiline ? 3 : 1}
         keyboardType={keyboardType}
+        idText={idText}
         maxLength={maxLength}
         editable={editable && !onPress}
         secureTextEntry={secureTextEntry}

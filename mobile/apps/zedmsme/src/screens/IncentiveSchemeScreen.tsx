@@ -952,6 +952,7 @@ function BankInput({
         editable={editable}
         keyboardType={numeric ? 'numeric' : 'default'}
         autoCapitalize={caps ? 'characters' : 'sentences'}
+        idText={caps}
         maxLength={max}
         error={error}
         testID={testID}
