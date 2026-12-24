@@ -992,7 +992,7 @@ public sealed partial class DesktopAssessmentController(
 
             await db.ExecuteProcAsync("SP_ASSESSMENT_DA_FINAL_SUBMIT", new { ZedId = zedId, CertificationType = level, AssessorRemarks = remarks }, ct);
             await db.ExecuteSqlAsync(SaveEligibleSql, new { Value = AssessmentInput.Ansi(eligible), record.Id }, ct);
-            after = check.PartialRejection ? await AssessmentRecords.CertificationAsync(db, zedId, level!, ct) : null;
+            after = check.RaisesNc ? null : await AssessmentRecords.CertificationAsync(db, zedId, level!, ct);
         }
         log.LogInformation("Assessor {UserId} final-submitted {ZedId} {Certification} (NC raised: {Nc})", UserId, zedId, level, check.RaisesNc);
         await SubmissionChecklists.TryRecordAsync(db, log, zedId, level!, SubmissionChecklists.AssessorSubmitKind, SubmissionChecklists.Desktop, record.Nc,
@@ -1000,6 +1000,10 @@ public sealed partial class DesktopAssessmentController(
         if (check.RaisesNc)
             await DesktopAssessmentEmails.Create(HttpContext.RequestServices)
                 .SendAsync(DesktopAssessmentEmails.Kind.NcRaised, zedId, level!, null, ct);
+        // 2026-12-24 (the user): the agency is mailed that the case waits for its check (a partial rejection on main has its own mail below).
+        if (after is not null && (after.CertificationStatus != Monitoring.ReviewRules.DesktopRejected || host.System != PortalSystem.Main))
+            await Monitoring.CaseStepEmails.Create(HttpContext.RequestServices)
+                .SubmittedAsync(zedId, level!, "desktop verification", ActorName, after.CertificationStatus, ct);
         // 2026-12-17 (certification test): the last NC round with items still No is a partial rejection (7), reviewed by the agency
         // within the level's days; the agency and the unit are mailed (main), and the page says so.
         if (after?.CertificationStatus == Monitoring.ReviewRules.DesktopRejected)

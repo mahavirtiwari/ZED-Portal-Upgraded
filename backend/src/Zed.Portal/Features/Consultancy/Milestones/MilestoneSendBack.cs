@@ -64,6 +64,48 @@ public static class MilestoneSendBack
     }
 
     /// <summary>
+    /// 2026-12-24 (the user): mails the Consultant Organisation that the lead consultant submitted a milestone for its quality check
+    /// (<see cref="ConsultancyMilestoneSubmittedEmail"/>). The submit is saved before; a failed mail is logged, never thrown.
+    /// </summary>
+    public static async Task<bool> MailSubmittedAsync(IServiceProvider services, ISqlExecutor db, string? organisationId, string consultantName, string zedId,
+        string level, int milestone, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            var org = string.IsNullOrWhiteSpace(organisationId) ? null
+                : (await db.QuerySqlAsync<Consultant>(ConsultantsSql, new { Ids = organisationId.Trim() }, ct)).FirstOrDefault();
+            if (org?.Email is not { Length: > 3 } to || !to.Contains('@'))
+            {
+                log.LogWarning("No e-mail of the Consultant Organisation of {ZedId} {Level} milestone {Milestone}; the submitted milestone was not mailed", zedId, level, milestone);
+                return false;
+            }
+            var unit = (await db.QuerySqlAsync<UnitNames.Row>(UnitNames.ByZedIdSql, new { ZedId = zedId }, ct)).FirstOrDefault()?.UnitName;
+            var name = HandholdingEligibility.Display(level);
+            var html = await services.GetRequiredService<IHtmlTemplateRenderer>().RenderAsync<ConsultancyMilestoneSubmittedEmail>(new Dictionary<string, object?>
+            {
+                [nameof(ConsultancyMilestoneSubmittedEmail.OrganisationName)] = string.IsNullOrWhiteSpace(org.UserName) ? "Consultant Organisation" : org.UserName.Trim(),
+                [nameof(ConsultancyMilestoneSubmittedEmail.ConsultantName)] = string.IsNullOrWhiteSpace(consultantName) ? "The lead consultant" : consultantName.Trim(),
+                [nameof(ConsultancyMilestoneSubmittedEmail.UnitName)] = string.IsNullOrWhiteSpace(unit) ? zedId : unit.Trim(),
+                [nameof(ConsultancyMilestoneSubmittedEmail.ZedId)] = zedId,
+                [nameof(ConsultancyMilestoneSubmittedEmail.Level)] = name,
+                [nameof(ConsultancyMilestoneSubmittedEmail.Milestone)] = milestone.ToString(CultureInfo.InvariantCulture),
+                [nameof(ConsultancyMilestoneSubmittedEmail.MilestoneName)] = HandholdingEligibility.MilestoneName(milestone),
+                [nameof(ConsultancyMilestoneSubmittedEmail.SubmittedOn)] = DateTime.Now.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture),
+                [nameof(ConsultancyMilestoneSubmittedEmail.LoginUrl)] = ConsultancyPaymentCompletion.ConsultancyLoginUrl(services),
+                [nameof(ConsultancyMilestoneSubmittedEmail.PublicBaseUrl)] = ConsultancyDatabase.Portal(services).Value.PublicBaseUrl,
+            });
+            await services.GetRequiredService<IEmailSender>().SendAsync(new EmailMessage(to,
+                $"{name} handholding milestone {milestone} submitted, waiting for your check - {zedId}", html, EmailProfiles.Certification, null, null), ct);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogWarning(ex, "Mail of the submitted milestone {Milestone} of {ZedId} {Level} failed", milestone, zedId, level);
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Mails the lead and the co-consultants (<see cref="ConsultancyMilestoneSendBackEmail"/>, Admin → Email Templates on Consultancy,
     /// with a link to the sign-in); false when nobody could be mailed (the send-back is saved anyway).
     /// </summary>

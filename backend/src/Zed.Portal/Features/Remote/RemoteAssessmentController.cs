@@ -1134,6 +1134,10 @@ public sealed partial class RemoteAssessmentController(
             "Lead assessor", null, ActorId, ActorName, ct);
         if (check.RaisesNc)
             await DesktopAssessmentEmails.Create(HttpContext.RequestServices).SendAsync(DesktopAssessmentEmails.Kind.NcRaised, zedId, level!, comments, ct);
+        // 2026-12-24 (the user): the agency is mailed that the case waits for its check (a partial rejection on main has its own mail below).
+        if (after is not null && (after.CertificationStatus != Staff.Monitoring.ReviewRules.SiteRejected || host.System != PortalSystem.Main))
+            await Staff.Monitoring.CaseStepEmails.Create(HttpContext.RequestServices)
+                .SubmittedAsync(zedId, level!, OnsiteReview(record) ? "onsite assessment" : "remote assessment", ActorName, after.CertificationStatus, ct);
         // 2026-12-17 (certification test, NC 5 of Bronze ZEDMSME998371): the last round with items still No is a partial rejection
         // (17), reviewed by the agency within the level's days, not a rejection; the agency and the unit are mailed (main).
         if (after?.CertificationStatus == Staff.Monitoring.ReviewRules.SiteRejected)

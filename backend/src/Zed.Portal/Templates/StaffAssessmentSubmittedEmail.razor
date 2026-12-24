@@ -1,0 +1,29 @@
+@* 2026-12-24 (the user: "Yes" to a mail when work waits for the agency's check): an assessor submitted the desktop, remote or onsite
+   assessment and the case is in the agency's quality check. It was only seen in the agency's list. Main and Surveillance. *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear @AgencyName, <br>Greetings of the day!</p>
+    <p style="font-size: 14px; margin-bottom: 0;">@AssessorName has submitted the @Stage of @Level @Kind of @UnitName (ZED ID @ZedId) on @SubmittedOn. @Outcome</p>
+    <p style="font-size: 13px; margin-bottom: 0;">Please sign in to the portal, check the assessment and complete your final submit, or send it back to the assessor with your remarks.</p>
+    <div style="text-align: center; padding: 30px 0;">
+        <a href="@LoginUrl" target="_blank" style="display: block; margin: 0 auto; width: 300px; line-height: 42px; color: #ffffff; background-color: #45A5AD; text-decoration: none; border-radius: 4px; text-align: center;">Click here to Login</a>
+    </div>
+    <p style="font-size: 13px; margin-bottom: 0;">In case of any query, please mail us at: zed.support@qcin.org.</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">Thanks and Regards,<br>ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string AgencyName { get; set; } = "";
+    [Parameter, EditorRequired] public string AssessorName { get; set; } = "";
+    [Parameter, EditorRequired] public string UnitName { get; set; } = "";
+    [Parameter, EditorRequired] public string ZedId { get; set; } = "";
+    [Parameter, EditorRequired] public string Level { get; set; } = "";
+    /// <summary>"desktop verification", "remote assessment" or "onsite assessment".</summary>
+    [Parameter, EditorRequired] public string Stage { get; set; } = "";
+    /// <summary>"certification" or "surveillance".</summary>
+    [Parameter, EditorRequired] public string Kind { get; set; } = "";
+    /// <summary>What waits for the agency: its quality check, or the review of a partial rejection.</summary>
+    [Parameter, EditorRequired] public string Outcome { get; set; } = "";
+    [Parameter, EditorRequired] public string SubmittedOn { get; set; } = "";
+    [Parameter, EditorRequired] public string LoginUrl { get; set; } = "";
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+}

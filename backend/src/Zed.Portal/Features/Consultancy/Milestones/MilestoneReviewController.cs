@@ -725,6 +725,9 @@ public sealed class MilestoneReviewController(
             log.LogInformation("{UserId} ({Party}) final-submitted milestone {Milestone} of {ZedId} {Level}", UserId, ctx.Party, ctx.Milestone, ctx.ZedId, ctx.Level);
             await SubmissionChecklists.TryRecordAsync(db, log, ctx.ZedId, ctx.Level, kind, $"Milestone {ctx.Milestone}", ctx.Milestone, asked,
                 ctx.Party == MilestoneParty.Lead ? "Lead consultant" : "Co-consultant", null, ActorId, ActorName, ct);
+            // 2026-12-24 (the user): the organisation is mailed that the milestone waits for its check.
+            if (ctx.Party == MilestoneParty.Lead)
+                await MilestoneSendBack.MailSubmittedAsync(HttpContext.RequestServices, db, ctx.Record.CertificationBodyUserId, ActorName, ctx.ZedId, ctx.Level, ctx.Milestone, log, ct);
             return new MessageResponse(ctx.Party == MilestoneParty.Lead
                 ? "Milestone submitted to the Consultant Organisation."
                 : "Your part of the milestone is submitted. The lead consultant submits the milestone.");

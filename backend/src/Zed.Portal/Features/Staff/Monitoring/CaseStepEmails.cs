@@ -19,6 +19,7 @@ namespace Zed.Portal.Features.Staff.Monitoring;
 /// co-assessor (<see cref="StaffVisitDateChangedEmail"/>);</item>
 /// <item>a partial rejection (status 7 / 17: the last NC round still not closed, or the NC closure date passed): the agency, with
 /// the review window (<see cref="StaffPartialRejectionEmail"/>), and the unit (<see cref="MsmePartialRejectionEmail"/>).</item>
+/// <item>2026-12-24 (the user): the assessor's final submit that puts the case in the agency's check (<see cref="StaffAssessmentSubmittedEmail"/>).</item>
 /// </list>
 /// The addresses come from SP_EMAIL_GET_DETAILS (as the allotment mails): the unit's EmailId, the agency, and the assessor of the
 /// case's stage (the desktop assessor up to status 6, the lead site assessor after it) and the co-assessor. The step is saved
@@ -112,6 +113,52 @@ public sealed class CaseStepEmails(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             log.LogWarning(ex, "Desktop verification mail of {ZedId} {Level} failed", zedId, level);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 2026-12-24 (the user): the assessor's final submit put the case in the agency's quality check (status 5 or 15), or on
+    /// Surveillance in its review of a partial rejection (7 or 17; main has its own mail with the dates, <see cref="PartialRejectionAsync"/>).
+    /// </summary>
+    public async Task<bool> SubmittedAsync(string zedId, string level, string stage, string assessorName, int? status, CancellationToken ct)
+    {
+        try
+        {
+            var rejected = status is ReviewRules.DesktopRejected or ReviewRules.SiteRejected;
+            if (!rejected && status is not (ReviewRules.DesktopQualityCheck or ReviewRules.SiteQualityCheck)) return false;
+            var row = await DetailsAsync(zedId, level, ct);
+            var to = row?.Text("AgencyEmailId").Trim() ?? "";
+            if (to.Length == 0)
+            {
+                log.LogWarning("No agency e-mail for {ZedId} {Level}; the mail of the submitted assessment is not sent", zedId, level);
+                return false;
+            }
+            var name = LevelRegistry.NameOf(level);
+            var kind = host.System == PortalSystem.Surveillance ? "surveillance" : "certification";
+            var html = await templates.RenderAsync<StaffAssessmentSubmittedEmail>(new Dictionary<string, object?>
+            {
+                [nameof(StaffAssessmentSubmittedEmail.AgencyName)] = Or(row!.Text("AgencyName"), "Assessment Agency"),
+                [nameof(StaffAssessmentSubmittedEmail.AssessorName)] = Or(assessorName, "The assessor"),
+                [nameof(StaffAssessmentSubmittedEmail.UnitName)] = Or(row.UnitName(), zedId),
+                [nameof(StaffAssessmentSubmittedEmail.ZedId)] = zedId,
+                [nameof(StaffAssessmentSubmittedEmail.Level)] = name,
+                [nameof(StaffAssessmentSubmittedEmail.Stage)] = stage,
+                [nameof(StaffAssessmentSubmittedEmail.Kind)] = kind,
+                [nameof(StaffAssessmentSubmittedEmail.Outcome)] = rejected
+                    ? "The non-conformities were not closed in the last NC round: the case is partially rejected and is waiting for your review."
+                    : "It is waiting for your quality check.",
+                [nameof(StaffAssessmentSubmittedEmail.SubmittedOn)] = DateTime.Now.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture),
+                [nameof(StaffAssessmentSubmittedEmail.LoginUrl)] = StaffLogin,
+                [nameof(StaffAssessmentSubmittedEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
+            });
+            await email.SendAsync(new EmailMessage(to, $"{name} {(kind == "surveillance" ? "surveillance " : "")}{stage} submitted, waiting for your check - {zedId}",
+                html, EmailProfiles.Certification, null, null), ct);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogWarning(ex, "Mail of the submitted assessment of {ZedId} {Level} failed", zedId, level);
             return false;
         }
     }

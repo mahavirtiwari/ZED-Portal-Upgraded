@@ -931,11 +931,19 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.Equal("The MSME sent no site exterior photos in this NC round.",
             await (await lead.PostAsJsonAsync(NcUnit + "/site-exterior/validate", new { isVerified = "Yes" })).ProblemTitle());
 
-        // All answered and conforming: the NCs close (status 15).
+        // All answered and conforming: the NCs close (status 15) and (2026-12-24, the user) the agency is mailed that it waits for its check.
+        _host.Sql.Procs["SP_EMAIL_GET_DETAILS"] = _ => FakeSql.Sets([new
+        {
+            EmailId = "owner@acme.test", PUnitName = "Acme Unit", AgencyName = "Agency A", AgencyEmailId = "agency@a.test", AssessorEmailId = "lead@a.test",
+        }]);
         _host.Sql.Procs["SP_ASSESSMENT_RA_FINAL_SUBMIT"] = _ => { _onsiteStatus = 15; return FakeSql.Sets(); };
         var closed = await (await lead.PostAsJsonAsync(NcUnit + "/final-submit", new { checklist = AssessorTicks, comments = "NCs closed" })).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Assessment submitted. The NCs are closed and the assessment goes to the agency.", closed.GetProperty("message").GetString());
-        Assert.Empty(_host.Email.Sent);
+        var mail = Assert.Single(_host.Email.Sent);
+        Assert.Equal("agency@a.test", mail.To);
+        Assert.Matches("^Silver (remote|onsite) assessment submitted, waiting for your check - ZEDMSME000002$", mail.Subject);
+        Assert.Contains("Acme Unit (ZED ID ZEDMSME000002)", mail.HtmlBody);
+        Assert.Contains("It is waiting for your quality check.", mail.HtmlBody);
     }
 
     /// <summary>

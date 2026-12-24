@@ -554,6 +554,31 @@ public sealed class DesktopAssessmentTests : IDisposable
         Assert.Single(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_DA_FINAL_SUBMIT");
     }
 
+    /// <summary>
+    /// 2026-12-24 (the user: "Yes" to a mail when work waits for the agency's check): a final submit without an NC mails the agency,
+    /// and a mail server that refuses does not undo the submit.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_final_submit_without_an_nc_mails_the_agency(bool mailFails)
+    {
+        _host.Sql.Procs["SP_ASSESSMENT_DA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets([new { AllowFinalSubmit = 1, ErrorMessage = "" }], [new { RaisedForNc = 0 }]);
+        _host.Sql.Procs["SP_ASSESSMENT_DA_FINAL_SUBMIT"] = _ => { _record = Record(status: 5); return FakeSql.Sets(); };
+        _host.Sql.Procs["SP_EMAIL_GET_DETAILS"] = _ => FakeSql.Sets([new { EmailId = "unit@x.test", EnterpriseName = "Acme", AgencyName = "Agency One", AgencyEmailId = "agency@x.test" }]);
+        _host.Email.Fail = mailFails ? new InvalidOperationException("refused") : null;
+        var client = await As("ASSESSOR1");
+        var r = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "All checked", eligibleForHigherLevel = "Yes" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        if (mailFails) { Assert.Empty(_host.Email.Sent); return; }
+        var mail = Assert.Single(_host.Email.Sent);
+        Assert.Equal("agency@x.test", mail.To);
+        Assert.StartsWith("Bronze desktop verification submitted, waiting for your check - ", mail.Subject);
+        Assert.Contains("Dear Agency One", mail.HtmlBody);
+        Assert.Contains("It is waiting for your quality check.", mail.HtmlBody);
+        Assert.DoesNotContain("Msme#", mail.HtmlBody);
+    }
+
     /// <summary>2026-12-22: an observation does not hold a final submit that raises an NC or goes to the quality check (only rejections).</summary>
     [Fact]
     public async Task An_open_quality_observation_does_not_hold_an_nc_round()

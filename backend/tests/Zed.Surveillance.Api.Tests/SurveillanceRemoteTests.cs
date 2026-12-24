@@ -213,8 +213,14 @@ public sealed class SurveillanceRemoteTests : IDisposable
         tail.Clear();
         check = await (await lead.PostAsync(Base + "/final-submit/check", null)).Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(check.GetProperty("allowed").GetBoolean());
+        // 2026-12-24 (the user): the surveillance agency is mailed that the visit waits for its check.
+        _host.Sql.Procs["SP_ASSESSMENT_RA_FINAL_SUBMIT"] = _ => { _status = 15; return FakeSql.Sets(); };
+        _host.Sql.Procs["SP_EMAIL_GET_DETAILS"] = _ => FakeSql.Sets([new { EmailId = "unit@x.test", EnterpriseName = "Acme", AgencyName = "Agency One", AgencyEmailId = "agency@x.test" }]);
         Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, comments = "Visit complete" })).StatusCode);
         Assert.Single(CallsTo("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
+        var mail = Assert.Single(_host.Email.Sent);
+        Assert.Equal("agency@x.test", mail.To);
+        Assert.StartsWith("Silver surveillance onsite assessment submitted, waiting for your check - ", mail.Subject);
     }
 
     [Fact]

@@ -543,6 +543,32 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.All(CallsTo("SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT"), a => Assert.Equal(Lead, FakeSql.Arg(a, "UserId")));
     }
 
+    /// <summary>2026-12-24 (the user: "Yes" to a mail when work waits for the organisation's check): the lead's submit mails the organisation.</summary>
+    [Fact]
+    public async Task The_leads_final_submit_mails_the_consultant_organisation()
+    {
+        _coSubmitted = 1;
+        _host.Sql.Queries[MilestoneSendBack.ConsultantsSql] = args => FakeSql.Arg(args, "Ids") == Co ? [new { Email = "co@org.test", UserName = "Org One" }] : [];
+        _host.Sql.Procs["SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets([new { AllowFinalSubmit = 1, ErrorMessage = "" }], [new { RaisedForNc = 0 }]);
+        var lead = await As(Lead);
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/consultant/final-submit", new { remarks = "Milestone done", checklist = ConsultantTicks })).StatusCode);
+        var mail = Assert.Single(_host.Email.Sent);
+        Assert.Equal("co@org.test", mail.To);
+        Assert.Contains("handholding milestone 1 submitted, waiting for your check - ", mail.Subject);
+        Assert.Contains("Dear Org One", mail.HtmlBody);
+        Assert.Contains("It is waiting for your quality check.", mail.HtmlBody);
+    }
+
+    [Fact]
+    public async Task A_co_consultants_final_submit_mails_nobody()
+    {
+        _host.Sql.Queries[MilestoneSendBack.ConsultantsSql] = _ => [new { Email = "co@org.test", UserName = "Org One" }];
+        _host.Sql.Procs["SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets([new { AllowFinalSubmit = 1, ErrorMessage = "" }], [new { RaisedForNc = 0 }]);
+        var co = await As(CoConsultant);
+        Assert.Equal(HttpStatusCode.OK, (await co.PostAsJsonAsync(Base + "/consultant/final-submit", new { remarks = "My part", checklist = ConsultantTicks })).StatusCode);
+        Assert.Empty(_host.Email.Sent);
+    }
+
     [Fact]
     public async Task Consultant_final_submit_is_refused_outside_status_13_and_after_the_co_consultants_own_submit()
     {

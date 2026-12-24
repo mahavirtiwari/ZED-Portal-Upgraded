@@ -109,6 +109,9 @@ public sealed partial class EmailTemplatesController(
         ["ConsultancyMilestoneRejectionEmail"] = [PortalSystem.Consultancy],
         // 2026-12-17: the CO's send-back to the consultants (was a fixed mail).
         ["ConsultancyMilestoneSendBackEmail"] = [PortalSystem.Consultancy],
+        // 2026-12-24: the submitted work waiting for the organisation's or the agency's check.
+        ["ConsultancyMilestoneSubmittedEmail"] = [PortalSystem.Consultancy],
+        ["StaffAssessmentSubmittedEmail"] = [PortalSystem.Main, PortalSystem.Surveillance],
         ["ConsultancyTuAllotAgencyEmail"] = [PortalSystem.Consultancy],
         ["ConsultancyTuAllotDfoEmail"] = [PortalSystem.Consultancy],
         ["ConsultancyTuAllotDfoMsmeEmail"] = [PortalSystem.Consultancy],
@@ -201,6 +204,8 @@ public sealed partial class EmailTemplatesController(
         // 2026-12-21 (option B): a single-sector Master Admin stops (or resumes) new cases of its sector for an agency.
         ["StaffSectorStopEmail"] = "Agency sector stop (new cases of one sector stopped or resumed)",
         ["StaffMonitoringRejectionEmail"] = "Rejection confirmed by the agency (to the unit)",
+        ["StaffAssessmentSubmittedEmail"] = "Assessment submitted, waiting for the agency's check (to the assessment agency)",
+        ["ConsultancyMilestoneSubmittedEmail"] = "Handholding milestone submitted, waiting for the organisation's check (to the Consultant Organisation)",
         ["StaffDesktopSentBackEmail"] = "Desktop verification sent back (to the desktop assessor)",
         ["StaffSiteSentBackEmail"] = "Site assessment sent back (to the lead assessor)",
         ["MsmeDesktopVerifiedEmail"] = "Desktop verification completed, visit next (to the unit)",
