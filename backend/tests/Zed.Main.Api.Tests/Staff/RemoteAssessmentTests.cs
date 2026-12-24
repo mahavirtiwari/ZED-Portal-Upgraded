@@ -1048,4 +1048,19 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.Null(RemoteFiles.Normalise("SaPhotos/ZEDMSME000001/Silver/../../x.jpg"));
         Assert.Null(RemoteFiles.Normalise("SaPhotos/ZEDMSME000001/Silver/a.aspx"));
     }
+
+    /// <summary>2026-12-24 (full application run): only the lead answers an NC round; the check blamed the co-assessor.</summary>
+    [Fact]
+    public async Task An_nc_round_with_unanswered_parameters_does_not_blame_the_co_assessor()
+    {
+        var lead = await As("ASSESSOR1");
+        NcRound(nc1Status: 2);
+        _host.Sql.Procs["SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets(
+            [new { AllowFinalSubmit = 0, ErrorMessage = "Co-Assessor missed assessment of one or more parameters. Please review." }]);
+
+        var check = await (await lead.PostAsJsonAsync(NcUnit + "/final-submit/check", new { })).Content.ReadAsStringAsync();
+
+        Assert.Contains("You may have missed assessment of one or more parameters. Please review.", check);
+        Assert.DoesNotContain("Co-Assessor", check);
+    }
 }

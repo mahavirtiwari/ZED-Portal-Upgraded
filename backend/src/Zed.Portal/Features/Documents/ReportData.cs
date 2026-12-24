@@ -124,6 +124,8 @@ public sealed record AssessmentReportData(
             var basicInfo = $"{store}/{p.Text("ZedId")}/{p.Text("Certification")}/BasicInfo/";
             string[] Candidates(string file, string old) => bronze || !ncRound ? [basicInfo + file, old] : [file, basicInfo + file];
 
+            // A visit's answer (IsSaVerified) before the desktop's, with its own remarks.
+            var atVisit = !bronze && p.Text("IsSaVerified").Length > 0;
             var description = p.Text("ProductDescriptionPhoto");
             var pdf = description.Contains(".pdf", StringComparison.OrdinalIgnoreCase);
             var image = !pdf && description.Contains(".jpg", StringComparison.OrdinalIgnoreCase);
@@ -131,7 +133,7 @@ public sealed record AssessmentReportData(
                 p.Text("ProductName"), p.Text("Exported"),
                 Candidates(p.Text("ProductPhoto"), p.Text("OldProductPhoto")),
                 image ? Candidates(description, p.Text("OldProductDescPhoto")) : [],
-                pdf, p.Text("IsVerified"), p.Text("AssessorRemarks")));
+                pdf, atVisit ? p.Text("IsSaVerified") : p.Text("IsVerified"), atVisit ? p.Text("SaAssessorRemarks") : p.Text("AssessorRemarks")));
         }
         return list;
     }

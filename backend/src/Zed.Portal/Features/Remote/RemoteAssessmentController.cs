@@ -1463,6 +1463,10 @@ public sealed partial class RemoteAssessmentController(
         (await db.QuerySqlAsync<RoundPhotos>(RoundSitePhotosSql,
             new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level), NcCount = ncCount }, ct)).FirstOrDefault() ?? new RoundPhotos();
 
+    /// <summary>SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT's texts for unanswered parameters: the co-assessor's, and anybody's.</summary>
+    internal const string CoAssessorMissed = "Co-Assessor missed assessment of one or more parameters. Please review.";
+    internal const string ParametersMissed = "You may have missed assessment of one or more parameters. Please review.";
+
     /// <summary>The surveillance SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT's refusal when no recording link was added.</summary>
     internal const string RecordingLinkMissing = "Please submit Meeting recording link.";
 
@@ -1526,6 +1530,9 @@ public sealed partial class RemoteAssessmentController(
         var row = sets[0].FirstOrDefault();
         var allowed = row is not null && row.Text("AllowFinalSubmit") == "1";
         var message = row?.Text("ErrorMessage") is { Length: > 0 } m ? m : null;
+        // 2026-12-24 (full application run): only the lead answers an NC round, but the procedure still blamed the co-assessor for
+        // the parameters that were the co-assessor's at the visit.
+        if (InNcRound(record) && message == CoAssessorMissed) message = ParametersMissed;
         // 2026-11-14 (Onsite surveillance): an onsite visit has no meeting recording (the page offers none), but the
         // surveillance procedure asks for one before its last checks; for a visit those last checks are made here instead.
         if (!allowed && MeetingMode && record.OnsiteVisit && message == RecordingLinkMissing)

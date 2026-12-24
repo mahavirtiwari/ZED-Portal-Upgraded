@@ -551,6 +551,9 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         var sets = await db.QueryProcMultipleAsync("SP_REPORT_GET_DETAILS",
             new { Certification = AssessmentInput.Ansi(level), ZedId = AssessmentInput.Ansi(zedId, 100) }, ct);
         if (sets[0].Count == 0) throw new DocumentNotAvailableException("No report data.");
+        if (!AssessmentReportData.DesktopOf(sets[0][0]) && ReportProductAnswers.Missing(sets).Count > 0)
+            ReportProductAnswers.Fill(sets, await db.QuerySqlAsync<ReportProductAnswers.Answer>(ReportProductAnswers.Sql,
+                new { ZedId = AssessmentInput.Ansi(zedId, 100), Certification = AssessmentInput.Ansi(level) }, ct));
         if (ReportNcRemarks.Missing(sets).Count > 0)
             ReportNcRemarks.Fill(sets, await Zed.Core.Assessment.CheckpointAnswers.LoadAsync(db, zedId, level, null, "dbo", log, ct));
         return sets;

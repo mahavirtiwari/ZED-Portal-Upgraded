@@ -6231,7 +6231,7 @@
     },
     {
       "key": "common.report.v3.aboutAlt",
-      "standard": "ZED Bronze, Silver and Gold",
+      "standard": "ZED Bronze, Silver, Gold and ZED-X",
       "kind": "tooltip",
       "portal": "common",
       "page": "report",

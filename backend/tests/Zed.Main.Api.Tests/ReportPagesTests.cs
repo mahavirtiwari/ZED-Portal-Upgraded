@@ -516,4 +516,31 @@ public sealed class ReportPagesTests : IDisposable
         Assert.Equal("", Shown(26));
         Assert.Empty(ReportNcRemarks.Missing(sets));
     }
+
+    /// <summary>2026-12-24 (full application run): the products' Conformance was empty in every report with a visit.</summary>
+    [Fact]
+    public void Products_of_a_visit_show_the_answer_given_on_the_units_product()
+    {
+        object Product(string name) => new { ZedId = "Z1", Certification = "Gold", ProductName = name, Exported = "No", ProductPhoto = "", ProductDescriptionPhoto = "",
+            IsVerified = "", AssessorRemarks = "", IsSaVerified = "", SaAssessorRemarks = "" };
+        var all = Enumerable.Range(0, 45).Select(_ => (IEnumerable<object>)Array.Empty<object>()).ToArray();
+        all[0] = [new { Certification = "Gold", ZedId = "Z1", V4DesktopOnly = 0 }];
+        all[1] = [Product("Steel rods"), Product("Castings"), Product("Added at the visit")];
+        all[10] = [new { ZedId = "Z1", Certification = "Gold", ProductName = "Castings", IsVerified = "Yes", AssessorRemarks = "Desktop", IsSaVerified = "No", SaAssessorRemarks = "Not seen" }];
+        var sets = FakeSql.Sets(all);
+
+        ReportProductAnswers.Fill(sets,
+        [
+            new() { ProductName = " steel rods ", IsVerified = "Yes", AssessorRemarks = "Papers seen" },
+            new() { ProductName = "Castings", IsVerified = "Yes", AssessorRemarks = "Desktop", IsSaVerified = "No", SaAssessorRemarks = "Not seen" },
+        ]);
+
+        var data = AssessmentReportData.Parse(sets, surveillance: false);
+        Assert.Equal([("Yes", "Papers seen"), ("No", "Not seen"), ("", "")], data.Products.Select(p => (p.Verified, p.Remarks)));
+        Assert.Equal(("No", "Not seen"), (data.NcRounds[0].Products[0].Verified, data.NcRounds[0].Products[0].Remarks));
+    }
+
+    [Fact]
+    public void The_disclaimer_names_zed_x() =>
+        Assert.Contains(AssessmentReport.Disclaimer(60), d => d.Contains("(Bronze, Silver, Gold or ZED-X)", StringComparison.Ordinal));
 }

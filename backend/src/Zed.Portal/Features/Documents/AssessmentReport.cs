@@ -51,7 +51,7 @@ public static class AssessmentReport
         pdf.NewPage();
         pdf.Panel("ABOUT THE ZED ASSESSMENT REPORT");
         pdf.Paragraph(Texts.About1);
-        pdf.Image(assets.About, pdf.ContentWidth / 2);
+        pdf.Image(assets.About, pdf.ContentWidth * 0.67f);   // four badges (ZED-X since 2026-12-24)
         pdf.Paragraph(Texts.About2, 9.5f);
         pdf.Paragraph(Texts.About3, 9.5f);
         pdf.Space(4);
@@ -268,7 +268,7 @@ public static class AssessmentReport
             "The assessment has been conducted subsequent to the undertaking by the MSME that it complies with and fulfils all relevant and applicable regulatory and statutory norms/licenses/requirements pertaining to the functioning of this manufacturing unit. Any deviation from this undertaking may result in recall/withdrawal of the Certification provided.",
             ValidityClause,
             "This Report contains a summary of assessment findings as validated through the assessment which is based on the requirements of the relevant ZED Certification Level.",
-            "The ZED logo can only be used by those MSMEs which have successfully achieved a Certification (Bronze, Silver or Gold). The guidelines regarding logo usage are being sent separately.",
+            "The ZED logo can only be used by those MSMEs which have successfully achieved a Certification (Bronze, Silver, Gold or ZED-X). The guidelines regarding logo usage are being sent separately.",
             "This report has been made for the exclusive use and benefit of the MSME assessed and Ministry of MSME or any of its implementation partner will not accept any liability that may arise if this report is used for any purpose other than intended for nor to any third party in respect of this report.",
             "This report is not an alternative to legal / financial / taxation / accountancy / other advice from an appropriately qualified professional.",
             "Ministry of MSME or any of its implementation partner do not represent, warrant, undertake or guarantee that the use of information or guidance (if any) in the report will lead to any particular outcome or result.",
