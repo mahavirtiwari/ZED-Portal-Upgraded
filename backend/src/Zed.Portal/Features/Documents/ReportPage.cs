@@ -122,7 +122,7 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
     /// <param name="draft">Staff preview before the final submit: no certificate, marked DRAFT.</param>
     public async Task<ReportPageView> AssessmentAsync(ISqlExecutor db, string recordId, string level, bool surveillance, bool draft, CancellationToken ct)
     {
-        var sets = await DocumentRenderer.AssessmentSetsAsync(db, recordId, level, ct);
+        var sets = await DocumentRenderer.AssessmentSetsAsync(db, recordId, level, log, ct);
         var data = AssessmentReportData.Parse(sets, surveillance, await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct));
         var unit = data.Unit;
         var rejected = unit.Rejected;

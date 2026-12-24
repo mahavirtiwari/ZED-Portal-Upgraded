@@ -490,4 +490,30 @@ public sealed class ReportPagesTests : IDisposable
         row["SaConformance"] = null; row["SaAssessorRemarks"] = null;
         Assert.Equal(("Yes", "Calibrated."), ReportPages.NcReview(AssessmentReportData.Requirement("1", row, [], []), atVisit: true));
     }
+
+    /// <summary>2026-12-24 (full application run): an NC kept open on the web has its remark on the checkpoint only; the report prints it.</summary>
+    [Theory]
+    [InlineData(false)]   // the procedure's visit rows: SaConformance given as Conformance
+    [InlineData(true)]    // rows with both steps
+    public void An_nc_kept_open_shows_the_checkpoints_remark(bool bothSteps)
+    {
+        object Row(int id, string conformance, string remark) => bothSteps
+            ? new { Id = id, SectionCode = "2", RequirementCode = "1", Conformance = "", AssessorRemarks = "", SaConformance = conformance, SaAssessorRemarks = remark }
+            : new { Id = id, SectionCode = "2", RequirementCode = "1", Conformance = conformance, AssessorRemarks = remark, SaConformance = "", SaAssessorRemarks = "" };
+        var all = Enumerable.Range(0, 45).Select(_ => (IEnumerable<object>)Array.Empty<object>()).ToArray();
+        all[12] = [Row(13, "No", "")];
+        all[19] = [Row(17, "No", "The assessor's own words")];
+        all[26] = [Row(21, "Yes", "")];
+        var sets = FakeSql.Sets(all);
+        Zed.Core.Assessment.CheckpointAnswers.Checkpoint Point(long requirement, string answer, string? remark) =>
+            new(requirement * 10, requirement, "1", "Safety staff trained", [], [], null, new(answer, [], remark), null, null, null);
+
+        ReportNcRemarks.Fill(sets, [Point(13, "No", "Still not maintained"), Point(17, "No", "x"), Point(21, "Yes", "Corrected")]);
+
+        string Shown(int set) => ReportPages.NcReview(AssessmentReportData.Requirement("2", sets[set][0], [], []), atVisit: bothSteps).Remarks;
+        Assert.Equal("1. No: Still not maintained.", Shown(12));
+        Assert.Equal("The assessor's own words", Shown(19));
+        Assert.Equal("", Shown(26));
+        Assert.Empty(ReportNcRemarks.Missing(sets));
+    }
 }

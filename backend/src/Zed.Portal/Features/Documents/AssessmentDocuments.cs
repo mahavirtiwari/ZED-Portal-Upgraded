@@ -546,11 +546,13 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
     /// SP_REPORT_GET_DETAILS of an assessment or surveillance report (the PDF and the page read the same sets).
     /// ZED_SURVEILLANCE's procedure also takes @UserId (unused for the report); main's is called as before.
     /// </summary>
-    internal static async Task<ResultSets> AssessmentSetsAsync(ISqlExecutor db, string zedId, string level, CancellationToken ct)
+    internal static async Task<ResultSets> AssessmentSetsAsync(ISqlExecutor db, string zedId, string level, ILogger log, CancellationToken ct)
     {
         var sets = await db.QueryProcMultipleAsync("SP_REPORT_GET_DETAILS",
             new { Certification = AssessmentInput.Ansi(level), ZedId = AssessmentInput.Ansi(zedId, 100) }, ct);
         if (sets[0].Count == 0) throw new DocumentNotAvailableException("No report data.");
+        if (ReportNcRemarks.Missing(sets).Count > 0)
+            ReportNcRemarks.Fill(sets, await Zed.Core.Assessment.CheckpointAnswers.LoadAsync(db, zedId, level, null, "dbo", log, ct));
         return sets;
     }
 
@@ -565,7 +567,7 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
 
     private async Task<byte[]> AssessmentReportPdfAsync(ISqlExecutor db, string zedId, string level, bool surveillance, CancellationToken ct)
     {
-        var sets = await AssessmentSetsAsync(db, zedId, level, ct);
+        var sets = await AssessmentSetsAsync(db, zedId, level, log, ct);
 
         var assets = _storage.AssetsFolder;
         using var cover = Image(assets, "ReportCover.jpg");
