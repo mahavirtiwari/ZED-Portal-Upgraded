@@ -561,6 +561,11 @@ $Migrations = @(
     @{ File = '0272_ministry_reports.sql'; Dbs = @($Main); Markers = @('P:dbo.SP_DYNAMIC_REPORT_LIST_OF_CERTIFIED_UNITS_MINISTRY', 'P:dbo.SP_DYNAMIC_REPORT_LIST_OF_REGISTERED_UNITS_MINISTRY_UPTO_2025_26', 'P:dbo.SP_DYNAMIC_REPORT_LIST_OF_REGISTERED_UNITS_MINISTRY_FROM_2026_27') }
     # 0273 (2026-12-24, the user: "clear it"): the security scan's rows in Incentives and Categories; kept in *_Removed20261224.
     @{ File = '0273_remove_scanner_junk.sql'; Dbs = @($Main); Markers = @('U:dbo.Incentives_Removed20261224', 'U:dbo.Categories_Removed20261224') }
+    # 0274 (2026-12-24): password reset links used in the same second deadlocked on V4PasswordResets (a scan by UserId).
+    @{ File = '0274_password_reset_no_deadlock.sql'; Dbs = @($Main, $Cons, $Surv);
+       DbMarkers = @{ $Main = @('DEF:dbo.SP_V4_STAFF_RESET_USE:V4 0274', 'DEF:dbo.SP_V4_MSME_RESET_USE:V4 0274')
+                      $Cons = @('DEF:dbo.SP_V4_STAFF_RESET_USE:V4 0274')
+                      $Surv = @('DEF:dbo.SP_V4_STAFF_RESET_USE:V4 0274') } }
     # 0280 (2026-12-24, full application run): an index on Id for the case tables, so a save waits for no other case's save (deadlocks).
     @{ File = '0280_case_tables_id_index.sql'; Dbs = @($Main, $Cons, $Surv); Markers = @('I:dbo.MsmeCertifications.IX_MsmeCertifications_Id', 'I:dbo.MsmeSections.IX_MsmeSections_Id', 'I:dbo.MsmeRequirements.IX_MsmeRequirements_Id', 'I:dbo.MsmeOptions.IX_MsmeOptions_Id', 'I:dbo.MsmeEvidences.IX_MsmeEvidences_Id', 'I:dbo.MsmeProducts.IX_MsmeProducts_Id') }
 )

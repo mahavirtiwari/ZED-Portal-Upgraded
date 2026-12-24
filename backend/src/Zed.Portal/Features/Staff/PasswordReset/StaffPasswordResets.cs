@@ -215,16 +215,21 @@ public sealed class StaffPasswordResets(
         "JOIN dbo.V4SubUsers S ON S.UserId = R.UserId AND S.IsActive = 1 " +
         "WHERE R.TokenHash = @TokenHash AND R.UsedAt IS NULL AND R.InvalidatedAt IS NULL AND R.ExpiresAt > SYSUTCDATETIME();";
 
-    /// <summary>Uses a sub-user's open link, as SP_V4_STAFF_RESET_USE: marks it used (once) and closes its other links.</summary>
+    /// <summary>
+    /// Uses a sub-user's open link, as SP_V4_STAFF_RESET_USE: marks it used (once) and closes its other links. It locks only that
+    /// sub-user's links, through the index (migration 0274): links used in the same second deadlocked when the table was scanned.
+    /// </summary>
     internal const string UseSubUserSql =
         "SET NOCOUNT ON; SET XACT_ABORT ON; " +
-        "DECLARE @Now datetime2(0) = SYSUTCDATETIME(); DECLARE @Used TABLE (UserId varchar(50)); " +
+        "DECLARE @Now datetime2(0) = SYSUTCDATETIME(); DECLARE @Used TABLE (UserId varchar(50)); DECLARE @UserId varchar(50), @Links int; " +
+        "SELECT @UserId = R.UserId FROM dbo.V4PasswordResets R WITH (FORCESEEK (UX_V4PasswordResets_TokenHash (TokenHash))) WHERE R.TokenHash = @TokenHash; " +
         "BEGIN TRAN; " +
-        "UPDATE R SET UsedAt = @Now OUTPUT inserted.UserId INTO @Used FROM dbo.V4PasswordResets R WITH (UPDLOCK, HOLDLOCK) " +
+        "SELECT @Links = COUNT(R.ExpiresAt) FROM dbo.V4PasswordResets R WITH (UPDLOCK, FORCESEEK (IX_V4PasswordResets_UserId (UserId))) WHERE R.UserId = @UserId; " +
+        "UPDATE R SET UsedAt = @Now OUTPUT inserted.UserId INTO @Used FROM dbo.V4PasswordResets R WITH (UPDLOCK, FORCESEEK (UX_V4PasswordResets_TokenHash (TokenHash))) " +
         "WHERE R.TokenHash = @TokenHash AND R.UsedAt IS NULL AND R.InvalidatedAt IS NULL AND R.ExpiresAt > @Now " +
         "AND EXISTS (SELECT 1 FROM dbo.V4SubUsers S WHERE S.UserId = R.UserId AND S.IsActive = 1); " +
-        "UPDATE R SET InvalidatedAt = @Now FROM dbo.V4PasswordResets R JOIN @Used U ON U.UserId = R.UserId " +
-        "WHERE R.UsedAt IS NULL AND R.InvalidatedAt IS NULL; " +
+        "IF EXISTS (SELECT 1 FROM @Used) UPDATE R SET InvalidatedAt = @Now FROM dbo.V4PasswordResets R WITH (UPDLOCK, FORCESEEK (IX_V4PasswordResets_UserId (UserId))) " +
+        "WHERE R.UserId = @UserId AND R.UsedAt IS NULL AND R.InvalidatedAt IS NULL; " +
         "COMMIT; " +
         "SELECT TOP (1) UserId FROM @Used;";
 

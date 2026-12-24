@@ -189,6 +189,12 @@ Setting up: run 0008 on the three databases and grant the V4 logins `EXECUTE` on
 `SP_V4_STAFF_RESET_CREATE`, `SP_V4_STAFF_RESET_FIND` and `SP_V4_STAFF_RESET_USE`. Each portal needs a working SMTP
 profile (`Email:Profiles:Default`) and its own `Portal:PublicBaseUrl`.
 
+**Links used in the same second** (migration 0274, 2026-12-24, all three databases): `SP_V4_STAFF_RESET_USE`,
+`SP_V4_MSME_RESET_USE` and the sub-users' copy (`StaffPasswordResets.UseSubUserSql`) lock only the links of their own
+account, through the two indexes of `dbo.V4PasswordResets` (`FORCESEEK`). Before, closing the account's other links read
+the whole table while each request held its own link, and some requests ended as deadlock victims (HTTP 500). Keep both
+indexes: the statements name them. Test: `PasswordResetDeadlockDbTests` (needs `ZED_TEST_SQL`).
+
 ## MSME password reset
 
 Migration `0009_msme_password_reset.sql` (ZEDCS_V2_LIVE, after 0008) moves the MSME reset onto the same table and rules
