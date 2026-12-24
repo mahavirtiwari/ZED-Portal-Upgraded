@@ -1,9 +1,11 @@
 import { zedDevice } from '../native';
+import { romanizeHindi } from './hindiRoman';
 
 /**
  * Voice typing in comment boxes (2026-11-21, the user: "voice to text in all the mobile apps wherever comment box is
  * there"). The phone's own speech service listens (RecognizerIntent, packages/shared/android: ZedDeviceModule) and the
  * words are added to the box; the user can still correct them by typing. English (India) on a tap, Hindi on a long press.
+ * 2026-12-24 (the user): Hindi speech is written in English letters (Mera, not मेरा); see hindiRoman.ts.
  */
 export const DICTATION_ENGLISH = 'en-IN';
 export const DICTATION_HINDI = 'hi-IN';
@@ -27,10 +29,10 @@ export function resetSpeechAvailabilityForTesting(): void {
   available = null;
 }
 
-/** Listens once; the words heard, or null when the user cancelled or nothing was heard. */
+/** Listens once; the words heard (always in English letters), or null when the user cancelled or nothing was heard. */
 export async function dictate(language: string, prompt: string | null): Promise<string | null> {
   const heard = await zedDevice().recognizeSpeech(language, prompt);
-  const text = heard?.trim();
+  const text = heard ? romanizeHindi(heard).trim() : null;
   return text ? text : null;
 }
 

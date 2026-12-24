@@ -85,7 +85,7 @@ describe('voice typing: the mic of a comment box', () => {
     expect(mic(mount(<Box disabled />))).toHaveLength(0);
   });
 
-  it('a tap listens in English (India), a long press in Hindi; the words are added to the box', async () => {
+  it('a tap listens in English (India), a long press in Hindi, written in English letters; the words are added to the box', async () => {
     const fake: Fake = { available: true, heard: ['all machines calibrated', 'सब ठीक है'], calls: [] };
     installDevice(fake);
     const r = mount(<Box initial="Checked." />);
@@ -93,7 +93,7 @@ describe('voice typing: the mic of a comment box', () => {
     await act(async () => mic(r)[0]!.props.onPress());
     expect(boxValue(r)).toBe('Checked. All machines calibrated');
     await act(async () => mic(r)[0]!.props.onLongPress());
-    expect(boxValue(r)).toBe('Checked. All machines calibrated सब ठीक है');
+    expect(boxValue(r)).toBe('Checked. All machines calibrated sab theek hai');
     expect(fake.calls).toEqual([
       ['en-IN', 'Speak now'],
       ['hi-IN', 'Speak now'],

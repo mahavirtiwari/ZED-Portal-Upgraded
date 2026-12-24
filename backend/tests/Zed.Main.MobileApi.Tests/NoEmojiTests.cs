@@ -64,7 +64,7 @@ public sealed class NoEmojiTests : IDisposable
         var r = await _client.PostAsync("/probe/echo", Json("""{"userName":"नमस्ते வணக்கம்","tags":["₹ 1,000"]}"""));
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var e = JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
-        Assert.Equal("नमस्ते வணக்கம்", e.GetProperty("userName").GetString());
+        Assert.Equal("namaste வணக்கம்", e.GetProperty("userName").GetString()); // 2026-12-24: Hindi in English letters
     }
 
     [Fact]

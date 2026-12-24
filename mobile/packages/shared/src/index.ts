@@ -51,6 +51,7 @@ export * from './ui/components/Form';
 export * from './ui/components/ZedTextInput';
 export * from './ui/components/VoiceInput';
 export * from './speech/dictation';
+export * from './speech/hindiRoman';
 export * from './ui/components/PhotosField';
 export * from './ui/components/HtmlText';
 export * from './ui/components/CustomFormField';

@@ -10,6 +10,7 @@
   <ItemGroup>
     <!-- Page wording the Admin can change: written by frontend/tools/extract-texts.mjs (npm run texts), never by hand. -->
     <EmbeddedResource Include="Content\PageTexts.json" LogicalName="Zed.Core.Content.PageTexts.json" />
+    <EmbeddedResource Include="Data\hindiWords.json" LogicalName="Zed.Core.Data.hindiWords.json" />
   </ItemGroup>
 
   <ItemGroup>

@@ -28,6 +28,8 @@ builder.Services.AddSingleton(sp => new LoginThrottle(sp.GetRequiredService<Micr
 builder.Services.AddControllers(o =>
 {
     o.Filters.AddService<Zed.Core.Maintenance.MaintenanceFilter>();
+    // 2026-12-24: Hindi script is written in English letters before anything is saved (EnglishLetters.cs).
+    o.Filters.Add<EnglishLettersFilter>();
     o.Filters.Add<NoEmojiFilter>();
 }).ConfigureApplicationPartManager(m =>
     m.FeatureProviders.Add(new PortalControllerFilter(system, typeof(LoginThrottle).Assembly)));
