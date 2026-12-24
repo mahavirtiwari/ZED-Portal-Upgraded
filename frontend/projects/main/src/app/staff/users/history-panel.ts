@@ -307,7 +307,7 @@ const ICONS: Record<HistoryKind, string> = {
   `,
   styles: `
     .hp-back { position: fixed; inset: 0; z-index: 1065; background: rgba(15, 35, 38, 0.56); }
-    .hp { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1066; width: min(520px, 100vw); display: flex; flex-direction: column; background: #fff;
+    .hp { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1066; width: min(520px, 100%); display: flex; flex-direction: column; background: #fff;
       box-shadow: -12px 0 32px rgba(16, 61, 64, 0.2); }
     .hp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 24px 28px 20px; border-bottom: 1px solid #dde7e8; }
     .hp-head h3 { margin: 0; font-size: 19px; font-weight: 700; color: var(--zt-ink); }

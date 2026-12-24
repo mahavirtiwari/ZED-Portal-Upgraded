@@ -474,6 +474,21 @@ public sealed class UsersTests : IDisposable
         Assert.Contains("Pending audit", mail.HtmlBody);
     }
 
+    /// <summary>2026-12-24: a Master Admin limited to Silver and Gold cannot switch another level (ZED-X, Bronze) of an agency.</summary>
+    [Fact]
+    public async Task A_master_admin_limited_to_some_levels_switches_those_levels_only()
+    {
+        _host.Sql.Queries[LoginScopes.Sql] = _ => [new { SectorActivity = (string?)null, ScopeLevels = "Silver,Gold", ScopeStates = (string?)null }];
+        var client = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        foreach (var level in new[] { "ZEDX", "Bronze" })
+        {
+            var r = await client.PostAsJsonAsync("/api/staff/users/agencies/ZEDAA0001/level-assessments", new { level, allow = false, reason = "x" });
+            Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
+        }
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_BLOCK_UNBLOCK_BRONZE_AGENCY");
+        (await client.PostAsJsonAsync("/api/staff/users/agencies/ZEDAA0001/level-assessments", new { level = "Gold", allow = false, reason = "x" })).EnsureSuccessStatusCode();
+    }
+
     [Fact]
     public async Task Disabling_gold_assessments_saves_the_level_and_mails_the_reason()
     {

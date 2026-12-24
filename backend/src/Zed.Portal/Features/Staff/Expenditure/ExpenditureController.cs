@@ -58,8 +58,11 @@ public sealed class ExpenditureController(
         await ExpenditureSweep.RunAsync(db, host, log, ct);
 
         var visible = parties.ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
-        var counts = (await ExpenditureQueries.CountsAsync(db, host, f, log, ct)).Where(c => c.PartyId is not null && visible.ContainsKey(c.PartyId.Trim())).ToList();
-        var po = (await PoLimits.StatusAsync(db, host, f.PartyId, f.Level, log, ct)).Where(s => visible.ContainsKey(s.PartyId)).ToList();
+        // 2026-12-24 (Consultancy Master Admin audit): a login limited to some levels sees the figures of those levels only.
+        var scope = await HttpContext.LoginScopeAsync(ct);
+        var counts = (await ExpenditureQueries.CountsAsync(db, host, f, log, ct))
+            .Where(c => c.PartyId is not null && visible.ContainsKey(c.PartyId.Trim()) && scope.AllowsLevel(c.Level)).ToList();
+        var po = (await PoLimits.StatusAsync(db, host, f.PartyId, f.Level, log, ct)).Where(s => visible.ContainsKey(s.PartyId) && scope.AllowsLevel(s.Level)).ToList();
         var poNumbers = await PoNumbersAsync(f.PartyId, ct);
 
         var keys = counts.Select(c => (Party: c.PartyId!.Trim(), Level: c.Level?.Trim() ?? ""))
@@ -83,6 +86,7 @@ public sealed class ExpenditureController(
         var cards = new Cards(rows.Sum(r => r.PoCases), rows.Sum(r => r.Completed), rows.Sum(r => r.Rejected), rows.Sum(r => r.Surveillance),
             rows.Sum(r => r.Milestones), rows.Sum(r => r.Payable), approved, rows.Sum(r => r.Invoiced), rows.Sum(r => r.Outstanding), rows.Sum(r => r.NoRate));
         IEnumerable<string> levels = host.System == PortalSystem.Consultancy ? LevelRegistry.Handholding : LevelRegistry.All.Select(l => l.Code);
+        levels = levels.Where(scope.AllowsLevel);
         if (f.PartyId is not null) levels = await PartyLevelsAsync(f, levels, counts, po, visible, ct);
         return new SummaryResponse(Expenditure.KindOf(host), parties.Select(p => new Option(p.Id, p.Name)).ToList(),
             levels.Select(l => new Option(l, LevelRegistry.NameOf(l))).ToList(),
@@ -116,7 +120,8 @@ public sealed class ExpenditureController(
         if (!Filter(partyId, level, state, from, to, out var f, out var problem)) return this.Problem400(problem!);
         if (f.PartyId is null || await ExpenditureParties.FindAsync(db, CurrentUser, await LoginUserScope.ForAsync(HttpContext, ct), f.PartyId, ct) is null) return NotFound();
         await ExpenditureSweep.RunAsync(db, host, log, ct);
-        return (await ExpenditureQueries.CasesAsync(db, host, f, log, ct))
+        var scope = await HttpContext.LoginScopeAsync(ct);
+        return (await ExpenditureQueries.CasesAsync(db, host, f, log, ct)).Where(c => scope.AllowsLevel(c.Level))
             .Select(c => new CaseView(c.ZedId?.Trim() ?? "", c.UnitName, c.State, c.Level ?? "", c.Kind ?? "", c.Milestone,
                 c.CountedOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), c.Rate)).ToList();
     }

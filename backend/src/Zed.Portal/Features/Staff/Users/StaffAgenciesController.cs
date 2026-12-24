@@ -492,6 +492,9 @@ public sealed class StaffAgenciesController(
         if (AgencyLevels.Find(req.Level) is not { } level) return this.Problem400("Please choose a valid certification level.");
         var agency = await FindAsync(userId, ct);
         if (agency is null) return NotFound();
+        // 2026-12-24: a login limited to some levels switches those only (as its purchase orders).
+        if (!(await HttpContext.LoginScopeAsync(ct)).AllowsLevel(level.Code))
+            return Problem(title: Expenditure.PurchaseOrdersController.LevelNotCovered(level.Code), statusCode: StatusCodes.Status403Forbidden);
         string? reason = null;
         if (!req.Allow && !StaffUserRules.TryText(req.Reason, 2000, required: true, multiline: true, out reason))
             return this.Problem400($"Please enter the reason for disabling {level.Name} assessments (up to 2000 characters).");

@@ -285,10 +285,10 @@ public sealed class SubUsersController(
         var agencies = Clean(req.Agencies);
         if (agencies.Count > 0)
         {
-            if (!AgencyScope) return (null, "Only an operation admin can be limited to assessment agencies.");
+            if (!AgencyScope) return (null, host.System == PortalSystem.Consultancy ? "Only an operation admin can be limited to consultant organisations." : "Only an operation admin can be limited to assessment agencies.");
             var known = (await AgencyOptionsAsync(ct)).Select(o => o.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var kept = LoginScope.Split(editing?.ScopeAgencies);
-            if (agencies.Any(a => !known.Contains(a) && !kept.Contains(a, StringComparer.OrdinalIgnoreCase))) return (null, "Please select only the assessment agencies shown.");
+            if (agencies.Any(a => !known.Contains(a) && !kept.Contains(a, StringComparer.OrdinalIgnoreCase))) return (null, host.System == PortalSystem.Consultancy ? "Please select only the consultant organisations shown." : "Please select only the assessment agencies shown.");
             // 2026-11-26 (zedv3: a consultant organisation added later was not in the list of an Operation Admin saved with every
             // organisation ticked): every agency ticked is "every agency", so the ones added later are seen too.
             if (known.All(agencies.Contains)) agencies = [];

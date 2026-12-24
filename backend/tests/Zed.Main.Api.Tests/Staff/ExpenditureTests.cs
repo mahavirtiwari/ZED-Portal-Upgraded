@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Zed.Portal.Features.Staff.Users;
 using Zed.Portal.Features.Staff.Expenditure;
 
 namespace Zed.Main.Api.Tests.Staff;
@@ -316,6 +317,35 @@ public sealed class ExpenditureTests : IDisposable
         var add = _host.Sql.Calls.Single(c => c.Name == PurchaseOrdersController.AddSql);
         Assert.Equal(("AGENCY1", "Gold", "40", "Added"), (FakeSql.Arg(add.Args, "PartyId"), FakeSql.Arg(add.Args, "Level"), FakeSql.Arg(add.Args, "Cases"), FakeSql.Arg(add.Args, "Type")));
         Assert.Equal(HttpStatusCode.BadRequest, (await master.PostAsJsonAsync("/api/staff/expenditure/po", po with { cases = 0 })).StatusCode);
+    }
+
+    /// <summary>2026-12-24 (Consultancy Master Admin audit): a Master Admin limited to Silver could add, edit and reopen the purchase orders of any level.</summary>
+    [Fact]
+    public async Task A_master_admin_limited_to_some_levels_changes_the_purchase_orders_of_those_levels_only()
+    {
+        _host.Sql.Queries[LoginScopes.Sql] = args => FakeSql.Arg(args, "UserId") == "MASTER1"
+            ? [new { SectorActivity = (string?)null, ScopeLevels = "Silver", ScopeStates = (string?)null }] : [];
+        var master = await SignIn("MASTER1");
+        var gold = new { partyId = "AGENCY1", level = "Gold", poNumber = "PO-SCOPE", poDate = "2026-04-02", cases = 40 };
+        var refused = await master.PostAsJsonAsync("/api/staff/expenditure/po", gold);
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Equal("Your login does not cover Gold.", await refused.ProblemTitle());
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.PostAsJsonAsync("/api/staff/expenditure/po", gold with { level = "ZED-X" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.PostAsJsonAsync("/api/staff/expenditure/po/reopen",
+            new { partyId = "AGENCY1", level = "Gold", reason = "More units", extraCases = 10 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.PostAsync("/api/staff/expenditure/po/bulk",
+            Bulk("AGENCY1", new { level = "Gold", poNumber = "PO-B", poDate = Today, cases = "5" }))).StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == PurchaseOrdersController.AddSql || c.Name == PurchaseOrdersController.AmendSql);
+
+        // Offered its own level only, and the summary has no other level.
+        var view = await master.GetFromJsonAsync<PurchaseOrdersController.PoView>("/api/staff/expenditure/po?partyId=AGENCY1", Web);
+        Assert.Equal(["Silver"], view!.LevelOptions.Select(l => l.Code));
+        Assert.All(view.Levels, l => Assert.Equal("Silver", l.Level));
+        var summary = await master.GetFromJsonAsync<ExpenditureController.SummaryResponse>("/api/staff/expenditure/summary", Web);
+        Assert.All(summary!.Rows, r => Assert.Equal("Silver", r.Level));
+        Assert.Equal(["Silver"], summary.Levels.Select(l => l.Code));
+
+        Assert.Equal(HttpStatusCode.OK, (await master.PostAsJsonAsync("/api/staff/expenditure/po", gold with { level = "Silver" })).StatusCode);
     }
 
     [Fact]

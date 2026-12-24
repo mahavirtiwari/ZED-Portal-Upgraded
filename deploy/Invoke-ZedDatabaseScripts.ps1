@@ -573,6 +573,8 @@ $Migrations = @(
     # 0282/0283 (2026-12-24, the user): a state's subsidy per state and level is an Admin setting, worked out from the Admin's own fee.
     @{ File = '0282_state_subsidies_handholding.sql'; Dbs = @($Cons); Markers = @('COL:dbo.StateAssessmentFee.StateSubsidyOn', 'DEF:dbo.V4_STATE_FEE_ROWS:V4 0282', 'FN:dbo.FN_V4_STATE_SUBSIDY_RULE', 'DEF:dbo.SP_MSME_ZERO_PAYMENT_DETAILS:V4 0282') }
     @{ File = '0283_state_subsidies.sql'; Dbs = @($Main); Markers = @('COL:dbo.StateAssessmentFee.StateSubsidyOn', 'DEF:dbo.V4_STATE_FEE_ROWS:V4 0283', 'FN:dbo.FN_V4_STATE_SUBSIDY_RULE', 'DEF:dbo.V4_FEE_ROWS:V4 0283', 'DEF:dbo.SP_MSME_GET_PAYMENT_DETAILS:V4 0283', 'DEF:dbo.SP_CONSULTANCY_MSME_PAYMENT_GATEWAY_DETAILS:V4 0283') }
+    # 0284 (2026-12-24, Consultancy Master Admin audit): a completed milestone stays completed on the dashboard once the next one is paid.
+    @{ File = '0284_consultancy_dashboard_completed_milestones.sql'; Dbs = @($Cons); Markers = @('DEF:dbo.SP_V4_DASHBOARD_ANALYTICS:V4 0284') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

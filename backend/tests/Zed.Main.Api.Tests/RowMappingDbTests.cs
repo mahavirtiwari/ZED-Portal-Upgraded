@@ -1946,6 +1946,15 @@ public sealed class RowMappingDbTests
             Zed.Portal.Features.Staff.Dashboard.StaffDashboardController.HandholdingCardsSql,
             new { State = (int?)null, IncludeTestUnits = true, AgencyId = (string?)null, ConsultantId = (string?)null });
         Assert.All(cards, c => Assert.Contains(c.Level, new[] { "Silver", "Gold", "ZEDX" }));
+
+        // 2026-12-24 (migration 0284): the dashboard's cards (SP_V4_DASHBOARD_ANALYTICS) are these figures: a milestone stays
+        // completed once the unit paid for the next one (they fell back to 0).
+        var sets = await consultancy.QueryProcMultipleAsync("SP_V4_DASHBOARD_ANALYTICS", new { RoleId = "7", IncludeTestUnits = true });
+        var shown = Enumerable.Range(0, sets.Count).Select(i => sets[i]).Single(rows => rows.Count == 1 && rows[0].ContainsKey("SilverM1PaymentDone"))[0];
+        foreach (var level in new[] { "Silver", "Gold", "ZEDX" })
+            foreach (var (column, value) in Zed.Portal.Features.Staff.Dashboard.StaffDashboardController.HandholdingCardColumns(
+                level, cards.FirstOrDefault(c => c.Level == level)))
+                Assert.Equal((column, Convert.ToInt32(value)), (column, Convert.ToInt32(shown[column])));
     }
 
     /// <summary>

@@ -239,7 +239,7 @@ public sealed class AgencyAcceptanceTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, early.StatusCode);
         Assert.Equal("The agency's time to accept or reject this unit has not lapsed yet.", await early.ProblemTitle());
         var gone = await client.PostAsJsonAsync(ListUrl + "/reallot", new { zedId = "ZEDMSME000009", certification = "Bronze" });
-        Assert.Equal("This unit is no longer waiting for its agency. Please refresh the list.", await gone.ProblemTitle());
+        Assert.Equal("This unit is no longer waiting to be accepted. Please refresh the list.", await gone.ProblemTitle());
         Assert.Empty(Calls(AgencyAcceptance.MainLapseSql));
 
         var ok = await client.PostAsJsonAsync(ListUrl + "/reallot", new { zedId = "ZEDMSME000001", certification = "Bronze" });

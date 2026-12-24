@@ -300,7 +300,8 @@ public sealed partial class PurchaseOrdersController(
         if (await PartyAsync(partyId, ct) is not { } party) return NotFound();
         try
         {
-            return (await db.QuerySqlAsync<ChangeRow>(ChangesSql, new { PartyId = party.Id }, ct))
+            var scope = await HttpContext.LoginScopeAsync(ct);
+            return (await db.QuerySqlAsync<ChangeRow>(ChangesSql, new { PartyId = party.Id }, ct)).Where(c => scope.AllowsLevel(c.Level))
                 .Select(c => new Change(c.Id, c.Level ?? "", LevelRegistry.NameOf(c.Level), c.ChangeType ?? "", c.Reason, c.CasesBefore, c.CasesAfter,
                     c.Details, c.ChangedByName ?? c.ChangedBy, c.ChangedOn)).ToList();
         }
@@ -320,6 +321,7 @@ public sealed partial class PurchaseOrdersController(
         if (await ManagedAsync(req.PartyId, ct) is not { } party) return Forbidden();
         var level = Level(req.Level);
         if (level is null) return this.Problem400("Please choose a level.");
+        if (await LevelRefusedAsync(level, ct) is { } refused) return refused;
         if (Check(req.PoNumber, req.PoDate, req.Cases, out var number, out var date, out var cases) is { } p) return this.Problem400(p);
         if ((await PosAsync(party.Id, ct)).Any(o => Expenditure.Same(o.Level, level)))
             return this.Problem400($"{LevelRegistry.NameOf(level)} already has a purchase order: use Edit, or Reopen when it is used up.");
@@ -342,6 +344,7 @@ public sealed partial class PurchaseOrdersController(
         var po = (await db.QuerySqlAsync<PoRow>(FindSql, new { Id = id }, ct)).FirstOrDefault();
         if (po is null) return NotFound();
         if (await ManagedAsync(po.PartyId, ct) is null) return Forbidden();
+        if (await LevelRefusedAsync(po.Level, ct) is { } refused) return refused;
         if (Check(req.PoNumber, req.PoDate, req.Cases, out var number, out var date, out var cases) is { } p) return this.Problem400(p);
         if (Text(req.Reason, MaxReason, required: false) is not { } reason) return this.Problem400($"The reason can be up to {MaxReason} characters.");
         if (Text(req.Remarks, MaxRemarks, required: false) is not { } remarks) return this.Problem400(RemarksTooLong);
@@ -367,6 +370,7 @@ public sealed partial class PurchaseOrdersController(
         if (await ManagedAsync(req.PartyId, ct) is not { } party) return Forbidden();
         var level = Level(req.Level);
         if (level is null) return this.Problem400("Please choose a level.");
+        if (await LevelRefusedAsync(level, ct) is { } refused) return refused;
         if (Text(req.Reason, MaxReason, required: true) is not { Length: > 0 } reason) return this.Problem400("Please enter the reason for reopening.");
         var latest = (await PosAsync(party.Id, ct)).Where(o => Expenditure.Same(o.Level, level)).OrderBy(o => o.PoDate).ThenBy(o => o.Id).LastOrDefault();
         if (latest is null) return this.Problem400($"{LevelRegistry.NameOf(level)} has no purchase order to reopen: use + Add PO.");
@@ -443,6 +447,9 @@ public sealed partial class PurchaseOrdersController(
         var items = form.Items ?? [];
         if (items.Count == 0) return this.Problem400("Please add at least one purchase order.");
         if (items.Count > MaxBatch) return this.Problem400($"Please save up to {MaxBatch} purchase orders at a time.");
+
+        foreach (var level in items.Select(i => Level(i.Level)).OfType<string>().Distinct())
+            if (await LevelRefusedAsync(level, ct) is { } refused) return refused;
 
         await using var gate = await db.LockAsync("po:" + party.Id, ct);
         var existing = await PosAsync(party.Id, ct);
@@ -535,7 +542,7 @@ public sealed partial class PurchaseOrdersController(
     public async Task<IActionResult> DownloadFile(int id, CancellationToken ct)
     {
         var po = (await db.QuerySqlAsync<PoRow>(FindSql, new { Id = id }, ct)).FirstOrDefault();
-        if (po is null || await PartyAsync(po.PartyId, ct) is null) return NotFound();
+        if (po is null || await PartyAsync(po.PartyId, ct) is null || !(await HttpContext.LoginScopeAsync(ct)).AllowsLevel(po.Level)) return NotFound();
         if (Resolve(ExpenditureInvoices.StorageRoot(env, portal.Value), po.PoFile) is not { } full) return NotFound();
         var name = "PO-" + new string((po.PoNumber ?? id.ToString(CultureInfo.InvariantCulture)).Select(ch => char.IsAsciiLetterOrDigit(ch) ? ch : '-').ToArray()) + ".pdf";
         return PhysicalFile(full, "application/pdf", name, enableRangeProcessing: true);
@@ -551,6 +558,7 @@ public sealed partial class PurchaseOrdersController(
         var po = (await db.QuerySqlAsync<PoRow>(FindSql, new { Id = id }, ct)).FirstOrDefault();
         if (po is null) return NotFound();
         if (await ManagedAsync(po.PartyId, ct) is null) return Forbidden();
+        if (await LevelRefusedAsync(po.Level, ct) is { } refused) return refused;
         if (file is null || file.Length == 0) return this.Problem400("Please choose the PO copy (PDF, up to 5 MB).");
         var (_, error) = await MasterUploads.CheckAsync(file, PdfOnly, MaxFileBytes, ct);
         if (error is not null) return this.Problem400($"The PO copy (PDF, up to 5 MB): {char.ToLowerInvariant(error[0])}{error[1..]}");
@@ -607,6 +615,16 @@ public sealed partial class PurchaseOrdersController(
     private ObjectResult Forbidden() =>
         this.Problem(title: $"Only the master admin who created this {ExpenditureInvoiceMails.PartyWord(host)} can change its purchase orders.", statusCode: 403);
 
+    /// <summary>
+    /// 2026-12-24 (Consultancy Master Admin audit: a login limited to Gold added a ZED-X purchase order): a login limited to some
+    /// levels (<see cref="LoginScope.AllowsLevel"/>) changes the purchase orders of those levels only. Null when the level is its own.
+    /// </summary>
+    private async Task<ObjectResult?> LevelRefusedAsync(string? level, CancellationToken ct) =>
+        (await HttpContext.LoginScopeAsync(ct)).AllowsLevel(level) ? null
+            : this.Problem(title: LevelNotCovered(level), statusCode: StatusCodes.Status403Forbidden);
+
+    internal static string LevelNotCovered(string? level) => $"Your login does not cover {LevelRegistry.NameOf(level)}.";
+
     private async Task<ExpenditureParty?> PartyAsync(string? partyId, CancellationToken ct) => await ExpenditureParties.FindAsync(db, CurrentUser, await LoginUserScope.ForAsync(HttpContext, ct), partyId, ct);
 
     private async Task<ExpenditureParty?> ManagedAsync(string? partyId, CancellationToken ct) =>
@@ -630,14 +648,17 @@ public sealed partial class PurchaseOrdersController(
             pos = [];
         }
         var status = await PoLimits.StatusAsync(db, host, party.Id, null, log, ct);
-        var levels = Levels.Where(l => pos.Any(p => Expenditure.Same(p.Level, l))).Select(l =>
+        // 2026-12-24: a login limited to some levels sees (and is offered) those only.
+        var scope = await HttpContext.LoginScopeAsync(ct);
+        var covered = Levels.Where(scope.AllowsLevel).ToList();
+        var levels = covered.Where(l => pos.Any(p => Expenditure.Same(p.Level, l))).Select(l =>
         {
             var s = status.FirstOrDefault(x => Expenditure.Same(x.Level, l)) ?? new PoLevelStatus(party.Id, l, 0, 0, 0, null);
             var mine = pos.Where(p => Expenditure.Same(p.Level, l))
                 .Select(p => new Po(p.Id, p.PoNumber ?? "", Day(p.PoDate), p.Cases, p.IsTestRecord, p.Remarks, !string.IsNullOrWhiteSpace(p.PoFile))).ToList();
             return new LevelView(l, LevelRegistry.NameOf(l), s.Cases, s.Used, s.InProgress, s.Left, s.Percent, s.State, mine);
         }).ToList();
-        return new PoView(party.Id, party.Name, party.CanManage, levels, Levels.Select(l => new LevelOption(l, LevelRegistry.NameOf(l))).ToList(),
+        return new PoView(party.Id, party.Name, party.CanManage, levels, covered.Select(l => new LevelOption(l, LevelRegistry.NameOf(l))).ToList(),
             await ExpenditureTax.ViewAsync(db, party.Id, log, ct), await PoLimits.RequiredAsync(db, host, log, ct));
     }
 

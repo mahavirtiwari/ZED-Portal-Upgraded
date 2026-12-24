@@ -46,7 +46,7 @@ public sealed class AgencyAcceptanceController(AgencyAcceptance acceptance, ILog
         switch (status)
         {
             case AgencyAcceptance.ReallotStatus.NotWaiting:
-                return this.Problem400("This unit is no longer waiting for its agency. Please refresh the list.");
+                return this.Problem400("This unit is no longer waiting to be accepted. Please refresh the list.");
             case AgencyAcceptance.ReallotStatus.NotDue:
                 return this.Problem400("The agency's time to accept or reject this unit has not lapsed yet.");
         }
