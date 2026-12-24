@@ -76,6 +76,30 @@ public sealed class NeftAdminTests : IDisposable
         Assert.Equal("Please choose the applicable states from the list.", await dfo.ProblemTitle());
     }
 
+    /// <summary>2026-12-24 (Services Master Admin audit): it could send the NEFT Admin's password to an e-mail of its own.</summary>
+    [Fact]
+    public async Task A_one_sector_master_admin_only_sees_the_NEFT_Admin()
+    {
+        _host.Sql.Queries[LoginScopes.Sql] = _ => [new { SectorActivity = "Services", ScopeLevels = (string?)null, ScopeStates = (string?)null, ScopeDistricts = (string?)null }];
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var list = await master.GetFromJsonAsync<JsonElement>("/api/staff/neft-admins");
+        Assert.False(list.GetProperty("canManage").GetBoolean());
+        Assert.Equal(1, list.GetProperty("accounts").GetArrayLength());
+
+        var profile = new { userName = "Desk", email = "mine@zed.test", mobileNo = "9876543210" };
+        var reason = new { reason = "Not needed any more", period = "lifetime" };
+        foreach (var r in new[]
+        {
+            await master.PutAsJsonAsync("/api/staff/neft-admins/NEFTADMIN1", profile),
+            await master.PostAsync("/api/staff/neft-admins/NEFTADMIN1/reset-password", null),
+            await master.PostAsJsonAsync("/api/staff/neft-admins/NEFTADMIN1/block", reason),
+            await master.PostAsJsonAsync("/api/staff/neft-admins/NEFTADMIN1/unblock", reason),
+        })
+            Assert.Equal(NeftAdminsController.LimitedMessage, await r.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("UPDATE Users", StringComparison.Ordinal));
+        Assert.Empty(_host.Email.Sent);
+    }
+
     [Fact]
     public async Task The_NEFT_Admin_sees_every_state_and_gets_a_pass_for_the_consultancy_portal_only()
     {

@@ -595,6 +595,17 @@ describe('User management', () => {
       expect(el.querySelectorAll('tbody tr').length).toBe(2);
     });
 
+    it('only shows the login to a Master Admin with a limit (2026-12-24)', async () => {
+      await create(AccountsPage, 'neft');
+      http.expectOne('/api/staff/neft-admins').flush({ ...neftList, canManage: false });
+      await settle();
+      expect(el.textContent).toContain('Neft Desk');
+      expect(el.querySelector('.nf-view-only')!.textContent).toContain('Only a Master Admin without a limit can add or change it.');
+      expect(el.textContent).not.toContain('+ Add NEFT admin');
+      expect(el.querySelector('zed-row-menu')).toBeNull();
+      expect([...el.querySelectorAll('.row-actions button')]).toHaveLength(0);
+    });
+
     it('marks each missing or wrong field of the NEFT admin form before posting (UI audit F5)', async () => {
       await create(AccountsPage, 'neft');
       http.expectOne('/api/staff/neft-admins').flush({ types, states: [], accounts: [] });

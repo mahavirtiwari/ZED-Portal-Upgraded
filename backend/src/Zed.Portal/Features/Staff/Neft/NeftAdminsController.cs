@@ -44,6 +44,9 @@ public sealed class NeftAdminsController(
     {
         /// <summary>2026-12-10: user ID → when its timed block ends (a blocked login not listed is blocked for life).</summary>
         public IReadOnlyDictionary<string, DateTime> BlockEnds { get; init; } = new Dictionary<string, DateTime>();
+
+        /// <summary>2026-12-24: false for a Master Admin with a limit: it sees the login, another Master Admin manages it.</summary>
+        public bool CanManage { get; init; } = true;
     }
 
     public sealed record NeftAdminRequest(string? UserId, string? UserName, string? Email, string? MobileNo);
@@ -64,7 +67,11 @@ public sealed class NeftAdminsController(
 
     [HttpGet]
     public async Task<NeftAdminsResponse> List(CancellationToken ct) =>
-        new([new LoginType(Role, Label, false)], [], await db.QuerySqlAsync<NeftAdminRow>(ListSql, null, ct)) { BlockEnds = await StaffBlockStore.UntilAsync(db, log, ct) };
+        new([new LoginType(Role, Label, false)], [], await db.QuerySqlAsync<NeftAdminRow>(ListSql, null, ct)) 
+        {
+            BlockEnds = await StaffBlockStore.UntilAsync(db, log, ct),
+            CanManage = !(await HttpContext.LoginScopeAsync(ct)).IsLimited,
+        };
 
     [HttpPost]
     public async Task<ActionResult<CreatedResponse>> Create(NeftAdminRequest req, CancellationToken ct)
@@ -94,6 +101,7 @@ public sealed class NeftAdminsController(
     [HttpPut("{userId}")]
     public async Task<ActionResult<MessageResponse>> Update(string userId, NeftAdminRequest req, CancellationToken ct)
     {
+        if (await LimitedAsync(ct) is { } limited) return limited;
         if (await FindAsync(userId, ct) is not { } row) return NotFound();
         if (Validate(req, out var name, out var mail, out var mobile) is { } error) return this.Problem400(error);
         await db.ExecuteSqlAsync(UpdateSql, new { row.UserId, UserName = name, Email = mail, MobileNo = mobile }, ct);
@@ -118,6 +126,7 @@ public sealed class NeftAdminsController(
     [HttpPost("{userId}/reset-password")]
     public async Task<ActionResult<MessageResponse>> ResetPassword(string userId, CancellationToken ct)
     {
+        if (await LimitedAsync(ct) is { } limited) return limited;
         if (await FindAsync(userId, ct) is not { } row) return NotFound();
         if (row.Email is not { Length: > 0 } to) return this.Problem400("Please add the e-mail address first.");
         var passwords = PasswordStore.For(db, HttpContext.RequestServices);
@@ -142,14 +151,23 @@ public sealed class NeftAdminsController(
     private async Task<NeftAdminRow?> FindAsync(string userId, CancellationToken ct) =>
         StaffUserRules.IsUserId(userId) ? (await db.QuerySqlAsync<NeftAdminRow>(FindSql, new { UserId = userId }, ct)).FirstOrDefault() : null;
 
+    internal const string LimitedMessage =
+        "The NEFT Admin sees every state and sector. Only a Master Admin without a limit to states, a sector or levels can add or change it.";
+
+    /// <summary>
+    /// 2026-12-24 (Services Master Admin audit): a limited Master Admin could not add the NEFT Admin, but could change its e-mail and
+    /// have a new password sent there, or block it for every sector. Now it may only see it.
+    /// </summary>
+    private async Task<ObjectResult?> LimitedAsync(CancellationToken ct) =>
+        (await HttpContext.LoginScopeAsync(ct)).IsLimited ? this.Problem400(LimitedMessage) : null;
+
     /// <summary>
     /// 2026-11-08: one active NEFT Admin (it sees every state), and only a Master Admin with no limit to states, a category or
     /// levels may create or unblock it.
     /// </summary>
     private async Task<ObjectResult?> RefusedAsync(string? except, CancellationToken ct)
     {
-        if ((await HttpContext.LoginScopeAsync(ct)).IsLimited)
-            return this.Problem400("A Master Admin limited to some states, a category or levels cannot add the NEFT Admin, which sees every state.");
+        if (await LimitedAsync(ct) is { } limited) return limited;
         var active = (await db.QuerySqlAsync<NeftAdminRow>(ListSql, null, ct))
             .FirstOrDefault(a => a.IsActive == true && !string.Equals(a.UserId, except, StringComparison.OrdinalIgnoreCase));
         return active is null ? null
@@ -158,6 +176,7 @@ public sealed class NeftAdminsController(
 
     private async Task<ActionResult<MessageResponse>> SetActiveAsync(string userId, bool active, string? rawReason, CancellationToken ct, ReasonRequest? req = null)
     {
+        if (await LimitedAsync(ct) is { } limited) return limited;
         if (await FindAsync(userId, ct) is not { } row) return NotFound();
         if (StaffUserActions.ReasonError(rawReason, block: !active, out var reason) is { } error) return this.Problem400(error);
         if (StaffUserActions.PeriodError(active ? null : req?.Period, req?.Until, out var period) is { } periodError) return this.Problem400(periodError);

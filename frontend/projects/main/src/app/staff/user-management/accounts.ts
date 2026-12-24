@@ -113,6 +113,8 @@ interface Account {
 }
 
 interface AccountsResponse {
+  /** NEFT Admins: whether the signed-in Master Admin may add or change the login; absent: it may. */
+  canManage?: boolean;
   types: AccountType[];
   states: { code: string; name: string }[];
   accounts: Account[];
@@ -193,8 +195,11 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
       <!-- 2026-11-17 (approved staff-07): the page head with the main action, the counts, an empty state, the list with a row menu. -->
       <zed-page-head [crumbs]="crumbs()" [title]="'NEFT Admins' | t: 'staff.neftAdmins.title'"
                      [subtitle]="'The national NEFT desk: one login for NEFT reimbursements of every state, financial assistance and Technology Upgradation.' | t: 'staff.neftAdmins.subtitle'">
-        <button type="button" class="btn btn-primary" (click)="add()">{{ '+ Add NEFT admin' | t: 'staff.neftAdmins.addButton' }}</button>
+        @if (canManage()) { <button type="button" class="btn btn-primary" (click)="add()">{{ '+ Add NEFT admin' | t: 'staff.neftAdmins.addButton' }}</button> }
       </zed-page-head>
+      @if (!canManage()) {
+        <p class="nf-view-only text-muted mb-3">{{ 'The NEFT Admin sees every state and sector. Only a Master Admin without a limit can add or change it.' | t: 'staff.neftAdmins.viewOnlyNote' }}</p>
+      }
     } @else {
       <div class="page-head">
         <div>
@@ -223,6 +228,7 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
       <section class="zed-card nf-empty" aria-labelledby="nf-empty-title">
         <span class="nf-icon nf-big" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="bankIcon" /></svg></span>
         <h4 id="nf-empty-title">{{ 'No NEFT desk logins yet' | t: 'staff.neftAdmins.empty.title' }}</h4>
+        @if (canManage()) {
         <p>{{ 'Add the first login. The login details are e-mailed to the user.' | t: 'staff.neftAdmins.empty.text' }}</p>
         <!-- 2026-11-18 (the user: staff pages 'not aligned with SVG files'): a 200 x 42 button; each step on one line, as staff-07. -->
         <button type="button" class="btn btn-primary nf-first" (click)="add()">{{ '+ Add the first login' | t: 'staff.neftAdmins.empty.addButton' }}</button>
@@ -231,6 +237,7 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
           <li><b>{{ '2 Login details are e-mailed' | t: 'staff.neftAdmins.empty.step2' }}</b><small>{{ 'You never see or set the password.' | t: 'staff.neftAdmins.empty.step2Note' }}</small></li>
           <li><b>{{ '3 One desk for every state' | t: 'staff.neftAdmins.empty.step3' }}</b><small>{{ 'Reimbursements, financial assistance and Technology Upgradation.' | t: 'staff.neftAdmins.empty.step3Note' }}</small></li>
         </ol>
+        }
       </section>
     } @else {
     <div class="zed-card acc-list">
@@ -295,8 +302,9 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                 <td class="text-center acc-status-cell"><span class="status-badge bd-chip" [class.is-active]="a.isActive" [class.is-rejected]="!a.isActive">{{ a.isActive ? ('Active' | t: 'staff.userManagement.row.active') : blockedLabel(blockEnds()[a.userId]) }}</span></td>
                 <td class="text-center acc-actions-cell">
                   <div class="row-actions justify-content-center">
-                    <button type="button" class="btn btn-outline-primary" (click)="edit(a)">{{ 'Edit' | t: 'staff.userManagement.row.editButton' }}</button>
-                    @if (neft) {
+                    @if (canManage()) { <button type="button" class="btn btn-outline-primary" (click)="edit(a)">{{ 'Edit' | t: 'staff.userManagement.row.editButton' }}</button> } @else { – }
+                    @if (!canManage()) {
+                    } @else if (neft) {
                       <zed-row-menu [items]="menuOf(a)" [label]="'More actions for {name}' | t: 'staff.neftAdmins.row.menuAria' : { name: a.userName || a.userId }" (picked)="picked(a, $event)" />
                     } @else if (a.isActive) {
                       <button type="button" class="btn btn-outline-primary" [disabled]="busy()" (click)="act(a, 'reset-password')">{{ 'Reset Password' | t: 'staff.userManagement.row.resetButton' }}</button>
@@ -767,6 +775,8 @@ export class AccountsPage {
   protected readonly types = signal<AccountType[]>([]);
   protected readonly states = signal<{ code: string; name: string }[]>([]);
   protected readonly accounts = signal<Account[]>([]);
+  /** NEFT Admins: false for a Master Admin with a limit to a sector, states or levels (2026-12-24): it only sees the login. */
+  protected readonly canManage = signal(true);
   /** 0157: blocked logins' end days by user ID (absent = permanently). */
   protected readonly blockEnds = signal<Record<string, string>>({});
   protected readonly blockedLabel = blockedLabel;
@@ -1168,6 +1178,7 @@ export class AccountsPage {
       // 2026-11-24: the page tells the login types apart by `roleId`: the type's id (the Incentives Master Admin's is not its role).
       this.types.set(r.types.map((ty) => (ty.typeId !== undefined ? { ...ty, role: ty.roleId, roleId: ty.typeId } : ty)));
       this.states.set(r.states);
+      this.canManage.set(r.canManage !== false);
       this.accounts.set(r.accounts.map((a) => (a.typeId !== undefined ? { ...a, roleId: a.typeId } : a)));
       this.levels.set(r.levels ?? []);
       this.screenOptions.set(r.screens ?? []);

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13854,
+  "count": 13855,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -119780,6 +119780,18 @@
       "key": "staff.neftAdmins.title",
       "standard": "NEFT Admins",
       "kind": "heading",
+      "portal": "staff",
+      "page": "neftAdmins",
+      "pageName": "Neft admins",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/accounts.ts"
+      ]
+    },
+    {
+      "key": "staff.neftAdmins.viewOnlyNote",
+      "standard": "The NEFT Admin sees every state and sector. Only a Master Admin without a limit can add or change it.",
+      "kind": "note",
       "portal": "staff",
       "page": "neftAdmins",
       "pageName": "Neft admins",
