@@ -575,6 +575,8 @@ $Migrations = @(
     @{ File = '0283_state_subsidies.sql'; Dbs = @($Main); Markers = @('COL:dbo.StateAssessmentFee.StateSubsidyOn', 'DEF:dbo.V4_STATE_FEE_ROWS:V4 0283', 'FN:dbo.FN_V4_STATE_SUBSIDY_RULE', 'DEF:dbo.V4_FEE_ROWS:V4 0283', 'DEF:dbo.SP_MSME_GET_PAYMENT_DETAILS:V4 0283', 'DEF:dbo.SP_CONSULTANCY_MSME_PAYMENT_GATEWAY_DETAILS:V4 0283') }
     # 0284 (2026-12-24, Consultancy Master Admin audit): a completed milestone stays completed on the dashboard once the next one is paid.
     @{ File = '0284_consultancy_dashboard_completed_milestones.sql'; Dbs = @($Cons); Markers = @('DEF:dbo.SP_V4_DASHBOARD_ANALYTICS:V4 0284') }
+    # 0285 (2026-12-24, assessment agency audit): a case allotted to another agency no longer keeps the earlier assessor's refusal.
+    @{ File = '0285_reallotted_case_without_old_refusal.sql'; Dbs = @($Main, $Surv); Markers = @('DEF:dbo.SP_ASSESSMENT_ALLOT_TO_AGENCY:V4 0285') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

@@ -149,6 +149,7 @@ public sealed class QualityObservationsController(
         var text = AssessmentInput.Text(req.Text);
         if (text is null) return this.Problem400("Please write the observation.");
         if (text.Length > QualityObservations.MaxText) return this.Problem400($"The observation can be up to {QualityObservations.MaxText} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(text, "text") is { } unsaved) return this.Problem400(unsaved);
         if (ObservationReasons.Find(await ObservationReasons.LoadAsync(settings, Milestones, ct, HttpContext.RequestServices.GetService<Zed.Core.Maintenance.IMainSettings>()), req.Category) is not { } reason)
             return this.Problem400("Please choose the reason.");
         var (category, severity) = (reason.Text, reason.Severity);
@@ -214,6 +215,7 @@ public sealed class QualityObservationsController(
         var text = AssessmentInput.Text(req.Text);
         if (text is null) return this.Problem400("Please write your reply.");
         if (text.Length > QualityObservations.MaxText) return this.Problem400($"The reply can be up to {QualityObservations.MaxText} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(text, "text") is { } unsaved) return this.Problem400(unsaved);
         await db.ExecuteSqlAsync(QualityObservations.StatusSql, new { Id = id, Status = QualityObservations.Responded }, ct);
         await StepAsync(id, row.ZedId!, row.Certification!, QualityObservations.Responded, text, ct);
         var replier = RoleId == (int)UserRole.Agency ? (Milestones ? "Consultant organisation" : "Agency") : Milestones ? "Consultant" : "Assessor";
@@ -238,6 +240,7 @@ public sealed class QualityObservationsController(
         var text = AssessmentInput.Text(req.Text);
         if (text is null) return this.Problem400("Please write the follow-up.");
         if (text.Length > QualityObservations.MaxText) return this.Problem400($"The follow-up can be up to {QualityObservations.MaxText} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(text, "text") is { } unsaved) return this.Problem400(unsaved);
         var rows = await db.QuerySqlAsync<QualityObservations.Row>(QualityObservations.UnitSql, Args(row.ZedId!.Trim(), row.Certification!.Trim()), ct);
         var steps = rows.Where(r => r.AssessmentType == QualityObservations.EventType && r.QoParentId == id).ToList();
         var round = steps.Count(r => r.QoStatus == QualityObservations.FollowUp) + 1;
@@ -276,6 +279,7 @@ public sealed class QualityObservationsController(
         var note = AssessmentInput.Text(req.Text);
         if (noteRequired && note is null) return this.Problem400("Please write why it is reopened.");
         if (note?.Length > QualityObservations.MaxText) return this.Problem400($"The note can be up to {QualityObservations.MaxText} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(note, "note") is { } unsaved) return this.Problem400(unsaved);
         await db.ExecuteSqlAsync(QualityObservations.StatusSql, new { Id = id, Status = status }, ct);
         await StepAsync(id, row.ZedId!, row.Certification!, step, note, ct);
         await HistoryAsync(row.ZedId!, row.Certification!, $"Quality observation {step.ToLowerInvariant()} by {ByName}", ct);

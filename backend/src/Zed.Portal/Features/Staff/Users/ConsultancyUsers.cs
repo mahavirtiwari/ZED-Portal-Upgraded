@@ -26,6 +26,14 @@ public static class ConsultancyUsers
     public const string Consultant = "Consultant";
     public const string TechnicalExpert = "TechnicalExpert";
 
+    /// <summary>
+    /// 2026-12-24 (the user: "Only team will constitute of lead consultant and co-consultant. No need of technical expert"): none is
+    /// added, listed or allotted any more. The accounts of before are kept (they never could sign in), as is their name on old cases.
+    /// </summary>
+    public const string NoTechnicalExperts = "Technical experts are no longer added. The team is the lead consultant and the co-consultants.";
+
+    public static bool IsTechnicalExpert(IDictionary<string, object?> row) => row.Text("RoleId").Trim() == TechnicalExpertRole.ToString();
+
     /// <summary>@AssessorType the consultancy professional lookup expects for a consultant (the procedure tests <c>@AssessorType=3</c>).</summary>
     public const string LookupAssessorType = "3";
 

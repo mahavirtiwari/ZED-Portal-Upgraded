@@ -84,6 +84,13 @@ public sealed class TatDashboardTests : IDisposable
         Assert.Equal(new O.Owner(O.Agency, "AGY"), O.Assessment(PortalSystem.Main, Facts(15, site: "S1")));
         Assert.Equal(new O.Owner(O.Assessor, "S1"), O.Assessment(PortalSystem.Main, Facts(9, site: "S1")));
         Assert.Null(O.Assessment(PortalSystem.Main, Facts(16)));
+        // 2026-12-24 (agency audit): an allotment the agency declined waits for the ZED team, one the assessor declined for the agency.
+        Assert.Equal(new O.Owner(O.OperationAdmin, null), O.Assessment(PortalSystem.Main, Facts(2) with { AgencyDeclined = true, AssessorDeclined = true }));
+        Assert.Equal(new O.Owner(O.OperationAdmin, null), O.Assessment(PortalSystem.Main, Facts(6, desk: "D1") with { AgencyDeclined = true }));
+        Assert.Equal(new O.Owner(O.Agency, "AGY"), O.Assessment(PortalSystem.Main, Facts(2, desk: "D1") with { AssessorDeclined = true }));
+        Assert.Equal(new O.Owner(O.Assessor, "D1"), O.Assessment(PortalSystem.Main, Facts(3, desk: "D1") with { AssessorDeclined = true }));
+        Assert.Equal(new O.Owner(O.Assessor, "S1"), O.Assessment(PortalSystem.Main, Facts(9, site: "S1") with { AgencyDeclined = true }));
+        Assert.Equal(new O.Owner(O.OperationAdmin, null), O.Handholding(Facts(8) with { AgencyDeclined = true }));
         // Surveillance: allotted to the agency at 1, with its desktop assessor from then on.
         Assert.Equal(new O.Owner(O.Agency, "AGY"), O.Assessment(PortalSystem.Surveillance, Facts(1, docs: false)));
         Assert.Equal(new O.Owner(O.Assessor, "D1"), O.Assessment(PortalSystem.Surveillance, Facts(2, desk: "D1")));

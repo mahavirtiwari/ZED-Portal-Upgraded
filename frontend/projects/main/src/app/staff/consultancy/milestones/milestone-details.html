@@ -221,7 +221,6 @@
               <div class="zp-nav-head" id="msParamNavTitle">{{ 'Parameters · {done} of {total} complete' | t: 'staff.milestoneDetails.parameters.navTitle' : { done: pn.complete(), total: d.sections.length } }}</div>
               <div class="zp-nav-list">
                 @for (s of d.sections; track $index) {
-                  @let st = pn.chip(s);
                   @let pg = pn.progress(s);
                   <button type="button" class="zp-nav-item" [class.active]="s === cur" [attr.aria-current]="s === cur ? 'true' : null" [attr.data-section]="t(s, 'SectionCode')" (click)="pn.select(s)">
                     <span class="zp-num">{{ no(s) }}</span>
@@ -230,7 +229,12 @@
                       <span class="zp-nav-meta">{{ pn.exempted(s) ? ('Exempted' | t: 'staff.milestoneDetails.parameters.exemptedTag') : (pg.total === 1 ? ('{done} of {total} requirement' | t: 'staff.milestoneDetails.parameters.progressTextOne' : { done: pg.done, total: pg.total }) : ('{done} of {total} requirements' | t: 'staff.milestoneDetails.parameters.progressText' : { done: pg.done, total: pg.total })) }}</span>
                       <span class="zp-bar" aria-hidden="true"><span [style.width.%]="pn.exempted(s) ? 100 : pg.percent"></span></span>
                     </span>
-                    <span class="zp-chip" [attr.data-v]="st">{{ st }}</span>
+                    <!-- 2026-12-24: each milestone's own result, not milestone 1's only. -->
+                    <span class="mp-nav-results">
+                      @for (m of resultsOf(s, pn.exempted(s)); track m.n) {
+                        <span class="zp-chip" [attr.data-v]="m.value" [attr.data-nav-milestone]="m.n" [title]="m.label + ': ' + m.value">{{ milestone() > 1 && m.value !== 'Exempt' ? ('M{n}' | t: 'staff.milestoneDetails.parameters.trailMilestone' : { n: m.n }) + ' ' + (m.value === 'Pending' ? '–' : m.value) : m.value }}</span>
+                      }
+                    </span>
                   </button>
                 }
               </div>
@@ -238,7 +242,6 @@
 
             <div class="zp-main">
               @if (cur; as s) {
-                @let sst = pn.status(s);
                 @let isExempted = pn.exempted(s);
                 <div class="zp-section" [attr.data-section]="t(s, 'SectionCode')">
                   <div class="zp-head">
@@ -253,9 +256,13 @@
                       }
                       @if (isExempted) { <span class="zp-tag">{{ 'Exempted' | t: 'staff.milestoneDetails.parameters.exemptedTag' }}</span> }
                     </div>
-                    <div class="zp-head-status">
-                      <span class="zp-label">{{ 'Conformance' | t: 'staff.milestoneDetails.parameters.conformanceLabel' }}</span>
-                      <span class="zp-chip" [attr.data-v]="sst">{{ sst }}</span>
+                    <div class="mp-results">
+                      @for (m of resultsOf(s, isExempted); track m.n) {
+                        <div class="zp-head-status" [attr.data-result-milestone]="m.n">
+                          <span class="zp-label">{{ m.label }}</span>
+                          <span class="zp-chip" [attr.data-v]="m.value">{{ m.value }}</span>
+                        </div>
+                      }
                     </div>
                   </div>
 

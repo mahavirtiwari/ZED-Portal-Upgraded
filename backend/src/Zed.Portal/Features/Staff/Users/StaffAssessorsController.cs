@@ -22,8 +22,8 @@ namespace Zed.Portal.Features.Staff.Users;
 /// filled in from the professional lookup — they are now taken from the lookup on the server.
 /// </para>
 /// <para>
-/// Also served by the Consultancy host: the CO's "Consultants/Experts" are consultants (RoleId 3, from the professional
-/// lookup, certificate numbers starting with CO) or technical experts (RoleId 33, typed in); see <see cref="ConsultancyUsers"/>.
+/// Also served by the Consultancy host: the CO's consultants (RoleId 3, from the professional lookup, certificate numbers starting
+/// with CO); no technical experts since 2026-12-24; see <see cref="ConsultancyUsers"/>.
 /// </para>
 /// </summary>
 [Route("api/staff/users/assessors")]
@@ -74,15 +74,6 @@ public sealed class StaffAssessorsController(
         // 2026-11-18 (the user): assessments allotted per level (UserLevelCounts has the rule), one grouped query.
         var allotted = host.IsConsultancy() ? null : await UserLevelCounts.AssessorsAsync(db, agencyId, log, ct, login.IsLimited ? login.Scope : null);
         IEnumerable<IDictionary<string, object?>> people = sets[0];
-        if (host.IsConsultancy() && string.IsNullOrEmpty(type))
-        {
-            // 2026-12-06 (Consultancy Master Admin audit): ZED_CONSULTANT's SP_GET_ASSESSORS lists RoleId 3 only, so the
-            // organisations' technical experts (RoleId 33) were counted on the Consultant Organisations page (13) but missing
-            // from this "Consultants/Experts" list (9). They are added, in the procedure's order, numbered again.
-            var experts = await db.QuerySqlAsync<TechnicalExpertRow>(TechnicalExpertsSql, new { Agency = string.IsNullOrEmpty(agencyId) ? null : agencyId }, ct);
-            people = people.Concat(experts.Select(e => e.ToRow()))
-                .OrderBy(r => r.Text("AgencyUserId"), StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Text("UserId"), StringComparer.OrdinalIgnoreCase);
-        }
         var number = 0;
         return people.Where(r => login.AllowsPerson(r.Text("UserId"), r.Text("AgencyUserId"))).Select(r =>
         {
@@ -90,9 +81,8 @@ public sealed class StaffAssessorsController(
             if (host.IsConsultancy())
             {
                 row["RowNumber"] = ++number;
-                var expert = r.Text("RoleId") == ConsultancyUsers.TechnicalExpertRole.ToString();
                 row["RoleId"] = r.Text("RoleId");
-                row["UserType"] = expert ? ConsultancyUsers.TechnicalExpert : ConsultancyUsers.Consultant;
+                row["UserType"] = ConsultancyUsers.Consultant;
             }
             row["IsActive"] = StaffUserRules.Bool(r, "IsActive");
             row["PanNo"] = pans.GetValueOrDefault(r.Text("UserId").Trim());
@@ -102,24 +92,6 @@ public sealed class StaffAssessorsController(
             AddBlock(row, blocks, blockEnds);
             return row;
         }).ToList();
-    }
-
-    /// <summary>Consultancy: the organisations' technical experts (RoleId 33), with SP_GET_ASSESSORS' agency columns.</summary>
-    internal const string TechnicalExpertsSql =
-        "SELECT U.Id, U.UserId, U.UserName, U.MobileNo, U.Email, U.Address, U.IsActive, U.AssessorType, U.RoleId, " +
-        "U1.UserId AS AgencyUserId, U1.UserName AS AgencyUserName, CASE WHEN U.IsActive = 1 THEN 'Active' ELSE 'In-Active' END AS IdStatus " +
-        "FROM dbo.Users U WITH (NOLOCK) INNER JOIN dbo.Users U1 WITH (NOLOCK) ON U.CreatedBy = U1.UserId AND U1.RoleId = 2 " +
-        "WHERE U.RoleId = 33 AND (@Agency IS NULL OR U.CreatedBy = @Agency);";
-
-    public sealed record TechnicalExpertRow(long Id, string? UserId, string? UserName, string? MobileNo, string? Email, string? Address, bool? IsActive,
-        string? AssessorType, int RoleId, string? AgencyUserId, string? AgencyUserName, string? IdStatus)
-    {
-        public IDictionary<string, object?> ToRow() => new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["Id"] = Id, ["UserId"] = UserId, ["UserName"] = UserName, ["MobileNo"] = MobileNo, ["Email"] = Email, ["Address"] = Address,
-            ["IsActive"] = IsActive, ["AssessorType"] = AssessorType, ["RoleId"] = RoleId, ["AgencyUserId"] = AgencyUserId,
-            ["AgencyUserName"] = AgencyUserName, ["IdStatus"] = IdStatus,
-        };
     }
 
     /// <summary>The signed-in agency's assessors (SP_GET_USERS_BY_ROLE RoleId 3, CreatedBy = the agency).</summary>
@@ -135,7 +107,8 @@ public sealed class StaffAssessorsController(
         var scopes = host.IsConsultancy() ? [] : await AssessorScope.ByRoleAsync(db, log, ct);
         // 2026-11-18 (the user): per level, only this agency's assessors are counted.
         var allotted = host.IsConsultancy() ? null : await UserLevelCounts.AssessorsAsync(db, UserId, log, ct);
-        return sets[0].Select(r =>
+        // 2026-12-24 (the user: "No need of technical expert"): the procedure returns the old technical experts (RoleId 33) too; left out.
+        return sets[0].Where(r => !host.IsConsultancy() || !ConsultancyUsers.IsTechnicalExpert(r)).Select(r =>
         {
             var row = StaffUserRules.Pick(r, OwnColumns);
             row["IsActive"] = StaffUserRules.Bool(r, "IsActive");
@@ -146,9 +119,8 @@ public sealed class StaffAssessorsController(
             AddBlock(row, blocks, blockEnds);
             if (host.IsConsultancy())
             {
-                // SP_GET_USERS_BY_ROLE returns consultants and technical experts together (UserType column).
                 row["RoleId"] = r.Text("RoleId");
-                row["UserType"] = r.Text("UserType");
+                row["UserType"] = ConsultancyUsers.Consultant;
             }
             row["IsCertAttached"] = int.TryParse(r.Text("IsCertAttached"), out var n) ? n : 0;
             row["IdProofNumber"] = StaffUserRules.ShowIdProof(r.Text("IdProofType"), r.Text("IdProofNumber"));
@@ -284,7 +256,7 @@ public sealed class StaffAssessorsController(
             host.IsConsultancy() ? null : T("AssessorType"),
             T("CertificateNo"), T("IdProofType"), StaffUserRules.ShowIdProof(T("IdProofType"), T("IdProofNumber")), a.States, a.NicSectors, a.AreasOfKnowledge,
             T("ReasonForRejection"), a.IsActive, T("CreatedBy"), CanEdit: IsRole(UserRole.Agency),
-            UserType: host.IsConsultancy() ? (r.Text("RoleId") == "33" ? ConsultancyUsers.TechnicalExpert : ConsultancyUsers.Consultant) : null,
+            UserType: host.IsConsultancy() ? (ConsultancyUsers.IsTechnicalExpert(r) ? ConsultancyUsers.TechnicalExpert : ConsultancyUsers.Consultant) : null,
             PanNo: T("PanNo") ?? await ProfessionalVerification.PanOfAsync(db, a.UserId, log, ct));
         if (!a.IsActive) details = details with { BlockedUntil = StaffBlockStore.Of(await StaffBlockStore.UntilAsync(db, log, ct), a.UserId) };
         if (host.IsConsultancy()) return details;
@@ -377,7 +349,7 @@ public sealed class StaffAssessorsController(
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]
     public async Task<ActionResult<StaffAgenciesController.CreatedUserResponse>> Create(CreateRequest req, CancellationToken ct)
     {
-        if (host.IsConsultancy() && req.AssessorType == ConsultancyUsers.TechnicalExpert) return await CreateTechnicalExpertAsync(req, ct);
+        if (host.IsConsultancy() && req.AssessorType == ConsultancyUsers.TechnicalExpert) return this.Problem400(ConsultancyUsers.NoTechnicalExperts);
         // 2026-11-26 (the user: "There is no certificate issuance" for an incentive scheme officer): typed, as a technical expert.
         if (IncentiveAgency) return await CreateOfficerAsync(req, ct);
         var mode = await ProfessionalVerification.ModeAsync(settings, ct);
@@ -406,6 +378,7 @@ public sealed class StaffAssessorsController(
         else if (mode == ProfessionalVerificationMode.Off)
         {
             if (!StaffUserRules.TryName(req.UserName, 100, true, out typedName)) return this.Problem400("Please enter the name (up to 100 characters).");
+            if (Zed.Core.Data.LegacyText.Problem(typedName, "name") is { } unsavedName) return this.Problem400(unsavedName);
             mail = req.EmailId?.Trim();
             if (!StaffUserRules.IsEmail(mail)) return this.Problem400("Please enter a valid Email ID.");
             typedMobile = req.MobileNo?.Trim();
@@ -454,35 +427,13 @@ public sealed class StaffAssessorsController(
     }
 
     /// <summary>
-    /// Consultancy: a technical expert (RoleId 33) is not a certified professional, so the CO types the name, e-mail and
-    /// mobile number (as on the old form).
-    /// </summary>
-    private async Task<ActionResult<StaffAgenciesController.CreatedUserResponse>> CreateTechnicalExpertAsync(CreateRequest req, CancellationToken ct)
-    {
-        if (!StaffUserRules.TryName(req.UserName, 100, true, out var name)) return this.Problem400("Please enter the name (up to 100 characters).");
-        var mail = req.EmailId?.Trim();
-        if (!StaffUserRules.IsEmail(mail)) return this.Problem400("Please enter a valid Email ID.");
-        var mobile = req.MobileNo?.Trim();
-        if (mobile is null || !StaffUserRules.MobilePattern().IsMatch(mobile)) return this.Problem400("Please enter a valid 10 digit mobile number.");
-        var (sectors, areas) = await LoadOptionsAsync(ct);
-        var (values, valuesError) = ValidateCommon(req.Address, req.PinCode, req.IdProofType, req.IdProofNumber, null,
-            req.States, req.NicSectors, req.AreasOfKnowledge, sectors, areas, existing: null);
-        if (valuesError is not null) return this.Problem400(valuesError);
-        if (await StaffContacts.TakenAsync(db, UserRole.DesktopAssessor, mail, mobile, null, log, ct) is { } taken) return this.Problem400(taken);
-
-        var password = SecureRandom.Password();
-        return await InsertAsync(ConsultancyParameters(values!, null, ConsultancyUsers.TechnicalExpertRole, name!, mail!, mobile, Passwords.StoredValueFor(password), null, null),
-            name!, mail!, mobile, password, bronze: false, ConsultancyUsers.TechnicalExpert, ct,
-            history: Profile(name!, mail!, mobile, values!, sectors, null, ConsultancyUsers.TechnicalExpert, null, null, null, null));
-    }
-
-    /// <summary>
     /// 2026-11-26: an incentive verification agency's Verification Officer (RoleId 3): not a certified professional, so the agency
     /// types the name, e-mail and mobile number; no certificate, PAN, lookup or certification levels.
     /// </summary>
     private async Task<ActionResult<StaffAgenciesController.CreatedUserResponse>> CreateOfficerAsync(CreateRequest req, CancellationToken ct)
     {
         if (!StaffUserRules.TryName(req.UserName, 100, true, out var name)) return this.Problem400("Please enter the name (up to 100 characters).");
+        if (Zed.Core.Data.LegacyText.Problem(name, "name") is { } unsaved) return this.Problem400(unsaved);
         var mail = req.EmailId?.Trim();
         if (!StaffUserRules.IsEmail(mail)) return this.Problem400("Please enter a valid Email ID.");
         var mobile = req.MobileNo?.Trim();
@@ -546,13 +497,12 @@ public sealed class StaffAssessorsController(
         if (history is not null)
             await AfterInsert("recording the History", async () =>
             {
-                await StaffUserActions.RecordChangesAsync(this, db, newId!, host.IsConsultancy() && type == ConsultancyUsers.TechnicalExpert ? ConsultancyUsers.TechnicalExpertRole
-                    : (int)UserRole.DesktopAssessor, UserBlockHistory.Created, null, history, log, ct);
+                await StaffUserActions.RecordChangesAsync(this, db, newId!, (int)UserRole.DesktopAssessor, UserBlockHistory.Created, null, history, log, ct);
                 return true;
             });
 
         var subject = host.IsConsultancy()
-            ? "Consultant/Expert Login Details under “MSME Sustainable (ZED) Certification” - " + newId
+            ? "Consultant Login Details under “MSME Sustainable (ZED) Certification” - " + newId
             : officer ? "Verification Officer Login Details for the ZED incentive schemes - " + newId
             : (bronze ? "Bronze Assessor" : "Assessor") + " Login Details for “MSME Sustainable (ZED) Certification” - " + newId;
         // A one-time link to set the password, not the password (StaffWelcomeLogin); the office's copy has neither.
@@ -783,6 +733,7 @@ public sealed class StaffAssessorsController(
     {
         // On update, values already stored on the assessor stay allowed even if the lists changed since.
         if (!StaffUserRules.TryText(address, 2000, true, true, out var addr)) return (null, "Please enter the assessor address (up to 2000 characters).");
+        if (Zed.Core.Data.LegacyText.Problem(addr, "address") is { } unsaved) return (null, unsaved);
         var pin = pinCode?.Trim();
         if (pin is null || !StaffUserRules.PinCodePattern().IsMatch(pin)) return (null, "Please enter a valid 6 digit PinCode.");
         var number = idProofNumber?.Trim().ToUpperInvariant();

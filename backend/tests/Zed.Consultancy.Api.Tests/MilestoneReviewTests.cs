@@ -854,6 +854,23 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.Contains("mailed a link to the milestone report", (await res.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("message").GetString());
     }
 
+    [Theory]
+    [InlineData("No", 0, false)]
+    [InlineData("Partial", 0, false)]
+    [InlineData("Partial", 1, true)]
+    [InlineData("Yes", 0, true)]
+    public async Task The_CO_cannot_delete_the_last_required_entry_of_a_gap_in_its_check(string conformance, int others, bool deleted)
+    {
+        // 2026-12-24 (the user): the organisation could delete the last action item and still submit.
+        _status = 15;
+        _host.Sql.Queries[MilestoneFields.OtherBulletsSql] = _ => [new MilestoneFields.OtherBullets { SaConformance = conformance, Others = others }];
+        var co = await As(Co, UserRole.Agency);
+        var r = await co.DeleteAsync(Base + "/bullets/501");
+        Assert.Equal(deleted ? HttpStatusCode.OK : HttpStatusCode.BadRequest, r.StatusCode);
+        if (!deleted) Assert.Contains("at least one entry must stay", await r.Content.ReadAsStringAsync());
+        Assert.Equal(deleted ? 1 : 0, _host.Sql.Calls.Count(c => c.Name == MilestoneFields.DeleteBulletSql));
+    }
+
     [Fact]
     public async Task CO_final_submit_does_not_draw_the_report()
     {

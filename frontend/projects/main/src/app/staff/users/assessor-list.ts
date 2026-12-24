@@ -47,7 +47,6 @@ export function initialsOf(name: string | null | undefined): string {
 export function assessorTypeLabel(type: string | null | undefined): string {
   switch (type) {
     case 'BronzeAssessor': return t('staff.assessors.type.bronzeAssessor', 'Bronze Assessor');
-    case 'TechnicalExpert': return t('staff.assessors.type.technicalExpert', 'Technical Expert');
     default: return type ?? '';
   }
 }
@@ -218,7 +217,7 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
                     <span class="as-avatar" aria-hidden="true">{{ initials(s.UserName) }}</span>
                     <span class="as-who"><span class="as-name"><zed-person-link [id]="s.UserId" [name]="s.UserName" [bold]="false" /></span><span class="as-id">{{ s.UserId }}</span>@if (consultancy) {
                       <!-- 2026-12-15 (approved design): the role as a small tag under the ID. -->
-                      <span class="as-role" [class.is-expert]="s.UserType === 'TechnicalExpert'" [attr.data-expert]="s.UserType === 'TechnicalExpert' ? '' : null">{{ s.UserType === 'TechnicalExpert' ? typeLabel(s.UserType) : ('Consultant' | t: 'staff.assessors.type.consultant') }}</span>
+                      <span class="as-role">{{ 'Consultant' | t: 'staff.assessors.type.consultant' }}</span>
                     }</span>
                   </div>
                   @if (consultancy) {
@@ -361,7 +360,6 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
     .as-table .c-done { width: 17%; }
     .as-table .c-cst { width: 19%; }
     .as-role { align-self: flex-start; margin: 3px 0 1px; padding: 2px 9px; border-radius: 999px; background: var(--zt-tint); color: var(--zt-dark); font-size: 11px; font-weight: 700; }
-    .as-role.is-expert { background: #f1ecfa; color: #5b3f99; }
     .as-icons > span { display: flex; align-items: center; gap: 6px; }
     .as-icons svg { flex: none; width: 13px; height: 13px; fill: #5c7072; }
     .as-sno { color: #6f8487; }

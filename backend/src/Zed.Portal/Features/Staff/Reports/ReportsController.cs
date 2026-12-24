@@ -117,7 +117,10 @@ public sealed class ReportsController(ISqlExecutor db, PortalHost host, IConfigu
 
         ResultSets sets;
         if (AgencyReports.IsBuiltIn(report.Procedure))
-            sets = await AgencyReports.RunAsync(report.Procedure, UserId, HttpContext.RequestServices, log, ct);
+            // 2026-12-24 (agency audit): a sub-user limited to some states or levels: its own cases (the workload has no ZED ID to filter by
+            // below, so it came out empty).
+            sets = await AgencyReports.RunAsync(report.Procedure, UserId, HttpContext.RequestServices, log, ct,
+                async cases => (await ScopeFilter.ApplyAsync(HttpContext, cases, c => c.ZedId, c => c.Level, ct)).ToList());
         else try
         {
             // Same parameters as the legacy action; UlbCode was always empty. The procedures branch on RoleId
@@ -149,7 +152,8 @@ public sealed class ReportsController(ISqlExecutor db, PortalHost host, IConfigu
             IReadOnlyList<IDictionary<string, object?>> rows = units is null ? sets[i]
                 : sets[i].Where(r => r.TryGetValue("ZedId", out var z) && z is not null && units.Contains(z.ToString()!.Trim())).ToList();
             // A Ministry login with a scope (migration 0057): its units and levels only.
-            rows = await ScopeFilter.ApplyAsync(HttpContext, rows, ct, "ZedId", "Certification", "CertificationType", "CertificationLevel");
+            if (report.Procedure != AgencyReports.AssessorWorkload)
+                rows = await ScopeFilter.ApplyAsync(HttpContext, rows, ct, "ZedId", "Certification", "CertificationType", "CertificationLevel");
             var hideNames = HidesNames;
             var columns = rows.FirstOrDefault()?.Keys.Where(k => !ResultSets.SensitiveColumns.Contains(k) && !(hideNames && NameColumn.IsMatch(k))).ToList() ?? [];
             var sheetName = i == 0 ? "Table" : "Table" + i;

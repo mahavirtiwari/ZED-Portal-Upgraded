@@ -63,18 +63,17 @@ describe('SaAllotmentPage (consultancy)', () => {
   let el: HTMLElement;
 
   const units = [
-    { ZedId: 'ZEDMSME000001', Certification: 'Silver', NcCount: 1, PUnitName: 'Acme', SiteAssessorId: null, ReasonForRejection: null, CoConsultantIds: [], TechnicalExpertIds: [] },
+    { ZedId: 'ZEDMSME000001', Certification: 'Silver', NcCount: 1, PUnitName: 'Acme', SiteAssessorId: null, ReasonForRejection: null, CoConsultantIds: [] },
     { ZedId: 'ZEDMSME000002', Certification: 'Gold', NcCount: 2, PUnitName: 'Beta', SiteAssessorId: 'CC1', SaAssessorName: 'Lead One', ReasonForRejection: null,
-      CoConsultantIds: ['CC2'], TechnicalExpertIds: ['TE1'], CoConsultantNames: 'Co Two', TechnicalExpertNames: 'Expert One' },
+      CoConsultantIds: ['CC2'], CoConsultantNames: 'Co Two' },
     { ZedId: 'ZEDMSME000003', Certification: 'Gold', NcCount: 1, PUnitName: 'Gamma', SiteAssessorId: null, ReasonForRejection: 'No' },
   ];
   const consultants = [{ userId: 'CC1', userName: 'Lead One' }, { userId: 'CC2', userName: 'Co Two' }, { userId: 'CC3', userName: 'Co Three' }];
-  const technicalExperts = [{ userId: 'TE1', userName: 'Expert One' }];
 
   beforeEach(async () => {
     ({ fixture, http, el } = setup(SaAllotmentPage, 'consultancy'));
     await settle(fixture);
-    http.expectOne('/api/staff/site-assessment/consultancy/allotments').flush({ units, consultants, technicalExperts });
+    http.expectOne('/api/staff/site-assessment/consultancy/allotments').flush({ units, consultants });
     await settle(fixture);
   });
 
@@ -121,7 +120,7 @@ describe('SaAllotmentPage (consultancy)', () => {
     // The lead is not offered as a co-consultant.
     expect(el.querySelector('#co-CC1')).toBeNull();
     (el.querySelector('#co-CC3') as HTMLInputElement).click();
-    (el.querySelector('#te-TE1') as HTMLInputElement).click();
+    expect(el.querySelector('#TechnicalExperts')).toBeNull(); // 2026-12-24: lead and co-consultants only
     choose(el, '#BdsFromDate', inDays(1));
     choose(el, '#BdsToDate', inDays(5));
     await settle(fixture);
@@ -129,12 +128,12 @@ describe('SaAllotmentPage (consultancy)', () => {
     const req = http.expectOne('/api/staff/site-assessment/consultancy/allotments');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
-      zedId: 'ZEDMSME000001', certification: 'Silver', leadConsultantId: 'CC1', coConsultantIds: ['CC3'], technicalExpertIds: ['TE1'],
+      zedId: 'ZEDMSME000001', certification: 'Silver', leadConsultantId: 'CC1', coConsultantIds: ['CC3'],
       bdsFromDate: inDays(1), bdsToDate: inDays(5), hapFromDate: inDays(1), hapToDate: inDays(5),
     });
     req.flush({ message: 'Unit allotted.' });
     await settle(fixture);
-    http.expectOne('/api/staff/site-assessment/consultancy/allotments').flush({ units, consultants, technicalExperts });
+    http.expectOne('/api/staff/site-assessment/consultancy/allotments').flush({ units, consultants });
     await settle(fixture);
     expect(toast).toHaveBeenCalledWith('ZEDMSME000001 allotted', 'Lead consultant: Lead One.');
   });
@@ -155,7 +154,7 @@ describe('SaAllotmentPage (consultancy)', () => {
     expect(req.request.body.hapFromDate).toBeNull();
     req.flush({ message: 'ok' });
     await settle(fixture);
-    http.expectOne('/api/staff/site-assessment/consultancy/allotments').flush({ units, consultants, technicalExperts });
+    http.expectOne('/api/staff/site-assessment/consultancy/allotments').flush({ units, consultants });
   });
 
   it('requires the dates before sending', async () => {
@@ -207,7 +206,7 @@ describe('SaAllotmentPage (consultancy)', () => {
     expect(req.request.body).toEqual({ zedId: 'ZEDMSME000001', certification: 'Silver', reasonId: 'workload', remarks: 'Consultants busy' });
     req.flush({ message: 'Milestone rejected. It has been allotted to another Consultant Organisation.', reallotted: true });
     await settle(fixture);
-    http.expectOne('/api/staff/site-assessment/consultancy/allotments').flush({ units, consultants, technicalExperts });
+    http.expectOne('/api/staff/site-assessment/consultancy/allotments').flush({ units, consultants });
   });
 });
 

@@ -525,6 +525,7 @@ public sealed partial class RemoteAssessmentController(
         if (conformance is null) return this.Problem400("Please select the conformance.");
         if (conformance == "No" && remarks is null) return this.Problem400("Please enter remarks.");
         if (remarks?.Length > 2000) return this.Problem400("Remarks must be at most 2000 characters.");
+        if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return this.Problem400(unsaved);
         // SP_ASSESSMENT_RA_UPDATE_REQUIREMENT updates by Id alone.
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
         // A requirement with checkpoints takes its conformance from them (Checkpoints below), not a direct Yes / No.
@@ -1105,6 +1106,7 @@ public sealed partial class RemoteAssessmentController(
         var comments = AssessmentInput.Text(req.Comments);
         if (comments is null) return this.Problem400("Please enter comments.");
         if (comments.Length > 2000) return this.Problem400("Comments must be at most 2000 characters.");
+        if (Zed.Core.Data.LegacyText.Problem(comments, "comments") is { } unsaved) return this.Problem400(unsaved);
         var (checkStage, asked) = await ChecklistAsync(zedId, level!, record!, ct);
         if (SubmissionChecklists.Unticked(asked, req.Checklist) is { } unticked) return this.Problem400(unticked);
 
@@ -1587,6 +1589,7 @@ public sealed partial class RemoteAssessmentController(
         if (verified is null) return "Please select Yes or No.";
         if (verified == "No" && remarks is null) return "Please enter remarks.";
         if (remarks?.Length > 1000) return "Remarks must be at most 1000 characters.";
+        if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return unsaved;
         return null;
     }
 
@@ -1595,6 +1598,7 @@ public sealed partial class RemoteAssessmentController(
         comments = AssessmentInput.Text(value);
         if (comments is null) return "Please enter comments.";
         if (comments.Length > 2000) return "Comments must be at most 2000 characters.";
+        if (Zed.Core.Data.LegacyText.Problem(comments, "comments") is { } unsaved) return unsaved;
         return null;
     }
 

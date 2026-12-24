@@ -22,6 +22,24 @@ public sealed class RowMappingDbTests
         [.. (await db.QuerySqlAsync<IdRow>("SELECT TOP (20) ZedId FROM dbo.MsmeCertifications WHERE CHARINDEX('_', ZedId) = 0 ORDER BY Id DESC;"))
             .Select(r => r.ZedId!.Trim())];
 
+    /// <summary>2026-12-24 (agency audit): the Rejected list's reasons read on main and on Surveillance.</summary>
+    [Fact]
+    public async Task The_rejection_reasons_of_a_list_read()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var main = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs).InitialCatalog;
+        var prefix = main.EndsWith("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase) ? main[..^"ZEDCS_V2_LIVE".Length] : "";
+        foreach (var logical in new[] { "ZEDCS_V2_LIVE", "ZED_SURVEILLANCE" })
+        {
+            var db = new SqlExecutor(new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs) { InitialCatalog = prefix + logical }.ConnectionString);
+            List<string> ids;
+            try { ids = [.. (await db.QuerySqlAsync<IdRow>("SELECT TOP (50) ZedId FROM dbo.MsmeCertifications WHERE CertificationStatus = 99 ORDER BY Id DESC;")).Select(r => r.ZedId!.Trim())]; }
+            catch (System.Data.Common.DbException) { continue; }   // that portal's database is not on this server
+            await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPageRejection.ManyHistoryRow>(Zed.Portal.Features.Documents.ReportPageRejection.ManyHistorySql,
+                new { ZedIds = ids.DefaultIfEmpty("NONE").ToArray(), Types = new[] { "x" } });
+        }
+    }
+
     /// <summary>
     /// 2026-12-10 (To re-allot "Allotted on"): the newest allotment of each unit to each agency, on main, Surveillance and Consultancy
     /// (its milestone lines and main's handholding rows).

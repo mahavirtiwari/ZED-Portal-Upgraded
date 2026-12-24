@@ -300,7 +300,7 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
             var levels = personLevels.TryGetValue(id, out var map) ? map.Keys.Select(LevelRegistry.NameOf).ToList() : [];
             return new TreeMember(id, NameOf(u.UserName, id), u.RoleId ?? 3, u.IsActive != false, StatesOf(id), levels, counts.GetValueOrDefault(id));
         }
-        var people = all.Where(u => u.RoleId is 3 or 33).GroupBy(u => u.UserId!.Trim(), StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
+        var people = all.Where(u => u.RoleId is 3).GroupBy(u => u.UserId!.Trim(), StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
         var byOrg = people.Where(p => Clean(p.CreatedBy) is { } c && orgIds.Contains(c) && users.AllowsPerson(p.UserId, c, p.SectorActivity))
             .GroupBy(p => p.CreatedBy!.Trim(), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
         var tree = orgs.Select(o =>

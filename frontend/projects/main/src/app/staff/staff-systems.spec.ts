@@ -115,12 +115,12 @@ describe('staff pages per system', () => {
     for (const value of ['ZEDCC0001', 'Lead', 'CO One', 'Milestone 1', 'Active']) expect(body).toContain(value);
   });
 
-  it("lists the CO's Consultants/Experts with their ID, type and contact", async () => {
+  it("lists the CO's consultants with their ID, type and contact", async () => {
     await create(MyAssessorsPage, 'consultancy');
     http.expectOne('/api/staff/users/assessors/mine').flush([{ UserId: 'ZEDCC0001', UserName: 'Lead', UserType: 'Consultant', IdStatus: 'Active', IsActive: true }]);
     await settle();
     // V4 layout: the ID under the name; the old page's always-empty Assignments and Reason for Block columns are left out.
-    expect(headers()).toEqual(['Consultant/Expert Details', 'User Type', 'Contact Details', 'Status', 'Action(s)']);
+    expect(headers()).toEqual(['Consultant Details', 'User Type', 'Contact Details', 'Status', 'Action(s)']);
     const row = el.querySelector('tbody tr')!;
     expect(row.querySelectorAll('td').length).toBe(5);
     for (const value of ['ZEDCC0001', 'Lead', 'Consultant', 'Active']) expect(row.textContent).toContain(value);

@@ -264,4 +264,15 @@ public sealed class MonitoringTatTests : IDisposable
         Assert.Equal(JsonValueKind.Null, row.GetProperty("TatBucket").ValueKind);
         Assert.Equal(0, body.GetProperty("stages").EnumerateArray().Sum(s => s.GetProperty("delayed").GetInt32()));
     }
+
+    /// <summary>2026-12-24 (agency audit): a case not started yet says who must act on it.</summary>
+    [Theory]
+    [InlineData(2, "Unit details incorrect", null, "Not able to take it", "zedTeam")]
+    [InlineData(6, "Too far", "DA1", null, "zedTeam")]
+    [InlineData(6, null, "DA1", null, "agencySite")]
+    [InlineData(2, null, " ", null, "agencyDesktop")]
+    [InlineData(2, null, "DA1", "Not able to take it", "assessorDeclined")]
+    [InlineData(2, null, "DA1", "", "assessor")]
+    public void A_waiting_case_names_who_must_act(int status, string? agencyReason, string? assessor, string? assessorReason, string expected) =>
+        Assert.Equal(expected, Zed.Portal.Features.Staff.Monitoring.MonitoringInsights.WaitingOn(status, agencyReason, assessor, assessorReason));
 }

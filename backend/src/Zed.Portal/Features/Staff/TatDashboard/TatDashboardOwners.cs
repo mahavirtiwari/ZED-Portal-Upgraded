@@ -41,7 +41,15 @@ public static class TatDashboardOwners
     /// <summary>The people on an assessment, surveillance or handholding case (MsmeCertifications).</summary>
     /// <param name="DocumentsIn">The unit submitted its basic information and documents (MsmeHistory BasicInfoStatus).</param>
     /// <param name="NcRoundStatus">Nc{NcCount}Status: 1 raised, 2 answered by the MSME.</param>
-    public readonly record struct CaseFacts(int Status, bool DocumentsIn, string? Agency, string? DesktopAssessor, string? SiteAssessor, int? NcRoundStatus);
+    /// <param name="AgencyDeclined">2026-12-24 (agency audit, zedv3 ZEDM000025): the agency (or consultant organisation) rejected the
+    /// allotment (MsmeCertifications.ReasonForRejection): the case waits for the ZED team to allot it again, not for the agency.</param>
+    /// <param name="AssessorDeclined">2026-12-24: the desktop assessor rejected it (DesktopReasonForRejection): the agency re-allots it.</param>
+    public readonly record struct CaseFacts(int Status, bool DocumentsIn, string? Agency, string? DesktopAssessor, string? SiteAssessor, int? NcRoundStatus,
+        bool AgencyDeclined = false, bool AssessorDeclined = false)
+    {
+        /// <summary>The allotment the agency declined is still open: no assessor was given since (a re-allotment clears the reason).</summary>
+        public bool WaitsForZedTeam => AgencyDeclined && (Status is 1 or 2 or 3 ? Id(DesktopAssessor) is null : Status is 6 or 8 && Id(SiteAssessor) is null);
+    }
 
     private static string? Id(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 
@@ -50,6 +58,8 @@ public static class TatDashboardOwners
     {
         var agency = new Owner(Agency, Id(f.Agency));
         Owner AssessorOr(string? id) => Id(id) is { } a ? new Owner(Assessor, a) : agency;
+        if (f.WaitsForZedTeam) return new Owner(OperationAdmin, null);            // declined by the agency: to allot again
+        if (f.AssessorDeclined && f.Status is 1 or 2) return agency;              // declined by the assessor: the agency re-allots
         if (system == PortalSystem.Surveillance && f.Status is 1 or 2 or 3)
             return AssessorOr(f.DesktopAssessor);   // allotted to the agency (1) and with its desktop assessor (2, 3)
         return f.Status switch
@@ -70,6 +80,7 @@ public static class TatDashboardOwners
     public static Owner? Handholding(CaseFacts f)
     {
         var co = new Owner(Co, Id(f.Agency));
+        if (f.WaitsForZedTeam) return new Owner(OperationAdmin, null);            // declined by the organisation: to allot again
         return f.Status switch
         {
             1 => new Owner(OperationAdmin, null),                                 // the consulting organisation to allot

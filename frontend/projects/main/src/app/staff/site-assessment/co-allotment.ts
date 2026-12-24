@@ -21,7 +21,7 @@ import { PersonLink } from '../linkage/person-link';
 import { SamePanCount } from '../msme-profile/same-pan';
 import { MultiSelect, MultiSelectOption } from '../users/multi-select';
 
-/** 2026-12-16: a consultant or expert as a searchable drop-down's option, "Name (ID)". */
+/** 2026-12-16: a consultant as a searchable drop-down's option, "Name (ID)". */
 const personOption = (a: Assessor): MultiSelectOption => ({ value: a.userId, label: `${a.userName} (${a.userId})` });
 
 interface CoForm {
@@ -29,15 +29,14 @@ interface CoForm {
   milestone: number;
   leadConsultantId: string;
   coConsultantIds: string[];
-  technicalExpertIds: string[];
   bdsFromDate: string;
   bdsToDate: string;
 }
 
 /**
  * "Allot Consultancy" of a Consultant Organisation (consultancy build). Port of the consultancy
- * Views/Assessment/SaAllotment.cshtml: ACCEPT / RE-ALLOT a unit's milestone with the lead consultant, co-consultants,
- * technical experts, one date range (2026-12-01; milestone 1 sends it as its BDS and HAP dates); REJECT with a reason. Multi-selects are plain checkbox
+ * Views/Assessment/SaAllotment.cshtml: ACCEPT / RE-ALLOT a unit's milestone with the lead consultant and co-consultants,
+ * one date range (2026-12-01; milestone 1 sends it as its BDS and HAP dates); REJECT with a reason. Multi-selects are plain checkbox
  * lists (no select2); the lead is never offered as a co-consultant.
  * <p>2026-11-17 (approved staff redesign, "same look"): the page head, the counts as tiles that filter the list, the
  * milestone as chips, one search box, the SPOC's mobile and e-mail in full (2026-11-18, the user), Accept / Re-allot on the row and Reject in its
@@ -95,11 +94,10 @@ interface CoForm {
               <td><span class="chip is-info">{{ 'Milestone {number}' | t: 'staff.coAllotment.row.milestone.chip' : { number: s['NcCount'] } }}</span></td>
               <!-- Masked in the list; the MSME profile has the full values. -->
               <td><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
-              <!-- As the old page: the lead, the co-consultants and the technical experts, each id over its names. -->
+              <!-- As the old page: the lead and the co-consultants, each id over its names (no technical experts since 2026-12-24). -->
               <td class="consultants">
                 <div><div class="muted">{{ s['SiteAssessorId'] }}</div><zed-person-link [id]="s['SiteAssessorId']" [name]="s['SaAssessorName']" [bold]="false" /></div>
                 <div><div class="muted">{{ s['CoAssessorId'] }}</div>{{ s['CoConsultantNames'] }}</div>
-                <div><div class="muted">{{ s['TechExpert'] }}</div>{{ s['TechnicalExpertNames'] }}</div>
               </td>
               <td>
                 @if (s['SiteAssessorId']) { <span class="chip is-good">{{ 'Allotted' | t: 'staff.coAllotment.status.allotted.chip' }}</span> }
@@ -144,7 +142,7 @@ interface CoForm {
               <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.coAllotment.dialog.closeAria'" (click)="close()"></button>
             </div>
             <!-- 2026-12-16 (the user: improve the design of the section): two numbered blocks, the visit dates and the team, the
-                 co-consultants and technical experts as tick tiles with their IDs. -->
+                 co-consultants as tick tiles with their IDs. 2026-12-24 (the user: "No need of technical expert"): lead and co-consultants only. -->
             <div class="modal-body co-body">
               <section class="co-sec">
                 <div class="co-sec-head">
@@ -172,11 +170,11 @@ interface CoForm {
                   <span class="co-num" aria-hidden="true">2</span>
                   <div>
                     <div class="stage">{{ 'Consultancy Team' | t: 'staff.coAllotment.dialog.team.label' }}</div>
-                    <small class="co-hint">{{ 'The lead consultant is required; add co-consultants and technical experts as needed.' | t: 'staff.coAllotment.dialog.team.hint' }}</small>
+                    <small class="co-hint">{{ 'The lead consultant is required; add co-consultants as needed.' | t: 'staff.coAllotment.dialog.team.hint' }}</small>
                   </div>
                 </div>
-                <!-- 2026-12-16 (the user: an organisation may have more than 100 consultants and technical experts): each field is a
-                     drop-down with search; the lead one choice, the co-consultants and technical experts several. -->
+                <!-- 2026-12-16 (the user: an organisation may have more than 100 consultants): each field is a drop-down with search; the
+                     lead one choice, the co-consultants several. -->
                 <div class="co-fields">
                   <zed-multi-select variant="chips" [inline]="true" inputId="LeadConsultant" optionIdPrefix="lead-" [single]="true" [required]="true"
                                     [heading]="'Lead Consultant' | t: 'staff.coAllotment.dialog.lead.label'" [options]="leadOptions()"
@@ -186,10 +184,6 @@ interface CoForm {
                                     [heading]="'Co-consultant(s)' | t: 'staff.coAllotment.dialog.co.label'" [options]="coOptions(f.leadConsultantId)"
                                     [placeholder]="'Type a name or ID to search' | t: 'staff.coAllotment.dialog.search.placeholder'"
                                     [value]="f.coConsultantIds" (valueChange)="f.coConsultantIds = $event" />
-                  <zed-multi-select variant="chips" [inline]="true" inputId="TechnicalExperts" optionIdPrefix="te-"
-                                    [heading]="'Technical Expert(s)' | t: 'staff.coAllotment.dialog.experts.label'" [options]="expertOptions()"
-                                    [placeholder]="'Type a name or ID to search' | t: 'staff.coAllotment.dialog.search.placeholder'"
-                                    [value]="f.technicalExpertIds" (valueChange)="f.technicalExpertIds = $event" />
                 </div>
               </section>
               <!-- 2026-12-20 (migration 0260): a consultant covers no more than its organisation, nor the organisation more than the
@@ -319,7 +313,6 @@ export class CoAllotmentPage {
   protected readonly emails = new UnitEmailMatch(() => this.search());
   protected readonly view = new PagedView(() => this.emails.search(this.shown(), this.search()));
   protected readonly consultants = signal<Assessor[]>([]);
-  protected readonly experts = signal<Assessor[]>([]);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly formError = signal('');
@@ -330,7 +323,6 @@ export class CoAllotmentPage {
   /** 2026-12-16: the searchable drop-downs' options, "Name (ID)". */
   protected readonly leadOptions = computed(() => this.consultants().map(personOption));
   protected readonly coOptions = (leadId: string) => this.coCandidates(leadId).map(personOption);
-  protected readonly expertOptions = computed(() => this.experts().map(personOption));
 
   constructor() {
     void this.load();
@@ -382,7 +374,6 @@ export class CoAllotmentPage {
       const data = await firstValueFrom(this.api.coAllotments());
       this.units.set(data.units ?? []);
       this.consultants.set(data.consultants ?? []);
-      this.experts.set(data.technicalExperts ?? []);
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {
@@ -398,7 +389,6 @@ export class CoAllotmentPage {
       milestone: Number(unit['NcCount']) || 1,
       leadConsultantId: String(unit['SiteAssessorId'] ?? ''),
       coConsultantIds: ids(unit['CoConsultantIds']),
-      technicalExpertIds: ids(unit['TechnicalExpertIds']),
       bdsFromDate: '',
       bdsToDate: '',
     });
@@ -444,7 +434,6 @@ export class CoAllotmentPage {
           certification: String(f.unit['Certification']),
           leadConsultantId: f.leadConsultantId,
           coConsultantIds: f.coConsultantIds.filter((id) => id !== f.leadConsultantId),
-          technicalExpertIds: [...f.technicalExpertIds],
           bdsFromDate: f.bdsFromDate,
           bdsToDate: f.bdsToDate,
           // Milestone 1: the one date range is also its Handholding Action Plan's (the procedure keeps both).

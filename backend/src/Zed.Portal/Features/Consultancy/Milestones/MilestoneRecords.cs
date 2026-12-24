@@ -218,6 +218,21 @@ public static class MilestoneFields
     public const string UpdateBulletSql =
         "UPDATE MsmeRequirementBullets SET BulletPoints = @Value WHERE Id = @Id AND ZedId = @ZedId AND CertificationType = @Certification";
 
+    /// <summary>
+    /// The requirement's conformance and its other items of the same list (action plan, gaps, technology intervention): a requirement
+    /// answered Partial or No keeps at least one of each (2026-12-24, MilestoneReviewController.DeleteBullet).
+    /// </summary>
+    public const string OtherBulletsSql =
+        "SELECT (SELECT TOP 1 SaConformance FROM MsmeRequirements WHERE Id = @RequirementId AND ZedId = @ZedId AND SectionType = @Certification) AS SaConformance, " +
+        "(SELECT COUNT(*) FROM MsmeRequirementBullets WHERE ZedId = @ZedId AND CertificationType = @Certification AND NcCount = 1 AND Id <> @Id " +
+        "AND ReqType = @ReqType AND LTRIM(RTRIM(RequirementId)) = CONVERT(varchar(20), @RequirementId) AND NULLIF(LTRIM(RTRIM(BulletPoints)), '') IS NOT NULL) AS Others";
+
+    public sealed class OtherBullets
+    {
+        public string? SaConformance { get; init; }
+        public int Others { get; init; }
+    }
+
     /// <summary>The soft delete of SP_CONSULTANCY_UPDATE_COLUMN_VALUE ('Delete'): the row drops out of every ZED ID / requirement filter.</summary>
     public const string DeleteBulletSql =
         "UPDATE MsmeRequirementBullets SET ZedId = CONCAT(ZedId, 'DELETED'), RequirementId = CONCAT(RequirementId, 'DELETED') " +

@@ -129,6 +129,8 @@
               <div class="mo-ag"><zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" /></div>
             }
             @for (p of assessors(s); track $index) { <div class="mo-as"><zed-person-link [id]="p.id" [name]="p.name" [bold]="false" />@if (p.role) { <small class="sub">{{ p.role }}</small> }</div> }
+            <!-- 2026-12-24 (agency audit): a case not started yet says who must act; its row was blank. -->
+            @if (waitingOn(s); as w) { <small class="mo-wait" data-waiting-on>{{ w }}</small> }
           </td>
           <!-- 2026-11-21 (UI audit): the abbreviations spelt out on hover (and for screen readers). -->
           <td class="stack text-nowrap" [class.mo-dates]="consultancy">
@@ -242,6 +244,7 @@
         } @empty {
           @if (ownUnitsOnly) { <p>{{ 'No assessor yet.' | t: 'staff.monitoring.panel.noAssessor' }}</p> }
         }
+        @if (waitingOn(s); as w) { <p class="mo-wait">{{ w }}</p> }
       </section>
       <section class="mc-card">
         <h4>{{ 'Dates and steps' | t: 'staff.monitoring.panel.steps' }}</h4>

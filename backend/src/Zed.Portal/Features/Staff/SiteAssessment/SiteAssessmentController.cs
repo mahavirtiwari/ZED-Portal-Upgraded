@@ -497,6 +497,7 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
         if (date < today || date > today.AddYears(1)) return this.Problem400("Please select a valid assessment date.");
         var reason = string.IsNullOrWhiteSpace(req.Reason) ? null : req.Reason.Trim();
         if (reason is { Length: > MaxVisitDateReason }) return this.Problem400($"The reason must be at most {MaxVisitDateReason} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(reason, "reason") is { } unsaved) return this.Problem400(unsaved);
 
         var args = new { ZedId = Assessment.AssessmentInput.Ansi(zedId), Certification = Assessment.AssessmentInput.Ansi(certification), UserId = Assessment.AssessmentInput.Ansi(UserId) };
         var visit = (await db.QuerySqlAsync<VisitRow>(VisitSql, args, ct)).FirstOrDefault();

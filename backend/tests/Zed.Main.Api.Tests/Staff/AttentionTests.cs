@@ -350,6 +350,31 @@ public sealed class AttentionTests : IDisposable
     }
 
     [Fact]
+    public async Task An_agency_sub_user_limited_to_a_state_counts_only_its_units_to_allot()
+    {
+        // 2026-12-24 (agency audit): the dashboard counted every state's cases while the pages listed the sub-user's own.
+        var subRow = new
+        {
+            UserId = "AGENCY1S01", OwnerUserId = "AGENCY1", OwnerRoleId = 2, UserName = "Allot", Email = "allot@zed.test", MobileNo = (string?)null,
+            Permissions = "da-allotment,sa-allotment", IsActive = true, PasswordHash = PasswordStore.Hash("Sub#Pass123"), FailedLogins = 0,
+            LockedUntil = (DateTime?)null, LastLoginAt = (DateTime?)null, CreatedBy = "AGENCY1", CreatedAt = DateTime.UtcNow,
+            ScopeStates = "9", ScopeAgencies = (string?)null, ScopeSector = (string?)null, ScopeLevels = (string?)null,
+        };
+        _host.Sql.Queries["SELECT UserId, OwnerUserId, OwnerRoleId, UserName, Email, MobileNo, Permissions, IsActive, PasswordHash, FailedLogins, LockedUntil, LastLoginAt, CreatedBy, CreatedAt, ScopeStates, ScopeAgencies, ScopeSector, ScopeLevels FROM dbo.V4SubUsers WHERE UserId"] =
+            args => string.Equals(FakeSql.Arg(args, "UserId"), "AGENCY1S01", StringComparison.OrdinalIgnoreCase) ? [subRow] : [];
+        _host.Sql.Procs["SP_GET_USER_DETAILS_BY_USER_ID"] = args => FakeSql.Arg(args, "UserId") == "AGENCY1"
+            ? FakeSql.Sets([new { UserId = "AGENCY1", UserName = "Agency One", RoleId = 2, IsActive = true, Email = "a@zed.test", MobileNo = "9999999999" }])
+            : FakeSql.Sets([]);
+        _host.Sql.Queries[ScopedUnits.StateUnitsSql] = _ => [new { ZedId = "ZEDM1", Activity = "Manufacturing", TwoDigitActivity = "10" }];
+
+        var client = await _host.CreateBrowserAsync();
+        (await client.PostAsJsonAsync("/api/staff/auth/login", new { userId = "AGENCY1S01", password = "Sub#Pass123" })).EnsureSuccessStatusCode();
+        var body = JsonDocument.Parse(await client.GetStringAsync(Url)).RootElement;
+        Assert.Equal(1, Count(body, "da-allot"));        // ZEDM1; ZEDM2 is another state's
+        Assert.Equal(0, Count(body, "sa-allot"));        // ZEDM6 is another state's
+    }
+
+    [Fact]
     public async Task A_sub_user_sees_only_the_screens_it_was_given()
     {
         var subRow = new

@@ -33,7 +33,7 @@ namespace Zed.Portal.Features.Staff.Assessment;
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 [Route("api/staff/assessment")]
 [StaffRoles(UserRole.MasterAdmin, UserRole.Agency, UserRole.DesktopAssessor)]
-public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalHost host) : StaffApiController
+public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalHost host, ILogger<AssessmentResultsController> log) : StaffApiController
 {
     private static readonly string[] Fields =
     [
@@ -240,6 +240,7 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
         {
             var listed = await FromMonitoringList(status, s, c, z, g, text is null ? null : by ?? "Zed Id", text, page, size2, ct, milestone, ag, range);
             if (host.System == PortalSystem.Main) await AddDesktopOnlyAsync(listed.Rows, ct);
+            if (status == 99) await AddRejectionReasonsAsync(listed.Rows, ct);
             return listed;
         }
 
@@ -261,7 +262,25 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
         var total = sets[1].FirstOrDefault() is { } t && int.TryParse(t.Text("TotalCounts"), out var n) ? n : 0;
         var rows = Pick(sets[0], WithReason(Fields));
         await AddDesktopOnlyAsync(rows, ct);
+        if (status == 99) await AddRejectionReasonsAsync(rows, ct);
         return new PageResponse(rows, total, page, size2);
+    }
+
+    /// <summary>
+    /// 2026-12-24 (agency audit, zedv3 ZEDM000042): the Rejected list's reason was blank: a final rejection writes no
+    /// ReasonForRejection (that column holds an agency's refusal of an allotment). It is read from the case's history as the report
+    /// and the rejection mail word it (<see cref="Documents.ReportPageRejection"/>).
+    /// </summary>
+    private async Task AddRejectionReasonsAsync(IReadOnlyList<Dictionary<string, object?>> rows, CancellationToken ct)
+    {
+        static string Key(string? id, string? level) => $"{id?.Trim()}|{level?.Trim()}";
+        static string Record(Dictionary<string, object?> r) => r.Text("RejectedZedId") is { Length: > 0 } own ? own.Trim() : r.Text("ZedId").Trim();
+        var blank = rows.Where(r => r.Text("ReasonForRejection").Trim().Length == 0 && Record(r).Length > 0).ToList();
+        if (blank.Count == 0) return;
+        var found = await Documents.ReportPageRejection.LoadManyAsync(db, blank.Select(Record), log, ct);
+        foreach (var r in blank)
+            if (found.TryGetValue(Key(Record(r), r.Text("Certification")), out var reason) && reason.Sentence() is { Length: > 0 } text)
+                r["ReasonForRejection"] = text;
     }
 
     /// <summary>The flow of each listed record (main): the record's own ZED ID (a rejected copy's RejectedZedId) and level.</summary>

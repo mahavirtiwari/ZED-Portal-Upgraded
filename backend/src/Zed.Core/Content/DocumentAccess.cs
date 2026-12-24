@@ -54,7 +54,7 @@ public static class DocumentRoles
     {
         PortalSystem.Consultancy =>
         [
-            new("masteradmin", "Master Admin"), new("agency", "Consultant Organisations"), new("assessor", "Consultants / Experts"),
+            new("masteradmin", "Master Admin"), new("agency", "Consultant Organisations"), new("assessor", "Consultants"),
             new("coordinator", "MSME DFO"), new("ministry", "Ministry of MSME"), new("superadmin", "Dashboard Admins"),
         ],
         // 2026-11-08: Surveillance (no MSME DFO there; its MSMEs see the guidelines in the surveillance app).

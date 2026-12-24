@@ -407,7 +407,7 @@ public sealed class SchemesIncentiveTests : IDisposable
         body["incentive"] = "₹ 5 लाख सहायता";
         var r = await admin.PostAsJsonAsync("/api/staff/schemes/incentive-master", body);
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-        Assert.StartsWith("The Incentive has characters that cannot be saved", await r.ProblemTitle());
+        Assert.StartsWith("Some characters in the Incentive cannot be saved", await r.ProblemTitle());
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MASTER_INSERT_INCENTIVE");
         Assert.True(Zed.Core.Data.LegacyText.Fits("Rs 5 lakh – “ZED” €"));
     }

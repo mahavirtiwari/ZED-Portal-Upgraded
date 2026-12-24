@@ -63,7 +63,7 @@ type StatusFilter = 'all' | 'active' | 'blocked';
         <h4 class="ma-empty-title">{{ 'No {assessors} yet' | t: 'staff.myAssessors.empty.title' : { assessors: labels.assessors.toLowerCase() } }}</h4>
         <p class="muted ma-empty-text">
           @if (consultancy) {
-            {{ 'Add a consultant/expert: search the certified professional by certificate number and registered e-mail, then fill in the address and ID proof.' | t: 'staff.myAssessors.empty.consultancyText' }}
+            {{ 'Add a consultant: search the certified professional by certificate number and registered e-mail, then fill in the address and ID proof.' | t: 'staff.myAssessors.empty.consultancyText' }}
           } @else if (incentiveAgency) {
             {{ 'Add your first verification officer with the certificate details, then tick the schemes they verify on their page.' | t: 'staff.myAssessors.empty.incentiveText' }}
           } @else {

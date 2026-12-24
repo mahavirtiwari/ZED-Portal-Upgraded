@@ -200,25 +200,19 @@ public sealed class ConsultancyStaffTests : IDisposable
             (await client.PostAsJsonAsync("/api/staff/users/agencies/ZEDCO0001/bronze-assessments", new { allow = true })).StatusCode);
     }
 
-    // ---- Consultants / Experts -----------------------------------------------------------
+    // ---- Consultants -----------------------------------------------------------
 
     [Fact]
-    public async Task The_master_admins_consultants_list_has_the_technical_experts_too()
+    public async Task The_co_sees_its_consultants_without_the_old_technical_experts()
     {
-        // 2026-12-06 (Consultancy Master Admin audit): SP_GET_ASSESSORS lists RoleId 3 only; the organisations' technical experts
-        // (RoleId 33) were counted on the organisations page but missing from the Consultants/Experts list.
-        _host.Sql.Procs["SP_GET_ASSESSORS"] = _ => FakeSql.Sets([
-            new { RowNumber = 1, Id = 1L, UserId = "ZEDCC0001", UserName = "Lead", IsActive = true, IdStatus = "Active", RoleId = 3, AgencyUserId = "CO1", AgencyUserName = "CO One" },
-            new { RowNumber = 2, Id = 2L, UserId = "ZEDCC0002", UserName = "Other", IsActive = true, IdStatus = "Active", RoleId = 3, AgencyUserId = "CO2", AgencyUserName = "CO Two" },
+        // 2026-12-24 (the user: "Only team will constitute of lead consultant and co-consultant. No need of technical expert").
+        _host.Sql.Procs["SP_GET_USERS_BY_ROLE"] = _ => FakeSql.Sets([
+            new { UserId = "ZEDCC0001", UserName = "Lead", IsActive = true, IdStatus = "Active", RoleId = 3, UserType = "Consultant" },
+            new { UserId = "ZEDCT0003", UserName = "Expert", IsActive = true, IdStatus = "Active", RoleId = 33, UserType = "Technical Expert" },
         ]);
-        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.StaffAssessorsController.TechnicalExpertsSql] = _ =>
-            [new { Id = 3L, UserId = "ZEDCT0003", UserName = "Expert", MobileNo = "9222222222", Email = "x@zed.test", Address = "A", IsActive = true,
-                AssessorType = (string?)null, RoleId = 33, AgencyUserId = "CO1", AgencyUserName = "CO One", IdStatus = "Active" }];
-        var client = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
-        var list = await client.GetFromJsonAsync<JsonElement>("/api/staff/users/assessors");
-        var rows = list.EnumerateArray().Select(r => (Id: r.GetProperty("UserId").GetString(), Type: r.GetProperty("UserType").GetString(),
-            No: r.GetProperty("RowNumber").GetInt32())).ToList();
-        Assert.Equal([("ZEDCC0001", "Consultant", 1), ("ZEDCT0003", "TechnicalExpert", 2), ("ZEDCC0002", "Consultant", 3)], rows);
+        var client = await ConsultancyLogin.SignInAsync(_host, "CO1");
+        var list = await client.GetFromJsonAsync<JsonElement>("/api/staff/users/assessors/mine");
+        Assert.Equal([("ZEDCC0001", "Consultant")], list.EnumerateArray().Select(r => (r.GetProperty("UserId").GetString(), r.GetProperty("UserType").GetString())));
     }
 
     [Fact]
@@ -245,27 +239,22 @@ public sealed class ConsultancyStaffTests : IDisposable
         Assert.Equal("Real Consultant", FakeSql.Arg(args, "UserName"));
         Assert.Equal("CO1", FakeSql.Arg(args, "CreatedBy"));
         Assert.False(ConsultancyLogin.Has(args, "AssessorType"));
-        Assert.StartsWith("Consultant/Expert Login Details", Assert.Single(_host.Email.Sent).Subject);
+        Assert.StartsWith("Consultant Login Details", Assert.Single(_host.Email.Sent).Subject);
     }
 
     [Fact]
-    public async Task A_co_creates_a_technical_expert_with_typed_details_as_role_33()
+    public async Task A_co_can_no_longer_add_a_technical_expert()
     {
-        _host.Sql.Procs["SP_GET_USER_DETAILS_BY_NAME"] = _ => FakeSql.Sets([new { UserId = "ZEDCT0099" }]);
         var client = await ConsultancyLogin.SignInAsync(_host, "CO1");
-        var bad = await client.PostAsJsonAsync("/api/staff/users/assessors", new { assessorType = "TechnicalExpert", userName = "X", emailId = "bad", mobileNo = "1" });
-        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
         var r = await client.PostAsJsonAsync("/api/staff/users/assessors", new
         {
             assessorType = "TechnicalExpert", userName = "Tech Expert", emailId = "tech@zed.test", mobileNo = "9222222222", address = "Addr",
             pinCode = "560001", idProofType = "PAN Card", idProofNumber = "ABCDE1234F",
         });
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        var args = Call("SP_INSERT_USER").Args;
-        Assert.Equal("33", FakeSql.Arg(args, "RoleId"));
-        Assert.Equal("Tech Expert", FakeSql.Arg(args, "UserName"));
-        Assert.Null(FakeSql.Arg(args, "CertificateNo"));
-        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_GET_PROFESSIONAL_DETAILS_BY_CERT_NO_duplicatetest");
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("no longer added", await r.Content.ReadAsStringAsync());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_INSERT_USER");
+        Assert.Empty(_host.Email.Sent);
     }
 
     [Fact]

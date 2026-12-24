@@ -83,7 +83,7 @@ describe('Consultancy technology pages', () => {
     await settle();
     http.expectOne('/api/staff/consultancy/tu/assessors').flush([{ userId: 'DFO1', userName: 'Dfo One' }]);
     await settle();
-    expect(el.querySelector('label[for="tuChoice"]')!.textContent).toContain('Consultant/Expert');
+    expect(el.querySelector('label[for="tuChoice"]')!.textContent).toContain('Consultant');
     const select = el.querySelector('#tuChoice') as HTMLSelectElement;
     select.value = 'DFO1';
     select.dispatchEvent(new Event('change'));

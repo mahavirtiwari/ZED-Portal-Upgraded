@@ -104,6 +104,8 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, Zed.C
         "NcResponse", "NcResponseOn",
         // 2026-12-18: a case listed in "not started" whose desktop assessor has not accepted it yet (MonitoringInsights.WaitingRowsAsync).
         "AwaitingAcceptance",
+        // 2026-12-24: who must act on such a case (MonitoringInsights.WaitingOn).
+        "WaitingOn",
     ];
 
     /// <param name="Stages">2026-11-18: each stage's cases per sub-section and how many are delayed (null when not readable).</param>

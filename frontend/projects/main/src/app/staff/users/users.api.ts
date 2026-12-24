@@ -210,7 +210,7 @@ export interface AssessorRow {
   /** 0157: when a blocked login is unblocked automatically; null/absent = permanently. */
   BlockedUntil?: string | null;
   AssessorType: string | null;
-  /** Consultancy (2026-12-06): Consultant or TechnicalExpert (RoleId 33). */
+  /** Consultancy: Consultant; TechnicalExpert (RoleId 33) only on old logins, none are added since 2026-12-24. */
   UserType?: string | null;
   SectorActivity?: SectorActivity | null;
   AgencyUserId: string | null;
@@ -273,7 +273,7 @@ export interface OwnAssessorRow {
   PhotoPath: string | null;
   /** Users.PanNo (2026-11-13), when the agency entered it. */
   PanNo?: string | null;
-  /** Consultancy: "Consultant" or "Technical Expert" (RoleId 3 / 33). */
+  /** Consultancy: "Consultant" ("Technical Expert" only on old logins). */
   UserType?: string | null;
   /** Main (2026-11-18): assessments allocated per enabled level; null when they could not be counted. */
   LevelCounts?: LevelCount[] | null;
@@ -327,7 +327,7 @@ export interface AssessorDetails {
   blockedUntil?: string | null;
   agencyUserId: string | null;
   canEdit: boolean;
-  /** Consultancy: Consultant | TechnicalExpert. */
+  /** Consultancy: Consultant (TechnicalExpert only on old logins). */
   userType?: string | null;
   sectorActivity?: SectorActivity | null;
   /** The agency's own (an assessor cannot cover more). */

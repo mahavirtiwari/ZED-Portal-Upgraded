@@ -59,6 +59,32 @@ public sealed record ReportPageRejection(string Cause, int Round, string AnswerB
         }
     }
 
+    internal const string ManyHistorySql =
+        "SELECT CAST(H.Id AS bigint) AS Id, H.ZedId, H.CertificationType, H.StatusType, H.Descrip, H.CreatedDate, C.NcFinalClosureDt FROM dbo.MsmeHistory H " +
+        "OUTER APPLY (SELECT TOP (1) NcFinalClosureDt FROM dbo.MsmeCertifications WHERE ZedId = H.ZedId AND Certification = H.CertificationType ORDER BY Id DESC) C " +
+        "WHERE H.ZedId IN @ZedIds AND (H.StatusType LIKE 'Nc%Raised' OR H.StatusType IN @Types OR H.StatusType LIKE 'Assessor Rejected in NC %') ORDER BY H.Id;";
+
+    internal sealed record ManyHistoryRow(long Id, string? ZedId, string? CertificationType, string? StatusType, string? Descrip, DateTime? CreatedDate, DateTime? NcFinalClosureDt);
+
+    /// <summary>2026-12-24: the reasons of a list's rejected cases, by "ZED ID|level"; those not readable are left out.</summary>
+    public static async Task<IReadOnlyDictionary<string, ReportPageRejection>> LoadManyAsync(ISqlExecutor db, IEnumerable<string> recordIds, ILogger log, CancellationToken ct)
+    {
+        var result = new Dictionary<string, ReportPageRejection>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var chunk in recordIds.Select(i => i.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Chunk(1000))
+                foreach (var g in (await db.QuerySqlAsync<ManyHistoryRow>(ManyHistorySql,
+                             new { ZedIds = chunk, Types = new[] { AutoRejectedType, Staff.Monitoring.CaseHistory.Rejected } }, ct))
+                         .GroupBy(r => $"{r.ZedId?.Trim()}|{r.CertificationType?.Trim()}", StringComparer.OrdinalIgnoreCase))
+                    result[g.Key] = From(g.Select(r => new HistoryRow(r.Id, r.StatusType, r.Descrip, r.CreatedDate)).ToList(), g.First().NcFinalClosureDt);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Rejection reasons of the list not read");
+        }
+        return result;
+    }
+
     internal static ReportPageRejection From(IReadOnlyList<HistoryRow> history, DateTime? answerBy)
     {
         var raised = new Dictionary<int, string>();

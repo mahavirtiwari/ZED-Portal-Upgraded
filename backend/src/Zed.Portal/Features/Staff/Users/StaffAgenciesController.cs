@@ -587,6 +587,7 @@ public sealed class StaffAgenciesController(
         var mobile = req.MobileNo?.Trim();
         if (mobile is null || !StaffUserRules.MobilePattern().IsMatch(mobile)) return (null, "Please enter a valid 10 digit SPOC mobile number.");
         if (!StaffUserRules.TryText(req.Address, 2000, true, true, out var address)) return (null, "Please enter the registered address (up to 2000 characters).");
+        if (Zed.Core.Data.LegacyText.Problem(address, "address") is { } unsaved) return (null, unsaved);
         var pin = req.PinCode?.Trim();
         if (pin is null || !StaffUserRules.PinCodePattern().IsMatch(pin)) return (null, "Please enter a valid 6 digit PinCode.");
         var gst = string.IsNullOrWhiteSpace(req.GstNumber) ? null : req.GstNumber.Trim().ToUpperInvariant();

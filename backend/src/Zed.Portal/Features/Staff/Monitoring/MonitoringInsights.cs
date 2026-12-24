@@ -134,7 +134,11 @@ public static class MonitoringInsights
         // 2026-12-18: also the allotted cases not accepted yet, and main's status 6 without a certificate (Waiting).
         if (WaitingStatus(system) is { } w)
             accepted = $"({accepted} OR (C.CertificationStatus = {w} AND ISNULL(C.DesktopAccepted, 0) = 0 AND C.CertificationBodyUserId IS NOT NULL)" +
-                (system == PortalSystem.Main ? " OR (C.CertificationStatus = 6 AND C.DaCertificateNo IS NULL)" : "") + ")";
+                // 2026-12-24 (agency audit): only without a certificate; an accepted, certified desktop-only case (6 with its number) was
+                // counted and listed as a site assessment not started.
+                (system == PortalSystem.Main ? " OR C.CertificationStatus = 6) AND NOT (C.CertificationStatus = 6 AND ISNULL(C.DaCertificateNo, '') <> '')" : ")") +
+                // 2026-12-24 (agency audit, zedv3 ZEDM000025): a case the agency declined waits for the ZED team, not for the agency.
+                $" AND NOT (@AgencyId IS NOT NULL AND ISNULL(C.DesktopAccepted, 0) = 0 AND C.CertificationStatus = {w} AND ISNULL(C.ReasonForRejection, '') <> '')";
         var statuses = system == PortalSystem.Main ? [.. Covered, 6] : Covered;
         return FactsPrefix + $"""
              C.AssessmentDate, C.ModeOfAssessment, C.JoinRoomStatus,
@@ -345,6 +349,7 @@ public static class MonitoringInsights
                C.DesktopAssessorId, DA.UserName AS DesktopAssessorName, C.SiteAssessorId, C.CoAssessorId, C.NcCount,
                M.PUnitName, CONCAT(M.PAddress, ', ', M.PDistrictName, ', ', M.PStateName, ', ', M.PPin) AS UnitAddress,
                M.OwnerName AS UnitSpocName, M.MobileNo AS UnitSpocMobileNo, M.EmailId AS UnitSpocEmailId,
+               C.ReasonForRejection, C.DesktopReasonForRejection,
                CAST(CASE WHEN ISNULL(C.DesktopAccepted, 0) = 0 THEN 1 ELSE 0 END AS bit) AS AwaitingAcceptance
         FROM dbo.MsmeCertifications C WITH (NOLOCK)
         LEFT JOIN dbo.Msme M WITH (NOLOCK) ON M.ZedId = C.ZedId
@@ -373,7 +378,27 @@ public static class MonitoringInsights
         public string? UnitSpocMobileNo { get; init; }
         public string? UnitSpocEmailId { get; init; }
         public bool AwaitingAcceptance { get; init; }
+        public string? ReasonForRejection { get; init; }
+        public string? DesktopReasonForRejection { get; init; }
     }
+
+    public const string WaitingZedTeam = "zedTeam";
+    public const string WaitingAgencyDesktop = "agencyDesktop";
+    public const string WaitingAgencySite = "agencySite";
+    public const string WaitingAssessorDeclined = "assessorDeclined";
+    public const string WaitingAssessor = "assessor";
+
+    /// <summary>
+    /// 2026-12-24 (agency audit: such a row said nothing but the unit's name): who must act on a <see cref="Waiting"/> case: the ZED
+    /// team (the agency declined it), the agency (to allot an assessor, desktop or site; to re-allot one its assessor declined) or the
+    /// desktop assessor (allotted, not accepted yet).
+    /// </summary>
+    public static string WaitingOn(int? status, string? agencyReason, string? assessorId, string? assessorReason) =>
+        !string.IsNullOrWhiteSpace(agencyReason) && (status == 6 || string.IsNullOrWhiteSpace(assessorId)) ? WaitingZedTeam
+        : status == 6 ? WaitingAgencySite
+        : string.IsNullOrWhiteSpace(assessorId) ? WaitingAgencyDesktop
+        : !string.IsNullOrWhiteSpace(assessorReason) ? WaitingAssessorDeclined
+        : WaitingAssessor;
 
     /// <summary>
     /// 2026-12-18: list rows of the <see cref="Waiting"/> cases the procedure's <paramref name="rows"/> do not have (matched by Id, else
@@ -397,6 +422,7 @@ public static class MonitoringInsights
                     ["CoAssessorId"] = r.CoAssessorId, ["NcCount"] = r.NcCount, ["PUnitName"] = r.PUnitName, ["UnitAddress"] = r.UnitAddress,
                     ["UnitSpocName"] = r.UnitSpocName, ["UnitSpocMobileNo"] = r.UnitSpocMobileNo, ["UnitSpocEmailId"] = r.UnitSpocEmailId,
                     ["AwaitingAcceptance"] = r.AwaitingAcceptance && r.CertificationStatus != 6,
+                    ["WaitingOn"] = WaitingOn(r.CertificationStatus, r.ReasonForRejection, r.DesktopAssessorId, r.DesktopReasonForRejection),
                 }).ToList();
         }
         catch (DbException ex)

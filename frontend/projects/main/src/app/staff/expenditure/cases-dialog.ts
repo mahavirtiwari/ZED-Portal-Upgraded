@@ -7,6 +7,7 @@ import { TableExport } from '../table-export';
 import { ToastService } from '../toast';
 import { ExpenditureApi, ExpenditureCase, ExpenditureFilter, caseText, noRateText, rupees, shownDate } from './expenditure.api';
 import { TextPipe, t } from '../../content/page-text';
+import { baseZedId } from '../unit-email-search';
 
 /** The "Cases" pop-up of an Expenditure row: each counted case with the date it counted and its frozen rate (Excel export). */
 @Component({
@@ -41,7 +42,7 @@ import { TextPipe, t } from '../../content/page-text';
               <tbody>
                 @for (c of view.page(); track $index) {
                   <tr>
-                    <td class="nowrap">{{ c.zedId }}</td><td>{{ c.unitName || '—' }}</td><td>{{ c.state || '—' }}</td>
+                    <td class="nowrap">{{ shownId(c.zedId) }}</td><td>{{ c.unitName || '—' }}</td><td>{{ c.state || '—' }}</td>
                     <td>{{ caseText(c) }}</td><td class="nowrap">{{ date(c.countedOn) }}</td><td class="num">{{ c.rate === null ? noRate() : money(c.rate) }}</td>
                   </tr>
                 } @empty {
@@ -63,6 +64,7 @@ import { TextPipe, t } from '../../content/page-text';
   `,
 })
 export class ExpenditureCasesDialog implements OnInit {
+  protected readonly shownId = baseZedId;
   private readonly api = inject(ExpenditureApi);
   private readonly excel = inject(TableExport);
   private readonly toast = inject(ToastService);

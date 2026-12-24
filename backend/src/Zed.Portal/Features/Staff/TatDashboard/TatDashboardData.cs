@@ -130,6 +130,8 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         return $"""
             SELECT CAST(C.Id AS bigint) AS Id, C.ZedId, C.Certification, CAST(C.CertificationStatus AS int) AS CertificationStatus, C.CertificationStatusDate,
                 C.CreatedDate, C.CertificationBodyUserId, C.DesktopAssessorId, C.SiteAssessorId, CAST(C.NcCount AS int) AS NcCount,
+                CAST(CASE WHEN ISNULL(C.ReasonForRejection, '') <> '' THEN 1 ELSE 0 END AS bit) AS AgencyDeclined,
+                CAST(CASE WHEN ISNULL(C.DesktopReasonForRejection, '') <> '' AND ISNULL(C.DesktopAccepted, 0) = 0 THEN 1 ELSE 0 END AS bit) AS AssessorDeclined,
                 {(system == PortalSystem.Main ? "C.AssessmentFlow" : "CAST(NULL AS varchar(20)) AS AssessmentFlow")},
                 CAST(CASE C.NcCount WHEN 1 THEN C.Nc1Status WHEN 2 THEN C.Nc2Status WHEN 3 THEN C.Nc3Status WHEN 4 THEN C.Nc4Status WHEN 5 THEN C.Nc5Status END AS int) AS NcRoundStatus,
                 M.StateCode, M.StateName, M.UnitName, UA.UserName AS AgencyName, UD.UserName AS DesktopAssessorName, US.UserName AS SiteAssessorName,
@@ -185,6 +187,9 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         public string? SiteAssessorId { get; init; }
         public int? NcCount { get; init; }
         public int? NcRoundStatus { get; init; }
+        /// <summary>2026-12-24: the agency, or the desktop assessor, rejected the allotment (<see cref="TatDashboardOwners.CaseFacts"/>).</summary>
+        public bool AgencyDeclined { get; init; }
+        public bool AssessorDeclined { get; init; }
         /// <summary>Main: the case's flow (migration 0117); the other portals have no such column (NULL).</summary>
         public string? AssessmentFlow { get; init; }
         public string? StateCode { get; init; }
@@ -408,7 +413,8 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
                 ClosedWithin(rules, tatCase, code, closedOn == default ? null : closedOn)), catalog, tatCase, rules, now, agency) with { People = people };
         }
 
-        var facts = new TatDashboardOwners.CaseFacts(status, r.BasicInfoStatus is not null, r.CertificationBodyUserId, r.DesktopAssessorId, r.SiteAssessorId, r.NcRoundStatus);
+        var facts = new TatDashboardOwners.CaseFacts(status, r.BasicInfoStatus is not null, r.CertificationBodyUserId, r.DesktopAssessorId, r.SiteAssessorId, r.NcRoundStatus,
+            r.AgencyDeclined, r.AssessorDeclined);
         var owner = system == PortalSystem.Consultancy ? TatDashboardOwners.Handholding(facts) : TatDashboardOwners.Assessment(system, facts);
         if (owner is not { } o) return null;
         // Since when: the status date, else the date the case reached the status, else the latest date known of the case.

@@ -109,7 +109,7 @@ public sealed class ConsultancyAllotmentTests : IDisposable
     // ----- list -----
 
     [Fact]
-    public async Task Lists_the_COs_units_with_its_consultants_and_technical_experts()
+    public async Task Lists_the_COs_units_with_its_consultants_and_no_technical_experts()
     {
         _siteAssessor = "CC1";
         var client = await Co();
@@ -119,11 +119,12 @@ public sealed class ConsultancyAllotmentTests : IDisposable
         Assert.Equal(1, unit.GetProperty("NcCount").GetInt32());
         Assert.Equal(["CC2", "CC3"], unit.GetProperty("CoConsultantIds").EnumerateArray().Select(e => e.GetString()));
         Assert.Equal("Co Two, Co Three", unit.GetProperty("CoConsultantNames").GetString());
-        Assert.Equal("Expert One", unit.GetProperty("TechnicalExpertNames").GetString());
+        // 2026-12-24 (the user: "No need of technical expert").
+        Assert.False(unit.TryGetProperty("TechnicalExpertNames", out _));
         Assert.False(unit.TryGetProperty("OwnerName", out _));
         Assert.False(unit.TryGetProperty("AgencyEmail", out _));
         Assert.Equal(3, json.GetProperty("consultants").GetArrayLength());
-        Assert.Equal(2, json.GetProperty("technicalExperts").GetArrayLength());
+        Assert.False(json.TryGetProperty("technicalExperts", out _));
 
         var args = Assert.Single(CallsTo("SP_ASSESSMENT_ALLOT_LIST"));
         Assert.Equal("CO1", FakeSql.Arg(args, "UserId"));
@@ -170,7 +171,8 @@ public sealed class ConsultancyAllotmentTests : IDisposable
         Assert.Equal(Zed, FakeSql.Arg(args, "ZedId"));
         Assert.Equal("CC1", FakeSql.Arg(args, "SiteAssessorId"));
         Assert.Equal("CC2,CC3", FakeSql.Arg(args, "CoAssessorId"));
-        Assert.Equal("TE1,TE2", FakeSql.Arg(args, "TechnicalExperts"));
+        // 2026-12-24: an older page may still send technical experts; none is stored.
+        Assert.Null(FakeSql.Arg(args, "TechnicalExperts"));
         Assert.Equal(Tomorrow, FakeSql.Arg(args, "BdsFromDate"));
         Assert.Equal(InAWeek, FakeSql.Arg(args, "HapToDate"));
         Assert.Equal("Onsite Assessment", FakeSql.Arg(args, "ModeOfAssessment"));
@@ -212,7 +214,6 @@ public sealed class ConsultancyAllotmentTests : IDisposable
         { "lead also co", Allot(co: ["CC1"]) },
         { "foreign lead", Allot(lead: "CC9") },
         { "foreign co", Allot(co: ["CC9"]) },
-        { "foreign expert", Allot(experts: ["CC2"]) },
         { "bad id", Allot(co: ["CC2'--"]) },
         { "no HAP for milestone 1", Allot(hapFrom: "", hapTo: "") },
         { "BDS reversed", Allot(bdsFrom: InAWeek, bdsTo: Tomorrow) },
@@ -231,20 +232,6 @@ public sealed class ConsultancyAllotmentTests : IDisposable
         Assert.True(r.StatusCode == HttpStatusCode.BadRequest, because);
         Assert.Empty(CallsTo("SP_ASSESSMENT_ACCEPT_UNIT_FOR_SA"));
         Assert.Empty(_host.Email.Sent);
-    }
-
-    [Fact]
-    public async Task Technical_experts_must_fit_the_TechExpert_column()
-    {
-        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets(
-            [new { ZedId = Zed, Certification = "Silver", NcCount = 1 }],
-            [new { UserId = "CC1", UserName = "Lead" }],
-            Enumerable.Range(1, 12).Select(i => (object)new { UserId = "TECHEXPERT" + i, UserName = "E" + i }));
-        var client = await Co();
-        var r = await client.PostAsJsonAsync(Base + "/allotments", Allot(co: [], experts: Enumerable.Range(1, 12).Select(i => "TECHEXPERT" + i).ToArray()));
-        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-        Assert.Contains("technical experts", await r.ProblemTitle());
-        Assert.Empty(CallsTo("SP_ASSESSMENT_ACCEPT_UNIT_FOR_SA"));
     }
 
     [Fact]

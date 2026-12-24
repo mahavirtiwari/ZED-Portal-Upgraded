@@ -153,14 +153,14 @@
               <td>
                 @if (u.links.length) {
                   <a class="qo-ulink" [routerLink]="u.links[u.links.length - 1].route" target="_blank" rel="noopener" data-qo-details
-                     [title]="'Open the assessment details' | t: 'staff.quality.details.open.tooltip'"><b class="qo-uname">{{ u.unitName || u.zedId }}</b><small>{{ u.zedId }}</small></a>
+                     [title]="'Open the assessment details' | t: 'staff.quality.details.open.tooltip'"><b class="qo-uname">{{ u.unitName || shownId(u.zedId) }}</b><small>{{ shownId(u.zedId) }}</small></a>
                   @if (u.links.length > 1) {
                     <span class="qo-dlinks">@for (l of u.links; track l.kind) {
                       <a [routerLink]="l.route" target="_blank" rel="noopener" [attr.data-qo-details-link]="l.kind">{{ detailsLabel(l.kind) }}</a>
                     }</span>
                   }
                 } @else {
-                  <b class="qo-uname">{{ u.unitName || u.zedId }}</b><small>{{ u.zedId }}</small>
+                  <b class="qo-uname">{{ u.unitName || shownId(u.zedId) }}</b><small>{{ shownId(u.zedId) }}</small>
                 }
               </td>
               <td class="qo-nowrap">{{ u.certification }}</td>

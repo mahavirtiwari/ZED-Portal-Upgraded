@@ -26,7 +26,9 @@ public static class AgencyTat
 
     /// <summary>2026-12-06: the cases of one module: the assessment agency's (main) or the consultant organisation's handholding (Consultancy).</summary>
     public static IReadOnlyList<TatDashboardCase> Cases(TatDashboardSet set, string agencyId, string module) =>
-        set.Cases.Where(c => c.Module == module && string.Equals(c.AgencyId?.Trim(), agencyId.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        // 2026-12-24 (agency audit): not a case the agency declined, which waits for the ZED team to allot it to another agency.
+        set.Cases.Where(c => c.Module == module && string.Equals(c.AgencyId?.Trim(), agencyId.Trim(), StringComparison.OrdinalIgnoreCase)
+            && !(c.Open && c.OwnerType == TatDashboardOwners.OperationAdmin)).ToList();
 
     /// <summary>The band of an open case: the unit's turn first (not the agency's delay), then against the TAT.</summary>
     public static string Band(TatDashboardCase c) =>

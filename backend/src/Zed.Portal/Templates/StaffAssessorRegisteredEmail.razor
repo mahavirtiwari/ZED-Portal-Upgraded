@@ -1,10 +1,10 @@
-@* Port of _AssessorRegisterTemplate.cshtml (welcome mail of a new assessor, or on Consultancy of a new Consultant/Expert; sent once). V4: a set-password link instead of the password; the office gets its own copy without either. *@
+@* Port of _AssessorRegisterTemplate.cshtml (welcome mail of a new assessor, or on Consultancy of a new Consultant; sent once). V4: a set-password link instead of the password; the office gets its own copy without either. *@
 <EmailLayout PublicBaseUrl="@PublicBaseUrl">
     <p style="font-size: 13px; margin-bottom: 0;">Dear Madam/Sir, </p>
     <p style="font-size: 13px; margin-bottom: 0;">Greetings of the day!</p>
     @if (Consultancy)
     {
-        <p style="font-size: 13px; margin-bottom: 0;">You have been authorized as a Consultant/Expert under the <b>"MSME Sustainable (ZED) Certification"</b> Scheme.</p>
+        <p style="font-size: 13px; margin-bottom: 0;">You have been authorized as a Consultant under the <b>"MSME Sustainable (ZED) Certification"</b> Scheme.</p>
     }
     else if (IsBronzeAssessor)
     {

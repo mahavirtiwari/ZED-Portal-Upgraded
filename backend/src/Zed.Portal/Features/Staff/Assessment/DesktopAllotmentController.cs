@@ -300,6 +300,7 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
         if (!AssessmentInput.IsId(req.ZedId) || level is null) return this.Problem400("Invalid request.");
         if (AssessmentInput.Text(req.ReasonForRejection) is not { } typed) return this.Problem400("Please enter reason for rejection.");
         if (Reason(typed) is not { } reason) return this.Problem400(ReasonTooLong);
+        if (Zed.Core.Data.LegacyText.Problem(reason, "reason") is { } unsaved) return this.Problem400(unsaved);
         if (!await PendingForAssessor(req.ZedId!, level, ct)) return this.Problem400("This assessment is not allotted to you or was already answered.");
 
         await db.ExecuteProcAsync("SP_ASSESSMENT_REJECT_UNIT_FOR_DA_VERIFICATION", new { ZedId = req.ZedId, Certification = level, ReasonForRejection = reason }, ct);

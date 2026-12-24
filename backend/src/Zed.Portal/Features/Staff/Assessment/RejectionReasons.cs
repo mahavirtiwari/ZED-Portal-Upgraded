@@ -165,6 +165,7 @@ public static partial class RejectionReasons
         }
         if (remarks.Length > MaxRemarks) error = $"The remarks can be at most {MaxRemarks} characters.";
         else if (remarks.Any(c => char.IsControl(c) && c is not '\r' and not '\n' and not '\t')) error = "Please enter valid remarks.";
+        else error = Zed.Core.Data.LegacyText.Problem(remarks, "remarks");
         return error is null;
     }
 

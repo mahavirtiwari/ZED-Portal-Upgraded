@@ -19,15 +19,14 @@ describe('CoAllotmentPage', () => {
         CoAssessorId: 'ZEDCC1019', CoConsultantNames: 'Co One', TechExpert: 'ZEDTE01', TechnicalExpertNames: 'Expert One',
       }],
       consultants: [],
-      technicalExperts: [],
     });
     await fixture.whenStable();
     fixture.detectChanges();
     const cell = (fixture.nativeElement as HTMLElement).querySelector('td.consultants')!;
-    expect(cell.textContent).toMatch(/^\s*ZEDCC0015\s*Lead One\s*ZEDCC1019\s*Co One\s*ZEDTE01\s*Expert One\s*$/);
+    expect(cell.textContent).toMatch(/^\s*ZEDCC0015\s*Lead One\s*ZEDCC1019\s*Co One\s*$/);
     // One block per role, the id over its names.
-    expect([...cell.querySelectorAll(':scope > div')].map((d) => d.lastChild!.textContent!.trim())).toEqual(['Lead One', 'Co One', 'Expert One']);
-    expect([...cell.querySelectorAll(':scope > div > .muted')].map((d) => d.textContent!.trim())).toEqual(['ZEDCC0015', 'ZEDCC1019', 'ZEDTE01']);
+    expect([...cell.querySelectorAll(':scope > div')].map((d) => d.lastChild!.textContent!.trim())).toEqual(['Lead One', 'Co One']);
+    expect([...cell.querySelectorAll(':scope > div > .muted')].map((d) => d.textContent!.trim())).toEqual(['ZEDCC0015', 'ZEDCC1019']);
     expect(cell.textContent).not.toContain('Lead:');
     http.verify();
   });
@@ -46,7 +45,6 @@ describe('CoAllotmentPage', () => {
         { ZedId: 'ZEDMSME000003', Certification: 'Silver', NcCount: 2 },
       ],
       consultants: [],
-      technicalExperts: [],
     });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -81,7 +79,6 @@ describe('CoAllotmentPage', () => {
     http.expectOne('/api/staff/site-assessment/consultancy/allotments').flush({
       units: [{ ZedId: 'ZEDMSME000001', Certification: 'Silver', NcCount: 1, OwnerBlocked: true }],
       consultants: [],
-      technicalExperts: [],
     });
     await fixture.whenStable();
     fixture.detectChanges();

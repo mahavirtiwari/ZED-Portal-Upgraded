@@ -40,11 +40,10 @@ export interface AllotRequest {
   meetingLink?: string | null;
 }
 
-/** Consultancy: the CO's units, consultants and technical experts. */
+/** Consultancy: the CO's units, consultants. */
 export interface CoAllotmentsResponse {
   units: Row[];
   consultants: Assessor[];
-  technicalExperts: Assessor[];
 }
 
 export interface CoAllotRequest {
@@ -52,7 +51,6 @@ export interface CoAllotRequest {
   certification: string;
   leadConsultantId: string;
   coConsultantIds: string[];
-  technicalExpertIds: string[];
   /** yyyy-MM-dd */
   bdsFromDate: string;
   bdsToDate: string;

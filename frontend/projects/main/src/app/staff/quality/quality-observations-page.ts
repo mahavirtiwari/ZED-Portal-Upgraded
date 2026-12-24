@@ -13,6 +13,7 @@ import { AttentionService } from '../attention';
 import { ChipFilter, FilterChip } from '../chip-filter';
 import { staffCrumbs } from '../staff-crumbs';
 import { TableExport } from '../table-export';
+import { baseZedId } from '../unit-email-search';
 import { ToastService } from '../toast';
 import { QualityObservationsPanel } from './quality-observations-panel';
 import { QoCase, QoDashboard, QoDetailsLink, QoFilter, QoObservation, QoSeverity, QoStanding, QoStatus, QualityApi, detailsLabel, severityLabel, stepTitle } from './quality.api';
@@ -151,6 +152,8 @@ export class QualityObservationsPage {
   }
 
   protected readonly severityLabel = severityLabel;
+  /** 2026-12-24 (agency audit): a rejected application's record (ZEDM000042_D_27) shows the unit's own ZED ID. */
+  protected readonly shownId = baseZedId;
   protected readonly detailsLabel = detailsLabel;
   /** The ZED ID's unit (plant) names, from the list. */
   protected readonly unitNames = signal<Record<string, string>>({});

@@ -5,6 +5,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
 import { QoObservation, QualityApi, aboutAgency, aboutLabels, refText, severityLabel, stateLabel, stepTitle } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
+import { baseZedId } from '../unit-email-search';
 
 /**
  * 2026-11-16 (approved): one quality observation: severity, category, what and whom it is about, the text, its time
@@ -38,7 +39,7 @@ import { TextPipe, t } from '../../content/page-text';
         <span class="qo-status" [attr.data-status]="o.status" [attr.data-follow]="o.followUps || null" data-qo-state>{{ stateLabel(o, canRespond()) }}</span>
       </div>
       <b class="qo-cat">{{ o.category }}</b>
-      @if (showUnit()) { <div class="qo-unit">{{ o.zedId }} · {{ o.certification }}</div> }
+      @if (showUnit()) { <div class="qo-unit">{{ shownId(o.zedId) }} · {{ o.certification }}</div> }
       <!-- 2026-12-03: a section (opening meeting, site tour…) shows by its code in the Admin's wording. -->
       <div class="qo-ref" data-qo-ref>{{ refText(o, handholding) }}</div>
       <div class="qo-meta">
@@ -179,6 +180,7 @@ import { TextPipe, t } from '../../content/page-text';
   `,
 })
 export class QualityObservationItem implements OnInit {
+  protected readonly shownId = baseZedId;
   protected readonly api = inject(QualityApi);
   private readonly system = inject(ASSESSMENT_SYSTEM);
   protected readonly handholding = this.system === 'consultancy';

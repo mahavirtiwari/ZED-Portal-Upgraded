@@ -9,7 +9,7 @@ export interface PortalLabels {
   /** RoleId 2. */
   readonly agency: string;
   readonly agencies: string;
-  /** RoleId 3 (and, on Consultancy, the technical experts, RoleId 33). */
+  /** RoleId 3. */
   readonly assessor: string;
   readonly assessors: string;
 }
@@ -33,8 +33,8 @@ export const LABELS: Record<PortalSystem, PortalLabels> = {
     get loginTitle() { return t('common.portal.consultancy.loginTitle', 'ZED Consultancy | User Login'); },
     get agency() { return t('common.portal.consultancy.agencyLabel', 'Consultant Organisation'); },
     get agencies() { return t('common.portal.consultancy.agenciesLabel', 'Consultant Organisations'); },
-    get assessor() { return t('common.portal.consultancy.assessorLabel', 'Consultant/Expert'); },
-    get assessors() { return t('common.portal.consultancy.assessorsLabel', 'Consultants/Experts'); },
+    get assessor() { return t('common.portal.consultancy.assessorLabel', 'Consultant'); },
+    get assessors() { return t('common.portal.consultancy.assessorsLabel', 'Consultants'); },
   },
   surveillance: {
     get portalName() { return t('common.portal.surveillance.title', 'ZED Surveillance'); },

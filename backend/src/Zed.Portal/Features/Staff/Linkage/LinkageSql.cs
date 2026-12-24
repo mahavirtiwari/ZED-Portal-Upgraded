@@ -25,9 +25,9 @@ public static class LinkageSql
         "SELECT TOP (1) " + UserColumns + " FROM dbo.Users U WHERE U.UserId = @UserId AND U.RoleId IN " + Roles + " " +
         "ORDER BY CASE WHEN U.IsActive = 1 THEN 0 ELSE 1 END;";
 
-    /// <summary>The people (assessors, consultants, technical experts) an organisation created.</summary>
+    /// <summary>The people (assessors, consultants; no technical experts since 2026-12-24) an organisation created.</summary>
     public const string MembersSql =
-        "SELECT " + UserColumns + " FROM dbo.Users U WHERE U.CreatedBy = @UserId AND U.RoleId IN (3, 33) ORDER BY U.UserName;";
+        "SELECT " + UserColumns + " FROM dbo.Users U WHERE U.CreatedBy = @UserId AND U.RoleId = 3 ORDER BY U.UserName;";
 
     /// <summary>Every login of the panel's roles (the Organisation tree).</summary>
     public const string TreeSql =

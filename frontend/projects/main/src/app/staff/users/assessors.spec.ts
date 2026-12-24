@@ -268,35 +268,31 @@ describe('AssessorFormPage', () => {
     await settle(fixture);
   });
 
-  it('consultancy, verification off: the consultant/expert is typed in too; a technical expert has no PAN', async () => {
+  it('consultancy, verification off: the consultant is typed in too, with no type to choose (2026-12-24: no technical experts)', async () => {
     await create(StaffRole.Agency, null, true, ['SiteVerification']);
     http.expectOne('/api/staff/users/assessors/options').flush(withMode('Off'));
     await settle(fixture);
-    await pick('assessorType', 'Consultant/Expert');
-    expect(el.querySelector('[role="note"]')!.textContent).toContain("Enter the consultant/expert's details exactly as on the certificate.");
+    expect(el.querySelector('input[name=assessorType]')).toBeNull();
+    expect(el.querySelector('[role="note"]')!.textContent).toContain("Enter the consultant's details exactly as on the certificate.");
     expect(el.querySelector('#pan')).not.toBeNull();
-    await pick('assessorType', 'Technical Expert');
-    expect(el.querySelector('[role="note"]')).toBeNull();
-    expect(el.querySelector('#pan')).toBeNull();
-    expect(el.querySelector('#certificateNo')).toBeNull();
+    expect(el.textContent).not.toMatch(/expert\b/i);
   });
 
-  it('consultancy: names the Consultant/Expert and offers Technical Expert and the states only with SiteVerification', async () => {
+  it('consultancy: names the Consultant and offers the states only with SiteVerification', async () => {
     await create(StaffRole.Agency, null, true, ['SiteVerification']);
     http.expectOne('/api/staff/users/assessors/options').flush(options);
     await settle(fixture);
-    expect(el.querySelector('.ph-title')!.textContent).toContain('Add Consultant/Expert');
-    expect(el.querySelector('#assessorType-label')!.textContent).toContain('Consultant/Expert');
-    expect([...el.querySelectorAll('input[name=assessorType]')].map((i) => i.closest('label')!.textContent!.trim())).toEqual(['Consultant/Expert', 'Technical Expert']);
-    expect(el.querySelector('label[for="userName"]')!.textContent).toContain('Consultant/Expert name');
+    expect(el.querySelector('.ph-title')!.textContent).toContain('Add Consultant');
+    expect(el.querySelector('label[for="userName"]')!.textContent).toContain('Consultant name');
+    expect(el.querySelector('#certificateNo')).not.toBeNull();
     expect(el.textContent).toContain('Applicable States');
   });
 
-  it('consultancy: a CO without SiteVerification adds Consultant/Experts only, without states', async () => {
+  it('consultancy: a CO without SiteVerification adds consultants without states', async () => {
     await create(StaffRole.Agency, null, true, ['FinancialVerification']);
     http.expectOne('/api/staff/users/assessors/options').flush(options);
     await settle(fixture);
-    expect([...el.querySelectorAll('input[name=assessorType]')].map((i) => i.closest('label')!.textContent!.trim())).toEqual(['Consultant/Expert']);
+    expect(el.querySelector('#certificateNo')).not.toBeNull();
     expect(el.textContent).not.toContain('Applicable States');
   });
 
@@ -676,7 +672,7 @@ describe('MyAssessorsPage (consultancy)', () => {
 });
 
 describe('AssessorListPage (consultancy)', () => {
-  it("tags the organisations' technical experts in the Consultants/Experts list (2026-12-06)", async () => {
+  it("shows the role tag of the consultants", async () => {
     await TestBed.configureTestingModule({
       imports: [AssessorListPage],
       providers: [
@@ -689,13 +685,11 @@ describe('AssessorListPage (consultancy)', () => {
     await settle(fixture);
     http.expectOne((r) => r.url === '/api/staff/users/assessors').flush([
       { RowNumber: 1, Id: 1, UserId: 'ZEDCC0001', UserName: 'Lead One', IsActive: true, IdStatus: 'Active', UserType: 'Consultant', AgencyUserId: 'ZEDCO0001' },
-      { RowNumber: 2, Id: 2, UserId: 'ZEDTE0002', UserName: 'Expert Two', IsActive: true, IdStatus: 'Active', UserType: 'TechnicalExpert', AgencyUserId: 'ZEDCO0001' },
+      { RowNumber: 2, Id: 2, UserId: 'ZEDCC0002', UserName: 'Co Two', IsActive: true, IdStatus: 'Active', UserType: 'Consultant', AgencyUserId: 'ZEDCO0001' },
     ]);
     await settle(fixture);
     const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')];
     expect(rows.length).toBe(2);
-    expect(rows[0].querySelector('[data-expert]')).toBeNull();
-    expect(rows[1].querySelector('[data-expert]')!.textContent!.trim()).toBe('Technical Expert');
     // 2026-12-15 (approved design): every row has its role tag, column lines, icons, and the milestone chips (no "in progress").
     expect(rows[0].querySelector('.as-role')!.textContent!.trim()).toBe('Consultant');
     expect((fixture.nativeElement as HTMLElement).querySelector('table')!.classList).toContain('is-cons');

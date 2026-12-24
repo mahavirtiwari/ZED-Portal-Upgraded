@@ -136,6 +136,17 @@ describe('MonitoringPage', () => {
     expect(open).toHaveBeenCalledWith('/staff/msme-profile/ZEDMSME000001', '_blank', 'noopener');
   });
 
+  it('2026-12-24: a case not started says who it waits for', async () => {
+    await setup('2', 2);
+    const of = (n: number, w: string | null) => unit(n, { CertificationStatus: 2, WaitingOn: w });
+    listRequest().flush({ units: [of(1, 'agencyDesktop'), of(2, 'assessorDeclined'), of(3, null)], counts, canManage: false });
+    await settle();
+    const rows = [...el.querySelectorAll('tbody tr')];
+    expect(rows[0].querySelector('.mo-wait')!.textContent).toContain('The agency has to allot a desktop assessor.');
+    expect(rows[1].querySelector('.mo-wait')!.textContent).toContain('Declined by the assessor.');
+    expect(rows[2].querySelector('.mo-wait')).toBeNull();
+  });
+
   it('filters by agency and mode and searches the loaded list on the client', async () => {
     await setup();
     listRequest().flush({

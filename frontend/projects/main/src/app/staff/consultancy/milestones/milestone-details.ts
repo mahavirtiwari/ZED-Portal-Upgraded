@@ -16,7 +16,7 @@ import { UNIT_VIEW_STYLES } from '../../assessment/da-details.layout';
 import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveRequest, checkpointsOf } from '../../assessment/checkpoint-dialog';
 import { BulletType, MilestoneBullet, MilestoneDetails, MilestoneMeeting, MilestonePhoto, MilestonesApi, Row, milestoneLevel } from './milestones.api';
 import { RequirementVideo } from '../../../msme/shared/requirement-video';
-import { ParameterNav } from '../../../msme/shared/parameter-status';
+import { ParameterNav, parameterStatus, requirementStatus } from '../../../msme/shared/parameter-status';
 import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink, hoursText } from '../../case-overview/case-overview';
 import { BeforeAccept } from '../../case-overview/before-accept';
 import { DashIcon } from '../../../msme/dashboard/dash-icon';
@@ -207,7 +207,8 @@ export class MilestoneDetailsPage {
     sections: () => this.data()?.sections ?? [],
     id: (s) => text(s, 'SectionCode'),
     requirements: (s) => this.requirementsOf(s),
-    conformance: (r) => r['SaConformance'],
+    // 2026-12-24 (the user): the parameter list follows the milestone being done: milestone 1's conformance, then "activity completed".
+    conformance: (r) => this.trailOf(r, false).find((x) => x.n === Math.max(1, this.milestone()))?.value,
     exempted: (s) => text(s, 'IsAssessmentExcempted') === 'Yes',
     // 2026-12-17 (handholding test): a Partial answer is done ("0 of 1 requirement" was shown for it).
     partialDone: true,
@@ -829,6 +830,21 @@ export class MilestoneDetailsPage {
     if (exempted) return [{ n: 1, value: 'Exempt' }];
     return [{ n: 1, value: text(r, 'SaConformance') },
       ...PROGRESS_REVIEWS.map((pr) => ({ n: pr.milestone, value: text(r, pr.completed) || (this.notAskedAt(r, pr.stage) ? 'Yes' : '') }))];
+  }
+
+  /**
+   * 2026-12-24 (the user: "the conformance for respective milestones separately means conformance for milestone 1, then each activity
+   * completed for milestone 2 and 3"): the parameter's result at each milestone reached, from its requirements' (No if any is No).
+   */
+  protected resultsOf(s: Row, exempted: boolean): { n: number; label: string; value: string }[] {
+    const reached = Math.max(1, this.milestone());
+    const trails = exempted ? [] : this.requirementsOf(s).map((r) => this.trailOf(r, false));
+    return Array.from({ length: exempted ? 1 : reached }, (_, i) => i + 1).map((n) => ({
+      n,
+      label: n === 1 ? t('staff.milestoneDetails.parameters.resultConformance', 'Milestone 1 conformance')
+        : t('staff.milestoneDetails.parameters.resultCompleted', 'Milestone {n} activity completed', { n }),
+      value: exempted ? 'Exempt' : parameterStatus(trails.map((x) => requirementStatus(x.find((m) => m.n === n)?.value))),
+    }));
   }
 
   /** The stage the user answers now (Baseline in milestone 1; since 2026-12-14 the progress reviews answer no checkpoints), or null. */

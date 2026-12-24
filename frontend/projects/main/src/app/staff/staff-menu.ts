@@ -458,7 +458,7 @@ export const MAIN_MENU: StaffMenuItem[] = [
 
 /**
  * Consultancy (handholding) menu: ZEDCS_CONSULTANCY Views/Shared/_Layout.cshtml and the role table of
- * docs/systems/CONSULTANCY-ANALYSIS.md 1.1. Agencies are Consultant Organisations, assessors Consultants/Experts.
+ * docs/systems/CONSULTANCY-ANALYSIS.md 1.1. Agencies are Consultant Organisations, assessors Consultants.
  */
 export const CONSULTANCY_MENU: StaffMenuItem[] = [
   // SuperAdmin's (and Ministry's) as in the live layout; MasterAdmin does not have them there.
@@ -527,7 +527,7 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   { label: 'My cases against TAT', route: '/staff/agency-tat', roles: [R.Agency], subRoles: ['SiteVerification'], group: 'Consultancy' },
   // 2026-12-12 (approved Dashboards panel): the TAT dashboard of its team (or its own cases) and its own payouts, when the Admin ticked the type.
   ...PEOPLE_DASHBOARDS,
-  { label: 'Consultants/Experts', route: '/staff/users/my-assessors', roles: [R.Agency] },
+  { label: 'Consultants', route: '/staff/users/my-assessors', roles: [R.Agency] },
   { label: 'Old TU Applications', route: '/staff/consultancy/technology', roles: [R.Agency], subRoles: ['FinancialVerification'], whileOldTu: true },
 
   // Consultant / expert (DesktopAssessor)
@@ -776,7 +776,6 @@ const MENU_TEXTS: Readonly<Record<string, () => string>> = {
   'Technology Upgradation': () => t('staff.menu.item.technologyUpgradationLabel', 'Technology Upgradation'),
   'Old TU Applications': () => t('staff.menu.item.oldTuApplicationsLabel', 'Old TU Applications'),
   'Consultancy Monitoring': () => t('staff.menu.item.consultancyMonitoringLabel', 'Consultancy Monitoring'),
-  'Consultants/Experts': () => t('staff.menu.item.consultantsExpertsLabel', 'Consultants/Experts'),
   'Milestone 1': () => t('staff.menu.item.milestone1Label', 'Milestone 1'),
   'Milestone 2': () => t('staff.menu.item.milestone2Label', 'Milestone 2'),
   'Milestone 3': () => t('staff.menu.item.milestone3Label', 'Milestone 3'),
@@ -873,8 +872,7 @@ export function staffRoleName(
   if (user.roleId === R.DesktopAssessor && ['desktop', 'onsite'].includes(agencyKindOf(user.subRoles ?? []))) return INCENTIVE_OFFICER.assessor;
   if (user.roleId === 6) return user.isNeftAdmin ? t('staff.menu.role.neftAdminLabel', 'NEFT Admin') : t('staff.menu.role.msmeDfoLabel', 'MSME DFO');
   // 2026-11-15: Consultancy's agencies and assessors are its Consultant Organisations and Consultants ("Desktop Assessor, ZED Handholding").
-  // 2026-12-06 (Consultant audit): the signed-in consultant is a "Consultant" (technical experts are RoleId 33); the CO's list
-  // keeps "Consultants/Experts", as it holds both.
+  // 2026-12-06 (Consultant audit): the signed-in consultant is a "Consultant" ; no technical experts since 2026-12-24.
   if (system === 'consultancy' && (user.roleId === R.Agency || user.roleId === R.DesktopAssessor))
     return user.roleId === R.Agency ? LABELS.consultancy.agency : t('staff.menu.role.consultantLabel', 'Consultant');
   // 2026-12-17 (certification e2e: SAX1 read "Desktop Assessor"): an assessor (RoleId 3) is named by its verification types: desktop

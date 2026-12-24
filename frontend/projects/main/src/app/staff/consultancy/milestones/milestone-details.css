@@ -103,3 +103,9 @@
 /* 2026-12-15: each checkpoint of a progress review with its actionable items. */
 .mp-rcp { margin-bottom: 6px; }
 .mp-rcp-item { margin: 3px 0 0 14px; font-size: 13px; }
+
+/* 2026-12-24 (the user): each milestone's own result on the parameter and in the list (M1 conformance, M2 / M3 activity completed). */
+.zp-head:has(.mp-results) { flex-wrap: wrap; row-gap: 8px; }
+.mp-results { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 6px 18px; }
+/* The list's item is a grid (number, name, chip): the results get their own row under the name. */
+.mp-nav-results { display: flex; grid-column: 2 / -1; flex-wrap: wrap; gap: 4px; }

@@ -71,7 +71,7 @@ internal static class StaffUserActions
         if (StaffUserRules.IsEmail(user.Row.Text("Email")))
         {
             var organisation = user.Row.Text("RoleId") == "2";
-            var who = host.IsConsultancy() ? (organisation ? "Consultant Organisation" : "Consultant/Expert") : (organisation ? "Assessment Agency" : "Assessor");
+            var who = host.IsConsultancy() ? (organisation ? "Consultant Organisation" : "Consultant") : (organisation ? "Assessment Agency" : "Assessor");
             await mail.SendAsync<StaffAccountBlockedEmail>(user.Row.Text("Email"),
                 who + " Login Details for “MSME Sustainable (ZED) Certification” - " + user.UserId, new()
                 {

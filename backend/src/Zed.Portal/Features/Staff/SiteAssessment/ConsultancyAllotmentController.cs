@@ -15,8 +15,8 @@ namespace Zed.Portal.Features.Staff.SiteAssessment;
 /// SP_ASSESSMENT_ALLOT_LIST, SP_ASSESSMENT_ACCEPT_UNIT_FOR_SA and SP_ASSESSMENT_REJECT_UNIT_FOR_SA of ZED_CONSULTANT.
 /// <para>
 /// What differs from the site allotment of the other systems (<see cref="SiteAssessmentController"/>): one lead
-/// consultant, any number of co-consultants (second result set: the CO's consultants) and technical experts (third
-/// set: the CO's RoleId 33 users), Baseline Diagnostic Study dates and, for milestone 1 only, Handholding Action Plan
+/// consultant, any number of co-consultants (second result set: the CO's consultants; no technical experts
+/// since 2026-12-24), Baseline Diagnostic Study dates and, for milestone 1 only, Handholding Action Plan
 /// dates instead of one assessment date; the mode is always "Onsite Assessment". The old actions had no role check,
 /// took every value from the browser and updated any ZED ID; here the unit must be in the signed-in CO's list, every
 /// person must be the CO's own user, the lead cannot also be a co-consultant, and the dates are checked. The old mails
@@ -35,9 +35,6 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
     /// <summary>MsmeCertifications.CoAssessorId is varchar(1000), and so is the procedure's @CoAssessorId.</summary>
     public const int MaxCoConsultantsCsv = 1000;
 
-    /// <summary>MsmeCertifications.TechExpert is varchar(100) (the procedure's @TechnicalExperts allows 1000, the UPDATE would fail).</summary>
-    public const int MaxTechnicalExpertsCsv = 100;
-
     /// <summary>SP_ASSESSMENT_REJECT_UNIT_FOR_SA @ReasonForRejection is varchar(100).</summary>
     public const int MaxReason = 100;
 
@@ -45,7 +42,7 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
     [
         "ZedId", "Certification", "NcCount", "PUnitName", "EnterpriseName", "UnitAddress",
         "UnitSpocName", "UnitSpocMobileNo", "UnitSpocEmailId",
-        "SiteAssessorId", "SaAssessorName", "CoAssessorId", "TechExpert",
+        "SiteAssessorId", "SaAssessorName", "CoAssessorId",
         "BdsFromDate", "BdsToDate", "HapFromDate", "HapToDate",
         "ReasonForRejection", "CertificationStatus", "RowNumber",
     ];
@@ -66,11 +63,11 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
     public sealed record Person(string UserId, string UserName);
 
     public sealed record AllotmentsResponse(
-        IReadOnlyList<Dictionary<string, object?>> Units, IReadOnlyList<Person> Consultants, IReadOnlyList<Person> TechnicalExperts);
+        IReadOnlyList<Dictionary<string, object?>> Units, IReadOnlyList<Person> Consultants);
 
     public sealed record AllotRequest(
         string? ZedId, string? Certification, string? LeadConsultantId,
-        IReadOnlyList<string>? CoConsultantIds, IReadOnlyList<string>? TechnicalExpertIds,
+        IReadOnlyList<string>? CoConsultantIds,
         string? BdsFromDate, string? BdsToDate, string? HapFromDate, string? HapToDate);
 
     /// <param name="ReasonId">2026-12-01: the reason the CO picks (Admin → Rejection Reasons, Consultancy); <paramref name="Remarks"/> optional.</param>
@@ -84,28 +81,24 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
     {
         var sets = await ListAsync(null, null, ct);
         var consultants = People(sets[1]);
-        var experts = People(sets[2]);
         // 2026-12-10 (the user: a sub-user saw every state): a consultant organisation's sub-user sees the units of its own states,
         // sector and levels.
         var units = (await Users.ScopeFilter.ApplyAsync(HttpContext, sets[0], ct)).Select(r =>
         {
             var d = Pick([r], AllotmentFields)[0];
             var co = SplitIds(r.Text("CoAssessorId"));
-            var te = SplitIds(r.Text("TechExpert"));
             d["CoConsultantIds"] = co;
-            d["TechnicalExpertIds"] = te;
             d["CoConsultantNames"] = Names(co, consultants);
-            d["TechnicalExpertNames"] = Names(te, experts);
             return d;
         }).ToList();
         // 2026-12-20 (migration 0260): a consultant covers no more than its CO: when the CO (or the Master Admin above it) no longer
-        // covers the unit's level, none of its consultants or experts is offered for it.
+        // covers the unit's level, none of its consultants is offered for it.
         foreach (var d in units)
             d["OwnerBlocked"] = !await Users.OwnerChain.AgencyCoversAsync(db, UserId, d.Text("ZedId").Trim(), d.Text("Certification").Trim(), log, ct);
         // 2026-12-10 (the user: "duplicate cases like in assessment is not being shown ... before acceptance he can see that with this
         // number of units with the same PAN number"): how many other ZED units the main registrations have with the unit's PAN, as main counts.
         await AddSamePanCountAsync(db, units, log, ct);
-        return new AllotmentsResponse(units, consultants, experts);
+        return new AllotmentsResponse(units, consultants);
     }
 
     /// <summary>
@@ -130,11 +123,10 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
         var lead = req.LeadConsultantId?.Trim();
         if (!IsId(zedId) || certification is null || !IsId(lead))
             return this.Problem400("Please select required data.");
-        if ((req.CoConsultantIds?.Count ?? 0) > 50 || (req.TechnicalExpertIds?.Count ?? 0) > 50)
+        if ((req.CoConsultantIds?.Count ?? 0) > 50)
             return this.Problem400("Too many consultants selected.");
         var co = Ids(req.CoConsultantIds);
-        var experts = Ids(req.TechnicalExpertIds);
-        if (co is null || experts is null)
+        if (co is null)
             return this.Problem400("Please select valid data.");
         if (co.Contains(lead!, StringComparer.OrdinalIgnoreCase))
             return this.Problem400("The Lead Consultant cannot also be a Co-consultant.");
@@ -153,20 +145,15 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
         if (dateError is not null) return this.Problem400(dateError);
 
         var consultants = People(sets[1]);
-        var technical = People(sets[2]);
         if (!Contains(consultants, lead!) || co.Any(c => !Contains(consultants, c)))
             return this.Problem400("Please select consultants of your Consultant Organisation.");
-        if (experts.Any(e => !Contains(technical, e)))
-            return this.Problem400("Please select technical experts of your Consultant Organisation.");
-        // 2026-12-20 (migration 0260): the CO's own cover and its Master Admin's limit its consultants and experts.
+        // 2026-12-20 (migration 0260): the CO's own cover and its Master Admin's limit its consultants.
         if (!await Users.OwnerChain.AgencyCoversAsync(db, UserId, zedId!, certification!, log, ct))
             return this.Problem400(Users.OwnerChain.ConsultantRefusal);
 
-        // The procedure stores the lists as CSV in MsmeCertifications and splits them into AllotedCoAssessors / AllotedTechExperts.
+        // The procedure stores the lists as CSV in MsmeCertifications and splits them into AllotedCoAssessors.
         var coCsv = co.Count == 0 ? null : string.Join(',', co.Select(c => Canonical(consultants, c)));
-        var expertsCsv = experts.Count == 0 ? null : string.Join(',', experts.Select(e => Canonical(technical, e)));
         if (coCsv?.Length > MaxCoConsultantsCsv) return this.Problem400("Too many co-consultants selected.");
-        if (expertsCsv?.Length > MaxTechnicalExpertsCsv) return this.Problem400("Too many technical experts selected.");
 
         try
         {
@@ -176,7 +163,8 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
                 Certification = certification,
                 SiteAssessorId = Canonical(consultants, lead!),
                 CoAssessorId = coCsv,
-                TechnicalExperts = expertsCsv,
+                // 2026-12-24 (the user: "Only team will constitute of lead consultant and co-consultant. No need of technical expert").
+                TechnicalExperts = (string?)null,
                 BdsFromDate = dates!.BdsFrom,
                 BdsToDate = dates.BdsTo,
                 HapFromDate = dates.HapFrom,
@@ -190,8 +178,8 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
             return this.Problem400("Unable to allot the unit. Please try again.");
         }
 
-        log.LogInformation("CO {UserId} allotted {ZedId} {Certification} milestone {Milestone} to {Lead} (+{Co} co-consultants, {Experts} experts)",
-            UserId, zedId, certification, milestone, lead, co.Count, experts.Count);
+        log.LogInformation("CO {UserId} allotted {ZedId} {Certification} milestone {Milestone} to {Lead} (+{Co} co-consultants)",
+            UserId, zedId, certification, milestone, lead, co.Count);
         await ConsultancyAllotmentEmails.Create(HttpContext.RequestServices).SendAllottedAsync(zedId!, certification, ct);
         return new MessageResponse("Unit allotted.");
     }

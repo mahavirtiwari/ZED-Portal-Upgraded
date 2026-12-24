@@ -50,7 +50,7 @@ export function rowZedId(row: unknown): string {
 }
 
 /** A rejected copy's own ZED ID (ZEDM000123_D_45 → ZEDM000123), as the API's AssessmentInput.BaseZedId. */
-function baseZedId(id: string): string {
+export function baseZedId(id: string): string {
   const i = id.indexOf('_');
   return i > 0 ? id.slice(0, i) : id;
 }

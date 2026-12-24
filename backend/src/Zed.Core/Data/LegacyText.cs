@@ -34,5 +34,5 @@ public static class LegacyText
 
     /// <summary>The refusal for a field whose text does not fit, or null.</summary>
     public static string? Problem(string? value, string field) => Fits(value) ? null
-        : $"The {field} has characters that cannot be saved (such as ₹ or Hindi letters). Please use English letters, and write \"Rs\" for ₹.";
+        : $"Some characters in the {field} cannot be saved (such as ₹ or Hindi letters). Please use English letters, and write \"Rs\" for ₹.";
 }

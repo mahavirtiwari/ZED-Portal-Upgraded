@@ -21,12 +21,14 @@ public static class AgencyReports
     public static bool IsBuiltIn(string procedure) => procedure.StartsWith("V4_", StringComparison.Ordinal);
 
     /// <summary>The report's rows (one sheet); the columns are the keys of the first row, in order.</summary>
-    public static async Task<ResultSets> RunAsync(string report, string agencyId, IServiceProvider services, ILogger log, CancellationToken ct)
+    public static async Task<ResultSets> RunAsync(string report, string agencyId, IServiceProvider services, ILogger log, CancellationToken ct,
+        Func<IReadOnlyList<TatDashboardCase>, Task<IReadOnlyList<TatDashboardCase>>>? own = null)
     {
+        own ??= Task.FromResult;
         IReadOnlyList<IDictionary<string, object?>> rows = report switch
         {
-            AssessorWorkload => Workload(await CasesAsync(services, agencyId, ct)),
-            LateOrNcCases => LateOrNc(await CasesAsync(services, agencyId, ct)),
+            AssessorWorkload => Workload(await own(await CasesAsync(services, agencyId, ct))),
+            LateOrNcCases => LateOrNc(await own(await CasesAsync(services, agencyId, ct))),
             Invoices => await InvoicesAsync(services.GetRequiredService<ISqlExecutor>(), agencyId, log, ct),
             _ => [],
         };

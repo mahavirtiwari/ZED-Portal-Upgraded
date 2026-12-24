@@ -182,6 +182,22 @@ describe('MilestoneDetailsPage', () => {
     expect(el.textContent).toContain('Updated.');
   });
 
+  // 2026-12-24 (the user): "conformance for milestone 1, then each activity completed for milestone 2 and 3".
+  it('shows each milestone\'s own result on the parameter', async () => {
+    await open(details({
+      milestone: 2,
+      sections: [{ Id: 41, SectionCode: '1', SectionName: 'Leadership', NcCount: 1 }],
+      requirements: [
+        { Id: 11, SectionCode: '1', RequirementCode: '1', SaConformance: 'No', IsProposedActivityCompleted: 'Yes', Editable: true, Photos: [] },
+        { Id: 12, SectionCode: '1', RequirementCode: '2', SaConformance: 'Yes', IsProposedActivityCompleted: 'Yes', Editable: true, Photos: [] },
+      ],
+    }));
+    await tab('Parameters');
+    const text = (n: Element) => Array.from(n.querySelectorAll('span')).map((x) => x.textContent!.trim()).join(' ') || n.textContent!.trim();
+    expect(Array.from(el.querySelectorAll('.zp-head [data-result-milestone]')).map(text)).toEqual(['Milestone 1 conformance No', 'Milestone 2 activity completed Yes']);
+    expect(Array.from(el.querySelectorAll('.zp-nav-item [data-nav-milestone]')).map(text)).toEqual(['M1 No', 'M2 Yes']);
+  });
+
   it('lists the parameters with their status and shows the selected one as requirement cards', async () => {
     await open(details({
       sections: [

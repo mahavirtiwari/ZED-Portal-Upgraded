@@ -700,6 +700,7 @@ public sealed class StaffAccountsController(
         var type = Mine.FirstOrDefault(t => t.TypeId == typeId);
         if (type is null) return (null, null, "Please select the login type.");
         if (!StaffUserRules.TryName(req.UserName, 100, required: true, out var name)) return (null, null, "Please enter the name (up to 100 characters).");
+        if (Zed.Core.Data.LegacyText.Problem(name, "name") is { } unsaved) return (null, null, unsaved);
         var mail = req.Email?.Trim();
         if (!StaffUserRules.IsEmail(mail)) return (null, null, "Please enter a valid e-mail address.");
         var mobile = req.MobileNo?.Trim() ?? "";

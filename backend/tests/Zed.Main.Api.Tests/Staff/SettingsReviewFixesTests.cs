@@ -124,7 +124,7 @@ public sealed class SettingsReviewFixesTests : IDisposable
         Assert.Equal(MonitoringInsights.Site, MonitoringInsights.TrackOf(PortalSystem.Main, 6, 0));
         Assert.True(MonitoringInsights.Waiting(PortalSystem.Surveillance, new MonitoringInsights.Fact { CertificationStatus = 1 }));
         Assert.Equal(2, MonitoringInsights.StageOf(PortalSystem.Surveillance, new MonitoringInsights.Fact { CertificationStatus = 1 }));
-        Assert.Contains("C.CertificationStatus = 6 AND C.DaCertificateNo IS NULL", MonitoringInsights.FactsSql(PortalSystem.Main));
+        Assert.Contains("OR C.CertificationStatus = 6) AND NOT (C.CertificationStatus = 6 AND ISNULL(C.DaCertificateNo, '') <> '')", MonitoringInsights.FactsSql(PortalSystem.Main));
         Assert.DoesNotContain("DaCertificateNo", MonitoringInsights.FactsSql(PortalSystem.Consultancy));
     }
 

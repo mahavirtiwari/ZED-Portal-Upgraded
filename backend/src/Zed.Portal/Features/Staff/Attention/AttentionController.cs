@@ -225,7 +225,9 @@ public sealed class AttentionController(ISqlExecutor db, PortalHost host, IMemor
         if (!Consultancy && desktop && Opens(daAllotment))
         {
             // DA Allotment: "Allotment pending", and those the assessor rejected (to allot again).
-            var rows = await Try("da-allot", async () => (await AllotmentLists.List(db, UserId, RoleId, "DA", null, AllotmentLists.Filter.None, ct))[0]);
+            // 2026-12-24 (agency audit): a sub-user limited to some states, levels or a sector counts its own only, as the page lists them.
+            var rows = await Try("da-allot", async () => await ScopeFilter.ApplyAsync(HttpContext,
+                (await AllotmentLists.List(db, UserId, RoleId, "DA", null, AllotmentLists.Filter.None, ct))[0], ct));
             if (rows is not null)
                 items.Add(new Item("da-allot", "Desktop assessments awaiting an assessor",
                     rows.Count(r => Empty(r, "DesktopAssessorId") || !Empty(r, "DesktopReasonForRejection")), daAllotment, null, "warn", "people"));
@@ -233,14 +235,14 @@ public sealed class AttentionController(ISqlExecutor db, PortalHost host, IMemor
         if (site && Opens(Consultancy ? coAllotment : saAllotment))
         {
             // SA Allotment / CO allotment: "Waiting for allotment" (no assessor, not rejected), as the pages count it.
-            var rows = await Try("sa-allot", async () => (await db.QueryProcMultipleAsync("SP_ASSESSMENT_ALLOT_LIST", new
+            var rows = await Try("sa-allot", async () => await ScopeFilter.ApplyAsync(HttpContext, (await db.QueryProcMultipleAsync("SP_ASSESSMENT_ALLOT_LIST", new
             {
                 UserId,
                 RoleId = ((int)UserRole.Agency).ToString(CultureInfo.InvariantCulture),
                 AllotmentType = "SA",
                 ZedId = (string?)null,
                 CertificationType = (string?)null,
-            }, ct))[0]);
+            }, ct))[0], ct));
             if (rows is not null)
                 items.Add(new Item("sa-allot", Consultancy ? "Milestones awaiting a consultant" : "Site assessments awaiting an assessor",
                     rows.Count(r => Empty(r, "SiteAssessorId") && Empty(r, "ReasonForRejection")),

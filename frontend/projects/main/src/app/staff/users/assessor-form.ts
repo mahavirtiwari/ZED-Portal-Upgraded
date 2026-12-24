@@ -211,7 +211,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
   protected readonly managesLogin = this.isAgency || this.auth.currentUser()?.roleId === StaffRole.MasterAdmin;
 
   protected get crumbs() {
-    return staffCrumbs({ label: this.consultancy ? t('staff.assessorForm.crumb.consultants', 'Consultants/Experts') : this.incentiveAgency ? INCENTIVE_OFFICER.assessors : t('staff.assessorForm.crumb.assessors', 'Assessors'), link: this.backLink },
+    return staffCrumbs({ label: this.consultancy ? t('staff.assessorForm.crumb.consultants', 'Consultants') : this.incentiveAgency ? INCENTIVE_OFFICER.assessors : t('staff.assessorForm.crumb.assessors', 'Assessors'), link: this.backLink },
       { label: this.userId ?? t('staff.assessorForm.crumb.add', 'Add') });
   }
 
@@ -294,7 +294,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
       this.isActive() === false ? this.blockedLabel(this.blockedUntil()) : null);
     if (kind !== 'block') return null;
     const n = this.openCount();
-    const who = this.consultancy ? t('staff.assessorForm.block.whoConsultant', 'consultant/expert') : t('staff.assessorForm.block.whoAssessor', 'assessor');
+    const who = this.consultancy ? t('staff.assessorForm.block.whoConsultant', 'consultant') : t('staff.assessorForm.block.whoAssessor', 'assessor');
     const by = this.isAgency ? t('staff.assessorForm.block.byYou', 'you')
       : this.consultancy ? t('staff.assessorForm.block.byOrganisation', 'the organisation') : t('staff.assessorForm.block.byAgency', 'the agency');
     const v = { count: n, who, by };
@@ -428,9 +428,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
   protected get typeChoices(): { value: string; label: string }[] {
     if (!this.consultancy)
       return [{ value: 'BronzeAssessor', label: t('staff.assessorForm.type.bronzeAssessor', 'Bronze Assessor') }, { value: 'Assessor', label: t('staff.assessorForm.type.assessor', 'Assessor') }];
-    const choices = [{ value: 'Consultant', label: t('staff.assessorForm.type.consultant', 'Consultant/Expert') }];
-    if (this.offersTechnicalExpert) choices.push({ value: 'TechnicalExpert', label: t('staff.assessorForm.type.technicalExpert', 'Technical Expert') });
-    return choices;
+    return [];
   }
 
   /** 2026-11-21 (audit item 5): leaving with changes not saved asks first (unsavedChangesGuard; the browser's own prompt on reload / close). */
@@ -467,9 +465,8 @@ export class AssessorFormPage implements HasUnsavedChanges {
   }
 
   /**
-   * Consultancy build: a CO adds Consultant/Experts (RoleId 3, found by certificate number and registered e-mail like
-   * main's assessors) and, when it has the SiteVerification sub-role, Technical Experts (RoleId 33, name, e-mail and
-   * mobile typed in), as on the old form.
+   * Consultancy build: a CO adds consultants (RoleId 3, found by certificate number and registered e-mail like main's assessors).
+   * 2026-12-24 (the user: "No need of technical expert"): no technical experts any more, so there is no type to choose.
    */
   protected readonly consultancy = PORTAL_SYSTEM === 'consultancy';
   /** The signed-in user's SiteVerification sub-role (the old form's UserHelper.CheckSubRole("SiteVerification")). */
@@ -477,12 +474,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
 
   protected get noun(): string {
     // 2026-11-26: an incentive verification agency's assessor is its Verification Officer.
-    return this.consultancy ? t('staff.assessorForm.noun.consultant', 'Consultant/Expert') : this.incentiveAgency ? INCENTIVE_OFFICER.assessor : t('staff.assessorForm.noun.assessor', 'Assessor');
-  }
-
-  /** Consultancy: Technical Expert is offered only to a CO with SiteVerification. */
-  protected get offersTechnicalExpert(): boolean {
-    return this.consultancy && this.siteVerification;
+    return this.consultancy ? t('staff.assessorForm.noun.consultant', 'Consultant') : this.incentiveAgency ? INCENTIVE_OFFICER.assessor : t('staff.assessorForm.noun.assessor', 'Assessor');
   }
 
   /** Consultancy: the Applicable States only with SiteVerification, as on the old form; elsewhere always. */
@@ -490,11 +482,11 @@ export class AssessorFormPage implements HasUnsavedChanges {
     return !this.consultancy || this.siteVerification;
   }
 
-  /** Consultancy technical expert: no lookup, the details are typed. */
+  /** No lookup, the details are typed. */
   protected get typed(): boolean {
     // 2026-11-26 (the user: "not required for incentive scheme officer addition. There is no certificate issuance"): an incentive
     // agency's verification officer is typed too (no certificate number, PAN or lookup).
-    return (this.consultancy && this.model.assessorType === 'TechnicalExpert') || (this.incentiveAgency && this.isNew);
+    return this.incentiveAgency && this.isNew;
   }
 
   /** Verification off: a certified professional's certificate number, PAN, name, e-mail and mobile are typed (no SEARCH). */
@@ -512,7 +504,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
     return !this.typed && this.verification() !== 'Off';
   }
 
-  /** Name, e-mail and mobile are typed on the form (technical experts, verification off). */
+  /** Name, e-mail and mobile are typed on the form (verification officers, verification off). */
   protected get typesIdentity(): boolean {
     return this.isNew && (this.typed || this.verifyOff);
   }
@@ -548,8 +540,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
     const noun = this.noun.toLowerCase();
     if (!this.isAgency) return null;
     if (!this.isNew) return t('staff.assessorForm.editSubtitle', 'Address, ID proof, states, sectors and areas of the {noun}.', { noun });
-    if (this.typed && this.incentiveAgency) return t('staff.assessorForm.officerSubtitle', 'Enter the name, e-mail and mobile number of the verification officer.');
-    if (this.typed) return t('staff.assessorForm.typedSubtitle', 'Enter the name, e-mail and mobile number of the technical expert.');
+    if (this.typed) return t('staff.assessorForm.officerSubtitle', 'Enter the name, e-mail and mobile number of the verification officer.');
     if (this.verifyOff) return t('staff.assessorForm.verifyOffSubtitle', 'Enter the certificate number, PAN, name, e-mail and mobile number of the {noun} as on the certificate.', { noun });
     return this.byApi
       ? t('staff.assessorForm.apiSubtitle', 'Search the certified professional by certificate number and PAN; the name, e-mail and mobile come from that record.')
@@ -577,6 +568,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
       // 2026-11-26: an incentive agency's assessor has no certification levels (it verifies schemes): no grid, the plain type.
       this.levels.set(this.consultancy || this.incentiveAgency ? [] : options.levels ?? []);
       if (this.incentiveAgency && this.isNew) this.model.assessorType = 'Assessor';
+      if (this.consultancy && this.isNew) this.model.assessorType = 'Consultant';
       if (this.isNew && !this.consultancy) {
         const own = (await firstValueFrom(this.api.agencySectorActivity())).message;
         this.agencyActivity.set(own === 'Manufacturing' || own === 'Services' || own === 'Both' ? own : null);

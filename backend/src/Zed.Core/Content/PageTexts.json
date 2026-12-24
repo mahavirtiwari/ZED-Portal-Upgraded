@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13855,
+  "count": 13854,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -3848,7 +3848,7 @@
     },
     {
       "key": "common.portal.consultancy.assessorLabel",
-      "standard": "Consultant/Expert",
+      "standard": "Consultant",
       "kind": "label",
       "portal": "common",
       "page": "portal",
@@ -3860,7 +3860,7 @@
     },
     {
       "key": "common.portal.consultancy.assessorsLabel",
-      "standard": "Consultants/Experts",
+      "standard": "Consultants",
       "kind": "label",
       "portal": "common",
       "page": "portal",
@@ -43201,7 +43201,7 @@
     },
     {
       "key": "staff.assessorForm.block.whoConsultant",
-      "standard": "consultant/expert",
+      "standard": "consultant",
       "kind": "text",
       "portal": "staff",
       "page": "assessorForm",
@@ -43429,7 +43429,7 @@
     },
     {
       "key": "staff.assessorForm.crumb.consultants",
-      "standard": "Consultants/Experts",
+      "standard": "Consultants",
       "kind": "label",
       "portal": "staff",
       "page": "assessorForm",
@@ -43943,7 +43943,7 @@
     },
     {
       "key": "staff.assessorForm.noun.consultant",
-      "standard": "Consultant/Expert",
+      "standard": "Consultant",
       "kind": "text",
       "portal": "staff",
       "page": "assessorForm",
@@ -44712,20 +44712,8 @@
       ]
     },
     {
-      "key": "staff.assessorForm.type.consultancyLabel",
-      "standard": "Consultant/Expert",
-      "kind": "label",
-      "portal": "staff",
-      "page": "assessorForm",
-      "pageName": "Assessor form",
-      "placeholders": [],
-      "files": [
-        "staff/users/assessor-form.html"
-      ]
-    },
-    {
       "key": "staff.assessorForm.type.consultancyTitle",
-      "standard": "{noun} type and certificate",
+      "standard": "{noun} certificate",
       "kind": "heading",
       "portal": "staff",
       "page": "assessorForm",
@@ -44735,18 +44723,6 @@
       ],
       "files": [
         "staff/users/assessor-form.html"
-      ]
-    },
-    {
-      "key": "staff.assessorForm.type.consultant",
-      "standard": "Consultant/Expert",
-      "kind": "text",
-      "portal": "staff",
-      "page": "assessorForm",
-      "pageName": "Assessor form",
-      "placeholders": [],
-      "files": [
-        "staff/users/assessor-form.ts"
       ]
     },
     {
@@ -44774,18 +44750,6 @@
       ]
     },
     {
-      "key": "staff.assessorForm.type.technicalExpert",
-      "standard": "Technical Expert",
-      "kind": "text",
-      "portal": "staff",
-      "page": "assessorForm",
-      "pageName": "Assessor form",
-      "placeholders": [],
-      "files": [
-        "staff/users/assessor-form.ts"
-      ]
-    },
-    {
       "key": "staff.assessorForm.type.title",
       "standard": "Assessments and certificate",
       "kind": "heading",
@@ -44798,20 +44762,8 @@
       ]
     },
     {
-      "key": "staff.assessorForm.typedSubtitle",
-      "standard": "Enter the name, e-mail and mobile number of the technical expert.",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "assessorForm",
-      "pageName": "Assessor form",
-      "placeholders": [],
-      "files": [
-        "staff/users/assessor-form.ts"
-      ]
-    },
-    {
       "key": "staff.assessorForm.verifyOff.agencyConsultancyNote",
-      "standard": "Enter the consultant/expert's details exactly as on the certificate.",
+      "standard": "Enter the consultant's details exactly as on the certificate.",
       "kind": "note",
       "portal": "staff",
       "page": "assessorForm",
@@ -46655,18 +46607,6 @@
     {
       "key": "staff.assessors.type.consultant",
       "standard": "Consultant",
-      "kind": "text",
-      "portal": "staff",
-      "page": "assessors",
-      "pageName": "Assessors",
-      "placeholders": [],
-      "files": [
-        "staff/users/assessor-list.ts"
-      ]
-    },
-    {
-      "key": "staff.assessors.type.technicalExpert",
-      "standard": "Technical Expert",
       "kind": "text",
       "portal": "staff",
       "page": "assessors",
@@ -51295,18 +51235,6 @@
       ]
     },
     {
-      "key": "staff.coAllotment.dialog.experts.label",
-      "standard": "Technical Expert(s)",
-      "kind": "label",
-      "portal": "staff",
-      "page": "coAllotment",
-      "pageName": "Co allotment",
-      "placeholders": [],
-      "files": [
-        "staff/site-assessment/co-allotment.ts"
-      ]
-    },
-    {
       "key": "staff.coAllotment.dialog.from.label",
       "standard": "From",
       "kind": "label",
@@ -51394,7 +51322,7 @@
     },
     {
       "key": "staff.coAllotment.dialog.team.hint",
-      "standard": "The lead consultant is required; add co-consultants and technical experts as needed.",
+      "standard": "The lead consultant is required; add co-consultants as needed.",
       "kind": "tooltip",
       "portal": "staff",
       "page": "coAllotment",
@@ -100952,18 +100880,6 @@
       ]
     },
     {
-      "key": "staff.menu.item.consultantsExpertsLabel",
-      "standard": "Consultants/Experts",
-      "kind": "label",
-      "portal": "staff",
-      "page": "menu",
-      "pageName": "Menu",
-      "placeholders": [],
-      "files": [
-        "staff/staff-menu.ts"
-      ]
-    },
-    {
       "key": "staff.menu.item.consultantsLabel",
       "standard": "Consultants",
       "kind": "label",
@@ -104133,18 +104049,6 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.parameters.conformanceLabel",
-      "standard": "Conformance",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
       "key": "staff.milestoneDetails.parameters.empty",
       "standard": "No parameters.",
       "kind": "note",
@@ -104485,6 +104389,32 @@
       "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.resultCompleted",
+      "standard": "Milestone {n} activity completed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.resultConformance",
+      "standard": "Milestone 1 conformance",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -112589,7 +112519,7 @@
     },
     {
       "key": "staff.monitoring.column.consultants",
-      "standard": "Consultants / expert",
+      "standard": "Consultants",
       "kind": "label",
       "portal": "staff",
       "page": "monitoring",
@@ -114819,6 +114749,66 @@
       ]
     },
     {
+      "key": "staff.monitoring.waitingOn.agencyDesktop",
+      "standard": "The agency has to allot a desktop assessor.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.waitingOn.agencySite",
+      "standard": "The agency has to allot the site assessor.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.waitingOn.assessor",
+      "standard": "Waiting for the assessor to accept.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.waitingOn.assessorDeclined",
+      "standard": "Declined by the assessor. The agency has to re-allot it.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.waitingOn.zedTeam",
+      "standard": "Declined by the agency. The ZED team has to allot it again.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
       "key": "staff.msmeProfile.address.office",
       "standard": "Registered office",
       "kind": "heading",
@@ -115782,7 +115772,7 @@
     },
     {
       "key": "staff.myAssessors.empty.consultancyText",
-      "standard": "Add a consultant/expert: search the certified professional by certificate number and registered e-mail, then fill in the address and ID proof.",
+      "standard": "Add a consultant: search the certified professional by certificate number and registered e-mail, then fill in the address and ID proof.",
       "kind": "note",
       "portal": "staff",
       "page": "myAssessors",

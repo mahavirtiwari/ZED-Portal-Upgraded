@@ -538,6 +538,23 @@ public sealed class DesktopAssessmentAllotmentTests : IDisposable
         Assert.Equal("Withdrawn by the unit", rejected.GetProperty("rows")[0].GetProperty("ReasonForRejection").GetString());
     }
 
+    [Fact]
+    public async Task A_final_rejection_shows_its_reason_from_the_history()
+    {
+        // 2026-12-24 (agency audit): a final rejection writes no ReasonForRejection, so the Rejected page's reason was blank.
+        _host.Sql.Procs["SP_MONITORING_GET_LIST_PAGINATION"] = _ => FakeSql.Sets(
+            [new { RowNumber = 1, ZedId = "ZEDMSME000001_D_7", Certification = "Bronze", ReasonForRejection = (string?)null }],
+            [new { TotalCounts = 1, PageNo = 1, PageSize = 20 }]);
+        _host.Sql.Queries[Zed.Portal.Features.Documents.ReportPageRejection.ManyHistorySql] = _ =>
+        [
+            new { Id = 5L, ZedId = "ZEDMSME000001_D_7", CertificationType = "Bronze", StatusType = Zed.Portal.Features.Staff.Monitoring.CaseHistory.Rejected,
+                Descrip = "Rejection confirmed by Agency Acme (AGENCY1).", CreatedDate = (DateTime?)new DateTime(2026, 12, 20), NcFinalClosureDt = (DateTime?)null },
+        ];
+        var client = await DaTestUsers.SignInAsync(_host, "AGENCY1");
+        var row = (await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/rejected")).GetProperty("rows")[0];
+        Assert.Contains("confirmed the rejection", row.GetProperty("ReasonForRejection").GetString());
+    }
+
     // ----- 2026-11-18 (the user: staff pages 'not aligned with SVG files'): the count cards of staff-11 / staff-12 -----
 
     [Fact]

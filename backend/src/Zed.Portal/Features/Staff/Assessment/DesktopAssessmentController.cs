@@ -433,6 +433,7 @@ public sealed partial class DesktopAssessmentController(
         if (conformance is null) return this.Problem400("Please select the conformance.");
         if (conformance == "No" && remarks is null) return this.Problem400("Please enter remarks.");
         if (remarks?.Length > 2000) return this.Problem400("Remarks must be at most 2000 characters.");
+        if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return this.Problem400(unsaved);
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
         // A requirement with checkpoints takes its conformance from them (Checkpoints below), not a direct Yes / No.
         if ((await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct)).Count > 0)
@@ -649,8 +650,10 @@ public sealed partial class DesktopAssessmentController(
         if (verified is null) return this.Problem400("Please select whether the evidence is verified.");
         if (verified == "Yes" && source is null) return this.Problem400("Please enter the source of validation.");
         if (source?.Length > 200) return this.Problem400("Source of validation must be at most 200 characters.");
+        if (Zed.Core.Data.LegacyText.Problem(source, "source of validation") is { } unsavedSource) return this.Problem400(unsavedSource);
         if (verified == "No" && remarks is null) return this.Problem400("Please enter remarks.");
         if (remarks?.Length > 1000) return this.Problem400("Remarks must be at most 1000 characters.");
+        if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return this.Problem400(unsaved);
         if (verified == "Yes" && files.Count == 0) return this.Problem400("Please upload valid pdf document.");
         if (verified == "No" && files.Count > 0) return this.Problem400("Screenshots are uploaded only for verified evidences.");
 
@@ -971,6 +974,7 @@ public sealed partial class DesktopAssessmentController(
         var remarks = AssessmentInput.Text(req.Remarks);
         if (remarks is null) return this.Problem400("Please enter assessor final remarks.");
         if (remarks.Length > 2000) return this.Problem400("Remarks must be at most 2000 characters.");
+        if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return this.Problem400(unsaved);
         var eligible = AssessmentInput.YesNo(req.EligibleForHigherLevel);
         if (eligible is null) return this.Problem400("Please select whether the MSME is eligible for higher level certification.");
         if (!record!.CanFinalSubmit(CurrentUser)) return Forbidden("This assessment cannot be submitted now.");
@@ -1136,6 +1140,7 @@ public sealed partial class DesktopAssessmentController(
         if (verified is null) return "Please select the conformance.";
         if (verified == "No" && remarks is null) return "Please enter remarks.";
         if (remarks?.Length > 1000) return "Remarks must be at most 1000 characters.";
+        if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return unsaved;
         return null;
     }
 

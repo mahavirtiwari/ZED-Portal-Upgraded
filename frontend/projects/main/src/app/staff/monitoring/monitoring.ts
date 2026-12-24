@@ -513,6 +513,18 @@ export class MonitoringPage {
     return caseAssessors(r);
   }
 
+  /** 2026-12-24 (agency audit): who must act on a case that is allotted but not started (MonitoringInsights.WaitingOn); '' otherwise. */
+  protected waitingOn(r: Row): string {
+    switch (r['WaitingOn']) {
+      case 'zedTeam': return t('staff.monitoring.waitingOn.zedTeam', 'Declined by the agency. The ZED team has to allot it again.');
+      case 'agencyDesktop': return t('staff.monitoring.waitingOn.agencyDesktop', 'The agency has to allot a desktop assessor.');
+      case 'agencySite': return t('staff.monitoring.waitingOn.agencySite', 'The agency has to allot the site assessor.');
+      case 'assessorDeclined': return t('staff.monitoring.waitingOn.assessorDeclined', 'Declined by the assessor. The agency has to re-allot it.');
+      case 'assessor': return t('staff.monitoring.waitingOn.assessor', 'Waiting for the assessor to accept.');
+      default: return '';
+    }
+  }
+
   /**
    * Days to the unit's deadline from the dates the list has: the NC final closure date (NC stage; surveillance also rejected;
    * master admin only, as the API gives it), or the scheduled assessment date of a unit not started. Null otherwise.
@@ -624,7 +636,7 @@ export class MonitoringPage {
 
   /** The people column's head: agency (CO) and assessors (consultants); an agency's (CO's) own login: its people only. */
   protected readonly whoHeader = computed(() => this.consultancy
-    ? this.ownUnitsOnly ? t('staff.monitoring.column.consultants', 'Consultants / expert') : t('staff.monitoring.column.coConsultants', 'CO · Consultants')
+    ? this.ownUnitsOnly ? t('staff.monitoring.column.consultants', 'Consultants') : t('staff.monitoring.column.coConsultants', 'CO · Consultants')
     : this.ownUnitsOnly ? t('staff.monitoring.column.assessor', 'Assessor') : t('staff.monitoring.column.agencyAssessor', 'Agency · Assessor'));
   protected readonly panelPeopleTitle = computed(() => this.consultancy
     ? this.ownUnitsOnly ? t('staff.monitoring.panel.consultants', 'Consultants') : t('staff.monitoring.panel.coConsultants', 'Consultant organisation and consultants')

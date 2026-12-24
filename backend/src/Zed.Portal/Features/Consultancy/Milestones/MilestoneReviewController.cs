@@ -497,6 +497,7 @@ public sealed class MilestoneReviewController(
         var value = AssessmentInput.Text(req.Value);
         if (value is null) return this.Problem400("Please enter a value.");
         if (value.Length > field.MaxLength) return this.Problem400($"The value must be at most {field.MaxLength} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(value, "text") is { } unsaved) return this.Problem400(unsaved);
         // 2026-12-24 (consultant organisation audit): the app takes digits only; the web page accepted "abc" and "-5".
         if (field.Column == "EstimatedTimeInDays" && MilestoneFields.Days(value) is null) return this.Problem400(MilestoneFields.DaysMessage);
 
@@ -566,9 +567,28 @@ public sealed class MilestoneReviewController(
     {
         var (ctx, bullet, error) = await ForBullet(zedId, certification, id, ct);
         if (error is not null) return error;
+        // 2026-12-24 (the user: "the organisation can delete the last one and still submit. Should I block that? Yes."): the plan, the gaps
+        // and the technology intervention are required for a requirement answered Partial or No, and the consultant's final submit is the
+        // only one that lists what is missing; once it is with the organisation, the last item of a list is edited, not deleted.
+        if (ctx!.CoCanReview && await IsLastRequiredAsync(ctx, bullet!, ct))
+            return this.Problem400("This requirement is answered Partial or No, so at least one entry must stay in this list. Edit this entry, or add another one first.");
         await db.ExecuteSqlAsync(MilestoneFields.DeleteBulletSql, Args(ctx!, bullet!.Id, null), ct);
         log.LogInformation("{UserId} ({Party}) deleted bullet {Id} of {ZedId} {Level}", UserId, ctx!.Party, id, ctx.ZedId, ctx.Level);
         return new MessageResponse("Deleted.");
+    }
+
+    private async Task<bool> IsLastRequiredAsync(MilestoneContext ctx, MilestoneItem bullet, CancellationToken ct)
+    {
+        if (!long.TryParse(bullet.RequirementId?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var requirementId)) return false;
+        var rest = (await db.QuerySqlAsync<MilestoneFields.OtherBullets>(MilestoneFields.OtherBulletsSql, new
+        {
+            bullet.Id,
+            RequirementId = requirementId,
+            ReqType = AssessmentInput.Ansi(bullet.ReqType?.Trim()),
+            ZedId = AssessmentInput.Ansi(ctx.ZedId),
+            Certification = AssessmentInput.Ansi(ctx.Level),
+        }, ct)).FirstOrDefault();
+        return rest is { Others: 0 } && MilestoneCompleteness.IsGap(new MilestoneCompleteness.RequirementRow { SaConformance = rest.SaConformance });
     }
 
     /// <summary>Remarks of a ZED / handholding training of the current milestone (TrainingInfo.Remarks).</summary>
@@ -582,6 +602,7 @@ public sealed class MilestoneReviewController(
         var remarks = AssessmentInput.Text(req.Remarks);
         if (remarks is null) return this.Problem400("Please enter remarks.");
         if (remarks.Length > MilestoneFields.TrainingRemarksMaxLength) return this.Problem400($"Remarks must be at most {MilestoneFields.TrainingRemarksMaxLength} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return this.Problem400(unsaved);
 
         var row = await Item(MilestoneFields.TrainingSql, id, ctx!, ct);
         if (row is null || row.NcCount != ctx!.Milestone) return NotFound();
@@ -604,6 +625,7 @@ public sealed class MilestoneReviewController(
         var remarks = AssessmentInput.Text(req.Remarks);
         if (remarks is null) return this.Problem400("Please enter remarks.");
         if (remarks.Length > MilestoneFields.MeetingRemarksMaxLength) return this.Problem400($"Remarks must be at most {MilestoneFields.MeetingRemarksMaxLength} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return this.Problem400(unsaved);
 
         var meeting = await Item(MilestoneFields.MeetingSql, id, ctx!, ct);
         if (meeting is null || meeting.NcCount != ctx!.Milestone) return NotFound();
@@ -636,6 +658,7 @@ public sealed class MilestoneReviewController(
         var remarks = AssessmentInput.Text(req.Remarks);
         if (remarks is null) return this.Problem400("Please enter remarks.");
         if (remarks.Length > MaxRemarks) return this.Problem400($"Remarks must be at most {MaxRemarks} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return this.Problem400(unsaved);
         var (ctx, error) = await ForDecision(zedId, certification, ct);
         if (error is not null) return error;
 
@@ -702,6 +725,7 @@ public sealed class MilestoneReviewController(
         var remarks = AssessmentInput.Text(req.Remarks);
         if (remarks is null) return this.Problem400("Please enter your final comments.");
         if (remarks.Length > MaxRemarks) return this.Problem400($"Comments must be at most {MaxRemarks} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return this.Problem400(unsaved);
         var kind = SubmissionChecklists.ConsultantSubmitKind;
 
         await using (await db.LockAsync(DecisionLock, ct))
@@ -791,6 +815,7 @@ public sealed class MilestoneReviewController(
         var remarks = AssessmentInput.Text(req.Remarks);
         if (remarks is null) return this.Problem400("Please enter the send back remarks.");
         if (remarks.Length > MaxRemarks) return this.Problem400($"Remarks must be at most {MaxRemarks} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return this.Problem400(unsaved);
         await using (await db.LockAsync(DecisionLock, ct))
         {
             var (ctx, error) = await ForDecision(zedId, certification, ct);
@@ -1055,6 +1080,7 @@ public sealed class MilestoneReviewController(
         var text = AssessmentInput.Text(value);
         if (text is null) problem = "Please enter the text.";
         else if (text.Length > MilestoneFields.BulletMaxLength) problem = $"The text must be at most {MilestoneFields.BulletMaxLength} characters.";
+        else problem = Zed.Core.Data.LegacyText.Problem(text, "text");
         return problem is null ? text : null;
     }
 

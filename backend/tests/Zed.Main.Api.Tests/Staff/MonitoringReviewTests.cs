@@ -211,6 +211,18 @@ public sealed class MonitoringReviewTests : IDisposable
         AssertNothingChanged();
     }
 
+    [Theory]
+    [InlineData("/remarks")]
+    [InlineData("/send-back")]
+    public async Task Text_the_database_cannot_keep_is_refused_not_saved_as_question_marks(string action)
+    {
+        var client = await As("AGENCY1");
+        var answer = await client.PostAsJsonAsync(Bronze + action, new { kind = "product", id = 21, remarks = "कृपया ठीक करें ₹500" });
+        Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
+        Assert.StartsWith("Some characters in the remarks cannot be saved", await answer.ProblemTitle());
+        AssertNothingChanged();
+    }
+
     [Fact]
     public async Task Another_agency_cannot_touch_the_record()
     {

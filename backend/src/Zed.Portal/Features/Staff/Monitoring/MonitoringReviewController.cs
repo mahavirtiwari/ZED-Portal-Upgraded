@@ -88,6 +88,7 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         var remarks = AssessmentInput.Text(req.Remarks);
         if (remarks is null) return this.Problem400("Please enter remarks.");
         if (remarks.Length > MaxText) return this.Problem400($"Remarks must be at most {MaxText} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return this.Problem400(unsaved);
 
         var desktop = stage == ReviewStage.Desktop;
         var (table, sql) = (req.Kind?.Trim().ToLowerInvariant(), desktop) switch
@@ -128,6 +129,7 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         var comments = AssessmentInput.Text(req.Comments);
         if (comments is null) return this.Problem400("Please enter OFI comments.");
         if (comments.Length > MaxText) return this.Problem400($"OFI comments must be at most {MaxText} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(comments, "OFI comments") is { } unsaved) return this.Problem400(unsaved);
         var section = await AssessmentRecords.ItemAsync(db, AssessmentRecords.SectionSql, req.SectionId, zedId, level!, ct);
         if (section is null || (section.NcCount ?? 0) != 0) return NotFound();
 
@@ -261,6 +263,7 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         var remarks = AssessmentInput.Text(req.Remarks);
         if (remarks is null) return this.Problem400("Please enter the send back remarks.");
         if (remarks.Length > MaxText) return this.Problem400($"Remarks must be at most {MaxText} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return this.Problem400(unsaved);
 
         await using (await db.LockAsync(DecisionLock, ct))
         {

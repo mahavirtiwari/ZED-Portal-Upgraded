@@ -20,7 +20,6 @@ describe('CoAllotmentPage same PAN', () => {
         { ZedId: 'ZEDMSME000900', Certification: 'Gold', NcCount: 1, PUnitName: 'Alone', SamePanCount: 0 },
       ],
       consultants: [],
-      technicalExperts: [],
     });
     await fixture.whenStable();
     fixture.detectChanges();
