@@ -5,10 +5,14 @@ them in SQL, and failed attempts are stored with the typed password in `FailedLo
 sites depend on that column, so it cannot change while they are live. V4 therefore moves in three steps, set by
 **`Security:Passwords`** on every V4 host (Main, Consultancy and Surveillance APIs, and every mobile API deployment).
 
+**On the production server** the first deployment with the version of 2026-12-24 moves the setting from `Dual` to `Migrate`
+by itself, for the three portals and the three mobile hosts together: see "The move to Migrate" and "After the
+deployment" below. Nobody's password changes.
+
 | Mode | When | Login | Passwords V4 sets (change, reset, new accounts) |
 |---|---|---|---|
-| `Dual` (default) | While any old site or old mobile service is live | As before: the typed password against the plain column (procedure master values refused, #27). V4 also writes a salted hash of every password it confirms. | Plain column = the password (the old sites read it), plus the hash |
-| `Migrate` | From the moment the old sites are off | An account with a hash: the hash only. An account without one: once against the plain column, which then moves to a hash. Either way the plain column is replaced by a random value. | Plain column = a random value, plus the hash |
+| `Dual` (default when nothing is set) | While any old site or old mobile service uses the same databases | As before: the typed password against the plain column (procedure master values refused, #27). V4 also writes a salted hash of every password it confirms. | Plain column = the password (the old sites read it), plus the hash |
+| `Migrate` | From then on (production: from the first deployment after 2026-12-24) | While the account's plain value is still there: once more against it, also when a hash exists (in Dual the plain value was always the newest). It is then replaced by a random value, and from then on only the hash counts. | Plain column = a random value, plus the hash |
 | `HashOnly` | When (nearly) every account has a hash | The hash only. An account without a hash cannot sign in until its password is reset. | As Migrate |
 
 How it works (`Zed.Core.Security.PasswordStore`, migration `database/migrations/0005_password_hashes.sql`):
@@ -32,7 +36,7 @@ How it works (`Zed.Core.Security.PasswordStore`, migration `database/migrations/
   password pages, admin resets). When the hash and the plain value disagree, the plain value wins and the hash is
   rewritten.
 - **Going back.** Setting Migrate or HashOnly back to Dual is safe: accounts whose plain value was already replaced keep
-  signing in with their hash.
+  signing in, and changing their password, with their hash. The command is under "Going back" below.
 
 ## Surveillance accounts copied from main (#111)
 
@@ -40,6 +44,9 @@ Main's `SP_INSERT_USER` copies a new agency's or assessor's password into `ZED_S
 keeps the copy in step afterwards. On the Surveillance hosts (web and mobile):
 
 - **Dual.** The copy stays that account's surveillance password, as today, and gets its own hash in ZED_SURVEILLANCE.
+- **Migrate: a surveillance password that differs from main's** keeps working, and nothing is written for that account,
+  until main has a hash and main's password is used once on surveillance. From then on only main's password works there.
+  `deploy\Clear-ZedReadablePasswords.ps1` counts these accounts, and its step 3 ends the older password for all of them.
 - **Migrate and HashOnly.** When main holds a hash for the same UserId and role, **main's hash is the password** (the
   accounts are mastered in main). The host reads it with `SP_V4_GET_PASSWORD` over `ConnectionStrings:Main`, opened
   read-only. The surveillance copy is replaced by a random value at the first login. The Surveillance portal's Change
@@ -59,28 +66,76 @@ Blocking still has to be done on both sides (see LIVE-HARDENING).
    hosts' main login needs only `EXECUTE` on main's `SP_V4_GET_PASSWORD`.
 3. Leave `Security:Passwords` unset (Dual). Hashes fill up as people sign in to V4.
 
-## Cut-over
+## The move to Migrate
 
-1. **While the old sites are live:** Dual. Watch the progress:
+`deploy\Update-ZedFromGit.ps1` (run by `Deploy-Zed.ps1`) does it once, in its step "Passwords":
 
-   ```sql
-   EXEC dbo.SP_V4_PURGE_PLAIN_PASSWORDS;
+1. It checks that all six applications are part of the run, that the hash table and procedures (0005) are in the three
+   databases, and that the login of every application may run them. In Dual a missing right is only a warning in the log;
+   in Migrate it would stop sign-ins.
+2. If something is missing, the setting stays `Dual`, the reasons are shown in yellow and the deployment goes on. The next
+   deployment tries again.
+3. Otherwise it writes `Security__Passwords = Migrate` into the **Common** section of the settings file (a copy of the
+   previous file, for administrators only, stays next to it) and removes the setting from the other sections. All six
+   applications are then installed and restarted in this same run.
+4. If the deployment fails and is rolled back, the previous settings file is put back too.
+
+The dry run shows "WILL CHANGE" or the reasons. After the setting has been moved once (`_Passwords_set` in Common), a
+`Dual` in the file is taken as somebody's choice, and deployments leave it alone.
+
+## After the deployment
+
+1. Sign in once on each portal and in each app. The deployment's step "Passwords" must say `Dual -> Migrate`, and the
+   warning about readable passwords is no longer in Admin → Server Logs when the applications start.
+2. Once sign-in is confirmed (a day or more of normal use is a good measure), look at the counts, on the server:
+
+   ```powershell
+   .\deploy\Clear-ZedReadablePasswords.ps1
    ```
 
-   This is PREVIEW: it only counts accounts with and without a hash, and FailedLogins rows that hold a password.
-2. **The old sites and old mobile services are switched off:** set `Security:Passwords=Migrate` on every V4 host at the
-   same time. Then, in each database:
+   This is a PREVIEW: counts per database, no User IDs and no passwords. Nothing is changed.
+3. Remove the readable passwords that are no longer needed, in an administrator PowerShell:
 
-   ```sql
-   EXEC dbo.SP_V4_PURGE_PLAIN_PASSWORDS @Mode = 'APPLY', @Scope = 'HASHED';
+   ```powershell
+   .\deploy\Clear-ZedReadablePasswords.ps1 -Apply
    ```
 
-   This replaces the plain value of every hashed account and blanks the passwords in FailedLogins.
-3. **Later** (weeks), when PREVIEW shows that the accounts still without a hash are ones you accept will need a reset:
-   1. Set `Security:Passwords=HashOnly`.
-   2. Run `EXEC dbo.SP_V4_PURGE_PLAIN_PASSWORDS @Mode = 'APPLY', @Scope = 'ALL';` in each database. No plain-text password
-      remains after this.
-4. **Never** run the purge, or switch off Dual, while an old site can still log in. It logs in against the plain value.
+   It asks before each step, and only the word shown carries it out:
+   - `CLEAR`: `Users.Password` of every account that has a hash (`SP_V4_PURGE_PLAIN_PASSWORDS`, scope `HASHED`), and
+     `FailedLogins`. Each hash is first compared with the password it stands for. Where they differ, the account stays
+     as it is until its next sign-in, so nobody is locked out.
+   - `COPIES`: the passwords in the old copies `UsersBkp` and `DummyUsersForError`. The rows stay.
+   - `SURVEILLANCE`, only when there are any: surveillance accounts with another password than on main. Tell them first;
+     afterwards only main's password works for them.
+
+   A step cannot be undone. Accounts without a hash are never touched: they move at their next sign-in, so the script can
+   be run again some weeks later.
+4. Database backups taken before this still hold the readable passwords. Delete them when they are no longer needed.
+
+The script refuses to run while an application is still on `Dual`. It never uses scope `ALL` and never sets `HashOnly`.
+
+## Going back
+
+In an administrator PowerShell on the server; without `-Apply` it only shows what it would do:
+
+```powershell
+.\deploy\Set-ZedPasswordMode.ps1 -Mode Dual -Apply
+```
+
+It changes the settings file and all six app pools together (the sites are away for some seconds). Everybody keeps their
+password, also after the clean-up. Readable passwords that were replaced do not come back; a password set in Dual is kept
+in readable form again. `-Mode Migrate -Apply` goes on again.
+
+## Later: HashOnly
+
+A separate decision, when the PREVIEW shows that the accounts still without a hash are ones you accept will need a reset:
+
+1. Set `Security:Passwords=HashOnly` on every host.
+2. Run `EXEC dbo.SP_V4_PURGE_PLAIN_PASSWORDS @Mode = 'APPLY', @Scope = 'ALL';` in each database. No plain-text password
+   remains after this.
+
+**Never** run a purge, or leave Dual, on databases that an old site still signs in to. It signs in against the plain
+value. (The production databases `ZEDV4_…` are V4's own; the old system has its own databases.)
 
 **Resetting an account without a hash:**
 - **MSMEs:** *Forgot password* on the MSME login (web) or in the app. The link sets a new password and its hash.

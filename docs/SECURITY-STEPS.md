@@ -60,19 +60,16 @@ its default; `deploy\Set-ZedProductionSettings.ps1` or IIS Manager sets them; re
    `Mobile__StorageRoot` (and the Consultancy `SharedStorageRoot`/`AppStorageRoot`) to folders outside `E:\ZedV4\<app>`
    when a start-up warning names one. Deploys never remove `App_Data` any more.
 8. **Passwords** (H-07; docs/PASSWORDS.md has the details).
-   1. Now: `Security__Passwords = Dual` (the default; plain values still kept for the old sites).
-   2. Before Migrate, check what still reads `Users.Password`: in each database
-      `SELECT OBJECT_NAME(object_id) FROM sys.sql_modules WHERE definition LIKE '%Password%' ORDER BY 1;` and confirm
-      none of them runs for a site that is still on (the old sites and old mobile services must be off).
-   3. Then `Security__Passwords = Migrate` (Common: every portal and mobile host; Zed.Jobs does not sign anyone in), and
-      in each database:
-      `EXEC dbo.SP_V4_PURGE_PLAIN_PASSWORDS;` (counts) then `@Mode = 'APPLY', @Scope = 'HASHED'`.
-   4. When (nearly) every account has a hash: `Security__Passwords = HashOnly`, then
+   1. The next deployment (version of 2026-12-24 or later) moves `Security__Passwords` from `Dual` to `Migrate` by itself,
+      for the three portals and the three mobile hosts together, after checking that each of them may read and write the
+      hashes. Its step "Passwords" says so, or says why it stays `Dual`. Nobody's password changes. Checked on 2026-12-24:
+      nothing in the three databases, the jobs or the mobile APIs needs the readable value any more.
+   2. Sign in once on each portal and in each app. Way back: `.\deploy\Set-ZedPasswordMode.ps1 -Mode Dual -Apply`.
+   3. Once sign-in is confirmed: `.\deploy\Clear-ZedReadablePasswords.ps1` (counts only), then with `-Apply`. It asks
+      before each step: the readable passwords of accounts that have a hash, then the old copies in `UsersBkp` and
+      `DummyUsersForError`. It cannot be undone; database backups taken before it still hold the readable passwords.
+   4. Later, a separate decision, when (nearly) every account has a hash: `Security__Passwords = HashOnly`, then
       `EXEC dbo.SP_V4_PURGE_PLAIN_PASSWORDS @Mode = 'APPLY', @Scope = 'ALL';` in each database.
-   5. Old copies of passwords (once, in each database where the table exists):
-      `UPDATE dbo.UsersBkp SET Password = NULL WHERE Password IS NOT NULL;` and
-      `UPDATE dbo.DummyUsersForError SET Password = NULL WHERE Password IS NOT NULL;` (nothing reads them; the error trick
-      uses `IsActive` only).
    - Not fixed: passwords are still compared case-insensitively for accounts without a V4 hash (legacy behaviour). The
      fix is a new hash scheme (u2) that keeps case; planned with the next password change.
 9. **Secrets in the IIS configuration** (L-23). App pool environment variables are stored in
@@ -107,7 +104,7 @@ its default; `deploy\Set-ZedProductionSettings.ps1` or IIS Manager sets them; re
 11. `Security__ContentSecurityPolicy = Enforce` after about 2 weeks with no `Zed.Security.Csp` warnings in Server Logs.
 12. `Security__HstsMaxAgeDays = 365` and `Security__HstsIncludeSubDomains = true` once every subdomain serves https.
 13. `Email__RequireTls = true` (Portals) after a test mail through each of the Admin's mail servers succeeds over TLS.
-14. Passwords: Migrate, then HashOnly (2.8).
+14. Passwords: Migrate comes with the deployment; then the clean-up script, later HashOnly (2.8).
 
 Left at their defaults unless needed: `Logging__File__ErrorReserveBytes` (25 MB), `Images__MaxPixels` (40 million),
 `MsmeAppRegistration__FindAccountsNeutral` (false; true hides the app's unit list on forgot password: the user's

@@ -30,6 +30,11 @@
     6. Jobs         with -IncludeJobs: stops the Zed.Jobs service, replaces its files, starts it again. The server's
                     appsettings*.json (the jobs switched on there) are kept; the repository's appsettings.json is put
                     beside them as appsettings.package.json, to compare for new entries.
+    2c. Passwords   (2026-12-24, docs/PASSWORDS.md) once: Security__Passwords in the settings file goes from Dual (or not set)
+                    to Migrate for all six applications together, after a check that every one of them may read and write
+                    the password hashes. If the check finds a problem, it stays Dual, the reason is shown and the update
+                    goes on. If the update fails, the previous settings file is put back. After it has been moved once, a
+                    Dual in the settings file is somebody's choice and stays: Set-ZedPasswordMode.ps1 changes it by hand.
     7. Test         Test-ZedDeployment.ps1 against -BaseUrl, for the applications installed. When step 5, 6 or 7 fails
                     (also an install that stops half way), the files of step 3 are put back, app_offline.htm is removed
                     and the pools restarted (unless -NoAutoRollback). The database changes stay: they are additive and
@@ -475,12 +480,40 @@ function Backup-Databases([string]$Folder) {
     return $files   # the caller wraps it in @(): a flat list of the backup files
 }
 
+# The one-time move of Security__Passwords from Dual to Migrate (docs/PASSWORDS.md). Before the comparison with what is
+# installed: the setting is in Common, so every application counts as changed and gets it in this same run. Returns the
+# copy of the previous settings file when it changed it.
+function Switch-PasswordMode {
+    Write-Step 'Passwords (Security__Passwords, docs/PASSWORDS.md)'
+    try {
+        $json = Get-Content -LiteralPath $Settings -Raw | ConvertFrom-Json
+        $plan = Get-ZedPasswordPlan $json $Apps
+        if ($plan.Action -ne 'Switch') { Write-Host "   $($plan.Text)" -ForegroundColor $(if ($plan.Warn) { 'Yellow' } else { 'Gray' }); return }
+        $problems = if ($SqlServer) { Get-ZedPasswordBlockers $json $SqlServer $DatabasePrefix $SqlCredential } else { ,@('no -SqlServer given to check the databases') }
+        if ($problems.Count) {
+            Write-Host '   Security__Passwords stays Dual in this run (sign-in works as before). It would move to Migrate, but:' -ForegroundColor Yellow
+            foreach ($p in $problems) { Write-Host "     - $p" -ForegroundColor Yellow }
+            return
+        }
+        Write-Ok 'every application may read and write the password hashes'
+        if (-not $Apply) { Write-Note "WILL CHANGE in $Settings`: $($plan.Text)"; return }
+        Set-ZedPasswordModeValue $json 'Migrate' 'Update-ZedFromGit.ps1'
+        $copy = Save-ZedSettings $json $Settings
+        Write-Ok "CHANGED in $Settings`: $($plan.Text)"
+        Write-Note "previous settings file: $copy"
+        Write-Note 'Passwords stay the same for everybody. To go back: .\deploy\Set-ZedPasswordMode.ps1 -Mode Dual -Apply'
+        return $copy
+    }
+    catch { Write-Host "   Security__Passwords not changed: $($_.Exception.Message)" -ForegroundColor Yellow }
+}
+
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 # 2026-12-02: only -Apply needs an administrator; a dry run changes nothing (on the server it still needs one to read IIS).
 if ($Apply -and -not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run this in an administrator PowerShell.' }
 New-Item -ItemType Directory -Force -Path (Join-Path $InstallRoot 'logs') | Out-Null
 $log = Join-Path $InstallRoot "logs\update-$timestamp.log"
 Start-Transcript -Path $log | Out-Null
+$previousSettings = $null; $updated = $false
 try {
     if ($PSCmdlet.ParameterSetName -eq 'Rollback') {
         Restore-Backup $Rollback
@@ -553,6 +586,7 @@ try {
     }
 
     if (-not $Apply) {
+        Switch-PasswordMode | Out-Null
         if ($Package) {
             Write-Step 'Applications (compared with what is installed)'
             $dryPackage = Resolve-Package $Package
@@ -593,6 +627,9 @@ try {
     Write-Ok "package $Package ($newVersion)"
     # The package's own deploy scripts install it (they match its applications and migrations).
     $deployDir = Join-Path $Package 'deploy'
+
+    # 2c. Before the comparison, which then sees the changed setting.
+    $previousSettings = Switch-PasswordMode
 
     # 2b. What differs from what is installed (2026-12-02): only that is backed up, stopped, copied and restarted.
     Write-Step 'Applications (compared with what is installed)'
@@ -698,6 +735,7 @@ try {
         # No visible label on staging (docs/STAGING.md section 4; the Checks refuse a settings file that sets one).
         if ($preset.NoIndex) { $test.ExpectNoIndex = $true }
         Invoke-DeployScript 'Test-ZedDeployment.ps1' $test -ExitCode
+        $updated = $true
         Write-Ok "$newVersion is installed and answers."
         Copy-Item (Join-Path $Package 'VERSION.txt') (Join-Path $InstallRoot 'VERSION.txt') -Force
     }
@@ -750,7 +788,13 @@ try {
     }
     Write-Step "Done: $newVersion. Backup of the previous files: $backup. Log: $log"
     if ($databaseBackups.Count) { Write-Note "Database backups taken before the migrations: $($databaseBackups -join ', ')" }
+    if ($previousSettings) { Write-Note 'Security__Passwords is Migrate now. Next, once sign-in is confirmed: docs/PASSWORDS.md, "After the deployment".' }
 }
 finally {
+    # The app pools went back to Dual with the files (or were never changed): the settings file must say the same.
+    if ($previousSettings -and -not $updated -and -not $NoAutoRollback) {
+        [IO.File]::WriteAllBytes($Settings, [IO.File]::ReadAllBytes($previousSettings))
+        Write-Host "   Security__Passwords is Dual again: $Settings put back from $previousSettings. The next update tries again." -ForegroundColor Yellow
+    }
     Stop-Transcript | Out-Null
 }

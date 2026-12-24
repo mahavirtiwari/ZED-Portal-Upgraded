@@ -115,8 +115,8 @@ public static class ZedConfigurationCheck
         string? mode = config[Zed.Core.Security.PasswordStore.Setting];
         if (string.IsNullOrWhiteSpace(mode) || mode.Trim().Equals(nameof(Zed.Core.Security.PasswordMode.Dual), StringComparison.OrdinalIgnoreCase))
             warnings.Add($"{Zed.Core.Security.PasswordStore.Setting} is Dual{(string.IsNullOrWhiteSpace(mode) ? " (not set)" : "")}: every password V4 sets is also " +
-                "kept in plain text in Users.Password. Set Security__Passwords=Migrate in the Common section of the settings file " +
-                "(docs/PASSWORDS.md, docs/SECURITY-STEPS.md).");
+                "kept in plain text in Users.Password. A deployment moves it to Migrate unless it was set back by hand; or run " +
+                "deploy\\Set-ZedPasswordMode.ps1 -Mode Migrate -Apply on the server (docs/PASSWORDS.md).");
 
         var contentRoot = Path.GetFullPath(env.ContentRootPath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         foreach (var (key, fallback) in kind == ZedHostKind.Mobile

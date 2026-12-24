@@ -5,6 +5,8 @@
     - the comparison of a package folder with an installed folder (Install-ZedIis.ps1, Update-ZedFromGit.ps1),
     - the package signature (2026-12-19, security audit H-08): Publish-ZedPackage.ps1 signs the zip with the private key
       kept on the development PC (New-ZedPackageSigningKey.ps1); the server checks it with the public key.
+    - the password mode Security__Passwords in the settings file (2026-12-24: Update-ZedFromGit.ps1, Set-ZedPasswordMode.ps1,
+      Clear-ZedReadablePasswords.ps1).
   The GitHub token is the one git already holds for github.com (git credential fill). It is kept in a variable only:
   never printed, logged or written to a file. Windows PowerShell 5.1 or later.
 #>
@@ -390,4 +392,194 @@ function Compare-ZedFolder([string]$Source, [string]$Dest, [string[]]$ExcludeDir
         }
     }
     'files: ' + ($parts -join '; ')
+}
+
+# ---------------------------------------------------------------- Security:Passwords (2026-12-24, docs/PASSWORDS.md)
+# Used by Update-ZedFromGit.ps1 (the one-time move from Dual to Migrate), Set-ZedPasswordMode.ps1 (by hand, and back) and
+# Clear-ZedReadablePasswords.ps1. Nothing here prints a password, a hash or a connection string.
+
+$ZedPasswordKey = 'Security__Passwords'
+# Written in Common when the mode was set by one of these scripts: a later Dual is then somebody's choice, and the
+# deployment leaves it alone. Keys starting with _ are notes: Install-ZedIis.ps1 never puts them on an app pool.
+$ZedPasswordMark = '_Passwords_set'
+$ZedPasswordApps = [ordered]@{
+    Main               = @{ Group = 'Portals'; Database = 'Main';         Pool = 'ZedV4-Main' }
+    Consultancy        = @{ Group = 'Portals'; Database = 'Consultancy';  Pool = 'ZedV4-Consultancy' }
+    Surveillance       = @{ Group = 'Portals'; Database = 'Surveillance'; Pool = 'ZedV4-Surveillance' }
+    MobileMain         = @{ Group = 'Mobile';  Database = 'Main';         Pool = 'ZedV4-Mobile-Main' }
+    MobileConsultancy  = @{ Group = 'Mobile';  Database = 'Consultancy';  Pool = 'ZedV4-Mobile-Consultancy' }
+    MobileSurveillance = @{ Group = 'Mobile';  Database = 'Surveillance'; Pool = 'ZedV4-Mobile-Surveillance' }
+}
+$ZedPasswordDatabases = [ordered]@{ Main = 'ZEDCS_V2_LIVE'; Consultancy = 'ZED_CONSULTANT'; Surveillance = 'ZED_SURVEILLANCE' }
+
+# One application's settings merged as Install-ZedIis.ps1 merges them (Common, Portals or Mobile, its own section).
+function Get-ZedMergedSettings($Json, [string]$App) {
+    $merged = @{}
+    foreach ($name in 'Common', $ZedPasswordApps[$App].Group, $App) {
+        $section = $Json.PSObject.Properties[$name]
+        if (-not $section -or $section.Value -isnot [System.Management.Automation.PSCustomObject]) { continue }
+        foreach ($p in $section.Value.PSObject.Properties) { if ($p.Name -notlike '_*') { $merged[$p.Name] = [string]$p.Value } }
+    }
+    $merged
+}
+
+# The mode each application gets from the settings file; nothing set means Dual, as in the applications.
+function Get-ZedPasswordModes($Json) {
+    $modes = [ordered]@{}
+    foreach ($app in $ZedPasswordApps.Keys) {
+        $value = ([string](Get-ZedMergedSettings $Json $app)[$ZedPasswordKey]).Trim()
+        $modes[$app] = if ($value) { $value } else { 'Dual' }
+    }
+    $modes
+}
+
+# The mode in Common only, so that every portal and mobile host gets the same one. Changes $Json in memory.
+function Set-ZedPasswordModeValue($Json, [string]$Mode, [string]$By) {
+    if (-not $Json.PSObject.Properties['Common']) { $Json | Add-Member -NotePropertyName 'Common' -NotePropertyValue ([pscustomobject]@{}) }
+    foreach ($section in @($Json.PSObject.Properties)) {
+        if ($section.Name -eq 'Common' -or $section.Value -isnot [System.Management.Automation.PSCustomObject]) { continue }
+        if ($section.Value.PSObject.Properties[$ZedPasswordKey]) { $section.Value.PSObject.Properties.Remove($ZedPasswordKey) }
+    }
+    $Json.Common | Add-Member -NotePropertyName $ZedPasswordKey -NotePropertyValue $Mode -Force
+    $Json.Common | Add-Member -NotePropertyName $ZedPasswordMark -NotePropertyValue "$Mode, $(Get-Date -Format 'yyyy-MM-dd HH:mm'), $By" -Force
+}
+
+# Writes the settings file after copying the previous one next to it (administrators only); returns the copy's path.
+function Save-ZedSettings($Json, [string]$Settings) {
+    $backup = "$Settings.$(Get-Date -Format 'yyyyMMdd-HHmmss').bak"
+    Copy-Item -LiteralPath $Settings -Destination $backup
+    & icacls $backup /inheritance:r /grant:r 'BUILTIN\Administrators:(F)' 'NT AUTHORITY\SYSTEM:(F)' | Out-Null
+    $global:LASTEXITCODE = 0
+    try {
+        [IO.File]::WriteAllText($Settings, ($Json | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
+        Get-Content -LiteralPath $Settings -Raw | ConvertFrom-Json | Out-Null
+    }
+    catch { [IO.File]::WriteAllBytes($Settings, [IO.File]::ReadAllBytes($backup)); throw }
+    $backup
+}
+
+function Connect-ZedDatabase([string]$SqlServer, [string]$Database, [System.Management.Automation.PSCredential]$Credential) {
+    $b = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
+    $b['Data Source'] = $SqlServer; $b['Initial Catalog'] = $Database; $b['TrustServerCertificate'] = $true
+    $b['Application Name'] = 'ZED deploy'; $b['Pooling'] = $false
+    if ($Credential) { $b['User ID'] = $Credential.UserName; $b['Password'] = $Credential.GetNetworkCredential().Password } else { $b['Integrated Security'] = $true }
+    $c = New-Object System.Data.SqlClient.SqlConnection $b.ConnectionString
+    $c.Open()
+    $c
+}
+
+# Rows of one statement as objects. @Parameters: name -> value.
+function Invoke-ZedSql($Connection, [string]$Sql, [hashtable]$Parameters = @{}, [int]$Timeout = 600) {
+    $cmd = $Connection.CreateCommand(); $cmd.CommandText = $Sql; $cmd.CommandTimeout = $Timeout
+    foreach ($k in $Parameters.Keys) { [void]$cmd.Parameters.AddWithValue($k, $Parameters[$k]) }
+    $table = New-Object System.Data.DataTable
+    $reader = $cmd.ExecuteReader()
+    # Every result is read: an error after the first one (the update behind a procedure's counts) must not go unseen.
+    try { $table.Load($reader); while (-not $reader.IsClosed -and $reader.NextResult()) { } } finally { $reader.Close() }
+    ,@($table.Rows)
+}
+
+# Whether a login may run a procedure of the connected database: as that login where SQL Server can take its place, else
+# from its user, roles and grants. $null when the login has no way into the database.
+function Test-ZedExecuteRight($Connection, [string]$Login, [string]$Procedure) {
+    try {
+        $rows = Invoke-ZedSql $Connection @"
+DECLARE @r int; DECLARE @s nvarchar(max) = N'EXECUTE AS LOGIN = N''' + REPLACE(@login, '''', '''''') + N''';
+SET @r = HAS_PERMS_BY_NAME(@p, N''OBJECT'', N''EXECUTE''); REVERT;';
+EXEC sp_executesql @s, N'@p nvarchar(300), @r int OUTPUT', @p = @proc, @r = @r OUTPUT; SELECT @r AS Allowed;
+"@ @{ '@login' = $Login; '@proc' = "dbo.$Procedure" }
+        if ($rows[0].Allowed -isnot [DBNull]) { return [int]$rows[0].Allowed -eq 1 }
+    }
+    catch { }
+    $rows = Invoke-ZedSql $Connection @"
+IF IS_SRVROLEMEMBER('sysadmin', @login) = 1 BEGIN SELECT 1 AS Allowed; RETURN; END;
+DECLARE @me int = (SELECT dp.principal_id FROM sys.server_principals sp JOIN sys.database_principals dp ON dp.sid = sp.sid WHERE sp.name = @login AND sp.is_disabled = 0);
+IF @me IS NULL BEGIN SELECT CAST(NULL AS int) AS Allowed; RETURN; END;
+WITH R AS (SELECT @me AS Id UNION ALL SELECT m.role_principal_id FROM sys.database_role_members m JOIN R ON R.Id = m.member_principal_id),
+P AS (SELECT dp.state FROM sys.database_permissions dp WHERE (dp.grantee_principal_id IN (SELECT Id FROM R) OR dp.grantee_principal_id = 0)
+      AND dp.permission_name IN ('EXECUTE', 'CONTROL')
+      AND (dp.class = 0 OR (dp.class = 3 AND dp.major_id = SCHEMA_ID('dbo')) OR (dp.class = 1 AND dp.major_id = OBJECT_ID(@proc))))
+SELECT CASE WHEN EXISTS (SELECT 1 FROM R JOIN sys.database_principals x ON x.principal_id = R.Id WHERE x.name IN ('db_owner', 'dbo')) THEN 1
+            WHEN EXISTS (SELECT 1 FROM P WHERE state = 'D') THEN 0 WHEN EXISTS (SELECT 1 FROM P WHERE state IN ('G', 'W')) THEN 1 ELSE 0 END AS Allowed;
+"@ @{ '@login' = $Login; '@proc' = "dbo.$Procedure" }
+    if ($rows[0].Allowed -is [DBNull]) { return $null }
+    [int]$rows[0].Allowed -eq 1
+}
+
+# The Windows account of an app pool, for a connection string without a user name.
+function Get-ZedPoolLogin([string]$Pool) {
+    if (Get-Module -ListAvailable WebAdministration) {
+        try {
+            Import-Module WebAdministration -ErrorAction Stop
+            $model = (Get-Item "IIS:\AppPools\$Pool" -ErrorAction Stop).processModel
+            switch ([string]$model.identityType) {
+                'SpecificUser' { return [string]$model.userName }
+                'LocalSystem' { return 'NT AUTHORITY\SYSTEM' }
+                'NetworkService' { return 'NT AUTHORITY\NETWORK SERVICE' }
+                'LocalService' { return 'NT AUTHORITY\LOCAL SERVICE' }
+            }
+        }
+        catch { }
+    }
+    "IIS APPPOOL\$Pool"
+}
+
+# What would stop sign-ins in Migrate, as a list of texts (empty = ready). In Dual a host that may not read or write the
+# hashes only logs a warning; in Migrate its sign-ins fail. So every host's own login is checked first.
+function Get-ZedPasswordBlockers($Json, [string]$SqlServer, [string]$DatabasePrefix, [System.Management.Automation.PSCredential]$Credential) {
+    $problems = New-Object System.Collections.Generic.List[string]
+    $connections = @{}
+    try {
+        foreach ($key in $ZedPasswordDatabases.Keys) {
+            $name = "$DatabasePrefix$($ZedPasswordDatabases[$key])"
+            try {
+                $connections[$key] = Connect-ZedDatabase $SqlServer $name $Credential
+                $ok = Invoke-ZedSql $connections[$key] "SELECT CASE WHEN OBJECT_ID('dbo.V4UserPasswords','U') IS NOT NULL AND OBJECT_ID('dbo.SP_V4_GET_PASSWORD','P') IS NOT NULL AND OBJECT_ID('dbo.SP_V4_SET_PASSWORD_HASH','P') IS NOT NULL THEN 1 ELSE 0 END AS Ok"
+                if ([int]$ok[0].Ok -ne 1) { $problems.Add("$name has no password hash table yet (migration 0005)") }
+            }
+            catch { $problems.Add("$name could not be checked ($($_.Exception.GetBaseException().Message))") }
+        }
+        if ($problems.Count) { return ,$problems.ToArray() }
+        foreach ($app in $ZedPasswordApps.Keys) {
+            $merged = Get-ZedMergedSettings $Json $app
+            $own = $ZedPasswordApps[$app].Database
+            $needs = @(@{ Db = $own; Procs = 'SP_V4_GET_PASSWORD', 'SP_V4_SET_PASSWORD_HASH' })
+            # Agencies and assessors copied from main: the surveillance hosts read main's hash (#111).
+            if ($own -eq 'Surveillance') { $needs += @{ Db = 'Main'; Procs = @('SP_V4_GET_PASSWORD') } }
+            foreach ($need in $needs) {
+                $text = $merged["ConnectionStrings__$($need.Db)"]
+                if (-not $text) { $problems.Add("${app}: ConnectionStrings__$($need.Db) is not set"); continue }
+                # The generic builder: the applications' SQL client knows keywords this one does not.
+                $parts = New-Object System.Data.Common.DbConnectionStringBuilder
+                try { $parts.set_ConnectionString($text) } catch { $problems.Add("${app}: ConnectionStrings__$($need.Db) cannot be read"); continue }
+                $login = $null
+                foreach ($k in 'User ID', 'UID', 'User') { if (-not $login -and $parts.ContainsKey($k)) { $login = [string]$parts[$k] } }
+                if (-not $login) { $login = Get-ZedPoolLogin $ZedPasswordApps[$app].Pool }
+                foreach ($proc in $need.Procs) {
+                    $right = Test-ZedExecuteRight $connections[$need.Db] $login $proc
+                    if ($null -eq $right) { $problems.Add("${app}: its login $login is not found in $DatabasePrefix$($ZedPasswordDatabases[$need.Db])"); break }
+                    if (-not $right) { $problems.Add("${app}: its login $login may not run $proc in $DatabasePrefix$($ZedPasswordDatabases[$need.Db]) (GRANT EXECUTE)") }
+                }
+            }
+        }
+    }
+    finally { foreach ($c in $connections.Values) { $c.Dispose() } }
+    ,$problems.ToArray()
+}
+
+# What a deployment should do about the mode: @{ Action = 'Switch' | 'None'; Text }.
+function Get-ZedPasswordPlan($Json, [string[]]$Apps) {
+    $modes = Get-ZedPasswordModes $Json
+    $distinct = @($modes.Values | ForEach-Object { $_.ToLowerInvariant() } | Select-Object -Unique)
+    $mark = if ($Json.PSObject.Properties['Common']) { [string]$Json.Common.$ZedPasswordMark } else { '' }
+    if ($distinct -notcontains 'dual') {
+        $same = if ($distinct.Count -eq 1) { $modes['Main'] } else { ($modes.Keys | ForEach-Object { "$_ $($modes[$_])" }) -join ', ' }
+        return @{ Action = 'None'; Text = "Security__Passwords is $same`: nothing to change" }
+    }
+    if ($distinct -contains 'hashonly') { return @{ Action = 'None'; Warn = $true; Text = "Security__Passwords differs between applications ($(($modes.Keys | ForEach-Object { "$_ $($modes[$_])" }) -join ', ')): not changed. Give them one mode with Set-ZedPasswordMode.ps1." } }
+    if ($mark -match '^Dual') { return @{ Action = 'None'; Text = "Security__Passwords stays Dual: it was set back by hand ($mark). To move on: .\deploy\Set-ZedPasswordMode.ps1 -Mode Migrate -Apply" } }
+    if ($mark) { return @{ Action = 'None'; Warn = $true; Text = "Security__Passwords is Dual although it was already moved once ($mark): taken as somebody's choice and not changed. To move on: .\deploy\Set-ZedPasswordMode.ps1 -Mode Migrate -Apply" } }
+    $missing = @($ZedPasswordApps.Keys | Where-Object { $Apps -notcontains $_ })
+    if ($missing.Count) { return @{ Action = 'None'; Warn = $true; Text = "Security__Passwords stays Dual in this run: all six applications must change together, and $($missing -join ', ') $(if ($missing.Count -eq 1) { 'is' } else { 'are' }) not part of it (-IncludeMobile)." } }
+    @{ Action = 'Switch'; Text = 'Security__Passwords: Dual -> Migrate, for the three portals and the three mobile hosts together' }
 }

@@ -191,13 +191,42 @@ public sealed class PasswordHashTests : IDisposable
     }
 
     [Fact]
-    public async Task Migrate_hash_wins_over_a_plain_value_that_still_matches()
+    public async Task Migrate_plain_value_wins_over_an_older_hash_until_the_account_has_moved()
     {
+        // Dual writes the hash best-effort, so it can be older than the plain value. The user knows the newer one.
         Mode(PasswordMode.Migrate);
-        _passwords.Add(Msme, "5", "Old#Pass11", hashOf: "New#Pass22");
+        _passwords.Add(Msme, "5", "New#Pass22", hashOf: "Old#Pass11");
         var client = await _host.CreateBrowserAsync();
         Assert.Equal(HttpStatusCode.BadRequest, (await MsmeLogin(client, "Old#Pass11")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await MsmeLogin(client, "New#Pass22")).StatusCode);
+        Assert.True(PasswordStore.IsReplacement(_passwords.Accounts[Msme].Stored));
+        Assert.True(_passwords.HashMatches(Msme, "New#Pass22"));
+
+        // Moved: from here on the hash decides.
+        Assert.Equal(HttpStatusCode.BadRequest, (await MsmeLogin(await _host.CreateBrowserAsync(), "Old#Pass11")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await MsmeLogin(await _host.CreateBrowserAsync(), "New#Pass22")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(PasswordMode.Dual)]
+    [InlineData(PasswordMode.Migrate)]
+    [InlineData(PasswordMode.HashOnly)]
+    public async Task A_user_id_typed_with_a_space_finds_the_account_with_an_underscore(PasswordMode mode)
+    {
+        // The login procedures read "KC 001" as KC_001; a moved account must be found the same way.
+        const string id = "KC_001";
+        Mode(mode);
+        _passwords.Accounts[id] = new FakePasswords.Account("1", PasswordStore.NewReplacement(), PasswordStore.Hash("Right#Pass1"));
+        var details = _host.Sql.Procs["SP_GET_USER_DETAILS"];
+        _host.Sql.Procs["SP_GET_USER_DETAILS"] = args => details(new
+        {
+            UserId = FakeSql.Arg(args, "UserId")?.Replace(' ', '_'), Password = FakeSql.Arg(args, "Password"),
+        });
+        var client = await _host.CreateBrowserAsync();
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.PostAsJsonAsync("/api/staff/auth/login", new { userId = "KC 001", password = "Wrong#Pass1" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await client.PostAsJsonAsync("/api/staff/auth/login", new { userId = "KC 001", password = "Right#Pass1" })).StatusCode);
     }
 
     [Fact]
@@ -278,6 +307,22 @@ public sealed class PasswordHashTests : IDisposable
     {
         var client = await _host.CreateBrowserAsync();
         (await MsmeLogin(client, "Right#Pass1")).EnsureSuccessStatusCode();
+        var r = await client.PostAsJsonAsync("/api/account/change-password", new { oldPassword = "Right#Pass1", newPassword = "New#Pass22", confirmPassword = "New#Pass22" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("New#Pass22", PlainWritten());
+        Assert.True(_passwords.HashMatches(Msme, "New#Pass22"));
+    }
+
+    [Fact]
+    public async Task Dual_after_migrate_a_moved_account_can_change_its_password()
+    {
+        _passwords.Accounts[Msme] = new FakePasswords.Account("5", PasswordStore.NewReplacement(), PasswordStore.Hash("Right#Pass1"));
+        var client = await _host.CreateBrowserAsync();
+        (await MsmeLogin(client, "Right#Pass1")).EnsureSuccessStatusCode();
+
+        var wrong = await client.PostAsJsonAsync("/api/account/change-password", new { oldPassword = "Wrong#Pass1", newPassword = "New#Pass22", confirmPassword = "New#Pass22" });
+        Assert.Equal("Invalid Old Password.", await wrong.ProblemTitle());
+
         var r = await client.PostAsJsonAsync("/api/account/change-password", new { oldPassword = "Right#Pass1", newPassword = "New#Pass22", confirmPassword = "New#Pass22" });
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Equal("New#Pass22", PlainWritten());

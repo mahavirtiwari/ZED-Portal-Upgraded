@@ -6,7 +6,7 @@
     "Database__Prefix": "ZEDV4_",
     "_Email_comment": "Every staging mail goes to dev.zed@qcin.org (portals and mobile API here; Zed.Jobs in its own section below). Do not add Email__AllowedRecipientDomains: with it, mail to those domains would go to the real recipients. The hosts refuse to start in Staging without one of these settings, unless Email__DeliverToRecipients=true says on purpose that mails go to their real recipients (only for a database without real people's contact details): deploy\\Set-ZedTestMailDelivery.ps1 -Mode Recipients|Redirect switches it in this file, the app pools and Zed.Jobs.",
     "Email__RedirectAllTo": "dev.zed@qcin.org",
-    "Security__Passwords": "Dual",
+    "Security__Passwords": "Migrate",
     "_AppTokenKey_comment": "Secret: base64 of 32 random bytes, its own value here (never the production key). Signs the mobile apps' sign-in tokens; the mobile hosts issue them and the portals check the apps' calls to them (docs/MOBILE-API.md, App sign-in token).",
     "Mobile__AppTokenKey": ""
   },

@@ -20,8 +20,9 @@ public enum PasswordMode
     /// </summary>
     Dual,
     /// <summary>
-    /// After the old sites are switched off: an account with a hash is checked against the hash only; an account without
-    /// one may sign in once against the plain column. Either way the plain column is then replaced by a random value.
+    /// After the old sites are switched off: an account whose plain value is still there signs in against it once more (in
+    /// Dual it was always the newest password; the hash next to it may be missing or older), then it is replaced by a
+    /// random value and only the hash counts.
     /// </summary>
     Migrate,
     /// <summary>Hash only: an account without a hash cannot sign in until its password is reset.</summary>
@@ -88,20 +89,37 @@ public sealed class PasswordStore
     public async Task<PasswordLogin> BeginLoginAsync(string userId, string typed, CancellationToken ct)
     {
         StoredAccount? own;
+        var id = LoginId(userId);
         if (Mode == PasswordMode.Dual)
         {
-            own = await BestEffort(() => LookupAsync(db, userId, ct), userId);
+            own = await BestEffort(() => LookupAsync(db, id, ct), userId);
             // An account whose plain value was already replaced (Migrate, then set back to Dual) can only use its hash.
             if (!IsReplacement(own?.StoredPassword)) return new PasswordLogin(userId, typed, typed, own, null, HashSource.None);
         }
-        else own = await LookupAsync(db, userId, ct);
+        else own = await LookupAsync(db, id, ct);
 
-        var (hash, source) = await AuthoritativeHashAsync(userId, own, ct);
+        var (hash, source, mainPlain) = await AuthoritativeHashAsync(id, own, ct);
+        var plainMatches = Mode == PasswordMode.Migrate && HasPlainValue(own) && LegacyPasswords.Matches(own!.StoredPassword, typed);
+        if (Mode == PasswordMode.Migrate && HasPlainValue(own) && source != HashSource.Main)
+        {
+            // Not moved yet: the plain value decides, not a hash that Dual may have failed to renew.
+            // On surveillance, a password that differs from main's stays as it is: once main has a hash, that one counts.
+            return plainMatches
+                ? new PasswordLogin(userId, typed, own!.StoredPassword!, own, null, HashSource.None,
+                    keepPlain: mainPlain is not null && !LegacyPasswords.Matches(mainPlain, typed))
+                : PasswordLogin.Refused(userId, typed, own);
+        }
         if (hash is not null)
         {
             var result = Verify(hash, typed);
             if (result == PasswordVerificationResult.Failed)
-                return PasswordLogin.Refused(userId, typed, own);
+            {
+                // A surveillance account whose password here differs from main's: it keeps working until main's is used
+                // here once, so that the switch to Migrate locks nobody out.
+                return plainMatches
+                    ? new PasswordLogin(userId, typed, own!.StoredPassword!, own, null, HashSource.None, keepPlain: true)
+                    : PasswordLogin.Refused(userId, typed, own);
+            }
             var stored = own?.StoredPassword is { Length: > 0 } s ? s : RefusedValue;
             return new PasswordLogin(userId, typed, stored, own, result, source);
         }
@@ -138,10 +156,12 @@ public sealed class PasswordStore
             return true;
         }
 
-        // Migrate, no hash yet: the plain column decides once (never a procedure master password: the stored value must match).
+        // Migrate, not moved yet: the plain column decides once (never a procedure master password: the stored value must match).
         var stored = userRow.TryGetValue("Password", out var p) ? p?.ToString() : login.Own?.StoredPassword;
         if (!LegacyPasswords.Matches(stored, login.Typed) || IsReplacement(stored)) return false;
-        await WriteAsync(db, userId, Hash(login.Typed), NewReplacement(), ct);
+        if (login.KeepPlain) return true;
+        var current = login.Own?.PasswordHash is { } existing && Verify(existing, login.Typed) == PasswordVerificationResult.Success;
+        await WriteAsync(db, userId, current ? null : Hash(login.Typed), NewReplacement(), ct);
         log.LogInformation("Password of {UserId} moved to a hash", userId);
         return true;
     }
@@ -160,14 +180,22 @@ public sealed class PasswordStore
     // ------------------------------------------------------------------ Change, reset, creation
 
     /// <summary>
-    /// For a "current password" check (change password): Dual keeps the caller's legacy comparison; otherwise the hash
-    /// decides, and an account without one passes only in Migrate (with the legacy result).
+    /// For a "current password" check (change password): Dual and Migrate keep the caller's legacy comparison while the
+    /// account's plain value is still there; otherwise the hash decides.
     /// </summary>
     public async Task<bool> VerifyCurrentAsync(string userId, string typed, bool legacyMatch, CancellationToken ct)
     {
-        if (Mode == PasswordMode.Dual) return legacyMatch;
+        if (Mode == PasswordMode.Dual)
+        {
+            // An account that moved in Migrate before the setting went back to Dual has only its hash.
+            var account = await BestEffort(() => LookupAsync(db, userId, ct), userId);
+            if (!IsReplacement(account?.StoredPassword)) return legacyMatch;
+            var (moved, _, _) = await AuthoritativeHashAsync(userId, account, ct);
+            return moved is not null && Verify(moved, typed) != PasswordVerificationResult.Failed;
+        }
         var own = await LookupAsync(db, userId, ct);
-        var (hash, _) = await AuthoritativeHashAsync(userId, own, ct);
+        var (hash, source, _) = await AuthoritativeHashAsync(userId, own, ct);
+        if (Mode == PasswordMode.Migrate && HasPlainValue(own) && source != HashSource.Main) return legacyMatch;
         if (hash is not null) return Verify(hash, typed) != PasswordVerificationResult.Failed;
         return Mode == PasswordMode.Migrate && legacyMatch && !IsReplacement(own?.StoredPassword);
     }
@@ -209,18 +237,29 @@ public sealed class PasswordStore
             ? Hasher.VerifyHashedPassword(null!, hash[Scheme.Length..], Normalize(typed))
             : PasswordVerificationResult.Failed;
 
+    /// <summary>The User ID as the login procedures read it (<c>replace(@UserId, ' ', '_')</c>): "KC 001" signs in KC_001.</summary>
+    private static string LoginId(string userId) => userId.Trim().Replace(' ', '_');
+
+    private static bool HasPlainValue(StoredAccount? account) =>
+        account?.StoredPassword is { Length: > 0 } stored && !IsReplacement(stored);
+
     private static string Normalize(string password) => password.TrimEnd().ToUpperInvariant();
 
-    private async Task<(string? Hash, HashSource Source)> AuthoritativeHashAsync(string userId, StoredAccount? own, CancellationToken ct)
+    /// <summary>The hash that counts and whose it is; MainPlain: on surveillance, main's readable password while main has no hash.</summary>
+    private async Task<(string? Hash, HashSource Source, string? MainPlain)> AuthoritativeHashAsync(string userId, StoredAccount? own, CancellationToken ct)
     {
+        string? mainPlain = null;
         if (system == PortalSystem.Surveillance && MainDatabase() is { } main)
         {
             // Agencies and assessors are created on main and copied here; once main holds a hash for the same account it is the password.
             var master = await LookupAsync(main, userId, ct);
-            if (master?.PasswordHash is { } mainHash && (own is null || own.RoleId == master.RoleId))
-                return (mainHash, HashSource.Main);
+            if (master is not null && (own is null || own.RoleId == master.RoleId))
+            {
+                if (master.PasswordHash is { } mainHash) return (mainHash, HashSource.Main, null);
+                if (HasPlainValue(master)) mainPlain = master.StoredPassword;
+            }
         }
-        return own?.PasswordHash is { } ownHash ? (ownHash, HashSource.Own) : (null, HashSource.None);
+        return own?.PasswordHash is { } ownHash ? (ownHash, HashSource.Own, mainPlain) : (null, HashSource.None, mainPlain);
     }
 
     private ISqlExecutor? MainDatabase()
@@ -265,7 +304,7 @@ public sealed record StoredAccount(string UserId, string? RoleId, string? Stored
 public sealed class PasswordLogin
 {
     internal PasswordLogin(string userId, string typed, string procedurePassword, StoredAccount? own,
-        PasswordVerificationResult? verification, HashSource source, bool refused = false)
+        PasswordVerificationResult? verification, HashSource source, bool refused = false, bool keepPlain = false)
     {
         UserId = userId;
         Typed = typed;
@@ -274,6 +313,7 @@ public sealed class PasswordLogin
         Verification = verification;
         Source = source;
         IsRefused = refused;
+        KeepPlain = keepPlain;
     }
 
     internal static PasswordLogin Refused(string userId, string typed, StoredAccount? own) =>
@@ -290,4 +330,7 @@ public sealed class PasswordLogin
     internal StoredAccount? Own { get; }
     internal PasswordVerificationResult? Verification { get; }
     internal HashSource Source { get; }
+
+    /// <summary>Signed in with a surveillance password that differs from main's: nothing is written, so it works again.</summary>
+    internal bool KeepPlain { get; }
 }

@@ -82,6 +82,48 @@ public sealed class SurveillancePasswordTests : IDisposable
     }
 
     [Fact]
+    public async Task Migrate_keeps_a_different_surveillance_password_until_mains_is_used_here()
+    {
+        Mode(PasswordMode.Migrate);
+        // Twice: the first sign-in must not lock the second one out.
+        Assert.Equal(HttpStatusCode.OK, (await Login("Copy#Pass1")).Status);
+        Assert.Equal(HttpStatusCode.OK, (await Login("Copy#Pass1")).Status);
+        Assert.Empty(_own.Writes);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Login("Wrong#Pass1")).Status);
+
+        // Main's password moves the account; from then on it is the only one.
+        Assert.Equal(HttpStatusCode.OK, (await Login("Main#Pass2")).Status);
+        Assert.True(PasswordStore.IsReplacement(Assert.Single(_own.Writes).Replace));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Login("Copy#Pass1")).Status);
+        Assert.Equal(HttpStatusCode.OK, (await Login("Main#Pass2")).Status);
+        Assert.Empty(_master.Writes);
+    }
+
+    [Fact]
+    public async Task Migrate_keeps_a_different_surveillance_password_while_main_has_not_moved()
+    {
+        Mode(PasswordMode.Migrate);
+        _master.Add(Assessor, "3", "Main#Pass2");                 // still readable on main, no hash there yet
+        Assert.Equal(HttpStatusCode.OK, (await Login("Copy#Pass1")).Status);
+        Assert.Empty(_own.Writes);
+
+        // The account signs in on main, which now holds a hash: the password used here so far must not stop working.
+        _master.Accounts[Assessor] = new FakePasswords.Account("3", PasswordStore.NewReplacement(), PasswordStore.Hash("Main#Pass2"));
+        Assert.Equal(HttpStatusCode.OK, (await Login("Copy#Pass1")).Status);
+        Assert.Equal(HttpStatusCode.OK, (await Login("Main#Pass2")).Status);
+    }
+
+    [Fact]
+    public async Task Migrate_moves_an_equal_surveillance_password_before_main_has()
+    {
+        Mode(PasswordMode.Migrate);
+        _master.Add(Assessor, "3", "Copy#Pass1");
+        Assert.Equal(HttpStatusCode.OK, (await Login("Copy#Pass1")).Status);
+        Assert.True(PasswordStore.IsReplacement(_own.Accounts[Assessor].Stored));
+        Assert.True(_own.HashMatches(Assessor, "Copy#Pass1"));
+    }
+
+    [Fact]
     public async Task After_the_old_sites_an_account_held_by_main_changes_its_password_there()
     {
         Mode(PasswordMode.HashOnly);
