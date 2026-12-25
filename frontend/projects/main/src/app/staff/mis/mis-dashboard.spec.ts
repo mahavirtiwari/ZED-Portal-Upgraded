@@ -95,6 +95,20 @@ describe('MIS dashboard', () => {
       expect(el.textContent).toContain('All India');
     });
 
+    it('shows a Master Admin its own part: achieved figures, no target, percent or status (2026-12-25)', async () => {
+      const own = data({ part: true });
+      own.rows = own.rows.map((r) => ({ ...r, target: null, percent: null, rag: null, projectedRag: null, projectedPercent: null }));
+      await open(own);
+      expect(el.querySelector('[data-part]')!.textContent).toContain('Achieved figures of your own part');
+      expect(el.querySelector('[data-tile]')).toBeNull();
+      expect([...el.querySelectorAll('.md-table thead th')].map((h) => h.textContent!.trim())).toEqual(['Indicator', 'Owner', 'Achieved', 'Trend', 'Projected', 'Notes']);
+      expect(el.querySelector('[data-indicator="REG"]')!.querySelectorAll('td').length).toBe(6);
+      expect(el.querySelector('[data-indicator="REG"]')!.textContent).toContain('1,100');
+      expect(el.textContent).not.toContain('No target');
+      expect(el.textContent).not.toContain('All India');
+      expect(el.textContent).toContain('your own part');
+    });
+
     it('counts under "No target" only the indicators without one (2026-12-24)', async () => {
       const d = data();
       d.rows.push({ ...d.rows[0], indicatorId: 9, code: 'NEW', name: 'New', target: 50, achieved: null, percent: null, rag: null, projectedRag: null });

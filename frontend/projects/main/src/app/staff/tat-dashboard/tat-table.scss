@@ -1,0 +1,15 @@
+/* 2026-12-25 (approved role dashboards): the agency and people tables. */
+.tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 0 24px 14px; }
+.tools .form-control { flex: 0 1 250px; height: 38px; border-color: #cfdcdc; border-radius: 10px; font-size: 13.5px; }
+:host .table-responsive.wrap:has(> table.table-zed) { padding: 0 24px 8px; border: 0; border-radius: 0; box-shadow: none; } /* the card has the frame */
+.wrap > .table { box-shadow: none; }
+.wrap .tt > thead > tr > th:first-child { border-top-left-radius: 10px; } .wrap .tt > thead > tr > th:last-child { border-top-right-radius: 10px; }
+.wide { width: 30%; }
+.pr { cursor: pointer; } .pr:hover > td { background: var(--zt-pale); } .pr.other > td { background: #eef5fd; }
+.pr:focus-visible { outline: 3px solid color-mix(in srgb, var(--zt-mid) 55%, transparent); outline-offset: -3px; }
+.lt { display: inline-block; min-width: 28px; padding: 2px 9px; border-radius: 8px; background: #fde3de; color: var(--bad); font-weight: 800; text-align: center; }
+.vs { width: 170px; min-width: 130px; } .tt > tbody > tr > td:first-child { min-width: 135px; }
+.ot { display: flex; align-items: center; gap: 10px; } .ot .mbar { flex: 1; height: 10px; } .ot b { width: 46px; text-align: right; }
+.now { display: flex; align-items: center; gap: 10px; } .now > b { min-width: 22px; text-align: right; } .now .hold { flex: 0 1 auto; }
+.rl { white-space: nowrap; } .rl i { display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 3px; vertical-align: -1px; }
+@media (max-width: 767.98px) { .tools, .wrap { padding-left: 16px; padding-right: 16px; } .tools .form-control { flex: 1 1 100%; } }

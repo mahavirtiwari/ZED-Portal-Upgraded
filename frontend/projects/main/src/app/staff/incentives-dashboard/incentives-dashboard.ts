@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { PageHead } from '../../msme/shared/page-head';
+import { OwnAgenciesNote, ShowAllTick } from '../show-all-tick';
 import { TextPipe, t } from '../../content/page-text';
 import { staffCrumbs } from '../staff-crumbs';
 import { AttentionRow } from '../dashboard/attention-row';
@@ -123,7 +124,7 @@ export function rupees(n: number, short = false): string {
  */
 @Component({
   selector: 'zed-incentives-dashboard',
-  imports: [PageHead, TextPipe, FormsModule, RouterLink, DecimalPipe, AttentionRow, GroupedColumnChart, DashboardPortalSwitchComponent],
+  imports: [OwnAgenciesNote, ShowAllTick, PageHead, TextPipe, FormsModule, RouterLink, DecimalPipe, AttentionRow, GroupedColumnChart, DashboardPortalSwitchComponent],
   templateUrl: './incentives-dashboard.html',
   styleUrls: ['./incentives-dashboard.scss', './incentives-dashboard-cards.scss'],
 })

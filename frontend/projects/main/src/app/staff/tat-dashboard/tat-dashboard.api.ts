@@ -1,3 +1,4 @@
+import { formatDate } from '@angular/common';
 import { t } from '../../content/page-text';
 
 /** GET api/staff/tat-dashboard (Zed.Portal TatDashboardController). */
@@ -47,15 +48,29 @@ export interface TatLateCase {
   ownerName: string | null; agencyName: string | null; lateDays: number; milestone: number | null;
 }
 export interface TatOrgStage { key: string; name: string; order: number; owner: string; steps: number; late: number; averageDays: number; tatDays: number | null }
+/** 2026-12-25 (approved role dashboards): who holds open cases now (TatDashboardOwners.HolderOf). */
+export type TatHolder = 'agency' | 'desktop' | 'site' | 'consultant' | 'admin' | 'dfo' | 'unit';
+export interface TatHolderBar { holder: TatHolder; cases: number; late: number }
+/** The steps finished in a month that have a TAT. */
+export interface TatStepMonth { month: string; finished: number; within: number; late: number }
+/** An open case with its days used and allowed; left: days left, negative = late, null = no TAT. */
+export interface TatOpenCase {
+  zedId: string; unit: string | null; module: string; levelName: string; status: string; statusName: string; ownerName: string | null;
+  days: number; tatDays: number | null; left: number | null;
+}
 export interface TatOrgCard {
   module: string; id: string | null; name: string | null; open: number; lateNow: number; checks: number; within: number; breaching: number;
   onTimePercent: number | null; averageDays: number | null; band: TatBand; stages: TatOrgStage[]; people: string[]; peopleCount: number;
+  /** 2026-12-25: who holds its open cases now; created by another login ("Show all agencies"). */
+  holders?: TatHolderBar[]; other?: boolean;
 }
 export interface TatPersonRow {
   module: string; type: string; id: string; name: string | null; agencyId: string | null; agencyName: string | null; open: number; lateNow: number;
   finished: number; checks: number; within: number; onTimePercent: number | null; milestones: number[]; averageLateDays: number | null; band: TatBand;
   /** Assessment and Surveillance: the stages the person is judged on. */
   role?: 'desktop' | 'site' | 'both' | null;
+  /** 2026-12-25: the cases the person holds now, and its steps finished this month. */
+  withNow?: number; finishedMonth?: number;
 }
 
 export interface TatDashboardResponse {
@@ -72,6 +87,11 @@ export interface TatDashboardResponse {
     milestones?: TatMilestoneRow[];
     levels?: TatLevelRow[];
     lateCases?: TatLateCase[];
+    /** 2026-12-25 (approved role dashboards): steps finished per month (6), the most urgent open cases, those due by tomorrow and the holders. */
+    stepMonths?: TatStepMonth[];
+    openCases?: TatOpenCase[];
+    dueSoon?: number;
+    holders?: TatHolderBar[];
   };
   options: {
     modules: string[];
@@ -89,7 +109,12 @@ export interface TatDashboardResponse {
   unavailable: string[];
   /** 2026-12-05: areas of concern, completed-step performance, the stages to review and the agency ranking. */
   insights?: TatInsights;
+  /** 2026-12-25: 'person' (own steps), 'agency' (own and its people's steps) or 'admin'; "Show all" ticked and allowed. */
+  view?: TatViewKind;
+  showingAll?: boolean;
 }
+
+export type TatViewKind = 'person' | 'agency' | 'admin';
 
 /** One flagged area (TatDashboardInsights.Concern); what the numbers mean depends on its kind. */
 export interface TatConcern {
@@ -232,7 +257,7 @@ export interface TatCasesResponse { rows: TatCaseRow[]; total: number; shown: nu
 
 /** What a number of the page stands for (the drill-down's query, besides the page's filters). */
 export interface TatPick {
-  kind?: 'open' | 'within' | 'delayed' | 'no-tat' | 'msme' | 'closed';
+  kind?: 'open' | 'within' | 'delayed' | 'no-tat' | 'msme' | 'closed' | 'due';
   pickModule?: string;
   status?: string;
   ownerType?: string;
@@ -245,6 +270,8 @@ export interface TatPick {
   person?: string;
   /** 2026-12-15: a certification level's cases. */
   pickLevel?: string;
+  /** 2026-12-25: the open cases one group of holders has. */
+  holder?: TatHolder;
 }
 
 /** The page's filters ('' = all); milestone: 2026-12-15, a handholding milestone '1'-'3'. */
@@ -303,4 +330,46 @@ export function tatMeter(days: number | null, tat: number | null): { fill: numbe
 export function tatDays(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return '–';
   return (Math.round(n * 10) / 10).toLocaleString('en-IN');
+}
+
+/** 2026-12-25 (approved design): the colour of each holder, the same on every bar of the page. */
+export const TAT_HOLDER_COLOURS: Record<TatHolder, string> = {
+  agency: '#0b8f86', desktop: '#8350bd', site: '#d98a1a', consultant: '#8350bd', admin: '#2b7bd0', dfo: '#c2517f', unit: '#a9b8ba',
+};
+
+/** A holder's name on the page: "Our agency" on an agency's own page, by module ('' = several modules). */
+export function tatHolderName(h: TatHolder, module: string, own = false): string {
+  const org = module === 'Handholding';
+  const officer = module === 'Incentives';
+  switch (h) {
+    case 'agency': return own ? (org ? t('staff.tatDashboard.holder.ourOrg', 'Our organisation') : t('staff.tatDashboard.holder.ourAgency', 'Our agency'))
+      : org ? t('staff.tatDashboard.holder.orgs', 'Organisations') : t('staff.tatDashboard.holder.agencies', 'Agencies');
+    case 'desktop': return officer ? t('staff.tatDashboard.holder.desktopOfficers', 'Desktop officers') : t('staff.tatDashboard.holder.desktop', 'Desktop assessors');
+    case 'site': return officer ? t('staff.tatDashboard.holder.siteOfficers', 'Onsite officers') : t('staff.tatDashboard.holder.site', 'Site assessors');
+    case 'consultant': return t('staff.tatDashboard.holder.consultants', 'Consultants');
+    case 'admin': return t('staff.tatDashboard.holder.admins', 'Operation Admins');
+    case 'dfo': return t('staff.tatDashboard.holder.dfos', 'MSME DFOs');
+    default: return t('staff.tatDashboard.holder.units', 'Units');
+  }
+}
+
+/** "November" of "2026-11"; short: "Nov". */
+export function tatMonth(key: string, short = false): string {
+  const [y, m] = key.split('-').map(Number);
+  return formatDate(new Date(y, m - 1, 1), short ? 'MMM' : 'MMMM', 'en-US');
+}
+
+/**
+ * An open case's days as the page counts them: the day running counts as used. used within the allowed days, over past them, left
+ * after today; the words and their tone.
+ */
+export function tatDaysLeft(c: { days: number; tatDays: number | null; left: number | null }): { used: number; over: number; left: number; text: string; tone: 'late' | 'soon' | 'ok' | 'none' } {
+  if (c.left === null || c.tatDays === null) return { used: Math.ceil(c.days), over: 0, left: 0, text: t('staff.tatDashboard.mine.noTat', 'No TAT set'), tone: 'none' };
+  if (c.left < 0) {
+    const over = Math.max(1, Math.ceil(-c.left));
+    return { used: c.tatDays, over, left: 0, tone: 'late', text: over === 1 ? t('staff.tatDashboard.mine.oneLate', '1 day late') : t('staff.tatDashboard.mine.late', '{days} days late', { days: over }) };
+  }
+  const left = Math.min(c.tatDays, Math.floor(c.left));
+  return { used: Math.max(0, c.tatDays - left), over: 0, left, tone: left <= 1 ? 'soon' : 'ok',
+    text: left === 0 ? t('staff.tatDashboard.mine.today', 'Due today') : left === 1 ? t('staff.tatDashboard.mine.oneLeft', '1 day left') : t('staff.tatDashboard.mine.left', '{days} days left', { days: left }) };
 }

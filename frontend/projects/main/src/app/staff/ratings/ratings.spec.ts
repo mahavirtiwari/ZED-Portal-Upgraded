@@ -24,7 +24,10 @@ describe('Ratings', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    for (const r of http.match('/api/staff/dashboard-reach')) r.flush({ kind: 'agencies', canShowAll: false, ownAgencies: 1, notLinked: 0 });   // 2026-12-25
+    http.verify();
+  });
 
   async function settle<T>(fixture: ComponentFixture<T>) {
     fixture.detectChanges();

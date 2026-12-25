@@ -7,6 +7,8 @@ import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
+import { ShowAllState } from '../show-all';
+import { OwnAgenciesNote, ShowAllTick } from '../show-all-tick';
 import { staffCrumbs } from '../staff-crumbs';
 import { ExportSheet, TableExport } from '../table-export';
 import { MisActionsDrawer } from './mis-actions-drawer';
@@ -38,7 +40,7 @@ interface GoalRows { goalId: number; goalName: string; green: number; red: numbe
  */
 @Component({
   selector: 'zed-mis-dashboard',
-  imports: [PageHead, TextPipe, FormsModule, RouterLink, MisNotesDrawer, MisCards, MisMeetings, MisHeatmap, MisActionsDrawer],
+  imports: [OwnAgenciesNote, ShowAllTick, PageHead, TextPipe, FormsModule, RouterLink, MisNotesDrawer, MisCards, MisMeetings, MisHeatmap, MisActionsDrawer],
   templateUrl: './mis-dashboard.html',
   styleUrl: './mis-dashboard.scss',
   hostDirectives: [MisUi],
@@ -92,12 +94,15 @@ export class MisDashboardPage {
 
   /** The printable page of the tab shown (the cards' year and state, or the MoM / ATR's filters, as picked there). */
   protected readonly pdfQuery = computed<Record<string, string>>(() => {
+    // The printable page opens in its own window: the tick goes with it.
+    const all: Record<string, string> = this.all() ? { all: 'true' } : {};
     switch (this.tab()) {
-      case 'cards': return { view: 'cards', ...(this.cardsTab()?.query() ?? {}) };
-      case 'mom': return { view: 'mom', ...(this.meetingsTab()?.query() ?? {}) };
-      default: return this.reportQuery();
+      case 'cards': return { view: 'cards', ...(this.cardsTab()?.query() ?? {}), ...all };
+      case 'mom': return { view: 'mom', ...(this.meetingsTab()?.query() ?? {}), ...all };
+      default: return { ...this.reportQuery(), ...all };
     }
   });
+  private readonly all = inject(ShowAllState).all;
 
   protected readonly busyTab = computed(() => {
     switch (this.tab()) {
@@ -125,6 +130,7 @@ export class MisDashboardPage {
     const at = formatDate(d.generatedAt, 'd MMM yyyy, h:mm a', 'en-US');
     return d.scopeStates
       ? t('staff.mis.dashboard.updatedStates', '{period} · updated {at} · {states}', { period: d.period.label, at, states: d.scopeStates.length ? d.scopeStates.join(', ') : t('staff.mis.dashboard.noStates', 'no state') })
+      : d.part ? t('staff.mis.dashboard.updatedPart', '{period} · updated {at} · your own part', { period: d.period.label, at })
       : t('staff.mis.dashboard.updatedAll', '{period} · updated {at} · All India', { period: d.period.label, at });
   });
 
@@ -232,6 +238,13 @@ export class MisDashboardPage {
   protected clear(): void {
     this.filter.set({ ...NO_MIS_FILTER });
     void this.load();
+  }
+
+  /** 2026-12-25: "Show all" ticked or not: every tab opened is counted again. */
+  protected showAll(): void {
+    void this.load();
+    void this.cardsTab()?.load();
+    void this.meetingsTab()?.load();
   }
 
   /** The header's Refresh: the tab shown counted again. */

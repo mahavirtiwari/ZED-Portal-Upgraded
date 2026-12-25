@@ -33,6 +33,7 @@ describe('IncentivesDashboardPage (2026-11-24)', () => {
 
   function flushOthers() {
     for (const r of http.match('/api/config')) r.flush({ captchaEnabled: false, captchaSiteKey: '', legacyPortalUrl: '' });
+    for (const r of http.match('/api/staff/dashboard-reach')) r.flush({ kind: 'none', canShowAll: false, ownAgencies: 0, notLinked: 0 });   // 2026-12-25
     for (const r of http.match((x) => x.url === '/api/staff/attention')) r.flush({ total: 1, items: [{ key: 'scheme-allot', label: 'Scheme applications awaiting allotment', count: 1, link: '/staff/schemes-verify/applications', query: { status: 'Submitted' }, tone: 'warn', icon: 'people' }] });
   }
 

@@ -1,5 +1,4 @@
 import { Component, computed, input, output, signal } from '@angular/core';
-import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { TextPipe, t } from '../../content/page-text';
 import { TatJourneyStage, TatStepRow, TatVerdict, tatDays, tatMeter, tatModuleName, tatOwnerName, tatStageId, tatVerdictName } from './tat-dashboard.api';
 
@@ -14,29 +13,25 @@ interface Row { id: string; module: string; kind: 'status' | 'relation'; key: st
  */
 @Component({
   selector: 'zed-tat-steps',
-  imports: [TextPipe, DashIcon],
+  imports: [TextPipe],
   styleUrls: ['./tat-ui.scss'],
-  styles: `.vs { width: 170px; min-width: 120px; } .ts-group > td { background: var(--bg); font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--mute); }`,
+  styles: `.st-wrap { padding: 0 24px 8px; } .vs { width: 170px; min-width: 120px; } .ts-group > td { background: var(--bg); font-size: 14px; font-weight: 700; color: var(--teal); }`,
   template: `
     @let k = totals();
     <div class="tf-strip" data-steps-kpis>
-      <div class="tf" data-kpi="finished">
-        <span class="ic"><zed-dash-icon name="check" [size]="22" /></span><b>{{ k.steps }}</b>
+      <div class="tf" data-kpi="finished"><b>{{ k.steps }}</b>
         <span class="lb">{{ 'Steps finished' | t: 'staff.tatDashboard.steps.kpi.finished' }}</span>
         <small>{{ 'Across {count} stages' | t: 'staff.tatDashboard.steps.kpi.across' : { count: k.stages } }}</small>
       </div>
-      <div class="tf k-good" data-kpi="within">
-        <span class="ic"><zed-dash-icon name="checkCircle" [size]="22" /></span><b>{{ k.onTime === null ? '–' : k.onTime + '%' }}</b>
+      <div class="tf k-good" data-kpi="within"><b>{{ k.onTime === null ? '–' : k.onTime + '%' }}</b>
         <span class="lb">{{ 'Finished in time' | t: 'staff.tatDashboard.steps.kpi.within' }}</span>
         <small>{{ k.onTime === null ? ('No step with a TAT finished' | t: 'staff.tatDashboard.steps.kpi.noTimed') : ('{within} of {timed} with a TAT' | t: 'staff.tatDashboard.steps.kpi.ofTimed' : { within: k.within, timed: k.within + k.late }) }}</small>
       </div>
-      <div class="tf k-bad" [class.hot]="k.late > 0" data-kpi="late">
-        <span class="ic"><zed-dash-icon name="alert" [size]="22" /></span><b>{{ k.late }}</b>
+      <div class="tf k-bad" [class.hot]="k.late > 0" data-kpi="late"><b>{{ k.late }}</b>
         <span class="lb">{{ 'Finished late' | t: 'staff.tatDashboard.steps.kpi.late' }}</span>
         <small>{{ 'Took longer than their TAT' | t: 'staff.tatDashboard.steps.kpi.lateNote2' }}</small>
       </div>
       <div class="tf k-warn" data-kpi="slowest">
-        <span class="ic"><zed-dash-icon name="trend" [size]="22" /></span>
         @if (k.slowest; as w) {
           <b>{{ '{days} d' | t: 'staff.tatDashboard.steps.kpi.d' : { days: days(w.averageDays) } }}</b>
           <span class="lb">{{ 'Slowest against its TAT' | t: 'staff.tatDashboard.steps.kpi.slowest' }}</span>
@@ -56,7 +51,7 @@ interface Row { id: string; module: string; kind: 'status' | 'relation'; key: st
         </div>
       </div>
       @if (groups().length) {
-        <div class="table-responsive">
+        <div class="table-responsive st-wrap">
           <table class="table table-zed tt">
             <thead><tr>
               <th>{{ 'Stage' | t: 'staff.tatDashboard.steps.column.stage2' }}</th>

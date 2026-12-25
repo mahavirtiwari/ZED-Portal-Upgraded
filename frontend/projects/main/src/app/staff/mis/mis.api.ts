@@ -97,6 +97,8 @@ export interface MisDashboardResponse {
   options: { fys: number[]; currentFy: number; goals: MisOption[]; owners: MisOption[]; states: MisOption[] };
   /** The state names the user's dashboard covers; null = all India. */
   scopeStates: string[] | null;
+  /** 2026-12-25: a Master Admin's own part: achieved figures, no targets. */
+  part?: boolean;
   unavailable: string[];
   frozenMonths: string[];
   canEdit: boolean;
@@ -280,6 +282,8 @@ export interface MisCardsResponse {
   currentFy: number;
   states: MisOption[];
   scopeStates: string[] | null;
+  /** 2026-12-25: a Master Admin's own part: achieved figures, no targets. */
+  part?: boolean;
 }
 
 /** A card's status chip (Admin → Texts): green On track, amber Behind, red At risk. */

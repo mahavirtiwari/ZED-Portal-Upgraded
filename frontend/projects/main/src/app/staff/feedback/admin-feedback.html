@@ -1,5 +1,8 @@
 <zed-page-head [crumbs]="crumbs()" [title]="'Feedback' | t: 'staff.feedback.title'"
-               [subtitle]="'What units say about each step of the process, and the form they are asked at each step.' | t: 'staff.feedback.sub'" [level]="1" />
+               [subtitle]="'What units say about each step of the process, and the form they are asked at each step.' | t: 'staff.feedback.sub'" [level]="1">
+  <zed-show-all-tick [busy]="loadingRows()" (changed)="loadModule(module())" />
+</zed-page-head>
+<zed-own-agencies-note />
 
 @if (isAdmin()) {
   <div class="fa-tabs" role="tablist" [attr.aria-label]="'Feedback sections' | t: 'staff.feedback.tabsAria'">

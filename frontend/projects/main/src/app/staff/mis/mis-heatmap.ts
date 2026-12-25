@@ -39,10 +39,12 @@ export const HEAT_MAX = 8;
       <label class="hm-switch form-check form-switch"><input type="checkbox" class="form-check-input" role="switch" [checked]="hideQuiet()" (change)="hideQuiet.set($any($event.target).checked)" data-heat-hide />
         {{ 'Hide states with no activity' | t: 'staff.mis.heat.hideQuiet' }}</label>
       <ul class="hm-legend" [attr.aria-label]="'Legend' | t: 'staff.mis.heat.legendAria'">
+        @if (!part()) {
         <li><span class="sw green"></span>{{ 'On track' | t: 'staff.mis.rag.green' }}</li>
         <li><span class="sw amber"></span>{{ 'Watch' | t: 'staff.mis.rag.amber' }}</li>
         <li><span class="sw red"></span>{{ 'Behind' | t: 'staff.mis.rag.red' }}</li>
-        <li><span class="sw ramp"></span>{{ 'No target: achieved, light (less) to dark (more)' | t: 'staff.mis.heat.rampKey' }}</li>
+        }
+        <li><span class="sw ramp"></span>@if (part()) { {{ 'Achieved, light (less) to dark (more)' | t: 'staff.mis.heat.rampPart' }} } @else { {{ 'No target: achieved, light (less) to dark (more)' | t: 'staff.mis.heat.rampKey' }} }</li>
       </ul>
     </div>
     @if (columns().length) {
@@ -111,6 +113,8 @@ export const HEAT_MAX = 8;
 })
 export class MisHeatmap {
   readonly heat = input.required<Heat>();
+  /** 2026-12-25: a Master Admin's own part has no targets, so no traffic lights. */
+  readonly part = input(false);
   protected readonly max = HEAT_MAX;
 
   /** The indicators with a figure or a target in some state. */

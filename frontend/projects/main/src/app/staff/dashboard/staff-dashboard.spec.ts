@@ -70,7 +70,9 @@ describe('StaffDashboardPage', () => {
   // 2026-12-11: and the agencies and assessors lists for the people tiles.
   const agenciesUrl = '/api/staff/users/agencies';
   const assessorsUrl = '/api/staff/users/assessors';
+  // 2026-12-25: a Master Admin's asks what "Show all" may do; an agency's and an assessor's its own work.
   afterEach(() => {
+    for (const r of http.match((x) => x.url === '/api/staff/dashboard-reach' || x.url === '/api/staff/dashboard/my-work')) r.flush(null);
     for (const r of http.match((x) => x.url === acceptanceUrl || x.url === agenciesUrl || x.url === assessorsUrl)) r.flush([]);
     verifyHttp(http);
   });
@@ -562,6 +564,10 @@ describe('StaffDashboardPage', () => {
       expect(text(el.querySelector('#an-range-label'))).toBe('Registered between');
       expect(text(el.querySelector('.an-status h5'))).toBe('Applications under your charge');
       expect(el.querySelectorAll('.an-status .app-card').length).toBeGreaterThan(0);
+      // 2026-12-25: its own work comes first, so the units' charts open from a button.
+      expect(el.querySelector('.an-trend')).toBeNull();
+      (el.querySelector('[data-charts]') as HTMLButtonElement).click();
+      await settle();
       expect(el.querySelector('.an-trend')).not.toBeNull();
 
       await choose('#an-from', '2026-01-01');

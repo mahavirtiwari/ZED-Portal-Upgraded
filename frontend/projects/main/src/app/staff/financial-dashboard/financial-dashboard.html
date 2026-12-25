@@ -1,8 +1,10 @@
 <zed-page-head [crumbs]="crumbs()" [title]="('Financial Dashboard' | t: 'staff.finDashboard.title') + (data() && !tabs().length ? ' · ' + tabName(shownTab()) : '')" [subtitle]="updated()" [level]="1">
+  <zed-show-all-tick [busy]="loading()" (changed)="load()" />
   <button type="button" class="btn btn-primary fd-btn" [disabled]="loading()" (click)="load(true)">
     <zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.finDashboard.refreshButton' }}
   </button>
 </zed-page-head>
+<zed-own-agencies-note />
 
 @if (error()) {
   <div class="alert alert-danger" role="alert">

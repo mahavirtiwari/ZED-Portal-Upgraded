@@ -6,6 +6,7 @@ import { IssuedXsrfTokenExtractor, xsrfRetryInterceptor } from './xsrf-retry';
 import { HttpXsrfTokenExtractor } from '@angular/common/http';
 import { apiBaseInterceptor } from './api-base';
 import { editGuardInterceptor } from './staff/edit-guard';
+import { showAllInterceptor } from './staff/show-all';
 import { adminPortalInterceptor } from './staff/admin-portal';
 import { sessionExpiryInterceptor } from './session-expiry';
 import { MaintenanceService, maintenanceInterceptor } from './maintenance';
@@ -21,7 +22,7 @@ export const appConfig: ApplicationConfig = {
     // 2026-12-01: a screen whose script file is gone after a deployment loads in full instead of doing nothing (stale-build.ts).
     provideRouter(routes, withComponentInputBinding(), withNavigationErrorHandler((e) => { reloadOnStaleBuild(e); })),
     // 2026-12-04: the edit guard first (it reads the case's addresses before the base path is added; staff/edit-guard.ts).
-    provideZedHttp([editGuardInterceptor, adminPortalInterceptor, apiBaseInterceptor, xsrfRetryInterceptor, sessionExpiryInterceptor, maintenanceInterceptor]),
+    provideZedHttp([editGuardInterceptor, showAllInterceptor, adminPortalInterceptor, apiBaseInterceptor, xsrfRetryInterceptor, sessionExpiryInterceptor, maintenanceInterceptor]),
     // 2026-12-15: the token this portal's API issued last, not whichever same-named cookie comes first (xsrf-retry.ts).
     { provide: HttpXsrfTokenExtractor, useClass: IssuedXsrfTokenExtractor },
     // None of these holds up the start (2026-12-13: one initializer, in the same order, to keep the main bundle under 1 MB).

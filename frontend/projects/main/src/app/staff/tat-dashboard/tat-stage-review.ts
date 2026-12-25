@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { Component, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
-import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { TextPipe, t } from '../../content/page-text';
 import { TAT_DASHBOARD_API, TatStageOption, TatStageDetail, TatStageResponse, tatAgencyLabel, tatDays, tatModuleName, tatStageId } from './tat-dashboard.api';
 
@@ -14,25 +13,25 @@ import { TAT_DASHBOARD_API, TatStageOption, TatStageDetail, TatStageResponse, ta
  */
 @Component({
   selector: 'zed-tat-stage-review',
-  imports: [TextPipe, DashIcon],
+  imports: [TextPipe],
   styleUrls: ['./tat-ui.scss'],
   styles: `
-    .chooser { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
-    .chooser .mod { width: 100%; font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--mute); }
-    .chooser button { padding: 7px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 12.5px; font-weight: 700; color: #33504f; text-align: left; }
+    .chooser { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 20px 24px 6px; }
+    .chooser .mod { width: 100%; font-size: 14px; font-weight: 700; color: var(--teal); }
+    .chooser button { padding: 8px 14px; border: 0; border-radius: 11px; background: var(--bg); font-size: 13px; font-weight: 700; color: #33504f; text-align: left; }
     .chooser button em { margin-right: 6px; font-style: normal; font-weight: 600; color: var(--grey); }
-    .chooser button.on { background: var(--teal); border-color: var(--teal); color: #fff; } .chooser button.on em { color: #cfe3e4; }
-    .sr-strip { padding: 16px 20px 0; margin: 0; }
-    .sr-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 18px 20px 20px; }
+    .chooser button.on { background: var(--teal); color: #fff; } .chooser button.on em { color: #cfe3e4; }
+    .sr-strip { padding: 14px 24px 0; margin: 0; }
+    .sr-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; padding: 22px 24px 20px; } .sr-cols.one { grid-template-columns: minmax(0, 1fr); }
     .sr-hist { position: relative; display: flex; align-items: stretch; gap: 6px; height: 170px; margin-top: 22px; }
     .sr-bin { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
     .sr-bin-val { font-size: 12px; font-weight: 700; }
     .sr-bin-bar { flex: 1; width: 100%; display: flex; align-items: flex-end; border-bottom: 1px solid var(--line); }
-    .sr-bin-bar span { width: 100%; border-radius: 5px 5px 0 0; background: var(--zt-mid); }
-    .sr-bin-bar span.some { min-height: 3px; } .sr-bin-bar span.over { background: var(--bad); }
+    .sr-bin-bar span { width: 100%; border-radius: 5px 5px 0 0; background: var(--on); }
+    .sr-bin-bar span.some { min-height: 3px; } .sr-bin-bar span.over { background: var(--off); }
     .sr-bin-label { font-size: 11px; color: var(--mute); text-align: center; line-height: 13px; }
-    .sr-tat { position: absolute; top: -8px; bottom: 30px; width: 0; border-left: 2px dashed var(--bad); }
-    .sr-tat span { position: absolute; top: -16px; left: 4px; font-size: 11.5px; font-weight: 700; color: var(--bad); white-space: nowrap; }
+    .sr-tat { position: absolute; top: -8px; bottom: 30px; width: 0; border-left: 2px solid var(--ink); }
+    .sr-tat span { position: absolute; top: -16px; left: 4px; font-size: 11.5px; font-weight: 700; color: var(--ink); white-space: nowrap; }
     @media (max-width: 1199.98px) { .sr-cols { grid-template-columns: 1fr; } }
   `,
   template: `
@@ -54,28 +53,24 @@ import { TAT_DASHBOARD_API, TatStageOption, TatStageDetail, TatStageResponse, ta
         @if (review(); as r) {
           <div class="tf-strip sr-strip" [style.opacity]="loading() ? .55 : 1">
             <div class="tf k-mid" data-kpi="average">
-              <span class="ic"><zed-dash-icon name="clock" [size]="22" /></span>
               <b>{{ r.tatDays === null ? days(r.averageDays) : ('{days} / {tat} d' | t: 'staff.tatDashboard.stage.kpi.against' : { days: days(r.averageDays), tat: tatText(r) }) }}</b>
               <span class="lb">{{ 'Average against the TAT' | t: 'staff.tatDashboard.stage.kpi.averageTat' }}</span>
               <small>{{ 'Longest {days} days' | t: 'staff.tatDashboard.stage.kpi.longestNote' : { days: days(r.longestDays) } }}</small>
             </div>
-            <div class="tf k-good" data-kpi="within">
-              <span class="ic"><zed-dash-icon name="checkCircle" [size]="22" /></span><b>{{ r.within }}</b>
+            <div class="tf k-good" data-kpi="within"><b>{{ r.within }}</b>
               <span class="lb">{{ 'Finished within TAT' | t: 'staff.tatDashboard.stage.kpi.within' }}</span>
               <small>{{ r.completed ? ('{percent} of finished steps' | t: 'staff.tatDashboard.stage.kpi.withinNote' : { percent: percent(r.within, r.completed) }) : ('No finished steps yet' | t: 'staff.tatDashboard.stage.noFinished') }}</small>
             </div>
-            <div class="tf k-bad" [class.hot]="r.breaching > 0" data-kpi="breaching">
-              <span class="ic"><zed-dash-icon name="alert" [size]="22" /></span><b>{{ r.breaching }}</b>
+            <div class="tf k-bad" [class.hot]="r.breaching > 0" data-kpi="breaching"><b>{{ r.breaching }}</b>
               <span class="lb">{{ 'Breaching' | t: 'staff.tatDashboard.stage.kpi.breaching' }}</span>
               <small>{{ 'Finished late or still past the TAT' | t: 'staff.tatDashboard.stage.kpi.breachingNote' }}</small>
             </div>
-            <div class="tf" data-kpi="running">
-              <span class="ic"><zed-dash-icon name="refresh" [size]="22" /></span><b>{{ r.running }}</b>
+            <div class="tf" data-kpi="running"><b>{{ r.running }}</b>
               <span class="lb">{{ 'Still running' | t: 'staff.tatDashboard.stage.kpi.runningShort' }}</span>
               <small>{{ 'At this stage, inside the TAT' | t: 'staff.tatDashboard.stage.kpi.runningNote' }}</small>
             </div>
           </div>
-          <div class="sr-cols">
+          <div class="sr-cols" [class.one]="person()">
             <div>
               <div class="cg">{{ 'Days taken, finished steps' | t: 'staff.tatDashboard.stage.histogram' }}</div>
               @if (r.histogram.length) {
@@ -95,6 +90,7 @@ import { TAT_DASHBOARD_API, TatStageOption, TatStageDetail, TatStageResponse, ta
                 <p class="empty" data-no-finished>{{ 'No finished steps yet' | t: 'staff.tatDashboard.stage.noFinished' }}</p>
               }
             </div>
+            @if (!person()) {
             <div>
               <div class="cg">{{ orgWord() ? ('Slowest organisations at this stage' | t: 'staff.tatDashboard.stage.orgs') : ('Slowest agencies at this stage' | t: 'staff.tatDashboard.stage.agencies2') }}</div>
               @if (r.agencies.length) {
@@ -122,6 +118,7 @@ import { TAT_DASHBOARD_API, TatStageOption, TatStageDetail, TatStageResponse, ta
                 <p class="empty">{{ orgWord() ? ('No organisation has breached this stage' | t: 'staff.tatDashboard.stage.noOrgs') : ('No agency has breached this stage' | t: 'staff.tatDashboard.stage.noAgencies') }}</p>
               }
             </div>
+            }
           </div>
           <p class="hint">{{ 'Breaching counts the steps finished late and the cases still at this stage past the TAT.' | t: 'staff.tatDashboard.stage.hint' }}</p>
         } @else if (loading()) {
@@ -137,6 +134,8 @@ export class TatStageReview {
   readonly stages = input.required<TatStageOption[]>();
   /** Say "organisations" (the handholding) rather than "agencies". */
   readonly orgWord = input(false);
+  /** A person's own page: no agency ranking. */
+  readonly person = input(false);
   /** The page's filters as the API's query. */
   readonly query = input<Record<string, string>>({});
   /** The stage under review ("module|kind|key"; '' = the first). */

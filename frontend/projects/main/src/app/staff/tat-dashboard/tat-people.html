@@ -1,167 +1,54 @@
 @let f = figures();
-<div class="tf-strip" data-people-strip>
-  <div class="tf" data-fig="orgs">
-    <span class="ic"><zed-dash-icon name="building" [size]="22" /></span><b>{{ f.orgs }}</b>
-    <span class="lb">{{ orgWord() ? ('Consultant organisations' | t: 'staff.tatDashboard.people.fig.orgs') : ('Agencies' | t: 'staff.tatDashboard.owners.plural.agency') }}</span>
-    <small>{{ 'With cases in this period' | t: 'staff.tatDashboard.people.fig.orgsNote' }}</small>
+@if (!own()) {
+  <div class="tf-strip" data-people-strip>
+    <div class="tf" data-fig="orgs">
+      <b>{{ f.orgs }}</b><span class="lb">{{ orgWord() ? ('Consultant organisations' | t: 'staff.tatDashboard.people.fig.orgs') : ('Agencies' | t: 'staff.tatDashboard.owners.plural.agency') }}</span>
+      <small>{{ 'With cases in this period' | t: 'staff.tatDashboard.people.fig.orgsNote' }}</small>
+    </div>
+    <ng-container *ngTemplateOutlet="rest" />
   </div>
-  <div class="tf k-mid" data-fig="people">
-    <span class="ic"><zed-dash-icon name="users" [size]="22" /></span><b>{{ hideNames() ? '–' : f.working }}</b>
+} @else {
+  <div class="tf-strip three" data-people-strip><ng-container *ngTemplateOutlet="rest" /></div>
+}
+<ng-template #rest>
+  <div class="tf" data-fig="people">
+    <b>{{ hideNames() ? '–' : f.working }}</b>
     <span class="lb">{{ orgWord() ? ('Consultants working' | t: 'staff.tatDashboard.people.fig.consultants') : ('Assessors working' | t: 'staff.tatDashboard.people.fig.assessors') }}</span>
     <small>{{ hideNames() ? ('Names are hidden for your login' | t: 'staff.tatDashboard.people.hidden')
       : f.each === null ? ('None with open cases' | t: 'staff.tatDashboard.people.fig.noneOpen')
       : ('{count} open cases each' | t: 'staff.tatDashboard.people.fig.each' : { count: days(f.each) }) }}</small>
   </div>
   <div class="tf k-good" data-fig="checks">
-    <span class="ic"><zed-dash-icon name="checkCircle" [size]="22" /></span><b>{{ f.percent === null ? '–' : f.percent + '%' }}</b>
-    <span class="lb">{{ 'Stage checks on time' | t: 'staff.tatDashboard.people.fig.checks' }}</span>
+    <b>{{ f.percent === null ? '–' : f.percent + '%' }}</b><span class="lb">{{ 'Stage checks on time' | t: 'staff.tatDashboard.people.fig.checks' }}</span>
     <small>{{ '{within} of {checks} across all' | t: 'staff.tatDashboard.people.fig.checksNote' : { within: f.within, checks: f.checks } }}</small>
   </div>
-  <div class="tf k-bad" [class.hot]="f.lateOrgs + f.latePeople > 0" data-fig="attention">
-    <span class="ic"><zed-dash-icon name="alert" [size]="22" /></span><b>{{ f.lateOrgs + f.latePeople }}</b>
-    <span class="lb">{{ 'Need attention' | t: 'staff.tatDashboard.people.fig.attention' }}</span>
-    <small>{{ '{orgs} with late work · {people} people with late work' | t: 'staff.tatDashboard.people.fig.attentionNote' : { orgs: f.lateOrgs, people: f.latePeople } }}</small>
-  </div>
-</div>
-
-<ng-template #card let-o let-i="i">
-  <div class="oc" [attr.data-org]="o.id">
-    <div class="hd">
-      <span class="av">{{ initial(o.name ?? o.id) }}</span>
-      <span><b>{{ orgLabel(o, i) }}</b>@if (o.id && o.name) { <span class="code">{{ o.id }}</span> }@if (multiModule()) { <span class="code">{{ moduleName(o.module) }}</span> }</span>
-    </div>
-    <span class="pill" [class]="'pill p-' + bandTone(o.band)">{{ '{band} · {count} checks' | t: 'staff.tatDashboard.people.bandChecks' : { band: bandName(o.band), count: o.checks } }}</span>
-    <div class="figs">
-      <div><b>{{ o.open }}</b><span>{{ 'open' | t: 'staff.tatDashboard.tile.openWord' }}</span></div>
-      <div><b [class.bad]="o.lateNow > 0">{{ o.lateNow }}</b><span>{{ 'late now' | t: 'staff.tatDashboard.people.lateNow' }}</span></div>
-      <div><b [class.good]="o.onTimePercent !== null && o.onTimePercent >= 80" [class.warn]="o.onTimePercent !== null && o.onTimePercent < 80">{{ o.onTimePercent === null ? '–' : days(o.onTimePercent) + '%' }}</b><span>{{ 'on time' | t: 'staff.tatDashboard.tile.onTime' }}</span></div>
-      <div><b>{{ o.averageDays === null ? '–' : ('{days} d' | t: 'staff.tatDashboard.steps.kpi.d' : { days: days(o.averageDays) }) }}</b><span>{{ 'avg per stage' | t: 'staff.tatDashboard.people.avgStage' }}</span></div>
-    </div>
-    @if (o.stages.length) {
-      <div class="stg">
-        <div class="cg">{{ 'By stage (average days against the TAT)' | t: 'staff.tatDashboard.people.byStage' }}</div>
-        @for (s of o.stages; track s.key) {
-          @let m = meter(s.averageDays, s.tatDays);
-          <div class="stgrow" [attr.data-org-stage]="s.key">
-            <span>{{ s.name }}</span>
-            <span class="mbar"><span [class.over]="m.over" [style.width.%]="m.fill"></span>@if (m.mark !== null) { <em [style.left.%]="m.mark"></em> }</span>
-            <span class="pill" [class.p-bad]="m.over" [class.p-good]="!m.over && s.tatDays !== null">{{ days(s.averageDays) }}@if (s.tatDays !== null) { / {{ days(s.tatDays) }} }</span>
-          </div>
-        }
-      </div>
-    }
-    <div class="ppl">
-      <span>{{ hideNames() ? ('Names are hidden for your login' | t: 'staff.tatDashboard.people.hidden')
-        : o.peopleCount ? ('{count} people · {names}' | t: 'staff.tatDashboard.people.peopleOf' : { count: o.peopleCount, names: o.people.join(', ') + (o.peopleCount > o.people.length ? ' …' : '') })
-        : ('Nobody named yet' | t: 'staff.tatDashboard.people.nobody') }}</span>
-      @if (o.id && o.open) { <button type="button" class="link" (click)="openOrg(o, i)">{{ 'Open its cases ›' | t: 'staff.tatDashboard.people.openCases' }}</button> }
-    </div>
+  <div class="tf k-bad" [class.hot]="(own() ? 0 : f.lateOrgs) + f.latePeople > 0" data-fig="attention">
+    <b>{{ (own() ? 0 : f.lateOrgs) + f.latePeople }}</b><span class="lb">{{ 'Need attention' | t: 'staff.tatDashboard.people.fig.attention' }}</span>
+    <small>{{ own() ? ('People with late work' | t: 'staff.tatDashboard.people.fig.attentionPeople')
+      : orgWord() ? ('Late work: organisations {orgs}, people {people}' | t: 'staff.tatDashboard.people.fig.attentionOrgs' : { orgs: f.lateOrgs, people: f.latePeople })
+      : ('Late work: agencies {orgs}, people {people}' | t: 'staff.tatDashboard.people.fig.attentionAgencies' : { orgs: f.lateOrgs, people: f.latePeople }) }}</small>
   </div>
 </ng-template>
 
-<section class="tb" data-orgs>
-  <div class="tb-h">
-    <div>
-      <h3>{{ orgWord() ? ('Consultant organisation performance' | t: 'staff.tatDashboard.people.orgHeading') : ('Agency performance' | t: 'staff.tatDashboard.people.agencyHeading') }}</h3>
-      <div class="sub">{{ 'Each against the TAT of the stages it and its people hold' | t: 'staff.tatDashboard.people.orgSub' }}</div>
-    </div>
-    <div class="seg" role="group" [attr.aria-label]="'Sort' | t: 'staff.tatDashboard.owners.sortAria'">
-      <button type="button" [class.on]="sort() === 'late'" (click)="sort.set('late')">{{ 'Most late first' | t: 'staff.tatDashboard.people.sort.late' }}</button>
-      <button type="button" [class.on]="sort() === 'open'" (click)="sort.set('open')">{{ 'Most open cases' | t: 'staff.tatDashboard.people.sort.open' }}</button>
-      <button type="button" [class.on]="sort() === 'name'" (click)="sort.set('name')">{{ 'Name A–Z' | t: 'staff.tatDashboard.people.sort.name' }}</button>
-    </div>
-  </div>
-  @if (orgs().length) {
-    <div class="orgs">
-      @for (o of shownOrgs(); track $index) { <ng-container *ngTemplateOutlet="card; context: { $implicit: o, i: $index }" /> }
-    </div>
-    @if (orgs().length > shownOrgs().length) {
-      <div class="more"><button type="button" class="btn btn-primary" data-see-all (click)="allOrgs.set(true)">{{ 'See all {count}' | t: 'staff.tatDashboard.people.seeAll' : { count: orgs().length } }}</button></div>
-    }
-  } @else {
-    <p class="empty" style="margin: 16px 20px">{{ 'No cases allotted under these filters' | t: 'staff.tatDashboard.people.noOrgs' }}</p>
+@if (own()) {
+  @for (o of insights().organisations ?? []; track $index) {
+    <section class="tb" data-orgs>
+      <div class="tb-h"><div><h3>{{ orgWord() ? ('Our organisation' | t: 'staff.tatDashboard.holder.ourOrg') : ('Our agency' | t: 'staff.tatDashboard.holder.ourAgency') }}</h3>
+        <div class="sub">{{ 'Our own steps and our people’s against the TAT' | t: 'staff.tatDashboard.people.ownSub' }}</div></div></div>
+      <div class="tb-b"><zed-tat-org-card [org]="o" [hideNames]="hideNames()" [own]="true" (cases)="openOwn($event)" /></div>
+      <p class="hint">{{ bandHint() }}</p>
+    </section>
   }
-  <p class="hint">{{ 'Band: Within under {within}% of stage checks past the TAT · Average {within}–{breaching}% · Breaching {breaching}% or more · Low volume under {min} checks (Administration → TAT).' | t: 'staff.tatDashboard.people.bandHint' : { within: insights().bands.withinBelow, breaching: insights().bands.breachingFrom, min: insights().bands.minChecks } }}</p>
-</section>
-
-<section class="tb" data-people>
-  <div class="tb-h">
-    <div>
-      <h3>{{ orgWord() ? ('Consultant performance' | t: 'staff.tatDashboard.people.personHeading') : ('Assessor performance' | t: 'staff.tatDashboard.people.assessorHeading') }}</h3>
-      <div class="sub">{{ 'Everyone named on the cases of the period' | t: 'staff.tatDashboard.people.personSub' }}</div>
-    </div>
-    @if (!hideNames()) {
-      <div class="tools">
-        <input type="search" class="form-control" maxlength="60" autocomplete="off" data-people-search [placeholder]="'Search name or ID' | t: 'staff.tatDashboard.owners.search'"
-               [attr.aria-label]="'Search name or ID' | t: 'staff.tatDashboard.owners.search'" [ngModel]="query()" (ngModelChange)="search($event)" />
-        @if (hasRoles()) {
-          <div class="seg" role="group" [attr.aria-label]="'Role' | t: 'staff.tatDashboard.people.column.role'" data-roles>
-            <button type="button" [class.on]="role() === ''" (click)="setRole('')">{{ 'All' | t: 'staff.tatDashboard.people.roleAll' }}</button>
-            <button type="button" [class.on]="role() === 'desktop'" data-role="desktop" (click)="setRole('desktop')">{{ 'Desktop {count}' | t: 'staff.tatDashboard.people.roleDesktopN' : { count: roleCounts().desktop } }}</button>
-            <button type="button" [class.on]="role() === 'site'" data-role="site" (click)="setRole('site')">{{ 'Site {count}' | t: 'staff.tatDashboard.people.roleSiteN' : { count: roleCounts().site } }}</button>
-          </div>
-        }
-        <div class="seg" role="group" [attr.aria-label]="'Show' | t: 'staff.tatDashboard.steps.showAria'">
-          <button type="button" [class.on]="who() === ''" (click)="setWho('')">{{ 'All {count}' | t: 'staff.tatDashboard.people.all' : { count: counts().all } }}</button>
-          <button type="button" [class.on]="who() === 'late'" data-who="late" (click)="setWho('late')">{{ 'Late {count}' | t: 'staff.tatDashboard.people.late' : { count: counts().late } }}</button>
-          <button type="button" [class.on]="who() === 'ok'" (click)="setWho('ok')">{{ 'On time {count}' | t: 'staff.tatDashboard.people.ok' : { count: counts().ok } }}</button>
-        </div>
-      </div>
-    }
-  </div>
-  @if (hideNames()) {
-    <p class="empty" style="margin: 16px 20px" data-hidden-names>{{ 'Names are hidden for your login' | t: 'staff.tatDashboard.people.hidden' }}</p>
-  } @else if (pageRows().length) {
-    <div class="table-responsive">
-      <table class="table table-zed tt">
-        <thead><tr>
-          <th>{{ 'Name' | t: 'staff.tatDashboard.owners.column.name' }}</th>
-          @if (hasRoles()) { <th>{{ 'Role' | t: 'staff.tatDashboard.people.column.role' }}</th> }
-          <th>{{ orgWord() ? ('Organisation' | t: 'staff.tatDashboard.people.column.org') : ('Agency' | t: 'staff.tatDashboard.agencies.column.agency') }}</th>
-          <th class="rt">{{ 'Open' | t: 'staff.tatDashboard.owners.column.open' }}</th>
-          <th class="rt">{{ 'Late now' | t: 'staff.tatDashboard.people.column.lateNow' }}</th>
-          <th class="rt">{{ 'Finished' | t: 'staff.tatDashboard.steps.column.finished' }}</th>
-          <th>{{ 'On time' | t: 'staff.tatDashboard.kpi.onTime' }}</th>
-          @if (hasMilestones()) { <th>{{ 'Milestones open' | t: 'staff.tatDashboard.people.column.milestones' }}</th> }
-          <th class="rt">{{ 'Avg days late' | t: 'staff.tatDashboard.people.column.late' }}</th>
-          <th>{{ 'Band' | t: 'staff.tatDashboard.agencies.column.band' }}</th>
-        </tr></thead>
-        <tbody>
-          @for (p of pageRows(); track p.module + p.id) {
-            <tr class="pr" [attr.data-person]="p.id" tabindex="0" role="button" (click)="openPerson(p)" (keydown.enter)="openPerson(p)">
-              <td><span class="nm2"><span class="av l">{{ initial(p.name ?? p.id) }}</span><span><b>{{ p.name ?? p.id }}</b><span class="k">{{ p.id }} · {{ personType(p) }}</span></span></span></td>
-              @if (hasRoles()) { <td><span class="pill" [attr.data-person-role]="p.role">{{ p.role ? roleName(p) : '–' }}</span></td> }
-              <td>{{ p.agencyName ?? p.agencyId ?? '–' }}</td>
-              <td class="rt">{{ p.open }}</td>
-              <td class="rt" [class.text-danger]="p.lateNow > 0" [class.fw-bold]="p.lateNow > 0">{{ p.lateNow }}</td>
-              <td class="rt">{{ p.finished }}</td>
-              <td class="vs"><span class="ot"><span class="mbar"><span [class.warn]="(p.onTimePercent ?? 100) < 80" [style.width.%]="p.onTimePercent ?? 0"></span></span><b>{{ p.onTimePercent === null ? '–' : days(p.onTimePercent) + '%' }}</b></span></td>
-              @if (hasMilestones()) { <td>{{ milestones(p) }}</td> }
-              <td class="rt">{{ days(p.averageLateDays) }}</td>
-              <td><span class="pill" [class]="'pill ' + (p.lateNow ? 'p-bad' : 'p-' + bandTone(p.band))">{{ p.lateNow ? ('Late work' | t: 'staff.tatDashboard.people.lateWork') : bandName(p.band) }}</span></td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-    @if (pages() > 1) {
-      <div class="pager">
-        <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="page() === 0" (click)="page.set(page() - 1)">{{ 'Previous' | t: 'staff.tatDashboard.people.prev' }}</button>
-        <span>{{ 'Page {page} of {pages}' | t: 'staff.tatDashboard.people.page' : { page: page() + 1, pages: pages() } }}</span>
-        <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="page() >= pages() - 1" (click)="page.set(page() + 1)">{{ 'Next' | t: 'staff.tatDashboard.people.next' }}</button>
-      </div>
-    }
-  } @else {
-    <p class="empty" style="margin: 16px 20px">{{ 'Nobody matches' | t: 'staff.tatDashboard.people.noMatch' }}</p>
-  }
-  <p class="hint">{{ "Click a row for that person's open cases. Finished and on time count the stages the person holds." | t: 'staff.tatDashboard.people.hint' }}</p>
-</section>
-
-@if (allOrgs()) {
-  <zed-side-drawer id="tat-orgs" [wide]="true" [title]="orgWord() ? ('Consultant organisation performance' | t: 'staff.tatDashboard.people.orgHeading') : ('Agency performance' | t: 'staff.tatDashboard.people.agencyHeading')"
-                   [subtitle]="'{count} in all' | t: 'staff.tatDashboard.people.inAll' : { count: orgs().length }" (closed)="allOrgs.set(false)">
-    <div class="orgs in-drawer">
-      @for (o of orgs(); track $index) { <ng-container *ngTemplateOutlet="card; context: { $implicit: o, i: $index }" /> }
-    </div>
-  </zed-side-drawer>
+} @else {
+  <zed-tat-org-table [orgs]="insights().organisations ?? []" [hideNames]="hideNames()" [orgWord]="orgWord()" [size]="25" [full]="true" (drill)="drill.emit($event)"
+    [heading]="orgWord() ? ('Consultant organisation performance' | t: 'staff.tatDashboard.people.orgHeading') : ('Agency performance' | t: 'staff.tatDashboard.people.agencyHeading')"
+    [sub]="'Each against the TAT of the stages it and its people hold. Click a row for its stages.' | t: 'staff.tatDashboard.people.orgSubRow'">
+    <p class="hint">{{ bandHint() }}</p>
+  </zed-tat-org-table>
 }
+
+<zed-tat-person-table [people]="insights().people ?? []" [hideNames]="hideNames()" [orgWord]="orgWord()" [showOrg]="!own()" [size]="25" [full]="true" (drill)="drill.emit($event)"
+  [heading]="orgWord() ? ('Consultant performance' | t: 'staff.tatDashboard.people.personHeading') : ('Assessor performance' | t: 'staff.tatDashboard.people.assessorHeading')"
+  [sub]="'Everyone named on the cases of the period' | t: 'staff.tatDashboard.people.personSub'">
+  <p class="hint">{{ "Click a row for that person's open cases. Finished and on time count the stages the person holds." | t: 'staff.tatDashboard.people.hint' }}</p>
+</zed-tat-person-table>

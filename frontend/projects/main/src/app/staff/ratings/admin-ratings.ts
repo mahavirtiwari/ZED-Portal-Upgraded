@@ -5,6 +5,7 @@ import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
+import { OwnAgenciesNote, ShowAllTick } from '../show-all-tick';
 import { staffCrumbs } from '../staff-crumbs';
 import { StaffRole } from '../staff-menu';
 import { TableExport } from '../table-export';
@@ -28,7 +29,7 @@ type Tab = 'leaderboard' | 'weights' | 'allotment' | 'rate';
  */
 @Component({
   selector: 'zed-admin-ratings',
-  imports: [PageHead, TextPipe, FormsModule, RateTeam, RatingDrawer, FeedbackModuleTabs, RatingRangePicker],
+  imports: [OwnAgenciesNote, ShowAllTick, PageHead, TextPipe, FormsModule, RateTeam, RatingDrawer, FeedbackModuleTabs, RatingRangePicker],
   templateUrl: './admin-ratings.html',
   styleUrl: './admin-ratings.scss',
 })

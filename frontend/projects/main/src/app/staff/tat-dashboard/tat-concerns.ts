@@ -40,23 +40,19 @@ const ICONS: Record<TatConcern['kind'], string> = {
   template: `
     @let k = counts();
     <div class="tf-strip" data-concern-kpis>
-      <div class="tf k-bad" [class.hot]="k.red > 0" data-kpi="red">
-        <span class="ic"><zed-dash-icon name="alert" [size]="22" /></span><b>{{ k.red }}</b>
+      <div class="tf k-bad" [class.hot]="k.red > 0" data-kpi="red"><b>{{ k.red }}</b>
         <span class="lb">{{ 'Act now' | t: 'staff.tatDashboard.concerns.group.red' }}</span>
         <small>{{ 'Need action now' | t: 'staff.tatDashboard.concerns.kpi.red' }}</small>
       </div>
-      <div class="tf k-warn" data-kpi="amber">
-        <span class="ic"><zed-dash-icon name="info" [size]="22" /></span><b>{{ k.amber }}</b>
+      <div class="tf k-warn" data-kpi="amber"><b>{{ k.amber }}</b>
         <span class="lb">{{ 'Watch' | t: 'staff.tatDashboard.concerns.tone.amber' }}</span>
         <small>{{ 'Slipping; keep an eye on them' | t: 'staff.tatDashboard.concerns.kpi.amber' }}</small>
       </div>
-      <div class="tf k-good" data-kpi="green">
-        <span class="ic"><zed-dash-icon name="checkCircle" [size]="22" /></span><b>{{ k.green }}</b>
+      <div class="tf k-good" data-kpi="green"><b>{{ k.green }}</b>
         <span class="lb">{{ 'On track' | t: 'staff.tatDashboard.concerns.tone.green' }}</span>
         <small>{{ 'Measured and within the TAT' | t: 'staff.tatDashboard.concerns.kpi.green' }}</small>
       </div>
       <div class="tf k-mid" data-kpi="trend">
-        <span class="ic"><zed-dash-icon name="trend" [size]="22" /></span>
         @if (trend(); as tr) {
           <b>{{ pct(tr.percent) }}</b>
           <span class="lb">{{ 'On time this quarter' | t: 'staff.tatDashboard.concerns.kpi.trend' }}</span>

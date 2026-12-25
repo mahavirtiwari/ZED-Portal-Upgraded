@@ -5,11 +5,13 @@
 <!-- 2026-11-18 (approved monitoring design): sub-sections per stage, a date range that follows the stage, the app's steps and the
      submission pending (man-days) in progress, TAT delays on quality check, Excel export of the filtered list. -->
 <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()">
+  <zed-show-all-tick [busy]="loading()" (changed)="load()" />
   <!-- 2026-12-11 (the user): no "Waiting for agency acceptance" button here on any portal; those units are on Allot Assessment (To re-allot). -->
   <!-- 2026-11-21 (audit item 7): the button says while the workbook is being made; a toast when it is ready. -->
   <button type="button" class="btn btn-primary mo-hb" [disabled]="!shown().length || exporting()" [attr.aria-busy]="exporting()" (click)="exportList()"><zed-dash-icon name="download" [size]="16" />{{ exporting() ? ('Exporting…' | t: 'staff.monitoring.exportingButton') : ('Export' | t: 'staff.monitoring.exportButton') }}</button>
   <button type="button" class="btn btn-primary mo-hb" (click)="load()"><zed-dash-icon name="refresh" [size]="16" />{{ 'Refresh' | t: 'staff.monitoring.refreshButton' }}</button>
 </zed-page-head>
+<zed-own-agencies-note />
 <!-- 2026-12-11 (the user, approved design): small filled stage tiles, "Name (total)", no Desktop/Site split (the tabs below have it). -->
 <zed-list-counts class="mo-stages" [compact]="true" [counts]="stageCounts()" [selected]="status() === null ? null : '' + status()" [label]="'Stages' | t: 'staff.monitoring.stages.aria'" (pick)="pickStage($event.key)" />
 

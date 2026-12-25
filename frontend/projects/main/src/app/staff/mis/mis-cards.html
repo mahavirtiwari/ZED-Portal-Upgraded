@@ -30,13 +30,17 @@
     <div class="mx-ban warn">{{ 'Not counted now: {measures}. These indicators show no figure; the others are complete.' | t: 'staff.mis.dashboard.unavailable' : { measures: d.unavailable.join(', ') } }}</div>
   }
 
+  @if (d.part) {
+    <div class="mx-ban" data-part>{{ 'Achieved figures of your own part. The targets are for the whole scheme, so they are not shown here.' | t: 'staff.mis.dashboard.partNote' }}</div>
+  }
+
   <div class="mx-pgrid" [class.is-busy]="loading()">
     @for (c of cards(); track key(c)) {
       @let i = shown(c);
       <article class="mx-pc" [attr.data-card]="c.code">
         <header class="mx-pc-top">
           <span class="goal">{{ c.goalName }}</span>
-          <span [class]="'mx-st mc-status ' + (i.rag ?? 'none')">{{ status(i.rag, i.annualTarget) }}</span>
+          @if (!d.part) { <span [class]="'mx-st mc-status ' + (i.rag ?? 'none')">{{ status(i.rag, i.annualTarget) }}</span> }
         </header>
         <div class="mx-pc-b">
           <h4>{{ c.name }}</h4>
@@ -55,7 +59,7 @@
                 <span>{{ 'Year target' | t: 'staff.mis.cards.yearTarget' }} <b data-fig="annual">{{ amount(i.annualTarget, i.unit) }}</b></span>
               </div>
             </div>
-          } @else {
+          } @else if (!d.part) {
             <div class="mx-nt" data-no-target>
               <span>{{ 'No target set for {fy}' | t: 'staff.mis.cards.noTarget' : { fy: d.fyLabel } }}</span>
               @if (canEdit()) { <a class="btn btn-primary mx-xs" routerLink="/staff/mis-targets" [queryParams]="{ tab: 'grid' }">{{ 'Set target' | t: 'staff.mis.cards.setTarget' }}</a> }

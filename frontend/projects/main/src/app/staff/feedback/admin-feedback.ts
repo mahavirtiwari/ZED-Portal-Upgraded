@@ -8,6 +8,7 @@ import { FeedbackField, FeedbackFieldType, PendingFeedback, StoredFeedbackAnswer
 import { FeedbackCard } from '../../msme/feedback/feedback-card';
 import { levelName } from '../../msme/shared/levels';
 import { PageHead } from '../../msme/shared/page-head';
+import { OwnAgenciesNote, ShowAllTick } from '../show-all-tick';
 import { SideDrawer } from '../side-drawer';
 import { staffCrumbs } from '../staff-crumbs';
 import { StaffRole } from '../staff-menu';
@@ -189,7 +190,7 @@ interface Trend {
  */
 @Component({
   selector: 'zed-admin-feedback',
-  imports: [PageHead, FormsModule, SideDrawer, TextPipe, IndianTimePipe, FeedbackCard, FeedbackModuleTabs],
+  imports: [OwnAgenciesNote, ShowAllTick, PageHead, FormsModule, SideDrawer, TextPipe, IndianTimePipe, FeedbackCard, FeedbackModuleTabs],
   templateUrl: './admin-feedback.html',
   styleUrl: './admin-feedback.scss',
 })
@@ -324,7 +325,7 @@ export class AdminFeedbackPage implements OnInit {
     await this.loadModule(module);
   }
 
-  private async loadModule(module: string): Promise<void> {
+  protected async loadModule(module: string): Promise<void> {
     this.rows.set([]);
     try {
       const params = module ? new HttpParams().set('module', module) : new HttpParams();

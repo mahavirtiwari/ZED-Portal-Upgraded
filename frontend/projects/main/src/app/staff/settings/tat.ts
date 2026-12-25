@@ -38,6 +38,8 @@ export interface TatResponse {
   suggestions: TatSuggestion[];
   /** 2026-12-15 (0167), Handholding only: level → milestone ('2', '3') → status → that milestone's own days (none = same as Milestone 1). */
   milestoneDays?: Record<string, Record<string, Record<string, number>>> | null;
+  /** 2026-12-25: the statuses the Admin left out of the TAT dashboard (every level or scheme). */
+  offDashboard?: string[] | null;
 }
 
 /** 2026-12-15: the handholding milestones whose days the Admin sets one by one (Milestone 1 = the days for every milestone). */
@@ -109,6 +111,8 @@ interface StatusGroup { key: string; label: string; statuses: TatStatus[]; days:
           </div>
           <zed-chip-filter [label]="incentives ? ('Scheme' | t: 'staff.tat.incentives.scheme') : ('Level' | t: 'staff.tat.filter.level')" [chips]="levelChips()" [value]="level()" (valueChange)="pickLevel($event)" />
         </div>
+        <p class="tat-note" data-dashboard-note>{{ incentives ? ('"On TAT dashboard" is for every scheme and is saved at once. A status switched off is left out of every TAT dashboard and count; its days stay as set.' | t: 'staff.tat.days.dashboardNoteSchemes')
+          : ('"On TAT dashboard" is for every level and is saved at once. A status switched off is left out of every TAT dashboard and count; its days stay as set.' | t: 'staff.tat.days.dashboardNote') }}</p>
         <dl class="tat-kpis">
           @for (k of kpis(); track k.label) { <div><dt>{{ k.label }}</dt><dd>{{ k.value + ' ' }}@if (k.sub) { <small>{{ k.sub }}</small> }</dd></div> }
         </dl>
@@ -118,10 +122,11 @@ interface StatusGroup { key: string; label: string; statuses: TatStatus[]; days:
               @if (byMilestone) {
                 @for (m of milestones; track m) { <th class="tat-ms" [attr.data-milestone-head]="m">{{ 'Milestone {n}' | t: 'staff.tat.days.column.milestone' : { n: m } }}</th> }
               } @else { <th class="tat-days">{{ 'Days allowed' | t: 'staff.tat.days.column.days' }}</th> }
+              <th class="tat-on">{{ 'On TAT dashboard' | t: 'staff.tat.days.column.dashboard' }}</th>
             </tr></thead>
             @for (g of groups(); track g.key) {
               <tbody>
-                <tr class="tat-group"><th [attr.colspan]="byMilestone ? milestones.length + 1 : 2" scope="colgroup">{{ g.label + ' ' }}@if (g.days) { <small>{{ '{days} days in all' | t: 'staff.tat.days.groupDays' : { days: g.days } }}</small> }</th></tr>
+                <tr class="tat-group"><th [attr.colspan]="byMilestone ? milestones.length + 2 : 3" scope="colgroup">{{ g.label + ' ' }}@if (g.days) { <small>{{ '{days} days in all' | t: 'staff.tat.days.groupDays' : { days: g.days } }}</small> }</th></tr>
                 @for (s of g.statuses; track s.code) {
                   <tr [attr.data-status]="s.code" [class.is-off]="s.final">
                     <td><b>{{ statusName(s) }}</b>@if (!levelFlow() && s.systemText && s.systemText.toLowerCase() !== statusName(s).toLowerCase()) { <small class="sub">{{ s.systemText }}</small> }</td>
@@ -151,6 +156,15 @@ interface StatusGroup { key: string; label: string; statuses: TatStatus[]; days:
                       }
                     </td>
                     }
+                    <td class="tat-on">
+                      @if (!s.final) {
+                        <label class="form-check form-switch tat-sw">
+                          <input type="checkbox" class="form-check-input" role="switch" [checked]="onDashboard(s.code)" [disabled]="busy()" (change)="setOnDashboard(s, $any($event.target))"
+                                 [attr.aria-label]="'On TAT dashboard: {status}' | t: 'staff.tat.days.dashboardAria' : { status: statusName(s) }" />
+                          <span>{{ onDashboard(s.code) ? ('Shown' | t: 'staff.tat.days.shown') : ('Not shown' | t: 'staff.tat.days.notShown') }}</span>
+                        </label>
+                      }
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -274,6 +288,8 @@ interface StatusGroup { key: string; label: string; statuses: TatStatus[]; days:
     .tat-group > th { background: var(--zt-tint) !important; color: var(--zt-ink) !important; font-size: 13px; font-weight: 700; padding: 7px 12px; }
     .tat-group small { margin-left: 8px; font-weight: 600; color: #5f6f70; }
     .tat-days { width: 190px; }
+    .tat-on { width: 170px; } .tat-sw { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; min-height: 0; font-size: 13px; cursor: pointer; } .tat-sw input { float: none; margin: 0; }
+    .tat-note { margin: 0 0 12px; font-size: 13px; color: #3d5559; }
     .tat-ms { width: 170px; vertical-align: top; }
     .tat-same { display: block; margin-top: 3px; font-size: 11.5px; color: #5f6f70; }
     .tat-input { display: flex; align-items: center; gap: 8px; }
@@ -438,6 +454,26 @@ export class TatPage {
   protected milestonePlaceholder(code: string, milestone: number): string {
     const first = this.draft()[code] ?? null;
     return milestone > 1 && first !== null ? `${first}` : t('staff.tat.days.placeholder', 'No TAT');
+  }
+
+  /** 2026-12-25 (the user: "Keep option to disable or enable any status that will not be the part of the TAT dashboard"). */
+  protected onDashboard(code: string): boolean {
+    return !(this.data()?.offDashboard ?? []).includes(code);
+  }
+
+  /** Saved at once, apart from the days being edited. */
+  protected async setOnDashboard(s: TatStatus, box: HTMLInputElement): Promise<void> {
+    this.busy.set(true);
+    try {
+      const res = await firstValueFrom(this.http.put<MessageResponse & { offDashboard: string[] }>(`${this.api}/dashboard-statuses`, { status: s.code, shown: box.checked }));
+      this.data.update((d) => (d ? { ...d, offDashboard: res.offDashboard } : d));
+      this.toast.success(t('staff.tat.toast.dashboard', 'TAT dashboard'), res.message);
+    } catch (err) {
+      box.checked = this.onDashboard(s.code);
+      this.toast.error(t('staff.tat.toast.dashboard', 'TAT dashboard'), apiErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected pickLevel(code: string): void {

@@ -88,7 +88,7 @@ export const DASHBOARD_ACCESS_API = '/api/staff/accounts/dashboard-access';
                                 }
                               </span>
                             } @else {
-                              <small [class.off]="!c.on">{{ whatLabel(c.what) }}</small>
+                              <small [class.off]="!c.on">{{ whatLabel(r.type.endsWith('MasterAdmin') && c.what === 'states' ? 'own-agencies' : c.what) }}</small>
                             }
                           </span>
                         }
@@ -103,6 +103,7 @@ export const DASHBOARD_ACCESS_API = '/api/staff/accounts/dashboard-access';
           </tbody>
         </table>
       </div>
+      <p class="dx-legend" data-all-note>{{ '"Show all" lets the login tick it on its dashboards; until then a Master Admin sees the agencies it created, and an agency sees its own and its team\'s steps. Assessors, consultants and officers always see only their own steps.' | t: 'staff.userManagement.dashboardAccess.allNote' }}</p>
       <p class="dx-legend">{{ 'TAT shows the delays of the cases within the reach of the login. Financial is read only: the tabs given, or the own payouts of an agency. MIS is view only unless "View and edit targets" is chosen. Unit names are shown in full on every dashboard.' | t: 'staff.userManagement.dashboardAccess.legend' }}</p>
       <div drawer-foot class="dx-foot">
         <button type="button" class="btn btn-secondary" (click)="closed.emit()">{{ 'Close' | t: 'staff.userManagement.dashboardAccess.close' }}</button>
@@ -210,6 +211,7 @@ export class DashboardAccessPanel {
       case 'financial': return t('staff.userManagement.dashboardAccess.dash.financial', 'Financial');
       case 'mis': return t('staff.userManagement.dashboardAccess.dash.mis', 'MIS');
       case 'incentives': return t('staff.userManagement.dashboardAccess.dash.incentives', 'Incentives');
+      case 'all': return t('staff.userManagement.dashboardAccess.dash.all', 'Show all');
       default: return d;
     }
   }
@@ -220,6 +222,7 @@ export class DashboardAccessPanel {
       case 'financial': return t('staff.userManagement.dashboardAccess.dashSub.financial', 'Subsidies and payouts');
       case 'mis': return t('staff.userManagement.dashboardAccess.dashSub.mis', 'Targets and progress');
       case 'incentives': return t('staff.userManagement.dashboardAccess.dashSub.incentives', 'Scheme dashboard');
+      case 'all': return t('staff.userManagement.dashboardAccess.dashSub.all', 'The tick on its dashboards');
       default: return '';
     }
   }
@@ -250,6 +253,11 @@ export class DashboardAccessPanel {
       case 'incentives': return t('staff.userManagement.dashboardAccess.what.incentives', 'Incentives tab');
       case 'own': return t('staff.userManagement.dashboardAccess.option.own', 'Own cases');
       case 'view': return t('staff.userManagement.dashboardAccess.option.view', 'View only');
+      case 'own-agencies': return this.portal() === 'consultancy' ? t('staff.userManagement.dashboardAccess.what.ownOrgs', 'The organisations it created')
+        : t('staff.userManagement.dashboardAccess.what.ownAgencies', 'The agencies it created');
+      case 'all-agencies': return this.portal() === 'consultancy' ? t('staff.userManagement.dashboardAccess.what.allOrgs', 'Every organisation in its sector, states and levels')
+        : t('staff.userManagement.dashboardAccess.what.allAgencies', 'Every agency in its sector, states and levels');
+      case 'all-steps': return t('staff.userManagement.dashboardAccess.what.allSteps', "Every step of its own cases, the unit's and the Operation Admin's too");
       default: return w ?? '';
     }
   }

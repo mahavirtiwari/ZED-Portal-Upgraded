@@ -1,4 +1,5 @@
 <zed-page-head [crumbs]="crumbs()" [title]="'MIS Dashboard' | t: 'staff.mis.dashboard.title'" [subtitle]="updated()" [level]="1">
+  <zed-show-all-tick [busy]="busyTab()" (changed)="showAll()" />
   @if (data()?.canEdit) {
     <a class="btn btn-primary mx-btn" routerLink="/staff/mis-targets"><svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></svg>{{ 'Targets' | t: 'staff.mis.dashboard.targetsButton' }}</a>
   }
@@ -9,6 +10,7 @@
   </button>
   <button type="button" class="btn btn-primary mx-btn" [disabled]="busyTab()" (click)="refresh()" data-head="refresh"><svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>{{ 'Refresh' | t: 'staff.mis.dashboard.refreshButton' }}</button>
 </zed-page-head>
+<zed-own-agencies-note />
 
 <div class="mx-tabs" role="tablist">
   @for (x of tabs(); track x.key) {
@@ -90,7 +92,9 @@
   @if (d.unavailable.length) {
     <div class="mx-ban warn" data-unavailable>{{ 'Not counted now: {measures}. These indicators show no figure; the others are complete.' | t: 'staff.mis.dashboard.unavailable' : { measures: unavailable() } }}</div>
   }
-  @if (tiles().none && tiles().total) {
+  @if (d.part) {
+    <div class="mx-ban" data-part>{{ 'Achieved figures of your own part. The targets are for the whole scheme, so they are not shown here.' | t: 'staff.mis.dashboard.partNote' }}</div>
+  } @else if (tiles().none && tiles().total) {
     <div class="mx-ban warn" data-no-targets>
       <svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></svg>
       <div class="mx-grow"><b>{{ '{n} of {total} indicators have no target for {period}' | t: 'staff.mis.dashboard.noTargetsHeading' : { n: tiles().none, total: tiles().total, period: d.period.label } }}</b>
@@ -99,6 +103,7 @@
     </div>
   }
 
+  @if (!d.part) {
   <div class="mx-kpis" [class.is-busy]="loading()">
     @for (k of kpis(); track k.key) {
       <div [class]="'mx-kpi ' + k.css" [attr.data-tile]="k.key">
@@ -107,16 +112,19 @@
       </div>
     }
   </div>
+  }
 
   <section class="mx-card" aria-labelledby="md-score-h">
     <div class="mx-card-h">
       <h3 id="md-score-h">{{ 'Scorecard' | t: 'staff.mis.dashboard.scorecard' }}</h3>
       <span class="mx-hint">{{ d.period.label }}</span>
       <ul class="mx-legend mx-right">
+        @if (!d.part) {
         <li><span class="mx-st green">{{ 'On track' | t: 'staff.mis.rag.green' }}</span></li>
         <li><span class="mx-st amber">{{ 'Watch' | t: 'staff.mis.rag.amber' }}</span></li>
         <li><span class="mx-st red">{{ 'Behind' | t: 'staff.mis.rag.red' }}</span></li>
         <li><span class="mx-st">{{ 'No target' | t: 'staff.mis.rag.none' }}</span></li>
+        }
         <li><span class="sw"></span>{{ 'Frozen month' | t: 'staff.mis.dashboard.frozenKey' }}</li>
       </ul>
     </div>
@@ -125,18 +133,18 @@
       <thead><tr>
         <th style="width: 26%">{{ 'Indicator' | t: 'staff.mis.column.indicator' }}</th>
         <th>{{ 'Owner' | t: 'staff.mis.column.owner' }}</th>
-        <th class="num">{{ 'Target' | t: 'staff.mis.column.target' }}</th>
+        @if (!d.part) { <th class="num">{{ 'Target' | t: 'staff.mis.column.target' }}</th> }
         <th class="num">{{ 'Achieved' | t: 'staff.mis.column.achieved' }}</th>
-        <th class="num">{{ '%' | t: 'staff.mis.column.percent' }}</th>
-        <th>{{ 'Status' | t: 'staff.mis.column.status' }}</th>
+        @if (!d.part) { <th class="num">{{ '%' | t: 'staff.mis.column.percent' }}</th>
+        <th>{{ 'Status' | t: 'staff.mis.column.status' }}</th> }
         <th>{{ 'Trend' | t: 'staff.mis.column.trend' }}</th>
         <th class="num">{{ 'Projected' | t: 'staff.mis.column.projected' }}</th>
         <th><span class="visually-hidden">{{ 'Notes' | t: 'staff.mis.column.notes' }}</span></th>
       </tr></thead>
       <tbody>
         @for (g of goals(); track g.goalId) {
-          <tr class="mx-grp goal"><td colspan="9"><span class="gn">{{ g.goalName }}</span>
-            <span class="gs">{{ '{n} indicators · {green} on track · {red} behind' | t: 'staff.mis.dashboard.goalSummary' : { n: g.rows.length, green: g.green, red: g.red } }}</span></td></tr>
+          <tr class="mx-grp goal"><td [attr.colspan]="d.part ? 6 : 9"><span class="gn">{{ g.goalName }}</span>
+            <span class="gs">@if (d.part) { {{ '{n} indicators' | t: 'staff.mis.dashboard.goalCount' : { n: g.rows.length } }} } @else { {{ '{n} indicators · {green} on track · {red} behind' | t: 'staff.mis.dashboard.goalSummary' : { n: g.rows.length, green: g.green, red: g.red } }} }</span></td></tr>
           @for (r of g.rows; track r.indicatorId) {
             <tr [attr.data-indicator]="r.code">
               <td><b>{{ r.name }}</b>
@@ -147,14 +155,16 @@
                 }
               </td>
               <td>@if (r.ownerName) { {{ r.ownerName }} } @else { <span class="mx-notset">{{ 'No owner' | t: 'staff.mis.targets.form.noOwner' }}</span> }</td>
-              <td class="num">@if (r.target !== null) { {{ amount(r.target, r.unit) }} } @else { <span class="mx-notset">{{ 'Not set' | t: 'staff.mis.dashboard.notSet' }}</span> }</td>
+              @if (!d.part) { <td class="num">@if (r.target !== null) { {{ amount(r.target, r.unit) }} } @else { <span class="mx-notset">{{ 'Not set' | t: 'staff.mis.dashboard.notSet' }}</span> }</td> }
               <td class="num"><b>{{ amount(r.achieved, r.unit) }}</b></td>
+              @if (!d.part) {
               <td class="num">
                 @if (r.percent !== null) {
                   <span class="mx-pct">{{ percent(r.percent) }}<span class="bar"><span [class]="'bg-' + (r.rag ?? 'none')" [style.width.%]="barWidth(r.percent)"></span></span></span>
                 } @else { – }
               </td>
               <td><span [class]="'mx-st chip ' + (r.rag ?? 'none')">{{ ragText(r.rag, r.target) }}</span></td>
+              }
               <td>
                 <span class="spark" role="img" [attr.aria-label]="'Month by month' | t: 'staff.mis.dashboard.trendAria'">
                   @for (b of r.bars; track b.month) {
@@ -172,7 +182,7 @@
             </tr>
           }
         } @empty {
-          <tr><td colspan="9"><div class="no-data">{{ 'No indicators' | t: 'staff.mis.dashboard.noIndicators' }}</div></td></tr>
+          <tr><td [attr.colspan]="d.part ? 6 : 9"><div class="no-data">{{ 'No indicators' | t: 'staff.mis.dashboard.noIndicators' }}</div></td></tr>
         }
       </tbody>
     </table>
@@ -183,9 +193,9 @@
   <section class="mx-card" aria-labelledby="md-heat-h">
     <div class="mx-card-h">
       <h3 id="md-heat-h">{{ 'By state' | t: 'staff.mis.heat.heading' }}</h3>
-      <span class="mx-hint">{{ '% of the state\'s target where one is set; otherwise the achieved figure.' | t: 'staff.mis.heat.hint' }}</span>
+      <span class="mx-hint">@if (d.part) { {{ 'The achieved figure of each state.' | t: 'staff.mis.heat.partHint' }} } @else { {{ '% of the state\'s target where one is set; otherwise the achieved figure.' | t: 'staff.mis.heat.hint' }} }</span>
     </div>
-    <div class="mx-card-b"><zed-mis-heatmap [heat]="d.heat" /></div>
+    <div class="mx-card-b"><zed-mis-heatmap [heat]="d.heat" [part]="!!d.part" /></div>
   </section>
 
   <section class="mx-card" aria-labelledby="md-notes-h">

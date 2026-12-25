@@ -99,6 +99,7 @@ describe('AdminFeedbackPage', () => {
     http = TestBed.inject(HttpTestingController);
     el = fixture.nativeElement;
     fixture.detectChanges();
+    http.expectOne('/api/staff/dashboard-reach').flush({ kind: 'agencies', canShowAll: false, ownAgencies: 1, notLinked: 0 });   // 2026-12-25
     http.expectOne('/api/staff/feedback/responses/options').flush({ states: [], levels: [], entities: [], modules: ['Certification'], module: 'Certification' });
     await settle();
     http.expectOne((r) => r.url === '/api/staff/feedback/responses').flush({ rows: [row(1, 'assessment', 5)], capped: false, module: 'Certification' });

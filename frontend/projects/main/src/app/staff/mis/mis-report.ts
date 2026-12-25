@@ -5,6 +5,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
+import { ShowAllState } from '../show-all';
 import { TextPipe, t } from '../../content/page-text';
 import {
   MIS_DASHBOARD_API, MIS_MEETINGS_API, MisCardsResponse, MisDashboardResponse, MisMeetingsResponse, actionStatusText, cardStatusText, dayText, directionText, kindText,
@@ -53,9 +54,9 @@ export const MIS_PRINT = new InjectionToken<() => void>('MIS_PRINT', { providedI
           <table class="mr-table">
             <thead><tr>
               <th>{{ 'Card' | t: 'staff.mis.cards.column.card' }}</th><th>{{ 'Indicator' | t: 'staff.mis.column.indicator' }}</th>
-              <th class="num">{{ 'Achieved (YTD)' | t: 'staff.mis.cards.ytdAchieved' }}</th><th class="num">{{ 'Target (YTD)' | t: 'staff.mis.cards.ytdTarget' }}</th>
+              <th class="num">{{ 'Achieved (YTD)' | t: 'staff.mis.cards.ytdAchieved' }}</th>@if (!c.part) { <th class="num">{{ 'Target (YTD)' | t: 'staff.mis.cards.ytdTarget' }}</th>
               <th class="num">{{ 'Annual target' | t: 'staff.mis.cards.annualTarget' }}</th><th class="num">{{ '%' | t: 'staff.mis.column.percent' }}</th>
-              <th>{{ 'Status' | t: 'staff.mis.mom.column.status' }}</th>
+              <th>{{ 'Status' | t: 'staff.mis.mom.column.status' }}</th> }
             </tr></thead>
             <tbody>
               @for (card of shownCards(); track $index) {
@@ -64,9 +65,9 @@ export const MIS_PRINT = new InjectionToken<() => void>('MIS_PRINT', { providedI
                   <tr [attr.data-card-item]="i.code">
                     <td>{{ card.name }}</td>
                     <td>{{ i.name }}@if (i.direction === 'Lower') { <small>{{ direction(i.direction) }}</small> }</td>
-                    <td class="num">{{ amount(i.ytdAchieved, i.unit) }}</td><td class="num">{{ amount(i.ytdTarget, i.unit) }}</td>
+                    <td class="num">{{ amount(i.ytdAchieved, i.unit) }}</td>@if (!c.part) { <td class="num">{{ amount(i.ytdTarget, i.unit) }}</td>
                     <td class="num">{{ amount(i.annualTarget, i.unit) }}</td><td class="num">{{ percent(i.percent) }}</td>
-                    <td><span [class]="'chip ' + (i.rag ?? 'none')">{{ cardStatus(i.rag, i.annualTarget) }}</span></td>
+                    <td><span [class]="'chip ' + (i.rag ?? 'none')">{{ cardStatus(i.rag, i.annualTarget) }}</span></td> }
                   </tr>
                 }
               } @empty {
@@ -121,18 +122,18 @@ export const MIS_PRINT = new InjectionToken<() => void>('MIS_PRINT', { providedI
           <table class="mr-table">
             <thead><tr>
               <th>{{ 'Indicator' | t: 'staff.mis.column.indicator' }}</th><th>{{ 'Owner' | t: 'staff.mis.column.owner' }}</th>
-              <th class="num">{{ 'Target' | t: 'staff.mis.column.target' }}</th><th class="num">{{ 'Achieved' | t: 'staff.mis.column.achieved' }}</th>
-              <th class="num">{{ '%' | t: 'staff.mis.column.percent' }}</th><th>{{ 'RAG' | t: 'staff.mis.column.rag' }}</th>
-              <th class="num">{{ 'Projected' | t: 'staff.mis.column.projected' }}</th><th>{{ 'Projected RAG' | t: 'staff.mis.column.projectedRag' }}</th>
+              @if (!d.part) { <th class="num">{{ 'Target' | t: 'staff.mis.column.target' }}</th> }<th class="num">{{ 'Achieved' | t: 'staff.mis.column.achieved' }}</th>
+              @if (!d.part) { <th class="num">{{ '%' | t: 'staff.mis.column.percent' }}</th><th>{{ 'RAG' | t: 'staff.mis.column.rag' }}</th> }
+              <th class="num">{{ 'Projected' | t: 'staff.mis.column.projected' }}</th>@if (!d.part) { <th>{{ 'Projected RAG' | t: 'staff.mis.column.projectedRag' }}</th> }
             </tr></thead>
             <tbody>
               @for (r of d.rows; track r.indicatorId; let i = $index) {
                 @if (i === 0 || d.rows[i - 1].goalId !== r.goalId) { <tr class="goal"><td colspan="8">{{ r.goalName }}</td></tr> }
                 <tr [attr.data-indicator]="r.code">
                   <td>{{ r.name }}<small>{{ kind(r.kind) }}@if (r.direction === 'Lower') { · {{ direction(r.direction) }} }</small></td><td>{{ r.ownerName || '–' }}</td>
-                  <td class="num">{{ amount(r.target, r.unit) }}</td><td class="num">{{ amount(r.achieved, r.unit) }}</td>
-                  <td class="num">{{ percent(r.percent) }}</td><td><span [class]="'chip ' + (r.rag ?? 'none')">{{ rag(r.rag, r.target) }}</span></td>
-                  <td class="num">{{ amount(r.projected, r.unit) }}</td><td><span [class]="'chip ' + (r.projectedRag ?? 'none')">{{ rag(r.projectedRag, r.target) }}</span></td>
+                  @if (!d.part) { <td class="num">{{ amount(r.target, r.unit) }}</td> }<td class="num">{{ amount(r.achieved, r.unit) }}</td>
+                  @if (!d.part) { <td class="num">{{ percent(r.percent) }}</td><td><span [class]="'chip ' + (r.rag ?? 'none')">{{ rag(r.rag, r.target) }}</span></td> }
+                  <td class="num">{{ amount(r.projected, r.unit) }}</td>@if (!d.part) { <td><span [class]="'chip ' + (r.projectedRag ?? 'none')">{{ rag(r.projectedRag, r.target) }}</span></td> }
                 </tr>
               } @empty {
                 <tr><td colspan="8">{{ 'No indicators' | t: 'staff.mis.dashboard.noIndicators' }}</td></tr>
@@ -210,7 +211,7 @@ export class MisReportPage {
   protected readonly cardsScope = computed(() => {
     const c = this.cards();
     const state = this.query['state'] ? c?.states.find((s) => s.code === this.query['state'])?.name ?? '' : '';
-    return state || (c?.scopeStates ? c.scopeStates.join(', ') || t('staff.mis.dashboard.noStates', 'no state') : t('staff.mis.report.allIndia', 'All India'));
+    return state || (c?.scopeStates ? c.scopeStates.join(', ') || t('staff.mis.dashboard.noStates', 'no state') : c?.part ? t('staff.mis.report.ownPart', 'Your own part') : t('staff.mis.report.allIndia', 'All India'));
   });
 
   /** The MoM / ATR's items that pass the filters picked on the tab. */
@@ -236,7 +237,7 @@ export class MisReportPage {
   protected readonly generated = computed(() => (this.data() ? formatDate(this.data()!.generatedAt, 'd MMM yyyy, h:mm a', 'en-US') : ''));
   protected readonly scope = computed(() => {
     const s = this.data()?.scopeStates;
-    return s ? (s.length ? s.join(', ') : t('staff.mis.dashboard.noStates', 'no state')) : t('staff.mis.report.allIndia', 'All India');
+    return s ? (s.length ? s.join(', ') : t('staff.mis.dashboard.noStates', 'no state')) : this.data()?.part ? t('staff.mis.report.ownPart', 'Your own part') : t('staff.mis.report.allIndia', 'All India');
   });
 
   protected readonly heat = computed(() => {
@@ -266,6 +267,7 @@ export class MisReportPage {
   });
 
   constructor() {
+    if (this.query['all'] === 'true') inject(ShowAllState).set(true);   // the dashboard's "Show all"; the server checks it
     void this.load();
   }
 

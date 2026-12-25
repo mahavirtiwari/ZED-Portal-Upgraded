@@ -1,5 +1,5 @@
 import { formatDate } from '@angular/common';
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage, AuthService } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
@@ -257,7 +257,13 @@ const TREND_COLORS = ['var(--zt-mid)', '#2f9e58'];
         <ng-content />
       </div>
 
-      @if (data(); as d) {
+      @if (folded() && data()) {
+        <button type="button" class="btn btn-secondary an-more-charts no-export" [attr.aria-expanded]="charts()" (click)="charts.set(!charts())" data-charts>
+          {{ charts() ? ('Hide the charts of these units' | t: 'staff.dashboard.analytics.chartsHide') : ('Show the charts of these units (trend, size, states, sectors)' | t: 'staff.dashboard.analytics.chartsShow') }}</button>
+      }
+      @if (folded() && !charts()) {
+        <!-- 2026-12-25: an agency's and an assessor's own work is on top; these open on the button. -->
+      } @else if (data(); as d) {
         <div class="an-mid">
           <div class="an-card an-trend" data-export="trend">
             <div class="an-card-head">
@@ -382,6 +388,10 @@ export class StaffAnalytics {
     const mine = all.filter((v) => user.screens!.includes(`${this.system}:dash-${v}`));
     return mine.length ? mine : all;
   })();
+
+  /** The registration charts are folded until the button is pressed (a login with its own work section). */
+  readonly folded = input(false);
+  readonly charts = signal(false);
 
   /** An agency or assessor: the status cards count its own allotments (StaffDashboardController's ownOnly). */
   protected readonly ownOnly = ([StaffRole.Agency, StaffRole.DesktopAssessor] as number[]).includes(inject(AuthService).currentUser()?.roleId ?? 0);

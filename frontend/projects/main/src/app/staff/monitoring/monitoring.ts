@@ -15,6 +15,7 @@ import { PagedView, PagerComponent } from '../pager';
 import { UnitEmailMatch } from '../unit-email-search';
 import { HANDHOLDING_LEVEL_CODES, levelCodes, levelName } from '../../msme/shared/levels';
 import { PageHead } from '../../msme/shared/page-head';
+import { OwnAgenciesNote, ShowAllTick } from '../show-all-tick';
 import { ListCount, ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
 import { StaffRole } from '../staff-menu';
@@ -67,7 +68,7 @@ const DELAY_TINT: Record<string, FilterChip['tint']> = { 'on-time': 'green', lt1
 
 @Component({
   selector: 'zed-staff-monitoring',
-  imports: [FormsModule, PagerComponent, PageHead, ListCounts, DashIcon, ChipFilter, SamePanCount, TextPipe, PersonLink, SideDrawer],
+  imports: [OwnAgenciesNote, ShowAllTick, FormsModule, PagerComponent, PageHead, ListCounts, DashIcon, ChipFilter, SamePanCount, TextPipe, PersonLink, SideDrawer],
   // 2026-12-08 (approved monitoring option A): the compact list and the case panel are styled in styles/_monitoring.scss (.mo-page).
   host: { class: 'list-v2 d-block mo-page' },
   templateUrl: './monitoring.html',

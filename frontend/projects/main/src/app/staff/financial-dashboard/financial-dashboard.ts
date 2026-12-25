@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { PageHead } from '../../msme/shared/page-head';
+import { OwnAgenciesNote, ShowAllTick } from '../show-all-tick';
 import { staffCrumbs } from '../staff-crumbs';
 import { FinCasesDrawer } from './fin-cases-drawer';
 import {
@@ -35,7 +36,7 @@ const TOP_STATES = 8;
  */
 @Component({
   selector: 'zed-financial-dashboard',
-  imports: [PageHead, TextPipe, FormsModule, DashIcon, FinCasesDrawer],
+  imports: [OwnAgenciesNote, ShowAllTick, PageHead, TextPipe, FormsModule, DashIcon, FinCasesDrawer],
   templateUrl: './financial-dashboard.html',
   styleUrls: ['./financial-dashboard.scss', './fin-charts.scss'],
 })

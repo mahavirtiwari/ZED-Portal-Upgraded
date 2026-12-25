@@ -1,10 +1,14 @@
-import { formatDate } from '@angular/common';
-import { Component, computed, input, output, signal } from '@angular/core';
-import { DashIcon } from '../../msme/dashboard/dash-icon';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { TextPipe, t } from '../../content/page-text';
+import { DashboardReachStore } from '../show-all-tick';
 import {
-  TatDashboardResponse, TatJourneyStage, TatLevelRow, TatPick, TatStageCount, TatStageDays, tatDays, tatMeter, tatModuleName, tatOwnerName,
+  TatDashboardResponse, TatJourneyStage, TatLevelRow, TatPick, TatStageCount, TatStageDays, tatDays, tatMeter, tatModuleName, tatMonth, tatOwnerName,
 } from './tat-dashboard.api';
+import { TatColumns } from './tat-columns';
+import { TatMyCases } from './tat-my-cases';
+import { TatOrgTable } from './tat-org-table';
+import { TatPersonTable } from './tat-person-table';
+import { TatStepBars } from './tat-step-bars';
 
 /** The figures of a milestone or level card (open now or finished in the 13 months read). */
 interface CardRow {
@@ -34,18 +38,59 @@ const UNIT = '#d9b26a';
  * the TAT; the handholding per milestone too), the handholding's milestone-wise TAT (open now or completed: end to end and where the days
  * go), the late cases (how far past and the most late) and the cases closed within TAT over 12 months. The unit's own time is shown apart
  * and not counted as late against any team.
+ * 2026-12-25 (approved role dashboards): first what the login works with: a person its cases, an agency its assessors, an admin login the
+ * agencies; then how long the steps take and the months.
  */
 @Component({
   selector: 'zed-tat-open',
-  imports: [TextPipe, DashIcon],
+  imports: [TextPipe, TatColumns, TatMyCases, TatOrgTable, TatPersonTable, TatStepBars],
   templateUrl: './tat-open.html',
   styleUrls: ['./tat-ui.scss', './tat-open.scss'],
 })
 export class TatOpen {
+  protected readonly reach = inject(DashboardReachStore).reach;
   readonly data = input.required<TatDashboardResponse>();
   /** The page's milestone filter ('' = all). */
   readonly milestone = input('');
+  /** The handholding's words (organisations and consultants). */
+  readonly orgWord = input(false);
   readonly drill = output<TatDrill>();
+  /** A step to review ("module|kind|key"); every step ("Completed steps"). */
+  readonly review = output<string>();
+  readonly steps = output<void>();
+
+  protected readonly view = computed(() => this.data().view ?? 'admin');
+  /** The cases are seen from start to end (not only the login's own part): the end-to-end TAT and the closed cases say something. */
+  protected readonly whole = computed(() => this.view() === 'admin' || !!this.data().showingAll);
+  /** The one module shown ('' = several). */
+  protected readonly module = computed(() => { const m = this.modules(); return m.length === 1 ? m[0] : ''; });
+
+  protected readonly orgsHeading = computed(() => {
+    const org = this.orgWord();
+    const mine = this.reach()?.kind === 'agencies' && !this.data().showingAll;
+    return mine ? (org ? t('staff.tatDashboard.open.myOrgs', 'My consultant organisations') : t('staff.tatDashboard.open.myAgencies', 'My agencies'))
+      : org ? t('staff.tatDashboard.open.allOrgs', 'All consultant organisations') : t('staff.tatDashboard.open.allAgencies', 'All agencies');
+  });
+  protected readonly orgsSub = computed(() => this.data().showingAll && (this.data().insights?.organisations ?? []).some((o) => o.other)
+    ? t('staff.tatDashboard.open.otherSub', 'Shaded ones were created by another login. Click a row for its stages and people.')
+    : t('staff.tatDashboard.open.orgsSub', 'Most late first. Click a row for its stages and people.'));
+  protected readonly barsHeading = computed(() => this.view() === 'person' ? t('staff.tatDashboard.bars.mine', 'How long my steps take')
+    : this.view() === 'agency' ? t('staff.tatDashboard.bars.ours', 'How long our steps take') : t('staff.tatDashboard.bars.each', 'How long each step takes'));
+  protected readonly monthsHeading = computed(() => this.view() === 'person' ? t('staff.tatDashboard.months.mine', 'Steps I finished')
+    : this.view() === 'agency' ? t('staff.tatDashboard.months.ours', 'Steps we finished') : t('staff.tatDashboard.months.all', 'Steps finished'));
+  protected readonly closedHeading = computed(() => {
+    switch (this.module()) {
+      case 'Assessment': return t('staff.tatDashboard.trend.certificates', 'Certificates issued');
+      case 'Handholding': return t('staff.tatDashboard.trend.milestones', 'Milestones completed');
+      case 'Surveillance': return t('staff.tatDashboard.trend.surveillance', 'Surveillance completed');
+      case 'Incentives': return t('staff.tatDashboard.trend.incentives', 'Incentive applications closed');
+      default: return t('staff.tatDashboard.trend.cases', 'Cases closed');
+    }
+  });
+  protected readonly months = computed(() => (this.data().summary.stepMonths ?? []).map((m) => ({
+    key: m.month, label: tatMonth(m.month, true), within: m.within, late: m.late,
+    aria: t('staff.tatDashboard.months.aria', '{month}: {within} of {count} steps finished in time', { month: tatMonth(m.month), within: m.within, count: m.finished }),
+  })));
 
   /** The journey's milestone switch (0 = all) and the milestone cards' mode. */
   protected readonly ms = signal(0);
@@ -83,9 +128,6 @@ export class TatOpen {
       average: open ? daySum / open : null,
     };
   });
-
-  /** The on-time ring: the share as a dash of a 100-long circle. */
-  protected readonly ring = computed(() => `${this.strip().percent ?? 0} 100`);
 
   protected countOf(s: TatJourneyStage): TatStageCount {
     const m = s.module === 'Handholding' ? this.ms() : 0;
@@ -138,6 +180,7 @@ export class TatOpen {
     if (s.unitHeld) return t('staff.tatDashboard.journey.withUnit', "unit's time");
     if (c.cases === (c.withUnit ?? 0)) return t('staff.tatDashboard.journey.allWithUnit', 'all with the unit');
     if (c.delayed) return t('staff.tatDashboard.journey.late', '{count} late', { count: c.delayed });
+    if (!c.within) return t('staff.tatDashboard.journey.noTat', 'no TAT set');   // 2026-12-25: neither late nor on time
     return c.within === c.cases - (c.withUnit ?? 0) ? t('staff.tatDashboard.journey.allOnTime', 'all on time') : t('staff.tatDashboard.journey.onTime', '{count} on time', { count: c.within });
   }
 
@@ -191,6 +234,14 @@ export class TatOpen {
     this.drill.emit({ title: t('staff.tatDashboard.milestones.drill', 'Milestone {n}', { n }), pick: { kind: 'open', pickModule: 'Handholding', milestone: String(n) }, count });
   }
 
+  protected openUnit(): void {
+    this.drill.emit({ title: t('staff.tatDashboard.facts.unitTitle', 'With the unit'), pick: { kind: 'msme' }, count: this.strip().unit });
+  }
+
+  protected openNoTat(): void {
+    this.drill.emit({ title: t('staff.tatDashboard.tile.noTat', 'No TAT set'), pick: { kind: 'no-tat' }, count: this.strip().noTat });
+  }
+
   // ------------------------------------------------------------------ late cases, trend
 
   protected readonly ageing = computed(() => this.data().summary.ageing);
@@ -200,32 +251,21 @@ export class TatOpen {
     this.drill.emit({ title: t('staff.tatDashboard.ageing.drill', '{bucket} days late', { bucket }), pick: { kind: 'delayed', age: bucket }, count });
   }
 
-  protected openAll(): void {
-    this.drill.emit({ title: t('staff.tatDashboard.tile.open', 'Open cases'), pick: { kind: 'open' }, count: this.strip().open });
-  }
-
   protected openLate(): void {
-    this.drill.emit({ title: t('staff.tatDashboard.tile.delayed', 'Delayed'), pick: { kind: 'delayed' }, count: this.strip().late });
+    this.drill.emit({ title: t('staff.tatDashboard.tile.lateCases', 'Late cases'), pick: { kind: 'delayed' }, count: this.strip().late });
   }
 
-  protected readonly trend = computed(() => {
-    const list = this.data().summary.trend;
-    const max = Math.max(1, ...list.map((p) => p.closed));
-    return list.map((p) => {
-      const [y, m] = p.month.split('-').map(Number);
-      const date = new Date(y, m - 1, 1);
-      return { ...p, late: Math.max(0, p.closed - p.within), height: (100 * p.closed) / max, short: formatDate(date, 'MMM', 'en-US'), label: formatDate(date, 'MMM yyyy', 'en-US') };
-    });
-  });
-  protected readonly trendClosed = computed(() => this.trend().reduce((n, p) => n + p.closed, 0));
+  protected readonly trend = computed(() => this.data().summary.trend.map((p) => {
+    const month = `${tatMonth(p.month)} ${p.month.slice(0, 4)}`;
+    return {
+      key: p.month, label: tatMonth(p.month, true), within: p.within, late: Math.max(0, p.closed - p.within),
+      aria: p.closed ? t('staff.tatDashboard.trend.aria3', '{month}: {within} of {closed} closed within TAT', { month, within: p.within, closed: p.closed })
+        : t('staff.tatDashboard.trend.ariaNone', '{month}: none closed', { month }),
+    };
+  }));
 
-  protected openMonth(p: { month: string; label: string; closed: number }): void {
-    this.drill.emit({ title: t('staff.tatDashboard.trend.drill', 'Closed in {month}', { month: p.label }), pick: { kind: 'closed', month: p.month }, count: p.closed });
-  }
-
-  protected trendAria(p: { label: string; closed: number; within: number }): string {
-    return p.closed
-      ? t('staff.tatDashboard.trend.aria3', '{month}: {within} of {closed} closed within TAT', { month: p.label, within: p.within, closed: p.closed })
-      : t('staff.tatDashboard.trend.ariaNone', '{month}: none closed', { month: p.label });
+  protected openMonth(key: string): void {
+    const p = this.data().summary.trend.find((x) => x.month === key);
+    if (p) this.drill.emit({ title: t('staff.tatDashboard.trend.drill', 'Closed in {month}', { month: `${tatMonth(key)} ${key.slice(0, 4)}` }), pick: { kind: 'closed', month: key }, count: p.closed });
   }
 }

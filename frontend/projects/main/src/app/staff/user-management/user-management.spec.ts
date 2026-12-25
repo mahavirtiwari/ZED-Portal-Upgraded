@@ -336,6 +336,40 @@ describe('User management', () => {
       expect(panel.textContent).toContain('Saved.');
     });
 
+    // 2026-12-25 (the user: the "Show all" tick is not automatic, "through admin login it will be there").
+    it('lets the Admin allow "Show all" by user type in the Dashboards panel', async () => {
+      await create(AccountsPage);
+      http.expectOne('/api/staff/accounts').flush(list);
+      await settle();
+      button('Dashboards').click();
+      await settle();
+      const cell = (dashboard: string, kind: string, on: boolean, what: string | null = null) => ({ dashboard, kind, options: [], what, on, chosen: [] });
+      http.expectOne('/api/staff/accounts/dashboard-access').flush({
+        portal: 'main', dashboards: ['tat', 'all'],
+        rows: [
+          { type: 'MasterAdmin', group: 'admin', module: 'Certification', organisation: false, cells: [cell('tat', 'tick', true, 'own-agencies'), cell('all', 'tick', false, 'all-agencies')] },
+          { type: 'AssessmentAgency', group: 'people', module: 'Certification', organisation: true, cells: [cell('tat', 'tick', true), cell('all', 'tick', false, 'all-steps')] },
+          { type: 'DesktopAssessor', group: 'people', module: 'Certification', organisation: false, cells: [cell('tat', 'tick', true), cell('all', 'none', false)] },
+        ],
+      });
+      await settle();
+      const panel = document.querySelector('zed-dashboard-access') as HTMLElement;
+      const at = (t: string, d: string) => panel.querySelector(`[data-cell="${t}:${d}"]`) as HTMLElement;
+      expect(panel.querySelector('[data-all-note]')).not.toBeNull();
+      expect([...panel.querySelectorAll('thead th')].at(-1)!.textContent).toContain('Show all');
+      expect(at('MasterAdmin', 'tat').textContent).toContain('The agencies it created');
+      expect(panel.querySelector('tr[data-type="DesktopAssessor"]')!.querySelectorAll('input').length).toBe(1);
+      (at('MasterAdmin', 'all').querySelector('input') as HTMLInputElement).click();
+      await settle();
+      ([...panel.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Save') as HTMLButtonElement).click();
+      await settle();
+      const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/accounts/dashboard-access');
+      const sent = (put.request.body as { types: { type: string; cells: { dashboard: string; on: boolean }[] }[] }).types;
+      expect(sent.map((x) => [x.type, x.cells.find((c) => c.dashboard === 'all')?.on ?? false])).toEqual([['MasterAdmin', true], ['AssessmentAgency', false], ['DesktopAssessor', false]]);
+      put.flush({ portal: 'main', dashboards: ['tat', 'all'], rows: [] });
+      await settle();
+    });
+
     it('switches the feedback and ratings of each user type in a side panel (2026-12-11)', async () => {
       await create(AccountsPage);
       http.expectOne('/api/staff/accounts').flush(list);

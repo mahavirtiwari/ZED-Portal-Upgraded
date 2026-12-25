@@ -1,8 +1,12 @@
-<zed-page-head [crumbs]="crumbs()" [title]="'TAT Dashboard' | t: 'staff.tatDashboard.title'" [subtitle]="updated()" [level]="1">
+<zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="updated()" [level]="1">
+  <div class="td-actions">
+  <zed-show-all-tick [steps]="true" [busy]="loading()" [orgWord]="orgWord()" (changed)="load()" />
   <button type="button" class="btn btn-primary td-btn" [disabled]="loading()" (click)="load(true)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 4v6h-6M20.49 15a9 9 0 1 1-2.12-9.36L23 10" /></svg> {{ 'Refresh' | t: 'staff.tatDashboard.refreshButton' }}
   </button>
+  </div>
 </zed-page-head>
+<zed-own-agencies-note [orgWord]="orgWord()" />
 
 @if (error()) {
   <div class="alert alert-danger" role="alert">
@@ -43,6 +47,7 @@
       @for (s of stateOptions(); track s.code) { <option [value]="s.code">{{ s.name }}</option> }
     </select>
   </div>
+  @if (!person()) {
   <div class="filter">
     <label class="form-label" for="td-owner">{{ 'Owner' | t: 'staff.tatDashboard.filter.owner' }}</label>
     <select id="td-owner" class="form-select" [ngModel]="filter().owner" (ngModelChange)="set('owner', $event)">
@@ -50,6 +55,7 @@
       @for (o of ownerOptions(); track o) { <option [value]="o">{{ ownerName(o) }}</option> }
     </select>
   </div>
+  }
   <div class="filter td-range">
     <span class="form-label" id="td-range-label">{{ 'Started between' | t: 'staff.tatDashboard.filter.range' }}</span>
     <div class="td-range-inputs" role="group" aria-labelledby="td-range-label">
@@ -71,6 +77,8 @@
     <p class="td-note" data-unavailable>{{ 'Not available now: {modules}. The other figures are complete.' | t: 'staff.tatDashboard.unavailable' : { modules: unavailable() } }}</p>
   }
 
+  <zed-tat-hero [class.is-busy]="loading()" [data]="d" [module]="oneModule()" (drill)="open($event)" />
+
   <div class="td-views" role="tablist" [attr.aria-label]="'Views' | t: 'staff.tatDashboard.view.aria'">
     @for (v of views(); track v.key) {
       <button type="button" role="tab" class="td-view" [id]="'td-tab-' + v.key" [class.on]="view() === v.key" [attr.aria-selected]="view() === v.key"
@@ -84,10 +92,10 @@
   <div id="td-panel" role="tabpanel" [attr.aria-labelledby]="'td-tab-' + view()" [class.is-busy]="loading()">
     @switch (view()) {
       @case ('steps') { @if (d.insights) { <zed-tat-steps [steps]="d.insights.steps" [journey]="d.summary.journey ?? []" (review)="reviewStage($event)" /> } }
-      @case ('stage') { @if (d.insights) { <zed-tat-stage-review [stages]="d.insights.stages" [orgWord]="orgWord()" [query]="query()" [version]="d.generatedAt" [(selected)]="stage" /> } }
-      @case ('people') { @if (d.insights) { <zed-tat-people [insights]="d.insights" [hideNames]="d.hideNames" [orgWord]="orgWord()" (drill)="open($event)" /> } }
+      @case ('stage') { @if (d.insights) { <zed-tat-stage-review [stages]="d.insights.stages" [orgWord]="orgWord()" [person]="person()" [query]="query()" [version]="d.generatedAt" [(selected)]="stage" /> } }
+      @case ('people') { @if (d.insights) { <zed-tat-people [insights]="d.insights" [hideNames]="d.hideNames" [orgWord]="orgWord()" [own]="d.view === 'agency'" (drill)="open($event)" /> } }
       @case ('concerns') { @if (d.insights) { <zed-tat-concerns [insights]="d.insights" [stateFilter]="filter().state" (review)="reviewStage($event)" (state)="set('state', $event)" /> } }
-      @default { <zed-tat-open [data]="d" [milestone]="filter().milestone" (drill)="open($event)" /> }
+      @default { <zed-tat-open [data]="d" [milestone]="filter().milestone" [orgWord]="orgWord()" (drill)="open($event)" (review)="reviewStage($event)" (steps)="view.set('steps')" /> }
     }
   </div>
 } @else if (loading()) {

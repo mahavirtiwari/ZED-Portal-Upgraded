@@ -4,6 +4,7 @@ import { Row } from './dashboard.api';
 import { text } from './dashboard-filters';
 import { PortalSystem } from '../../portal-system';
 import { STAFF_SYSTEM } from '../staff-menu';
+import { AuthService } from '@zed/shared';
 import { StaffAnalytics } from './analytics';
 import { NO_EXPORT, exportElement } from './export';
 import { DashboardPortalSwitchComponent, dashboardSystemProvider } from '../dashboard-portal-switch';
@@ -13,6 +14,9 @@ import { staffCrumbs } from '../staff-crumbs';
 import { TableExport } from '../table-export';
 import { AttentionRow } from './attention-row';
 import { PeopleRow } from './people-row';
+import { MyWorkSection } from './my-work';
+import { OwnAgenciesNote, ShowAllTick } from '../show-all-tick';
+import { StaffRole } from '../staff-menu';
 import { DashboardExportDialog } from './export-dialog';
 import { ExportChoice, ExportSection, KeyedSheet, exportName, flattenSheets, sharePercent } from './dashboard-export';
 import { TextPipe, t } from '../../content/page-text';
@@ -168,12 +172,13 @@ export function cardText(label: string): string {
 @Component({
   selector: 'zed-staff-dashboard',
   providers: [dashboardSystemProvider(['dash-registered', 'dash-certified'])],
-  imports: [StaffAnalytics, NgTemplateOutlet, DecimalPipe, DashboardPortalSwitchComponent, PageHead, AttentionRow, PeopleRow, DashboardExportDialog, TextPipe],
+  imports: [StaffAnalytics, NgTemplateOutlet, DecimalPipe, DashboardPortalSwitchComponent, PageHead, AttentionRow, PeopleRow, DashboardExportDialog, TextPipe, MyWorkSection, OwnAgenciesNote, ShowAllTick],
   template: `
     <!-- One Dashboard Admin (2026-11-07): the portal of this screen; 2026-12-09: and the Incentives dashboard when ticked. -->
     <zed-dashboard-portal-switch [screens]="['dash-registered', 'dash-certified']" [incentives]="true" />
     <div class="dash-export" #exportArea>
     <zed-page-head [crumbs]="crumbs()" [title]="'Dashboard' | t: 'staff.dashboard.title'" [subtitle]="updated()" [level]="1">
+      <zed-show-all-tick class="no-export" [busy]="!!analytics()?.loading()" (changed)="refresh(false)" />
       @if (analytics(); as an) {
         @if (an.views.length > 1) {
           <div class="dash-basis" role="tablist" [attr.aria-label]="'Count by' | t: 'staff.dashboard.basis.aria'">
@@ -194,6 +199,8 @@ export function cardText(label: string): string {
         }
       }
     </zed-page-head>
+    <zed-own-agencies-note />
+    @if (ownWork) { <zed-my-work (loaded)="hasWork.set($event)" /> }
     <ng-template #statusCards>
       <!-- Per level the total in the band, the share of each status as one bar and its legend (Consultancy: milestones). -->
       <div class="app-grid">
@@ -258,7 +265,7 @@ export function cardText(label: string): string {
     </ng-template>
 
     <!-- The attention row and the status cards sit inside the figures, below the totals; the cards follow the same filters. -->
-    <zed-staff-analytics #figures (statusCards)="summary.set($event)">
+    <zed-staff-analytics #figures [folded]="ownWork && hasWork() !== false" (statusCards)="summary.set($event)">
       <!-- 2026-12-11 (the user): the agencies and assessors (Consultancy: organisations and consultants) the login may list. -->
       <zed-people-row anAttention />
       <zed-attention-row anAttention />
@@ -357,14 +364,21 @@ export class StaffDashboardPage {
   protected readonly exportError = signal('');
   protected readonly exportFilters = computed(() => this.analytics()?.exportFilters() ?? []);
 
-  protected refresh(): void {
-    void this.analytics()?.load(true);
+  /** 2026-12-25: an agency's or assessor's page opens with its own work; the registration charts are folded below it. */
+  protected readonly ownWork = ([StaffRole.Agency, StaffRole.DesktopAssessor] as number[]).includes(inject(AuthService).currentUser()?.roleId ?? 0);
+  protected readonly hasWork = signal<boolean | null>(null);
+  private readonly work = viewChild(MyWorkSection);
+
+  protected refresh(fresh = true): void {
+    void this.analytics()?.load(fresh);
+    void this.work()?.load(fresh);
     this.attention()?.refresh();
     this.people()?.refresh();
   }
 
   protected openExport(): void {
     this.exportError.set('');
+    this.analytics()?.charts.set(true);   // the PDF is the page as on screen
     this.exportOpen.set(true);
   }
 

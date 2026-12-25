@@ -6,9 +6,12 @@ import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
+import { ShowAllState } from '../show-all';
+import { DashboardReachStore, OwnAgenciesNote, ShowAllTick } from '../show-all-tick';
 import { staffCrumbs } from '../staff-crumbs';
 import { TatCasesDrawer } from './tat-cases-drawer';
 import { TatConcerns } from './tat-concerns';
+import { TatHero } from './tat-hero';
 import { TatDrill, TatOpen } from './tat-open';
 import { TatPeople } from './tat-people';
 import { TatStageReview } from './tat-stage-review';
@@ -30,15 +33,22 @@ export type TatView = 'open' | 'steps' | 'stage' | 'people' | 'concerns';
  */
 @Component({
   selector: 'zed-tat-dashboard',
-  imports: [PageHead, TextPipe, FormsModule, TatCasesDrawer, TatConcerns, TatSteps, TatStageReview, TatOpen, TatPeople],
+  imports: [PageHead, TextPipe, FormsModule, TatCasesDrawer, TatConcerns, TatSteps, TatStageReview, TatOpen, TatPeople, TatHero, ShowAllTick, OwnAgenciesNote],
   templateUrl: './tat-dashboard.html',
   styleUrls: ['./tat-dashboard.scss'],
 })
 export class TatDashboardPage {
   private readonly http = inject(HttpClient);
 
-  protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.tatDashboard.crumb', 'TAT Dashboard') }));
+  protected readonly crumbs = computed(() => staffCrumbs({ label: this.title() }));
   protected readonly data = signal<TatDashboardResponse | null>(null);
+  /** 2026-12-25 (approved role dashboards): "Show all" ticked (show-all.ts; the Admin allows it, the API checks it). */
+  protected readonly all = inject(ShowAllState).all;
+  private readonly reach = inject(DashboardReachStore);
+  /** An assessor, consultant or officer: the login's own steps only. */
+  protected readonly person = computed(() => this.data()?.view === 'person');
+  protected readonly title = computed(() => this.person() ? t('staff.tatDashboard.titleMine', 'My TAT') : t('staff.tatDashboard.title', 'TAT Dashboard'));
+  protected readonly oneModule = computed(() => this.filter().module || (this.data()?.options.modules.length === 1 ? this.data()!.options.modules[0] : ''));
   protected readonly filter = signal<TatFilter>({ ...NO_TAT_FILTER });
   protected readonly loading = signal(false);
   protected readonly error = signal('');
@@ -48,7 +58,7 @@ export class TatDashboardPage {
   protected readonly view = signal<TatView>('open');
   protected readonly stage = signal('');
   /** The page's filters as the API's query (the stage review reads it). */
-  protected readonly query = computed(() => tatQuery(this.filter()));
+  protected readonly query = computed(() => ({ ...tatQuery(this.filter()), ...this.allParam() }));
 
   protected readonly moduleName = tatModuleName;
   protected readonly ownerName = tatOwnerName;
@@ -63,13 +73,13 @@ export class TatDashboardPage {
   protected readonly lateCount = computed(() => (this.data()?.summary.journey ?? []).filter((s) => !s.unitHeld).reduce((n, s) => n + (s.counts[0]?.delayed ?? 0), 0));
   protected readonly actCount = computed(() => (this.data()?.insights?.concerns ?? []).filter((c) => c.tone === 'red').length);
 
-  protected readonly views = computed<{ key: TatView; label: string; badge: string }[]>(() => [
+  protected readonly views = computed<{ key: TatView; label: string; badge: string }[]>(() => ([
     { key: 'open', label: t('staff.tatDashboard.view.open', 'Open cases'), badge: this.lateCount() ? t('staff.tatDashboard.view.lateBadge', '{count} late', { count: this.lateCount() }) : '' },
     { key: 'steps', label: t('staff.tatDashboard.view.steps', 'Completed steps'), badge: '' },
     { key: 'stage', label: t('staff.tatDashboard.view.stageOnly', 'Stage review'), badge: '' },
-    { key: 'people', label: this.orgWord() ? t('staff.tatDashboard.view.orgs', 'Organisations and consultants') : t('staff.tatDashboard.view.agencies', 'Agencies and assessors'), badge: '' },
+    { key: 'people', label: this.data()?.view === 'agency' ? (this.orgWord() ? t('staff.tatDashboard.view.ourConsultants', 'Our consultants') : t('staff.tatDashboard.view.ourAssessors', 'Our assessors')) : this.orgWord() ? t('staff.tatDashboard.view.orgs', 'Organisations and consultants') : t('staff.tatDashboard.view.agencies', 'Agencies and assessors'), badge: '' },
     { key: 'concerns', label: t('staff.tatDashboard.view.concerns', 'Areas of concern'), badge: this.actCount() ? String(this.actCount()) : '' },
-  ]);
+  ] as { key: TatView; label: string; badge: string }[]).filter((v) => v.key !== 'people' || !this.person()));
 
   protected readonly filtering = computed(() => Object.values(this.filter()).some((v) => !!v));
   protected readonly rangeInverted = computed(() => !!this.filter().from && !!this.filter().to && this.filter().from > this.filter().to);
@@ -101,9 +111,14 @@ export class TatDashboardPage {
     const d = this.data();
     if (!d) return '';
     const at = formatDate(d.generatedAt, 'd MMM yyyy, h:mm a', 'en-US');
-    return d.scopeStates
-      ? t('staff.tatDashboard.updatedStates', 'Updated {at} · {states}', { at, states: d.scopeStates.length ? d.scopeStates.join(', ') : t('staff.tatDashboard.noStates', 'no state') })
-      : t('staff.tatDashboard.updatedAll', 'Updated {at} · All India', { at });
+    const states = d.scopeStates ? (d.scopeStates.length ? d.scopeStates.join(', ') : t('staff.tatDashboard.noStates', 'no state')) : '';
+    const what = d.view === 'person' ? t('staff.tatDashboard.scope.person', 'Your own steps on your own cases')
+      : d.view === 'agency' ? (d.showingAll ? t('staff.tatDashboard.scope.agencyAll', 'Every step of your own cases')
+        : this.orgWord() ? t('staff.tatDashboard.scope.org', "Your own steps and your consultants' steps") : t('staff.tatDashboard.scope.agency', "Your own steps and your assessors' steps"))
+      : d.showingAll ? t('staff.tatDashboard.scope.all', 'Every agency within your sector, states and levels')
+      : this.reach.reach()?.kind === 'agencies' ? t('staff.tatDashboard.scope.own', 'The agencies you created') : '';
+    const at2 = t('staff.tatDashboard.updatedAt', 'Updated {at}', { at });
+    return [what, states, at2].filter((x) => !!x).join('. ');
   });
 
   protected readonly unavailable = computed(() => (this.data()?.unavailable ?? []).map(tatModuleName).join(', '));
@@ -112,12 +127,16 @@ export class TatDashboardPage {
     void this.load();
   }
 
+  private allParam(): Record<string, string> {
+    return this.all() ? { all: 'true' } : {};
+  }
+
   protected async load(fresh = false): Promise<void> {
     if (this.rangeInverted()) return;
     this.loading.set(true);
     this.error.set('');
     try {
-      const params = { ...tatQuery(this.filter()), ...(fresh ? { fresh: 'true' } : {}) };
+      const params = { ...tatQuery(this.filter()), ...this.allParam(), ...(fresh ? { fresh: 'true' } : {}) };
       this.data.set(await firstValueFrom(this.http.get<TatDashboardResponse>(TAT_DASHBOARD_API, { params })));
     } catch (err) {
       this.error.set(apiErrorMessage(err));
@@ -164,7 +183,7 @@ export class TatDashboardPage {
   /** Opens the cases behind a number. */
   protected open(d: TatDrill): void {
     if (!d.count) return;
-    this.drill.set({ title: d.title, subtitle: this.drillSubtitle(), query: tatQuery(this.filter(), d.pick) });
+    this.drill.set({ title: d.title, subtitle: this.drillSubtitle(), query: { ...tatQuery(this.filter(), d.pick), ...this.allParam() } });
   }
 
   private drillSubtitle(): string {
@@ -179,6 +198,6 @@ export class TatDashboardPage {
         : f.from ? t('staff.tatDashboard.drill.startedFrom', 'Started from {from}', { from: f.from })
         : f.to ? t('staff.tatDashboard.drill.startedTo', 'Started until {to}', { to: f.to }) : '',
     ].filter((p) => !!p);
-    return parts.join(' · ');
+    return parts.join(', ');
   }
 }

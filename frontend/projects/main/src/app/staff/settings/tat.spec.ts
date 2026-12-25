@@ -95,6 +95,27 @@ describe('TatPage', () => {
 
   afterEach(() => http.verify());
 
+  // 2026-12-25 (the user: "Keep option to disable or enable any status that will not be the part of the TAT dashboard").
+  it('switches a status off the TAT dashboard at once, not a final one, and puts the switch back when refused', async () => {
+    const box = (code: string) => el.querySelector(`[data-status="${code}"] .tat-on input`) as HTMLInputElement;
+    expect(el.querySelector('[data-dashboard-note]')).not.toBeNull();
+    expect([box('5').checked, box('15').checked]).toEqual([true, true]);
+    expect(box('16')).toBeNull();
+    box('5').click();
+    await settle();
+    let put = http.expectOne((r) => r.method === 'PUT' && r.url === `${TAT_API}/dashboard-statuses`);
+    expect(put.request.body).toEqual({ status: '5', shown: false });
+    put.flush({ message: 'Saved.', offDashboard: ['5'] });
+    await settle();
+    expect(box('5').checked).toBe(false);
+    box('15').click();
+    await settle();
+    put = http.expectOne((r) => r.method === 'PUT' && r.url === `${TAT_API}/dashboard-statuses`);
+    put.flush({ message: 'No' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    expect(box('15').checked).toBe(true);
+  });
+
   const bands = (): BandsSettings => ({ minChecks: 10, withinBelow: 20, breachingFrom: 50, defaultMinChecks: 10, defaultWithinBelow: 20, defaultBreachingFrom: 50, maxMinChecks: 1000 });
 
   // 2026-12-05 (TAT console views): the limits of the TAT dashboard's agency ranking, on the main portal.
