@@ -82,7 +82,7 @@ describe('StateSubsidiesPage', () => {
     expect(box('28', 'certification-Gold').checked).toBe(true);
   });
 
-  it('adds another state with every level off, and a refused switch goes back', async () => {
+  it('adds another state with every level off, and a level without a share asks for it instead of an error', async () => {
     http.expectOne(URL).flush(data());
     await settle();
     const select = el.querySelector<HTMLSelectElement>('[data-add-state]')!;
@@ -96,11 +96,58 @@ describe('StateSubsidiesPage', () => {
 
     box('29', 'certification-Bronze').click();
     await settle();
-    const put = http.expectOne(`${URL}/29/certification/Bronze`);
-    expect(put.request.body).toEqual({ on: true, micro: 0, small: 0, medium: 0 });
-    put.flush({ title: "Please enter the state's share before switching the subsidy on." }, { status: 400, statusText: 'Bad Request' });
+    const bronze = () => row('29', 'certification-Bronze');
+    const saveButton = () => bronze().querySelector<HTMLButtonElement>('[data-save]');
+    http.expectNone(`${URL}/29/certification/Bronze`);
+    expect(bronze().querySelector('[data-ask]')!.textContent!.trim()).toBe('Enter the state share (%), then press Save to switch it on.');
+    expect(bronze().querySelector('.ss-switch')!.textContent).toContain('Not saved');
+    expect(saveButton()!.disabled).toBe(true);
+    expect(el.querySelector('[data-state="29"] [data-on-count]')!.textContent).toContain('Off for every level');
+
+    // Switching back only takes the request away: nothing was saved, nothing to confirm.
+    box('29', 'certification-Bronze').click();
     await settle();
     expect(box('29', 'certification-Bronze').checked).toBe(false);
+    expect(saveButton()).toBeNull();
+
+    box('29', 'certification-Bronze').click();
+    await settle();
+    const input = bronze().querySelector<HTMLInputElement>('[data-share="micro"]')!;
+    input.value = '30';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    saveButton()!.click();
+    await settle();
+    const put = http.expectOne(`${URL}/29/certification/Bronze`);
+    expect(put.request.body).toEqual({ on: true, micro: 30, small: 0, medium: 0 });
+    put.flush({ message: 'on' });
+    await settle();
+    const saved = data();
+    saved.states.push({
+      code: '29', name: 'Karnataka',
+      certification: LEVELS.map((l) => ({ ...rule(l, l.level === 'Bronze'), micro: l.level === 'Bronze' ? 30 : 0, small: 0, medium: 0 })),
+      handholding: LEVELS.slice(1).map((l) => ({ ...rule(l, false), micro: 0, small: 0, medium: 0 })),
+    });
+    http.expectOne(URL).flush(saved);
+    await settle();
+    expect(box('29', 'certification-Bronze').checked).toBe(true);
+    expect(bronze().querySelector('[data-ask]')).toBeNull();
+    expect(saveButton()).toBeNull();
+  });
+
+  it('puts the switch back when the server refuses it, and says when a subsidy is on with no share', async () => {
+    const d = data(false);
+    Object.assign(d.states[0].handholding[2], { micro: 0, small: 0, medium: 0 });
+    http.expectOne(URL).flush(d);
+    await settle();
+    expect(row('28', 'handholding-ZEDX').querySelector('[data-ask]')!.textContent).toContain('the state pays nothing');
+    expect(row('28', 'handholding-Gold').querySelector('[data-ask]')).toBeNull();
+
+    box('28', 'certification-Silver').click();
+    await settle();
+    http.expectOne(`${URL}/28/certification/Silver`).flush({ title: 'not saved' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    expect(box('28', 'certification-Silver').checked).toBe(false);
   });
 
   it('saves a changed share with the row button', async () => {

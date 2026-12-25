@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13854,
+  "count": 13857,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -152972,6 +152972,30 @@
       ]
     },
     {
+      "key": "staff.stateSubsidies.ask.share",
+      "standard": "Enter the state share (%), then press Save to switch it on.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
+      "key": "staff.stateSubsidies.ask.zero",
+      "standard": "The share is 0%, so the state pays nothing. Enter the share and press Save, or switch it off.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
       "key": "staff.stateSubsidies.changedBy",
       "standard": "{user}, {date}",
       "kind": "text",
@@ -153214,6 +153238,18 @@
       "placeholders": [
         "count"
       ],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
+      "key": "staff.stateSubsidies.pending",
+      "standard": "Not saved",
+      "kind": "label",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [],
       "files": [
         "staff/fees/state-subsidies.ts"
       ]

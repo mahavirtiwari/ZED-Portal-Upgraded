@@ -18,6 +18,8 @@ interface Row {
   scheme: StateScheme;
   rule: StateLevelRule;
   shares: Record<UnitType, number | null>;
+  /** Switched on with no share entered yet: saved as on with the row's Save button. */
+  pending: boolean;
 }
 
 interface StateCard {
@@ -31,7 +33,8 @@ interface StateCard {
  * only for bronze I can switch off, switch on, only for silver, only for gold, only for ZED-X, handholding, set everything"): Admin →
  * Fees & Finance → State Subsidies. One card per state; each certification and handholding level has its own switch and the state's
  * share per enterprise type (percent of what is left of the fee after the central subsidy). The fee is the one of the Payments page.
- * The switch saves at once (off after a confirmation); a changed share has a Save button in its row.
+ * The switch saves at once (off after a confirmation); a changed share has a Save button in its row. 2026-12-25 (the user: an error
+ * on switching handholding on): a level without a share is not refused, the row asks for the share and is saved with its button.
  */
 @Component({
   selector: 'zed-staff-state-subsidies',
@@ -53,6 +56,7 @@ interface StateCard {
     .ss-switch { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; min-height: 0; font-weight: 600; cursor: pointer; }
     .ss-switch .form-check-input { float: none; margin: 0; flex: 0 0 auto; }
     .ss-by { font-size: 12px; color: #5f6f70; }
+    .ss-ask { margin: 0; font-size: 13px; font-weight: 600; color: #8a4b00; }
   `,
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="'State subsidies' | t: 'staff.stateSubsidies.title'"
@@ -105,15 +109,19 @@ interface StateCard {
                         <td>{{ r.rule.name }}</td>
                         <td>
                           <label class="ss-switch form-switch">
-                            <input type="checkbox" class="form-check-input" role="switch" [attr.aria-label]="label" [checked]="r.rule.on" [disabled]="busy()" (change)="toggle(s, r, $any($event.target))" />
-                            {{ r.rule.on ? ('On' | t: 'staff.stateSubsidies.on') : ('Off' | t: 'staff.stateSubsidies.off') }}
+                            <input type="checkbox" class="form-check-input" role="switch" [attr.aria-label]="label" [checked]="r.rule.on || r.pending" [disabled]="busy()" (change)="toggle(s, r, $any($event.target))" />
+                            {{ r.pending ? ('Not saved' | t: 'staff.stateSubsidies.pending') : r.rule.on ? ('On' | t: 'staff.stateSubsidies.on') : ('Off' | t: 'staff.stateSubsidies.off') }}
                           </label>
                         </td>
                         @for (type of types; track type) {
                           <td class="num"><input type="number" min="0" max="100" step="0.01" class="form-control" [disabled]="busy()" [attr.aria-label]="label + ': ' + typeName(type) + ' %'" [attr.data-share]="type" [(ngModel)]="r.shares[type]" /></td>
                         }
-                        <td>@if (changed(r)) { <button type="button" class="btn btn-sm btn-primary" [disabled]="busy()" (click)="save(s, r, r.rule.on)" data-save>{{ 'Save' | t: 'staff.stateSubsidies.saveButton' }}</button> }</td>
-                        <td class="ss-by">@if (r.rule.updatedBy) { {{ '{user}, {date}' | t: 'staff.stateSubsidies.changedBy' : { user: r.rule.updatedBy, date: when(r.rule.updatedOn) } }} } @else { — }</td>
+                        <td>@if (changed(r) || r.pending) { <button type="button" class="btn btn-sm btn-primary" [disabled]="busy() || ((r.rule.on || r.pending) && noShare(r))" (click)="save(s, r, r.rule.on || r.pending)" data-save>{{ 'Save' | t: 'staff.stateSubsidies.saveButton' }}</button> }</td>
+                        <td class="ss-by">
+                          @if (r.pending) { <p class="ss-ask" role="status" data-ask>{{ 'Enter the state share (%), then press Save to switch it on.' | t: 'staff.stateSubsidies.ask.share' }}</p> }
+                          @else if (r.rule.on && noShare(r)) { <p class="ss-ask" data-ask>{{ 'The share is 0%, so the state pays nothing. Enter the share and press Save, or switch it off.' | t: 'staff.stateSubsidies.ask.zero' }}</p> }
+                          @if (r.rule.updatedBy) { {{ '{user}, {date}' | t: 'staff.stateSubsidies.changedBy' : { user: r.rule.updatedBy, date: when(r.rule.updatedOn) } }} } @else { — }
+                        </td>
                       </tr>
                     }
                   }
@@ -173,6 +181,10 @@ export class StateSubsidiesPage {
     return TYPES.some((k) => r.shares[k] !== r.rule[k]);
   }
 
+  protected noShare(r: Row): boolean {
+    return TYPES.every((k) => !r.shares[k]);
+  }
+
   protected when(utc: string | null): string {
     return indianTime(utc);
   }
@@ -189,6 +201,17 @@ export class StateSubsidiesPage {
 
   protected async toggle(s: StateCard, r: Row, box: HTMLInputElement): Promise<void> {
     const on = box.checked;
+    if (r.pending) {
+      r.pending = false;
+      return;
+    }
+    if (on && this.noShare(r)) {
+      r.pending = true;
+      const micro = box.closest('tr')?.querySelector<HTMLInputElement>('[data-share="micro"]');
+      micro?.focus();
+      micro?.select();
+      return;
+    }
     if (!on) {
       const ok = await this.confirms.ask({
         title: t('staff.stateSubsidies.confirmOff.title', 'Switch This State Subsidy Off?'),
@@ -208,6 +231,7 @@ export class StateSubsidiesPage {
     this.busy.set(true);
     try {
       const res = await firstValueFrom(this.api.saveStateSubsidy(s.code, r.scheme, r.rule.level, { on, ...r.shares }));
+      r.pending = false;
       this.toast.success(res.message);
       await this.load();
       return true;
@@ -227,7 +251,8 @@ export class StateSubsidiesPage {
       const fresh = d.states.map((s) => this.card(s));
       for (const r of fresh.flatMap((c) => c.groups.flatMap((g) => g.rows.map((row) => ({ code: c.code, row }))))) {
         const old = before.find((c) => c.code === r.code)?.groups.flatMap((g) => g.rows).find((x) => x.scheme === r.row.scheme && x.rule.level === r.row.rule.level);
-        if (old && this.changed(old)) r.row.shares = old.shares;
+        if (old && (this.changed(old) || old.pending)) r.row.shares = old.shares;
+        if (old?.pending && !r.row.rule.on) r.row.pending = true;
       }
       this.data.set(d);
       this.cards.set([...before.filter((c) => !fresh.some((f) => f.code === c.code)), ...fresh]);
@@ -239,7 +264,7 @@ export class StateSubsidiesPage {
 
   private card(s: StateRules): StateCard {
     const rows = (scheme: StateScheme, rules: StateLevelRule[]) =>
-      ({ scheme, rows: rules.map((rule) => ({ scheme, rule, shares: { micro: rule.micro, small: rule.small, medium: rule.medium } })) });
+      ({ scheme, rows: rules.map((rule) => ({ scheme, rule, shares: { micro: rule.micro, small: rule.small, medium: rule.medium }, pending: false })) });
     return { code: s.code, name: s.name, groups: [rows('certification', s.certification), rows('handholding', s.handholding)] };
   }
 }
