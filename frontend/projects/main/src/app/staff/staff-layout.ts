@@ -521,6 +521,7 @@ export class StaffLayout {
     // control outside it (the menu button that opened it, a toggle of the page) no longer swallows the Esc.
     const target = event?.target as Element | null;
     if (event?.defaultPrevented) return;
+    this.closeMenus();   // 2026-12-25 (assessor audit): Esc closes an open menu of the bar too
     const dialog = topDialog(document);
     if (!dialog || escapeIsForDropDown(target, dialog)) return;
     setTimeout(() => {

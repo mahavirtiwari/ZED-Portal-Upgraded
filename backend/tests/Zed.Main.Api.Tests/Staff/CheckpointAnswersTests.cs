@@ -208,6 +208,7 @@ public sealed class CheckpointAnswersTests
         Assert.Equal(("A\nB", (string?)null), RequirementRemarks.Normalise("• A\r\n\n - B "));
         Assert.Equal("Please enter at least one remark.", RequirementRemarks.Normalise("  \n•").Problem);
         Assert.Contains("up to 500 characters", RequirementRemarks.Normalise(new string('x', 501)).Problem);
+        Assert.NotNull(RequirementRemarks.Normalise("Cost \u20b9 500").Problem);   // 2026-12-25: a varchar column, saved as "?"
         Assert.Equal(["One paragraph, old style."], RequirementRemarks.Points("One paragraph, old style."));
         Assert.Null(RequirementRemarks.MissingMessage([]));
         Assert.Equal("Assessor remarks are needed for requirement 2.1. Please add them before the final submit.", RequirementRemarks.MissingMessage(["2.1"]));

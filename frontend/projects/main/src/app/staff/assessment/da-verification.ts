@@ -344,7 +344,7 @@ export class DaVerificationPage {
         { zedId: text(s, 'ZedId'), level: text(s, 'Certification') }),
       confirmLabel: t('staff.daVerification.reject.confirmButton', 'Reject'),
       danger: true,
-      reason: { label: t('staff.daVerification.reject.reasonLabel', 'Reason for rejection'), maxLength: 2000,
+      reason: { label: t('staff.daVerification.reject.reasonLabel', 'Reason for rejection'), maxLength: 1900,
         requiredMessage: t('staff.daVerification.reject.reasonRequired.message', 'Please enter reason for rejection.') },
     };
   }

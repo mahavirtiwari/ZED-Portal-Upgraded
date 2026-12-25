@@ -171,9 +171,13 @@ public sealed class CertificationRecord
     {
         UserRole.MasterAdmin or UserRole.SuperAdmin or UserRole.Ministry or UserRole.CitizenFeedback or UserRole.QC => true,
         UserRole.Agency => Is(CertificationBodyUserId, user.UserId),
-        UserRole.DesktopAssessor => Is(DesktopAssessorId, user.UserId) || Is(SiteAssessorId, user.UserId) || InList(CoAssessorId, user.UserId),
+        // 2026-12-25 (assessor audit): not a case they declined (the agency allots it again); it had left their list, its page still opened.
+        UserRole.DesktopAssessor => (Is(DesktopAssessorId, user.UserId) && !DesktopDeclined) || Is(SiteAssessorId, user.UserId) || InList(CoAssessorId, user.UserId),
         _ => false,
     };
+
+    /// <summary>The desktop assessor declined the case (their reason is kept until the agency allots it again).</summary>
+    public bool DesktopDeclined => DesktopAccepted != true && !string.IsNullOrWhiteSpace(DesktopReasonForRejection);
 
     /// <summary>The user is the desktop assessor of this record and accepted it.</summary>
     public bool IsDesktopAssessor(ZedUser user) =>

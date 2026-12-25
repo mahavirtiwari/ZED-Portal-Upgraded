@@ -432,6 +432,9 @@ public sealed class SchemeVerificationTests : IDisposable
             new { checks = new[] { new { path = "items/0/note", status = "Yes", remarks = (string?)null } } })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await da.PutAsJsonAsync("/api/staff/scheme-verification/assessor/900/checks",
             new { checks = new[] { new { path = "items/1/amount", status = "No", remarks = (string?)null } } })).StatusCode);
+        // 2026-12-25 (assessor audit): a remark the reason column would keep as "?".
+        Assert.Equal(HttpStatusCode.BadRequest, (await da.PutAsJsonAsync("/api/staff/scheme-verification/assessor/900/checks",
+            new { checks = new[] { new { path = "items/1/amount", status = "No", remarks = "\u0930\u0935\u093f" } } })).StatusCode);
 
         (await da.PutAsJsonAsync("/api/staff/scheme-verification/assessor/900/checks", CheckAll())).EnsureSuccessStatusCode();
         // Correction needs at least one Not valid.

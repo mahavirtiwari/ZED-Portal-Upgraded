@@ -110,6 +110,20 @@ public sealed class DesktopAssessmentTests : IDisposable
         Assert.Equal("3", FakeSql.Arg(call.Args, "RoleId"));
     }
 
+    /// <summary>2026-12-25 (assessor audit): a declined case left the assessor's list, but its page still opened by the address.</summary>
+    [Fact]
+    public async Task A_declined_case_no_longer_opens_for_the_assessor_and_stays_open_for_the_agency()
+    {
+        _record = new
+        {
+            ZedId = Zed, Certification = "Bronze", CertificationStatus = 3, NcCount = 0, NcStatus = 0, Nc1Status = 0, Nc2Status = 0, Nc3Status = 0, Nc4Status = 0, Nc5Status = 0,
+            DesktopAssessorId = "ASSESSOR1", DesktopAccepted = false, DesktopReasonForRejection = "On leave", CertificationBodyUserId = "AGENCY1",
+            SiteAssessorId = (string?)null, CoAssessorId = (string?)null,
+        };
+        Assert.Equal(HttpStatusCode.NotFound, (await (await As("ASSESSOR1")).GetAsync(Base)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await (await As("AGENCY1")).GetAsync(Base)).StatusCode);
+    }
+
     [Fact]
     public async Task Agency_cannot_open_a_record_of_another_agency()
     {

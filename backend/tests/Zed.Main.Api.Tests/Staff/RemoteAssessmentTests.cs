@@ -569,7 +569,17 @@ public sealed class RemoteAssessmentTests : IDisposable
         var args = Call("SP_ASSESSMENT_RA_UPDATE_BASIC_INFO").Args;
         Assert.Equal(("5", "Yes", "SaAuditsConducted"), (FakeSql.Arg(args, "Id"), FakeSql.Arg(args, "Response"), FakeSql.Arg(args, "ColumnName")));
         Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/basic-info", new { column = "SaEnergySources", value = "Solar, grid" })).StatusCode);
+
+        // 2026-12-25 (assessor audit): 51 characters in a varchar(50) column was a server error; Hindi was saved as "?".
+        var saved = Count("SP_ASSESSMENT_RA_UPDATE_BASIC_INFO");
+        Assert.Equal("The value can be at most 50 characters.",
+            await (await lead.PostAsJsonAsync(Base + "/basic-info", new { column = "SaManufacturingCapacityUnits", value = new string('x', 51) })).ProblemTitle());
+        Assert.Equal(HttpStatusCode.BadRequest, (await lead.PostAsJsonAsync(Base + "/basic-info", new { column = "SaEnergySources", value = "\u0938\u094c\u0930" })).StatusCode);
+        Assert.Equal(saved, Count("SP_ASSESSMENT_RA_UPDATE_BASIC_INFO"));
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/basic-info", new { column = "SaManufacturingCapacityUnits", value = new string('x', 50) })).StatusCode);
     }
+
+    private int Count(string proc) => _host.Sql.Calls.Count(c => c.Name == proc);
 
     [Fact]
     public async Task Comments_and_participants_need_ids_of_the_unit()
@@ -586,6 +596,14 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, (await lead.PostAsJsonAsync(Base + "/meetings/71/participants", new { name = "A" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/meetings/72/participants", new { name = "A Kumar", designation = "Manager", type = "Open Meeting" })).StatusCode);
         Assert.Equal("Close Meeting", FakeSql.Arg(Call("SP_ASSESSMENT_RA_ADD_PARTICIPANT").Args, "Type"));
+
+        // 2026-12-25 (assessor audit): a name that cannot be stored, and the same person a second time (a double click).
+        var added = Count("SP_ASSESSMENT_RA_ADD_PARTICIPANT");
+        Assert.Equal(HttpStatusCode.BadRequest, (await lead.PostAsJsonAsync(Base + "/meetings/72/participants", new { name = "\u0930\u0935\u093f", designation = "Manager" })).StatusCode);
+        _host.Sql.Queries["SELECT COUNT(*) FROM dbo.MeetingParticipants"] = args => [FakeSql.Arg(args, "Name") == "A Kumar" ? 1 : 0];
+        Assert.Equal("This person is already in the list.",
+            await (await lead.PostAsJsonAsync(Base + "/meetings/72/participants", new { name = "A Kumar", designation = "Manager" })).ProblemTitle());
+        Assert.Equal(added, Count("SP_ASSESSMENT_RA_ADD_PARTICIPANT"));
     }
 
     [Fact]

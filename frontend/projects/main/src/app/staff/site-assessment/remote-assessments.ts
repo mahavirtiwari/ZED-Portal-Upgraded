@@ -190,7 +190,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
   `,
   styles: `
     .ra-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 14px; margin-bottom: 14px; }
-    .ra-q { flex: 1 1 260px; max-width: 420px; }
+    .ra-q { flex: 1 1 320px; max-width: 420px; }
     .unit { min-width: 220px; }
     .ra-id { display: block; font-size: 12.5px; font-weight: 700; }
     /* 2026-12-06 (Consultant audit): the whole address, wrapped (it was cut after two lines). */
@@ -202,6 +202,13 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
     /* 2026-11-18 (the user: staff pages 'not aligned with SVG files'): the buttons keep the skin's 700 weight. */
     .ra-act { margin-right: 6px; }
     .ra-dates { font-size: 13.5px; color: var(--zt-ink); }
+    /* 2026-12-25 (assessor audit): on a 1024 to 1399 px window the status was behind the row's buttons; tighter cells, dates and statuses on two lines. */
+    @media (max-width: 1399.98px) {
+      .table > :not(caption) > * > * { padding-left: 9px !important; padding-right: 9px !important; }
+      .unit { min-width: 170px; }
+      .table td .chip { white-space: normal; }
+      td.text-nowrap:not(.text-end) { white-space: normal !important; }
+    }
   `,
 })
 export class RemoteAssessmentsPage {

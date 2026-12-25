@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, ElementRef, HostListener, Injectable, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, filter } from 'rxjs';
@@ -136,7 +136,7 @@ export class AttentionService {
   template: `
     @let d = service.data();
     <button type="button" class="ab-btn" aria-haspopup="true" [attr.aria-expanded]="open()"
-            [attr.aria-label]="d?.total ? ('Needs your attention, {count} waiting' | t: 'staff.attention.bellCountAria' : { count: d!.total }) : ('Needs your attention' | t: 'staff.attention.title')" (click)="toggle($event)">
+            [attr.aria-label]="d?.total ? ('Needs your attention, {count} waiting' | t: 'staff.attention.bellCountAria' : { count: d!.total }) : ('Needs your attention' | t: 'staff.attention.title')" (click)="toggle()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
       @if (d?.total) { <span class="ab-count" data-total>{{ d!.total > 99 ? '99+' : d!.total }}</span> }
     </button>
@@ -195,17 +195,20 @@ export class AttentionBell {
 
   constructor() {
     void this.service.load();
+    // 2026-12-25 (assessor audit): heard on the way down, so a click on a menu tab (which stops the event) closes the list too.
+    const outside = (e: Event) => this.outside(e);
+    document.addEventListener('click', outside, true);
+    inject(DestroyRef).onDestroy(() => document.removeEventListener('click', outside, true));
     inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => void this.service.load());
   }
 
-  protected toggle(event: Event): void {
-    event.stopPropagation();
+  /** The click goes on to the page, which closes an open menu (staff-layout closeMenus). */
+  protected toggle(): void {
     this.open.update((v) => !v);
     if (this.open()) void this.service.load();
   }
 
-  @HostListener('document:click', ['$event'])
-  protected outside(event: Event): void {
+  private outside(event: Event): void {
     if (this.open() && !this.host.nativeElement.contains(event.target as Node)) this.open.set(false);
   }
 

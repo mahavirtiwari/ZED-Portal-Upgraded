@@ -32,8 +32,10 @@ export interface Fact {
     </div>
   `,
   styles: `
-    .uf { display: grid; grid-template-columns: minmax(0, 2fr) repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .uf { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
     .uf > div { background: #fff; border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 12px; min-width: 0; }
+    /* 2026-12-25 (assessor audit): the unit takes two places of the row; on a tablet it was squeezed to one letter per line. */
+    .uf-unit { grid-column: span 2; }
     .uf-label { display: block; font-size: 11.5px; font-weight: 600; color: #7a8a8b; letter-spacing: .03em; }
     .uf b { display: block; font-size: 14px; color: var(--zt-ink); overflow-wrap: anywhere; }
     .uf small { display: block; font-size: 12px; color: #5f6f70; overflow-wrap: anywhere; }

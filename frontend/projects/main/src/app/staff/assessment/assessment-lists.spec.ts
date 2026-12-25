@@ -767,7 +767,7 @@ describe('assessment list pages', () => {
     expect(el.querySelector('a[href="/staff/assessment/sa-details/ZEDMSME000002/Silver"]')).toBeTruthy();
     expect(el.querySelector('a[href="/staff/remote/ZEDMSME000003/Bronze"]')).toBeTruthy();
     expect(el.querySelector('a[href="/staff/assessment/sa-details/ZEDMSME000004/Bronze"]')).toBeTruthy();
-    expect(el.querySelector('tr.table-danger')).toBeTruthy();
+    expect(el.querySelector('tr.is-answered')).toBeTruthy();
     expect(el.textContent).toContain('Onsite');
 
     const level = el.querySelector<HTMLSelectElement>('#ncLevel')!;

@@ -14,6 +14,8 @@
 .bi-filter.on { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; }
 .bi-cmp { table-layout: fixed; font-size: 13.5px; }
 .bi-cmp td { vertical-align: top; overflow-wrap: anywhere; }
+/* 2026-12-25 (assessor audit): on a phone the six columns lay over each other; the table keeps its width and moves sideways in its box. */
+@media (max-width: 767.98px) { .bi-cmp { min-width: 720px; } }
 .bi-cmp .c-no { width: 52px; } .bi-cmp .c-q { width: 25%; } .bi-cmp .c-m { width: 104px; } .bi-cmp .c-a { width: 112px; }
 .bi-group td { background: var(--zt-tint-2) !important; color: var(--zt-dark); font-weight: 700; padding: 6px 10px; }
 .bi-no { text-align: center; color: #6b7f81; font-weight: 600; }

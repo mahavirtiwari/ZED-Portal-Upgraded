@@ -135,6 +135,9 @@ public sealed partial class FaVerificationController(
         var note = SchemeRows.CleanText(remarks, 1000);
         if (remarks?.Trim().Length > 1000) return this.Problem400("Remarks can be up to 1000 characters.");
         if (isVerified == "No" && note is null) return this.Problem400("Please enter the remarks.");
+        // 2026-12-25 (assessor audit): varchar columns; Hindi letters and ₹ were saved as "?".
+        if (Zed.Core.Data.LegacyText.Problem(source, "source of validation") is { } unsavedSource) return this.Problem400(unsavedSource);
+        if (Zed.Core.Data.LegacyText.Problem(note, "remarks") is { } unsavedNote) return this.Problem400(unsavedNote);
 
         string? upload = null;
         if (file is not null)
@@ -219,6 +222,7 @@ public sealed partial class FaVerificationController(
         var comments = SchemeRows.CleanText(req.Comments, 2000);
         if (req.Comments?.Trim().Length > 2000) return this.Problem400("Comments can be up to 2000 characters.");
         if (approve == false && comments is null) return this.Problem400("Please enter the comments.");
+        if (Zed.Core.Data.LegacyText.Problem(comments, "comments") is { } unsaved) return this.Problem400(unsaved);   // 2026-12-25: a varchar column
 
         var user = CurrentUser;
         FaApplication? app;
@@ -302,6 +306,8 @@ public sealed partial class FaVerificationController(
         if (!AccountNumber().IsMatch(accountNo)) return this.Problem400("Please enter a valid account number (9 to 18 digits).");
         if (!Ifsc().IsMatch(ifsc)) return this.Problem400("Please enter a valid IFSC code.");
         if (branch is null || bank is null) return this.Problem400("All fields are mandatory");
+        if (Zed.Core.Data.LegacyText.Problem(branch, "branch address") is { } unsavedBranch) return this.Problem400(unsavedBranch);
+        if (Zed.Core.Data.LegacyText.Problem(bank, "bank name") is { } unsavedBank) return this.Problem400(unsavedBank);
 
         await using (await SchemeLocks.EnterAsync(db, ct))
         {

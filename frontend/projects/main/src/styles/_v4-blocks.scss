@@ -108,6 +108,8 @@ td .row-actions .btn:not(.btn-link):disabled, td.text-center > .btn:not(.btn-lin
 // pager at the bottom), a tidy table, the unit as name over ZED ID, the level as a tag and the status as a chip.
 .list-v2 {
   .list-card { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; }
+  // 2026-12-25 (assessor audit): the search box's hint in full on a phone (its last word was cut).
+  @media (max-width: 575.98px) { input[type='search']::placeholder { font-size: 11px; } }
   .list-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px;
     border-bottom: 1px solid #eef3f3; }
   .list-card-head > b { font-size: 14px; color: var(--zt-ink); }

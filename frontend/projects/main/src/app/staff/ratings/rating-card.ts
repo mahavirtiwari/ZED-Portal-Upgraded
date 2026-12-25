@@ -35,7 +35,8 @@ export class RatingCard {
     if (!c) return '';
     const parts: string[] = [];
     if (c.caseCount !== null && c.caseCount !== undefined) parts.push(t('staff.ratings.card.basedOnCases', 'Based on {count} cases', { count: c.caseCount }));
-    if (c.feedbackCount) parts.push(t('staff.ratings.card.unitAnswers', '{count} unit answers', { count: c.feedbackCount }));
+    if (c.feedbackCount) parts.push(c.feedbackCount === 1
+      ? t('staff.ratings.card.unitAnswerOne', '1 unit answer') : t('staff.ratings.card.unitAnswers', '{count} unit answers', { count: c.feedbackCount }));
     return parts.join(' · ');
   });
 
@@ -57,7 +58,7 @@ export class RatingCard {
     const w = this.card().weights;
     return [
       { key: 'feedback', name: t('staff.ratings.source.feedback', 'MSME feedback'), value: c?.feedback ?? null, weight: w.feedback,
-        note: c && c.feedbackCount ? t('staff.ratings.card.answers', '{count} answers', { count: c.feedbackCount }) : '' },
+        note: c && c.feedbackCount ? (c.feedbackCount === 1 ? t('staff.ratings.card.answerOne', '1 answer') : t('staff.ratings.card.answers', '{count} answers', { count: c.feedbackCount })) : '' },
       { key: 'performance', name: t('staff.ratings.source.performance', 'Performance'), value: c?.performance ?? null, weight: w.performance, note: '' },
       { key: 'supervisor', name: t('staff.ratings.source.supervisor', 'Supervisor rating'), value: c?.supervisor ?? null, weight: w.supervisor, note: '' },
     ].filter((s) => s.weight > 0).map((s) => ({ ...s, width: s.value === null ? 0 : (100 * s.value) / 5 }));

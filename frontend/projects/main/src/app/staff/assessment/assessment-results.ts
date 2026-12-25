@@ -419,6 +419,13 @@ const EXPORT_LIMIT = 10_000;
     .table td { font-size: 14px; }
     .stack > div { white-space: nowrap; }
     .stack b { display: block; }
+    /* 2026-12-25 (assessor audit): on a 1024 to 1279 px window the last columns were outside the card; tighter cells, dates on two lines. */
+    @media (max-width: 1279.98px) {
+      .table > :not(caption) > * > * { padding-left: 9px !important; padding-right: 9px !important; }
+      .unit-cell { min-width: 160px; }
+      .stack > div { white-space: normal; }
+      td.text-nowrap:not(.text-end) { white-space: normal !important; }
+    }
     td .chip { margin-top: 4px; }
     /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.rs-rej > td { background: #fdf3f1; }
     tr.rs-nc > td { background: #fff8e6; }

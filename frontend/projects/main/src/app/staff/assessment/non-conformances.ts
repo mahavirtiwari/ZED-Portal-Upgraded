@@ -88,7 +88,7 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
         </thead>
         <tbody>
           @for (s of view.page(); track col(s, 'ZedId') + col(s, 'Certification')) {
-            <tr [class.table-danger]="answered(s)" [class.is-answered]="answered(s)">
+            <tr [class.is-answered]="answered(s)">
               <td>{{ col(s, 'RowNumber') }}</td>
               <td class="unit unit-cell">
                 <b>{{ col(s, 'PUnitName') }}</b>
@@ -128,11 +128,19 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
     .unit { min-width: 220px; }
     .nc-id { display: block; font-size: 12.5px; font-weight: 700; }
     .nc-addr { display: block; max-width: 260px; white-space: normal; overflow-wrap: break-word; }
+    /* 2026-12-25 (assessor audit): on a 1024 to 1279 px window the status was behind the row's buttons; tighter cells, the status on two lines. */
+    @media (max-width: 1279.98px) {
+      .table > :not(caption) > * > * { padding-left: 9px !important; padding-right: 9px !important; }
+      .unit { min-width: 170px; }
+      .table td .chip { white-space: normal; }
+    }
     .nc-act { min-width: 82px; margin-right: 6px; font-weight: 600; }
     /* The MSME answered the round: a light tint and an amber mark in place of Bootstrap's red row. */
     tr.is-answered > td { background: #fffaf0 !important; }
     /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.is-answered > td { background: #fff8e6; }
-    @media (max-width: 991.98px) { .nc-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nc-q { grid-column: 1 / -1; } }
+    /* 2026-12-25 (assessor audit): the search on its own line up to 1279 px (its text was cut beside the four lists). */
+    @media (max-width: 1279.98px) { .nc-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } .nc-q { grid-column: 1 / -1; } }
+    @media (max-width: 991.98px) { .nc-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   `,
 })
 export class NonConformancesPage {

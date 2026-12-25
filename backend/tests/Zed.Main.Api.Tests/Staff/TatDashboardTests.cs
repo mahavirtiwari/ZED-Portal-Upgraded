@@ -208,6 +208,13 @@ public sealed class TatDashboardTests : IDisposable
         }, rules, Now)!;
         Assert.Equal((O.Assessor, "D1", "Desk One", false), (desk.OwnerType, desk.OwnerId, desk.OwnerName, desk.Delayed));
         Assert.Equal(2.0, desk.Days);
+        // 2026-12-25 (assessor audit): a case the desktop assessor declined is with the agency and no longer among that assessor's.
+        var declined = TatDashboardData.FromCase(PortalSystem.Main, new TatDashboardData.CaseRow
+        {
+            Id = 4, Certification = "Silver", CertificationStatus = 2, CertificationStatusDate = Now.AddDays(-2), DesktopAssessorId = "D1", CertificationBodyUserId = "AGY",
+            AssessorDeclined = true,
+        }, rules, Now)!;
+        Assert.Equal((O.Agency, (string?)null), (declined.OwnerType, declined.People!.DesktopAssessorId));
 
         var done = TatDashboardData.FromCase(PortalSystem.Main, new TatDashboardData.CaseRow
         {

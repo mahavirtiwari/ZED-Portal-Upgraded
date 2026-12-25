@@ -174,6 +174,12 @@ public sealed partial class RemoteAssessmentController(
         ["SaMonthlyUtilizationValue"] = false,
     };
 
+    /// <summary>The columns of <see cref="BasicInfoColumns"/> that hold 50 characters.</summary>
+    internal static readonly IReadOnlySet<string> ShortBasicInfoColumns = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "SaManufacturingCapacityUnits", "SaManufacturingCapacityValue", "SaMonthlyUtilizationUnits", "SaMonthlyUtilizationValue",
+    };
+
     /// <summary>2026-12-14 (the user): no photo is deleted on the web, so a photo has no remove button (it had <c>Deletable</c>).</summary>
     public sealed record RemotePhoto(long Id, string? Name, string? Url)
     {
@@ -315,6 +321,11 @@ public sealed partial class RemoteAssessmentController(
         RemotePhoto Photo(IDictionary<string, object?> p) => ToPhoto(p, zedId, level!, p.Text("src") is { Length: > 0 } s ? s : p.Text("Photo"));
         List<RemotePhoto> Photos(IEnumerable<IDictionary<string, object?>> rows) => rows.Select(Photo).ToList();
 
+        // 2026-12-25 (assessor audit): on Surveillance these files open through the site review's address; the desktop one answered "not found".
+        string? AppFile(string folder, string? file) => MeetingMode
+            ? Staff.SiteReview.SiteReviewFiles.AppUpload(zedId, level!, moved, folder, file)
+            : DaFiles.AppUpload(zedId, level!, moved, folder, file);
+
         var productPhotos = sa[11];
         var products = da[1].Select(p =>
         {
@@ -322,8 +333,8 @@ public sealed partial class RemoteAssessmentController(
             var description = p.Text("ProductDescriptionPhoto");
             var kind = description.Contains(".pdf", StringComparison.OrdinalIgnoreCase) ? "pdf"
                 : description.Contains(".jpg", StringComparison.OrdinalIgnoreCase) || description.Contains(".png", StringComparison.OrdinalIgnoreCase) ? "image" : null;
-            d["PhotoUrl"] = DaFiles.AppUpload(zedId, level!, moved, "BasicInfo", p.Text("ProductPhoto"));
-            d["DescriptionUrl"] = kind is null ? null : DaFiles.AppUpload(zedId, level!, moved, "BasicInfo", description);
+            d["PhotoUrl"] = AppFile( "BasicInfo", p.Text("ProductPhoto"));
+            d["DescriptionUrl"] = kind is null ? null : AppFile( "BasicInfo", description);
             d["DescriptionKind"] = kind;
             d["RemotePhotos"] = Photos(productPhotos.Where(x => x.Text("ProductId") == p.Text("Id")));
             return d;
@@ -349,7 +360,7 @@ public sealed partial class RemoteAssessmentController(
         {
             var d = Pick(e, EvidenceFields);
             d["FileUrl"] = e.Text("SyncedDate").Length > 0 && e.Text("EvidenceId") is { Length: > 0 } eid
-                ? DaFiles.AppUpload(zedId, level!, moved, "Evidences", eid + ".pdf")
+                ? AppFile( "Evidences", eid + ".pdf")
                 : null;
             return d;
         }));
@@ -357,7 +368,7 @@ public sealed partial class RemoteAssessmentController(
         var daPhotos = da[8].Where(p => p.Text("PhotoType") is "Selfie" or "SiteExteriorPhotos").Select(p =>
         {
             var d = Pick(p, DaPhotoFields);
-            d["Url"] = p.Text("PhotoId") is { Length: > 0 } photoId ? DaFiles.AppUpload(zedId, level!, moved, p.Text("PhotoType"), photoId + ".jpg") : null;
+            d["Url"] = p.Text("PhotoId") is { Length: > 0 } photoId ? AppFile( p.Text("PhotoType"), photoId + ".jpg") : null;
             return d;
         }).ToList();
 
@@ -501,7 +512,10 @@ public sealed partial class RemoteAssessmentController(
         if (req.Column is null || !BasicInfoColumns.TryGetValue(req.Column, out var yesNo)) return this.Problem400("Invalid request.");
         var value = yesNo ? AssessmentInput.YesNo(req.Value) : AssessmentInput.Text(req.Value);
         if (value is null) return this.Problem400(yesNo ? "Please select Yes or No." : "Please enter a value.");
-        if (value.Length > 2000) return this.Problem400("The value can be at most 2000 characters.");
+        // 2026-12-25 (assessor audit): the capacity and utilisation columns hold 50 characters (more was a server error), and all are varchar.
+        var max = ShortBasicInfoColumns.Contains(req.Column) ? 50 : 2000;
+        if (value.Length > max) return this.Problem400($"The value can be at most {max} characters.");
+        if (Zed.Core.Data.LegacyText.Problem(value, "value") is { } unsaved) return this.Problem400(unsaved);
 
         await db.ExecuteProcAsync("SP_ASSESSMENT_RA_UPDATE_BASIC_INFO", new
         {
@@ -802,14 +816,32 @@ public sealed partial class RemoteAssessmentController(
         var designation = AssessmentInput.Text(req.Designation);
         if (name is null || designation is null) return this.Problem400("Please enter the participant's name and designation.");
         if (name.Length > 200 || designation.Length > 200) return this.Problem400("Name and designation can be at most 200 characters.");
+        if (Zed.Core.Data.LegacyText.Problem(name, "name") is { } unsavedName) return this.Problem400(unsavedName);
+        if (Zed.Core.Data.LegacyText.Problem(designation, "designation") is { } unsavedDesignation) return this.Problem400(unsavedDesignation);
         if (await MeetingAsync(id, zedId, level!, ct) is not { } meeting) return NotFound();
 
-        await db.ExecuteProcAsync("SP_ASSESSMENT_RA_ADD_PARTICIPANT", new
+        // 2026-12-25 (assessor audit): a double click added the person twice.
+        await using (await db.LockAsync($"meeting-participants:{zedId}:{level}".ToUpperInvariant(), ct))
         {
-            ZedId = zedId, Certification = level, Name = name, Designation = designation, Type = meeting.MeetingType,
-        }, ct);
+            var there = await db.QuerySqlAsync<int>(ParticipantThereSql, new
+            {
+                ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level), Type = AssessmentInput.Ansi(meeting.MeetingType),
+                Name = AssessmentInput.Ansi(name, 500), Designation = AssessmentInput.Ansi(designation, 500),
+            }, ct);
+            if (there.FirstOrDefault() > 0) return this.Problem400("This person is already in the list.");
+            await db.ExecuteProcAsync("SP_ASSESSMENT_RA_ADD_PARTICIPANT", new
+            {
+                ZedId = zedId, Certification = level, Name = name, Designation = designation, Type = meeting.MeetingType,
+            }, ct);
+        }
         return new MessageResponse("Participant added.");
     }
+
+    /// <summary>The person (same name and designation) is already a participant of this meeting.</summary>
+    private const string ParticipantThereSql = """
+        SELECT COUNT(*) FROM dbo.MeetingParticipants
+        WHERE ZedId = @ZedId AND CertificationType = @Certification AND MeetingType = @Type AND Name = @Name AND Designation = @Designation
+        """;
 
     // ======================================================================== photos
 
@@ -840,6 +872,7 @@ public sealed partial class RemoteAssessmentController(
             // 2026-12-03 (the owner): at most 100 characters, as everywhere a picture is named (EvidenceNames; it was 50).
             if (EvidenceNames.Problem(name) is { } nameProblem) return this.Problem400(nameProblem);
             if (name.Any(char.IsControl)) return this.Problem400("The photo name contains invalid characters.");
+            if (Zed.Core.Data.LegacyText.Problem(name, "photo name") is { } unsaved) return this.Problem400(unsaved);
         }
 
         var existing = await TargetPhotosAsync(target, zedId, level!, ct);
@@ -1127,7 +1160,9 @@ public sealed partial class RemoteAssessmentController(
             // 2026-12-04: the answers are still the ones the confirm step summarised (else 409 "digest" with the new summary).
             if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await Summary(zedId, level!, now, check, ct));
 
-            await db.ExecuteProcAsync("SP_ASSESSMENT_RA_FINAL_SUBMIT", new { ZedId = zedId, CertificationType = level, AssessorRemarks = comments }, ct);
+            // 2026-12-25 (assessor audit): one transaction, so a failure part-way never leaves half an NC round.
+            await db.InTransactionAsync(tx =>
+                tx.ExecuteProcAsync("SP_ASSESSMENT_RA_FINAL_SUBMIT", new { ZedId = zedId, CertificationType = level, AssessorRemarks = comments }, ct), ct);
             after = await RecordAsync(zedId, level!, ct);
         }
         log.LogInformation("Assessor {UserId} final-submitted the site assessment of {ZedId} {Certification} (NC round {Round}, now status {Status}, NC {Nc})",

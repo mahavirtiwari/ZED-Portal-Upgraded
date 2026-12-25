@@ -91,6 +91,9 @@ describe('Ratings', () => {
       fixture.componentRef.setInput('card', { ...c, current: { ...c.current!, caseCount: 7 } });
       await settle(fixture);
       expect(el.querySelector('[data-basis]')?.textContent).toContain('Based on 7 cases · 6 unit answers');
+      fixture.componentRef.setInput('card', { ...c, current: { ...c.current!, caseCount: 7, feedbackCount: 1 } });
+      await settle(fixture);
+      expect(el.querySelector('[data-basis]')?.textContent).toMatch(/1 unit answer$/);
       expect(el.querySelector('[data-needed]')).toBeNull();
       expect(el.textContent).toContain('A month needs at least 3 cases before its score counts.');
 

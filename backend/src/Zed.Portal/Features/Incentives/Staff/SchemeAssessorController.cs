@@ -75,6 +75,8 @@ public sealed class SchemeAssessorController(
     {
         if (SchemeReview.Text(req.Reason, SchemeReview.MaxRemarks) is not { } reason)
             return this.Problem400($"Please enter the reason (up to {SchemeReview.MaxRemarks} characters).");
+        // 2026-12-25 (assessor audit): varchar columns; Hindi letters and ₹ were saved as "?".
+        if (Zed.Core.Data.LegacyText.Problem(reason, "reason") is { } unsaved) return this.Problem400(unsaved);
         await using (await SchemeCaseLock.EnterAsync(db, ct))
         {
             if (await Mine(id, ct) is not { } c) return NotFound();
@@ -113,6 +115,8 @@ public sealed class SchemeAssessorController(
                 var remarks = SchemeReview.Text(x.Remarks, SchemeReview.MaxRemarks);
                 if (x.Remarks?.Trim().Length > SchemeReview.MaxRemarks) return this.Problem400($"\"{place.Label}\": the remark can have at most {SchemeReview.MaxRemarks} characters.");
                 if (x.Status == SchemeReview.No && remarks is null) return this.Problem400($"\"{place.Label}\": please write what is not valid.");
+                // An automatic rejection copies the remarks into the reason (a varchar column).
+                if (Zed.Core.Data.LegacyText.Problem(remarks, "remark") is { } unsaved) return this.Problem400($"\"{place.Label}\": {unsaved}");
                 checks[path] = new FieldCheck(x.Status, remarks, c.CorrectionRound ?? 0, UserId, DateTime.Now);
             }
             c.FormChecks = FieldCheck.Serialize(checks);
@@ -178,6 +182,7 @@ public sealed class SchemeAssessorController(
                 {
                     if (SchemeReview.Text(req.Reason, SchemeReview.MaxRemarks) is not { } reason)
                         return this.Problem400($"Please enter the reason for rejection (up to {SchemeReview.MaxRemarks} characters).");
+                    if (Zed.Core.Data.LegacyText.Problem(reason, "reason") is { } unsaved) return this.Problem400(unsaved);
                     // 2026-12-09: the final submit asks the Admin's checklist (Desktop); the ticks go to the case history.
                     var (rejectAsked, rejectUnticked) = await SubmissionChecklists.CheckAsync(settings, SubmissionChecklists.IncentiveOfficerSubmitKind,
                         SubmissionChecklists.Desktop, req.Checklist, ct);

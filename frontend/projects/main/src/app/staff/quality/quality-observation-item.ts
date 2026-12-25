@@ -149,7 +149,7 @@ import { baseZedId } from '../unit-email-search';
     .qo-unit { display: inline-block; font-size: 12px; color: var(--zt-dark, #1f5c61); font-weight: 700; margin-top: 6px; padding: 1px 8px; border-radius: 6px; background: var(--zt-tint-2); }
     .qo-ref { font-size: 13px; font-weight: 600; color: #24393b; margin-top: 6px; overflow-wrap: anywhere; }
     .qo-meta { font-size: 12.5px; color: #5f6f70; margin-top: 2px; }
-    .qo-text { margin: 10px 0 6px; padding: 8px 12px; border-radius: 8px; background: #f6f9f9; border-left: 3px solid #cfdcdc; font-size: 13.5px; color: var(--zt-ink); white-space: pre-line; overflow-wrap: anywhere; }
+    .qo-text { margin: 10px 0 6px; padding: 8px 12px; border-radius: 8px; background: #f6f9f9; border: 1px solid #dbe6e6; font-size: 13.5px; color: var(--zt-ink); white-space: pre-line; overflow-wrap: anywhere; }
     .qo-toggle { font-size: 13px; font-weight: 600; color: var(--zt-dark, #1f5c61); text-decoration: none; }
     .qo-hbox { margin-top: 8px; padding: 10px 14px; border: 1px solid #e3eaea; border-radius: 10px; background: #f6f9f9; max-width: 760px; }
     .qo-history { list-style: none; margin: 0; padding: 0; font-size: 12.5px; color: #3f4754; }
@@ -175,7 +175,7 @@ import { baseZedId } from '../unit-email-search';
     .qo-wait { margin: 0; font-size: 12.5px; color: #5f6f70; }
     .qo-answer[data-turn='yours'] .qo-wait { color: #92400e; font-weight: 600; }
     .qo-readonly { margin-top: 10px; }
-    .qo-quote { margin: 0; padding: 8px 10px; border-left: 3px solid #b45309; background: #fff7ed; border-radius: 6px; font-size: 13px; color: #3f3f46; white-space: pre-line; overflow-wrap: anywhere; }
+    .qo-quote { margin: 0; padding: 8px 10px; border: 1px solid #f3d9b8; background: #fff7ed; border-radius: 6px; font-size: 13px; color: #3f3f46; white-space: pre-line; overflow-wrap: anywhere; }
     .qo-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
   `,
 })

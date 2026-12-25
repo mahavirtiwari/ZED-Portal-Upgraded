@@ -994,8 +994,12 @@ public sealed partial class DesktopAssessmentController(
             // 2026-12-04: the answers are still the ones the confirm step summarised (else 409 "digest" with the new summary).
             if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await Summary(zedId, level!, record, check, ct));
 
-            await db.ExecuteProcAsync("SP_ASSESSMENT_DA_FINAL_SUBMIT", new { ZedId = zedId, CertificationType = level, AssessorRemarks = remarks }, ct);
-            await db.ExecuteSqlAsync(SaveEligibleSql, new { Value = AssessmentInput.Ansi(eligible), record.Id }, ct);
+            // 2026-12-25 (assessor audit): one transaction, so a failure part-way never leaves half an NC round.
+            await db.InTransactionAsync(async tx =>
+            {
+                await tx.ExecuteProcAsync("SP_ASSESSMENT_DA_FINAL_SUBMIT", new { ZedId = zedId, CertificationType = level, AssessorRemarks = remarks }, ct);
+                await tx.ExecuteSqlAsync(SaveEligibleSql, new { Value = AssessmentInput.Ansi(eligible), record.Id }, ct);
+            }, ct);
             after = check.RaisesNc ? null : await AssessmentRecords.CertificationAsync(db, zedId, level!, ct);
         }
         log.LogInformation("Assessor {UserId} final-submitted {ZedId} {Certification} (NC raised: {Nc})", UserId, zedId, level, check.RaisesNc);

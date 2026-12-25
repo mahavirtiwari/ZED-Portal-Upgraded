@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13868,
+  "count": 13870,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -130989,6 +130989,18 @@
       ]
     },
     {
+      "key": "staff.ratings.card.answerOne",
+      "standard": "1 answer",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rating-card.ts"
+      ]
+    },
+    {
       "key": "staff.ratings.card.answers",
       "standard": "{count} answers",
       "kind": "text",
@@ -131237,6 +131249,19 @@
       "placeholders": [],
       "files": [
         "staff/ratings/rating-card.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.card.unitAnswerOne",
+      "standard": "1 unit answer",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.ts",
+        "staff/ratings/rating-card.ts"
       ]
     },
     {

@@ -54,7 +54,7 @@ public sealed class SurveillanceRemoteTests : IDisposable
             var sets = Enumerable.Range(0, 23).Select(_ => (IEnumerable<object>)[]).ToArray();
             sets[0] = [new { ZedId = Zed, Certification = "Silver", EnterpriseName = "Acme", CertificationStatus = _status, MeetingLink = Link, PhotosPath = (string?)null,
                              SiteAssessorId = "ASR1", SiteAssessorName = "R Verma", CoAssessorId = "ASR2" }];
-            sets[1] = [new { Id = 31L, ProductName = "Valve", ProductDescriptionPhoto = "d1.pdf", ProductDescOpenedTime = new DateTime(2026, 1, 2, 10, 0, 0) }];
+            sets[1] = [new { Id = 31L, ProductName = "Valve", ProductPhoto = "p1.jpg", ProductDescriptionPhoto = "d1.pdf", ProductDescOpenedTime = new DateTime(2026, 1, 2, 10, 0, 0) }];
             sets[9] = [new { SurLatitude = "26.5", SurLongitude = "80.3" }];   // the site-tour photo of the surveillance
             sets[22] = [new { ZedLatitude = "26.0", ZedLongitude = "80.0", ZedSaLatitude = "26.1", ZedSaLongitude = "80.2", NcCount = 0 }];
             return FakeSql.Sets(sets);
@@ -109,6 +109,16 @@ public sealed class SurveillanceRemoteTests : IDisposable
         Assert.False(photo.TryGetProperty("deletable", out _));   // 2026-12-14: no photo is deleted on the web
         Assert.EndsWith("Selfie%20on%20Site_2.jpg", json.GetProperty("selfies")[0].GetProperty("url").GetString());
         Assert.NotNull(json.GetProperty("siteTourPhotos")[0].GetProperty("url").GetString());
+
+        // 2026-12-25 (assessor audit): the unit's own product files open here too (their address answered "not found").
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Assessment.AssessmentRecords.CertificationSql] = _ =>
+            [new { ZedId = Zed, Certification = "Silver", CertificationStatus = _status, NcCount = 0, SiteAssessorId = "ASR1" }];
+        var client = await Assessor();
+        var url = json.GetProperty("products")[0].GetProperty("PhotoUrl").GetString()!;
+        var folder = Path.Combine(_host.StorageRoot, "mobileapi", "Photos", Zed, "Silver", "BasicInfo");
+        Directory.CreateDirectory(folder);
+        await File.WriteAllBytesAsync(Path.Combine(folder, "p1.jpg"), [0xFF, 0xD8, 0xFF, 0xE0]);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(url)).StatusCode);
     }
 
     [Fact]

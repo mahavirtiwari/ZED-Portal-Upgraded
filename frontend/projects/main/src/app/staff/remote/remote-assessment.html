@@ -267,6 +267,7 @@
             <button type="button" class="bi-filter" [class.on]="basicFilter() === 'all'" [attr.aria-pressed]="basicFilter() === 'all'" (click)="basicFilter.set('all')">{{ 'All' | t: 'staff.remote.basic.chip.all' }} <span>{{ rows.length }}</span></button>
             <button type="button" class="bi-filter" [class.on]="basicFilter() === 'capture'" [attr.aria-pressed]="basicFilter() === 'capture'" (click)="basicFilter.set('capture')">{{ 'Not captured' | t: 'staff.remote.basic.chip.capture' }} <span>{{ basicCount().capture }}</span></button>
           </div>
+          <div class="table-responsive">
           <table class="table bi-cmp basic-info">
             <colgroup><col class="c-no" /><col class="c-q" /><col /><col /><col class="c-m" /><col class="c-a" /></colgroup>
             <thead><tr><th>{{ 'No.' | t: 'staff.remote.basic.column.serial' }}</th><th>{{ 'Question' | t: 'staff.remote.basic.column.question' }}</th><th>{{ "Unit's answer (desktop)" | t: 'staff.remote.basic.column.unit' }}</th><th>{{ onsiteMode() ? ('Onsite answer' | t: 'staff.remote.basic.column.onsite') : ('Remote answer' | t: 'staff.remote.basic.column.remote') }}</th><th>{{ 'Match' | t: 'staff.remote.basic.column.match' }}</th><th><span class="visually-hidden">{{ 'Action' | t: 'staff.remote.basic.column.action' }}</span></th></tr></thead>
@@ -393,6 +394,7 @@
               }
             </tbody>
           </table>
+          </div>
           <!-- 2026-11-28: answers to the Admin's own App Forms fields (Basic Information and the Remote Assessment form). -->
           @if (!meetingMode()) { <zed-app-form-values [zedId]="zedId" [certification]="certification" /> }
         }

@@ -28,9 +28,9 @@ public static class RequirementRemarks
             return (null, $"A remark can be up to {MaxPoint} characters (\"{longPoint[..Math.Min(40, longPoint.Length)]}…\").");
         if (points.Any(p => p.Any(ch => char.IsControl(ch)))) return (null, "The remarks contain invalid characters.");
         var value = string.Join("\n", points);
-        return value.Length > CheckpointAnswers.MaxRequirementRemarks
-            ? (null, $"The remarks can be up to {CheckpointAnswers.MaxRequirementRemarks} characters.")
-            : (value, null);
+        if (value.Length > CheckpointAnswers.MaxRequirementRemarks) return (null, $"The remarks can be up to {CheckpointAnswers.MaxRequirementRemarks} characters.");
+        // 2026-12-25 (assessor audit): a varchar column; Hindi letters and ₹ were saved as "?".
+        return LegacyText.Problem(value, "remarks") is { } unsaved ? (null, unsaved) : (value, null);
     }
 
     private static string Column(bool site) => site ? "SaAssessorRemarks" : "AssessorRemarks";

@@ -579,6 +579,10 @@ $Migrations = @(
     @{ File = '0285_reallotted_case_without_old_refusal.sql'; Dbs = @($Main, $Surv); Markers = @('DEF:dbo.SP_ASSESSMENT_ALLOT_TO_AGENCY:V4 0285') }
     # 0286 (2026-12-25, the user): a state's share is a percent of the full fee, on top of the central subsidy (0282/0283 took it of the rest).
     @{ File = '0286_state_share_of_full_fee.sql'; Dbs = @($Cons, $Main); Markers = @('DEF:dbo.V4_STATE_FEE_ROWS:V4 0286') }
+    # 0287 (2026-12-25, assessor audit): an NC keeps to its level's products; a declined case leaves the assessor's dashboard; a photo sent again is not doubled.
+    @{ File = '0287_assessor_audit.sql'; Dbs = @($Main, $Surv);
+       DbMarkers = @{ $Main = @('DEF:dbo.SP_ASSESSMENT_DA_FINAL_SUBMIT:V4 0287', 'DEF:dbo.SP_V4_DASHBOARD_ANALYTICS:V4 0287', 'DEF:dbo.SP_APP_SA_SAVE_PHOTOS:V4 0287')
+                      $Surv = @('DEF:dbo.SP_ASSESSMENT_DA_FINAL_SUBMIT:V4 0287', 'DEF:dbo.SP_V4_DASHBOARD_ANALYTICS:V4 0287') } }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

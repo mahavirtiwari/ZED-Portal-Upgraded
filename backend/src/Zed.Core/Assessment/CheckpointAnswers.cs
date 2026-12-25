@@ -299,6 +299,7 @@ public static class CheckpointAnswers
         var conformance = result.All(x => x.Item2.Value == Yes) ? Yes : No;
         var own = string.IsNullOrWhiteSpace(req.Remarks) ? null : req.Remarks.Trim();
         if (own?.Length > MaxRequirementRemarks) return (null, $"The remarks can be up to {MaxRequirementRemarks} characters.");
+        if (LegacyText.Problem(own, "remarks") is { } unsaved) return (null, unsaved);   // 2026-12-25: a varchar column
         return (new Decision(result, conformance, own ?? (conformance == No && summarise ? Summary(result) : null)), null);
     }
 

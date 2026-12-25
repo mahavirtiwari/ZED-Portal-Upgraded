@@ -400,7 +400,8 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         var unit = (r.UnitName ?? "").Trim();
         var agencyOf = (Text(r.CertificationBodyUserId), Text(r.AgencyName));
         (string?, string?) agency(string? track) => agencyOf;
-        var people = new TatCasePeople(Text(r.DesktopAssessorId), Text(r.DesktopAssessorName), Text(r.SiteAssessorId), Text(r.SiteAssessorName),
+        // 2026-12-25 (assessor audit): a case its desktop assessor declined is with the agency, no longer one of theirs.
+        var people = new TatCasePeople(r.AssessorDeclined ? null : Text(r.DesktopAssessorId), r.AssessorDeclined ? null : Text(r.DesktopAssessorName), Text(r.SiteAssessorId), Text(r.SiteAssessorName),
             system == PortalSystem.Consultancy ? 0 : Math.Max(0, r.NcCount ?? 0),
             system == PortalSystem.Consultancy ? Math.Clamp(r.NcCount ?? 1, 1, 3) : null);
 

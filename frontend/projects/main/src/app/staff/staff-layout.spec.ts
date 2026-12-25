@@ -137,6 +137,29 @@ describe('StaffLayout (2026-11-18 designs)', () => {
     }
   });
 
+  // 2026-12-25 (assessor audit): the open menu stayed over the bell's list, the list stayed over a menu, and Esc did not close a menu.
+  it('has one list of the bar open at a time and closes it with Esc', async () => {
+    const el = await render();
+    document.body.appendChild(el);
+    try {
+      const tick = () => TestBed.inject(ApplicationRef).tick();
+      const tab = el.querySelector('#staff-menu .nav > li.dropdown:not(.user-menu) > button') as HTMLButtonElement;
+      const bell = el.querySelector('zed-attention-bell .ab-btn') as HTMLButtonElement;
+      const menuOpen = () => !!el.querySelector('#staff-menu .nav > li.dropdown > .dropdown-menu.show');
+      const bellOpen = () => bell.getAttribute('aria-expanded') === 'true';
+      tab.click(); tick();
+      expect([menuOpen(), bellOpen()]).toEqual([true, false]);
+      bell.click(); tick();
+      expect([menuOpen(), bellOpen()]).toEqual([false, true]);
+      tab.click(); tick();
+      expect([menuOpen(), bellOpen()]).toEqual([true, false]);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); tick();
+      expect(menuOpen()).toBe(false);
+    } finally {
+      el.remove();
+    }
+  });
+
   // 2026-11-23 (the user, staff dashboard: "remove highlighted part"): the footer has the copyright and the logo, no links.
   it('shows the footer with the copyright and the logo only', async () => {
     const el = await render();

@@ -129,7 +129,8 @@ export class RateTeam implements OnInit {
   protected basis(m: TeamMember): string {
     const parts: string[] = [];
     if (m.caseCount !== null && m.caseCount !== undefined) parts.push(t('staff.ratings.card.basedOnCases', 'Based on {count} cases', { count: m.caseCount }));
-    if (m.feedbackCount) parts.push(t('staff.ratings.card.unitAnswers', '{count} unit answers', { count: m.feedbackCount }));
+    if (m.feedbackCount) parts.push(m.feedbackCount === 1
+      ? t('staff.ratings.card.unitAnswerOne', '1 unit answer') : t('staff.ratings.card.unitAnswers', '{count} unit answers', { count: m.feedbackCount }));
     return parts.join(' · ');
   }
 
