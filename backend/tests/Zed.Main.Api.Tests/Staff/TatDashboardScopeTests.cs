@@ -230,4 +230,16 @@ public sealed class TatDashboardScopeTests : IDisposable
     private Task ForgetSettingsAsync() =>
         Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Zed.Core.Data.IPortalSettings>(_host.Services)
             .SetAsync("Test.Unused", null, "TEST");
+
+    [Theory]
+    [InlineData(18.0, 5.0)]     // 7 days with the agency against 2: 5 late (not the 18 since the unit's payment)
+    [InlineData(null, null)]    // a case that had ended once and was opened again has no lateness: none for its holder either
+    public void The_holders_own_time_is_judged_only_when_the_case_is(double? given, double? late)
+    {
+        var now = new DateTime(2026, 12, 25);
+        var c = new TatDashboardCase("Assessment", 1, "ZEDM1", "Unit", "9", null, "Bronze", "Bronze", "1", "Payment done", 10, TatDashboardOwners.Agency, "AGENCY1", "Agency One",
+            now.AddDays(-30), true, 20, 2, given is null ? null : 2, given) { AllottedOn = now.AddDays(-7) };
+        var held = TatDashboardView.HeldSince(c, now);
+        Assert.Equal((7.0, late), (held.Days, held.LateDays));
+    }
 }

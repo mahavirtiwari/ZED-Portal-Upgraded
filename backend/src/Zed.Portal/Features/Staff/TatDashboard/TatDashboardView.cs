@@ -49,7 +49,8 @@ public static class TatDashboardView
             : c.OwnerType == TatDashboardOwners.Assessor && TatDashboardJourney.SharedWithUnit(c.Module, c.Status) ? c.RepliedOn
             : c.Module == TatDashboardData.Assessment && c.Status == "1" && c.OwnerType == TatDashboardOwners.Agency ? c.AllottedOn : null;
         if (from is not { } since || (now - since).TotalDays is var days && (days < 0 || days >= c.Days)) return c;
-        var late = c.StatusTatDays is { } t ? Math.Round(days - t, 2) : c.LateDays;
+        // No lateness at all (a case that had ended once and was opened again): none for its holder either, as every other view.
+        var late = c.LateDays is not null && c.StatusTatDays is { } t ? Math.Round(days - t, 2) : c.LateDays;
         return c with
         {
             Days = Math.Round(days, 1), LateDays = late,
