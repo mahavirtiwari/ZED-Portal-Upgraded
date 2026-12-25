@@ -134,6 +134,33 @@ public static class TatDashboardOwners
         }
         : null;
 
+    /// <summary>
+    /// 2026-12-25 (approved role dashboards, "Who has the open cases"): the holder of an open case in the page's groups: "agency" (an
+    /// agency or organisation), "desktop" and "site" (the assessors or officers by their part), "consultant", "admin" (the ZED team), "dfo"
+    /// or "unit". Null when nobody in the view holds it.
+    /// </summary>
+    public static string? HolderOf(string module, string status, string ownerType) => ownerType switch
+    {
+        Agency or Co or IncentiveAgency => HeldByAgency,
+        Consultant => HeldByConsultant,
+        Assessor or Officer => (PersonSlot(module, status) ?? (status == "4" ? "desk" : "site")) == "desk" ? HeldByDesktop : HeldBySite,
+        OperationAdmin => HeldByAdmin,
+        Dfo => HeldByDfo,
+        Msme => HeldByUnit,
+        _ => null,
+    };
+
+    public const string HeldByAgency = "agency";
+    public const string HeldByDesktop = "desktop";
+    public const string HeldBySite = "site";
+    public const string HeldByConsultant = "consultant";
+    public const string HeldByAdmin = "admin";
+    public const string HeldByDfo = "dfo";
+    public const string HeldByUnit = "unit";
+
+    /// <summary>The holders in the page's order.</summary>
+    public static readonly IReadOnlyList<string> Holders = [HeldByAgency, HeldByDesktop, HeldBySite, HeldByConsultant, HeldByAdmin, HeldByDfo, HeldByUnit];
+
     /// <summary>The owner of an open incentive application; null for a final or unknown status.</summary>
     public static Owner? Incentive(string status, string? agency, string? officer, string? onsiteAgency, string? onsiteOfficer)
     {

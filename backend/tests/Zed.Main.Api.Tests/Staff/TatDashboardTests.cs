@@ -153,7 +153,7 @@ public sealed class TatDashboardTests : IDisposable
         Assert.Equal(("ASR1 name", 2, 2), (named.Name, named.Cases, named.Delayed));
         Assert.DoesNotContain(s.NamedOwners, n => n.Type == O.Msme || n.Type == O.OperationAdmin);
 
-        Assert.Equal([1, 1, 1, 1], s.Ageing.Select(a => a.Cases));   // 3 → 1-7, 9 → 8-15, 20 → 16-30, 40 → 30+
+        Assert.Equal([1, 1, 1, 0], s.Ageing.Select(a => a.Cases));   // 3 → 1-7, 9 → 8-15, 20 → 16-30; 40 is the unit's own time
         var month = s.Trend.Single(t => t.Month == Now.ToString("yyyy-MM"));
         Assert.Equal((2, 1, 50.0), (month.Closed, month.Within, month.Percent));
         Assert.Equal(12, s.Trend.Count);
@@ -173,10 +173,10 @@ public sealed class TatDashboardTests : IDisposable
 
         var all = new TatDashboardFilter(null, null, null, null, null, null, null);
         var (delayed, total) = TatDashboardSummary.Cases(set, all, new TatDashboardPick(TatDashboardSummary.KindDelayed, null, null, null, null, null, null));
-        Assert.Equal(2, total);
-        Assert.Equal(["ZED2", "ZED1"], delayed.Select(c => c.ZedId));   // most late first
+        Assert.Equal(1, total);
+        Assert.Equal(["ZED1"], delayed.Select(c => c.ZedId));   // 2026-12-25: not ZED2, the unit's own time (as in the page's late figures)
         Assert.Equal(["ZED2"], TatDashboardSummary.Cases(set, all, new TatDashboardPick(TatDashboardSummary.KindMsme, null, null, null, null, null, null)).Rows.Select(c => c.ZedId));
-        Assert.Equal(["ZED2"], TatDashboardSummary.Cases(set, all, new TatDashboardPick(null, null, null, null, null, "8-15", null)).Rows.Select(c => c.ZedId));
+        Assert.Equal(["ZED1"], TatDashboardSummary.Cases(set, all, new TatDashboardPick(null, null, null, null, null, "1-7", null)).Rows.Select(c => c.ZedId));
         Assert.Equal(["ZED1"], TatDashboardSummary.Cases(set, all with { State = "9", Module = "Assessment" }, new TatDashboardPick(null, null, null, null, null, null, null)).Rows.Select(c => c.ZedId));
     }
 

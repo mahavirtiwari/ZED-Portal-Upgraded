@@ -15,7 +15,14 @@ public static class TatDashboardPeople
     /// <param name="LateNow">Open cases past the TAT that the organisation or one of its people holds.</param>
     /// <param name="People">The names of its people on the cases read (at most <see cref="NamesShown"/>; none when names are hidden).</param>
     public sealed record OrgCard(string Module, string? Id, string? Name, int Open, int LateNow, int Checks, int Within, int Breaching,
-        double? OnTimePercent, double? AverageDays, string Band, IReadOnlyList<OrgStage> Stages, IReadOnlyList<string> People, int PeopleCount);
+        double? OnTimePercent, double? AverageDays, string Band, IReadOnlyList<OrgStage> Stages, IReadOnlyList<string> People, int PeopleCount)
+    {
+        /// <summary>2026-12-25: who holds its open cases now.</summary>
+        public IReadOnlyList<TatDashboardSummary.HolderBar> Holders { get; init; } = [];
+
+        /// <summary>2026-12-25: created by another login (a Master Admin's page with "Show all agencies" ticked).</summary>
+        public bool Other { get; init; }
+    }
 
     /// <param name="Type">assessor, consultant or verification-officer.</param>
     /// <param name="Finished">Steps of its own stages finished.</param>
@@ -89,7 +96,7 @@ public static class TatDashboardPeople
                 return new OrgCard(g.Key.Module, hideNames ? null : list[0].AgencyId!.Trim(), hideNames ? null : list.Select(c => c.AgencyName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))?.Trim(),
                     list.Count(c => c.Open), list.Count(c => c.Open && LateOnAgencySide(c)), checks, checks - breaching, breaching,
                     checks == 0 ? null : Math.Round(100.0 - (row!.BreachPercent ?? 0), 1), row?.AverageDays, row?.Band ?? bands.Of(0, 0), stages,
-                    hideNames ? [] : people.Take(NamesShown).ToList(), people.Count);
+                    hideNames ? [] : people.Take(NamesShown).ToList(), people.Count) { Holders = TatDashboardSummary.HoldersOf(list.Where(c => c.Open)) };
             })
             .OrderBy(o => order.IndexOf(o.Band)).ThenByDescending(o => o.LateNow).ThenByDescending(o => o.Open).ThenBy(o => o.Name ?? "", StringComparer.OrdinalIgnoreCase)
             .ToList();

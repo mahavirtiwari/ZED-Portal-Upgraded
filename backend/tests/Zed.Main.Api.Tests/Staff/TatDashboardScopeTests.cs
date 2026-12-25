@@ -108,6 +108,12 @@ public sealed class TatDashboardScopeTests : IDisposable
         Assert.Equal(["ZEDM1", "ZEDM2", "ZEDM3"], await OpenAsync(client));
         Assert.Equal(["ZEDM1", "ZEDM2", "ZEDM3"], await OpenAsync(client, "&all=true"));
         Assert.DoesNotContain("Agency Two", (await GetAsync(client, Url + "?all=true")).ToString());
+        // Who has the open cases: ASSESSOR1 at the desk, ASR2 at the site, the agency itself; the list behind each agrees.
+        var holders = (await GetAsync(client, Url)).GetProperty("summary").GetProperty("holders").EnumerateArray()
+            .Select(h => (h.GetProperty("holder").GetString(), h.GetProperty("cases").GetInt32())).ToArray();
+        Assert.Equal([("agency", 1), ("desktop", 1), ("site", 1)], holders);
+        Assert.Equal(["ZEDM2"], await OpenAsync(client, "&holder=site"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(Url + "/cases?holder=nobody")).StatusCode);
         var reach = await GetAsync(client, "/api/staff/dashboard-reach");
         Assert.Equal(("steps", false), (reach.GetProperty("kind").GetString(), reach.GetProperty("canShowAll").GetBoolean()));
     }
@@ -129,7 +135,11 @@ public sealed class TatDashboardScopeTests : IDisposable
         Assert.True((await GetAsync(client, "/api/staff/dashboard-reach")).GetProperty("canShowAll").GetBoolean());
         Assert.Equal(["ZEDM1", "ZEDM2", "ZEDM3"], await OpenAsync(client));
         Assert.Equal(["ZEDM1", "ZEDM2", "ZEDM3", "ZEDM4"], await OpenAsync(client, "&all=true"));
-        Assert.True((await GetAsync(client, Url + "?all=true")).GetProperty("showingAll").GetBoolean());
+        var all = await GetAsync(client, Url + "?all=true");
+        Assert.True(all.GetProperty("showingAll").GetBoolean());
+        // The agency another login created is marked.
+        Assert.Equal([("AGENCY1", false), ("AGENCY2", true)], all.GetProperty("insights").GetProperty("organisations").EnumerateArray()
+            .Select(o => (o.GetProperty("id").GetString(), o.GetProperty("other").GetBoolean())).Order().ToArray());
     }
 
     /// <summary>2026-12-25: the home dashboard's own work: the same cases as the TAT dashboard, the times only with its tick.</summary>

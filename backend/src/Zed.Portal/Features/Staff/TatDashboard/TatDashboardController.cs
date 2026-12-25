@@ -87,10 +87,14 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
         var summary = TatDashboardSummary.Build(set, f with { ScopeStates = scope }, hide, set.GeneratedAt);
         var bands = await TatAgencyBands.ReadAsync(mainSettings, ct);
         var insights = TatDashboardInsights.Build(set, f with { ScopeStates = scope }, bands, hide, set.GeneratedAt);
+        var all = await DashboardReach.ShowsAllAsync(HttpContext, ct);
+        // "Show all agencies": the ones another login created are marked.
+        if (all && !hide && await DashboardReach.ForAsync(HttpContext, ct) is { Kind: DashboardReach.Agencies } reach)
+            insights = insights with { Organisations = insights.Organisations.Select(o => o with { Other = !reach.Own.Contains(o.Id ?? "", StringComparer.OrdinalIgnoreCase) }).ToList() };
         return new DashboardResponse(set.GeneratedAt, summary, OptionsOf(set, scope, Mine()), ScopeNames(scope), hide, set.Unavailable, insights)
         {
             View = PeopleType is not { } type ? ViewAdmin : DashboardTypeAccess.IsOrganisation(type) ? ViewAgency : ViewPerson,
-            ShowingAll = await DashboardReach.ShowsAllAsync(HttpContext, ct),
+            ShowingAll = all,
         };
     }
 
@@ -128,7 +132,8 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
     public async Task<ActionResult<CasesResponse>> Cases([FromQuery] string? module, [FromQuery] string? level, [FromQuery] string? state,
         [FromQuery] string? owner, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? kind, [FromQuery] string? pickModule,
         [FromQuery] string? status, [FromQuery] string? ownerType, [FromQuery] string? ownerId, [FromQuery] string? age, [FromQuery] string? month,
-        [FromQuery] int? milestone, [FromQuery] string? agency, [FromQuery] string? person, [FromQuery] string? pickLevel, CancellationToken ct)
+        [FromQuery] int? milestone, [FromQuery] string? agency, [FromQuery] string? person, [FromQuery] string? pickLevel, CancellationToken ct,
+        [FromQuery] string? holder = null)
     {
         if (!TatDashboardAccess.CanView(CurrentUser)) return Refused();
         if (Filter(module, level, state, owner, from, to, out var problem) is not { } picked) return this.Problem400(problem!);
@@ -139,6 +144,7 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
         if (Blank(kind) is { } k && !TatDashboardSummary.Kinds.Contains(k)) return this.Problem400("Invalid kind.");
         if (Blank(pickModule) is { } pm && (Module(pm) is not { } pmod || !Mine().Contains(pmod))) return this.Problem400("Invalid module.");
         if (Blank(ownerType) is { } ot && !TatDashboardOwners.Types.Contains(ot)) return this.Problem400("Invalid owner.");
+        if (Blank(holder) is { } h && !TatDashboardOwners.Holders.Contains(h)) return this.Problem400("Invalid owner.");
         if (Blank(age) is { } a && !TatDashboardSummary.AgeBuckets.Contains(a)) return this.Problem400("Invalid ageing.");
         if (Blank(month) is { } m && !MonthPattern().IsMatch(m)) return this.Problem400("Invalid month.");
         if (Blank(status) is { Length: > 30 } || Blank(ownerId) is { Length: > 50 } || Blank(agency) is { Length: > 50 } || Blank(person) is { Length: > 50 }
@@ -149,7 +155,7 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
 
         var scope = await ScopeAsync(ct);
         if (await ViewAsync(false, ct) is not { } set) return Refused();
-        var pick = new TatDashboardPick(Blank(kind), Module(Blank(pickModule)), Blank(status), Blank(ownerType), Blank(ownerId), Blank(age), Blank(month), Blank(agency), Blank(person), Blank(pickLevel));
+        var pick = new TatDashboardPick(Blank(kind), Module(Blank(pickModule)), Blank(status), Blank(ownerType), Blank(ownerId), Blank(age), Blank(month), Blank(agency), Blank(person), Blank(pickLevel), Blank(holder));
         var (rows, total) = TatDashboardSummary.Cases(set, f with { ScopeStates = scope }, pick);
         return new CasesResponse(rows.Select(c => new CaseRow(c.ZedId, c.Unit, c.Module, c.Level, c.LevelName, c.Status, c.StatusName, c.OwnerType,
             hide ? null : c.OwnerName, c.Days, c.TatDays, c.LateDays, c.ClosedOn, c.ClosedWithin)).ToList(), total, rows.Count, hide);
