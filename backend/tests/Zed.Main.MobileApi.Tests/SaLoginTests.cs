@@ -287,6 +287,14 @@ public sealed class SaLoginTests : IDisposable
     }
 
     [Fact]
+    public void The_opening_meeting_participants_are_found_without_a_RefId()
+    {
+        // 2026-12-25: SP_SA_APP_INSERT_OPEN_MEETING gets no RefId from the app, so both rows hold NULL, which "=" never matches.
+        Assert.Contains("P.RefId IS NULL AND M.RefId IS NULL", Zed.Main.MobileApi.Controllers.SAController.OpenMeetingParticipantsSql);
+        Assert.Contains("M.MeetCertId IS NULL", Zed.Main.MobileApi.Controllers.SAController.OpenMeetingParticipantsSql);
+    }
+
+    [Fact]
     public async Task The_opening_meeting_participants_read_on_a_real_database()
     {
         if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;

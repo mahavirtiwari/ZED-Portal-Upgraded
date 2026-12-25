@@ -781,6 +781,26 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.finalComments.submitting": "This might take a while, Please Wait...",
   // Closing meeting: saved on the phone alert (Main)
   "app.assessor.finalComments.savedLocally": "Meeting Data saved locally, you can submit later from Sync Parameters option",
+  // Closing meeting: a punch not sent, assessment not closed (alert) (Main)
+  "app.assessor.finalComments.punchNotSent": "The assessment is not closed yet, because a punch in Attendance could not be sent. Please try again. If it still fails, open Attendance and tap Sync Pending Data.",
+  // Closing meeting: a punch refused (question, title) (Main)
+  "app.assessor.finalComments.punchRefused.title": "A punch could not be sent",
+  // Closing meeting: one refused punch and why (line in the question) (Main)
+  "app.assessor.finalComments.punchRefused.line": "{{Punch}}, {{Time}}: {{Reason}}",
+  // Closing meeting: a punch refused without a reason from the server (Main)
+  "app.assessor.finalComments.punchRefused.noReason": "The server did not accept this punch.",
+  // Closing meeting: a punch whose selfie is no longer on the phone (Main)
+  "app.assessor.finalComments.punchRefused.noSelfie": "The selfie of this punch is no longer on this phone.",
+  // Closing meeting: a punch refused, close without it? (question, one punch) (Main)
+  "app.assessor.finalComments.punchRefused.text.one": "You can close the assessment without this punch. The punch will then not be recorded. Or go back and close it later.",
+  // Closing meeting: punches refused, close without them? (question, several punches) (Main)
+  "app.assessor.finalComments.punchRefused.text.other": "You can close the assessment without these punches. The punches will then not be recorded. Or go back and close it later.",
+  // Closing meeting: close without the refused punch (button, one punch) (Main)
+  "app.assessor.finalComments.punchRefused.close.one": "Close without this punch",
+  // Closing meeting: close without the refused punches (button, several punches) (Main)
+  "app.assessor.finalComments.punchRefused.close.other": "Close without these punches",
+  // Closing meeting: do not close yet (button of the refused punch question) (Main)
+  "app.assessor.finalComments.punchRefused.back": "Go back",
   // Closing meeting: not submitted toast (Main)
   "app.assessor.finalComments.submitError": "Error while submitting data",
   // Closing meeting: parameters yet to submit alert (Main)
@@ -1845,6 +1865,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.login.flow.networkUnavailable": "Network Unavailable",
   // Login: another assessment in progress (alert) (Main)
   "app.assessor.login.flow.inProgress": "There is an assessment already in progress for the assessor Id {{AssessorId}}. Please complete that before starting a new one.",
+  // Login: unsent work of another assessment of the unit on the phone (alert) (Main)
+  "app.assessor.login.flow.otherCaseUnsent": "This phone still has unsent work of another assessment of this unit ({{Level}}). Open that assessment and sync it, or remove it with Clear data. Then open this one again.",
   // Login: newer app version in the Play Store (alert) (Main)
   "app.assessor.login.flow.updateApp": "There is an Updated version of ZED SA App available in Play store, Please update from Google Play store.",
   // Assessments: open: offline and not on the phone (toast) (Main)

@@ -23,7 +23,7 @@ import {
 import { LOGIN_DB_NAME as BRONZE_DB_NAME, MEDIA_DB_NAME as BRONZE_MEDIA_DB_NAME, MsmeApp } from '@zed/bronze-surveillance';
 import { SaApi, type FormCorrection, type SaSystem } from '../api';
 import type { BronzeCase } from '../bronze/cases';
-import { carryOverLocalWork, caseSections, clearableIds, loadCaseData, photosIn, photosInUse, planClear, preMeetingLocked, removePhotos, type ClearSection } from '../clearData';
+import { carryOverLocalWork, caseSections, clearableIds, holdsUnsentWork, loadCaseData, photosIn, photosInUse, planClear, preMeetingLocked, removePhotos, type CaseData, type ClearSection } from '../clearData';
 import { BUILT_IN_TEXTS } from '../content/builtInTexts';
 import { appText, setAppTexts, textsOf } from '../content/texts';
 import { ASSESSMENT_DB_NAME, AssessorStore, MEDIA_DB_NAME, nativePrefs, PREFS, PROTECTED_PREFS, type Prefs } from '../db/stores';
@@ -588,6 +588,8 @@ export class SaApp {
   /** Leaves the open unit (back to the dashboard); its row and sync queue stay. */
   closeAssessment(): void {
     this._details = null;
+    // 2026-12-25: back to the main host after a surveillance unit, for the notices, reports and sign-out of the dashboard.
+    if (!this.surveillanceOnly) this.useSystem('main');
     this.touch();
   }
 
@@ -682,6 +684,27 @@ export class SaApp {
       const ids = clearableIds(caseSections(c, textsOf(this.texts)));
       return ids.length ? this.clearSections(zedId, ids) : true;
     }
+    return this.removeStored(c);
+  }
+
+  /**
+   * 2026-12-25: the stored row of another assessment of the same unit (another level or application, or the other system) is
+   * removed before the one being opened is stored. False, and the row stays, while it holds work the server does not have.
+   */
+  async removeOtherCase(saId: string, zedId: string): Promise<boolean> {
+    const id = saId + zedId;
+    await this.saving;
+    const c = await loadCaseData(this, saId, zedId, this.userId === id ? this._details : null);
+    if (!holdsUnsentWork(c, textsOf(this.texts))) return this.removeStored(c);
+    await this.store.updateDetails(id, d => {
+      d.otherCaseWaiting = true;
+    });
+    return false;
+  }
+
+  /** The row with its evidences, photos and queued sends. */
+  private async removeStored(c: CaseData): Promise<boolean> {
+    const id = c.id;
     if (!(await this.store.delete(id))) return false;
     await this.store.deleteAllEvidences(id);
     await removePhotos(this.photos, [...photosIn(c.details, c.openMeeting, c.closeMeeting, c.selfie), ...c.stored]);

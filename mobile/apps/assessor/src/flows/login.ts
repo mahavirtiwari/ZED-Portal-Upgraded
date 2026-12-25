@@ -2,7 +2,7 @@ import { isNetworkError, plainId, takeAppToken } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
 import { textsOf } from '../content/texts';
 import { PREFS } from '../db/stores';
-import { applyServerAllocation, mergeRequirementVideos, normalizeDetails, setAllParametersToCompleted, Status, type AssessmentDetails, type RequirementDetails } from '../models';
+import { applyServerAllocation, isAnotherCase, mergeRequirementVideos, normalizeDetails, setAllParametersToCompleted, Status, type AssessmentDetails, type RequirementDetails } from '../models';
 import type { BronzeCase } from '../bronze/cases';
 import type { AssessmentSummary, SignInResponse } from '../portfolio';
 
@@ -69,7 +69,17 @@ async function offlineSignIn(app: SaApp, input: LoginInput): Promise<LoginOutcom
 async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, input: LoginInput): Promise<LoginOutcome> {
   if (loginResp) {
     normalizeDetails(loginResp);
-    const current = await app.loadDetails(input.assessorId, input.zedId);
+    loginResp.system = app.currentSystem;
+    let current = await app.loadDetails(input.assessorId, input.zedId);
+    // 2026-12-25: the row of another assessment of the unit (level, system or application) is not taken for this one: replaced
+    // when all of it is sent, else kept and the assessor told.
+    if (current && isAnotherCase(current, loginResp)) {
+      if (!(await app.removeOtherCase(input.assessorId, input.zedId))) {
+        app.closeAssessment();
+        return { kind: 'alert', message: texts(app)('login.flow.otherCaseUnsent', { Level: current.certificationType }) };
+      }
+      current = null;
+    }
     if (current == null || !hasParams(current)) {
       // getAssessmentDetailsByUserId reads the same row, so the "already in progress" alert never shows.
       const byUser = await app.store.load(input.assessorId + input.zedId);
@@ -83,6 +93,8 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
       }
     }
     const d = app.details!;
+    d.system = loginResp.system;
+    delete d.otherCaseWaiting;
     // 2026-12-02: a re-allocation by the lead before the opening meeting reaches a phone that holds the earlier one.
     applyServerAllocation(d, loginResp);
     let available = false;
@@ -215,7 +227,12 @@ export async function openAssessment(app: SaApp, a: AssessmentSummary, online: b
   const input = { assessorId, password: '', zedId: a.zedId };
   const offline = async (): Promise<OpenOutcome> => {
     const d = await app.loadDetails(assessorId, a.zedId);
-    if (!d) return { kind: 'toast', message: texts(app)('login.flow.openOffline') };
+    // 2026-12-25: a row of the unit's other assessment (level or system) is not opened for this one.
+    const wanted = { certificationType: a.certificationType, system: a.system ?? 'main', isSurveillance: a.system === 'surveillance' } as AssessmentDetails;
+    if (!d || isAnotherCase(d, wanted)) {
+      if (d) app.closeAssessment();
+      return { kind: 'toast', message: texts(app)('login.flow.openOffline') };
+    }
     return { kind: 'open', userType: d.userType || 1, allottedParamsAvailable: hasParams(d) };
   };
   // 2026-11-14: the unit's own host (a surveillance visit on the surveillance host).

@@ -75,6 +75,8 @@ public sealed class SurveillanceSaTests : IDisposable
         Assert.True(File.Exists(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "Opening Meeting Photo.jpg")));
         Assert.False(File.Exists(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "Opening Meeting Photo_m1.jpg")));
         Assert.Equal("m1", AssessorTestHost.Tvp(_t.LastArgs("SP_SA_APP_INSERT_OPEN_MEETING"), "PhotoList")!.Rows[0]["PhotoId"]);
+        // 2026-12-25: the surveillance copy too is saved whole or not at all.
+        Assert.Equal(["SP_SA_APP_INSERT_OPEN_MEETING"], _t.Fake.Transacted);
     }
 
     [Fact]

@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isNetworkError, isSuccess, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
-import { isLatestEntryLogout } from '../attendance';
+import { formatDay, formatTime, isLatestEntryLogout, timeOf } from '../attendance';
 import { useT } from '../content/texts';
-import { basicInfoSubmitted, needsBasicInfoFirst, saveCloseMeeting, submitBasicInformation, submitEndAssessment } from '../flows/submissions';
+import { basicInfoSubmitted, leaveOutPunches, needsBasicInfoFirst, saveCloseMeeting, sendPendingPunches, submitBasicInformation, submitEndAssessment } from '../flows/submissions';
 import { areAllParametersSubmitted, type SubmitAssessmentRequest } from '../models';
 import { Avatar, C, Card, CharCounter, Field, HeroHeader, Page, SectionLabel, useBottomInset, z, ZIcon, ZScroll } from '../ui/zed';
 import { base64Uri, geoText, SubmitButton } from './MeetingScreens';
@@ -26,6 +26,50 @@ export function useSubmissionSuccess() {
   };
 }
 
+/**
+ * 2026-12-25: every punch before SubmitEndAssessment (Final comments and Sync Assessment's closing row). True = go on with the
+ * closing: all are sent, or the assessor chose to close without the refused ones. Shows and hides the loading itself.
+ */
+export function usePunchesBeforeClosing() {
+  const app = useSa();
+  const ui = useUi();
+  const t = useT();
+  return async (loading: string): Promise<boolean> => {
+    ui.showLoading(loading);
+    const { blocked, refused } = await sendPendingPunches(app);
+    if (!blocked && refused.length === 0) return true;
+    ui.hideLoading();
+    if (blocked) {
+      ui.showAlert(blocked);
+      return false;
+    }
+    const lines = refused.map(({ punch, reason }) =>
+      t('finalComments.punchRefused.line', {
+        Punch: t(punch.attendanceType === 'LOGIN' ? 'attendance.punchIn' : 'attendance.punchOut'),
+        Time: `${formatDay(timeOf(punch))} ${formatTime(timeOf(punch))}`,
+        Reason: reason,
+      }),
+    );
+    const one = refused.length === 1;
+    const text = t(one ? 'finalComments.punchRefused.text.one' : 'finalComments.punchRefused.text.other');
+    const without = await new Promise<boolean>(resolve =>
+      ui.alert(
+        t('finalComments.punchRefused.title'),
+        `${lines.join('\n')}\n\n${text}`,
+        [
+          { text: t('finalComments.punchRefused.back'), style: 'cancel', onPress: () => resolve(false) },
+          { text: t(one ? 'finalComments.punchRefused.close.one' : 'finalComments.punchRefused.close.other'), onPress: () => resolve(true) },
+        ],
+        false,
+      ),
+    );
+    if (!without) return false;
+    ui.showLoading(loading);
+    await leaveOutPunches(app, refused);
+    return true;
+  };
+}
+
 /** FinalCommentsActivity: the closing meeting's (or the assessor's final) comments, then SubmitEndAssessment. */
 export function FinalCommentsScreen() {
   // 2026-12-04: the last item scrolls clear of the phone's navigation bar.
@@ -38,6 +82,7 @@ export function FinalCommentsScreen() {
   const [comment, setComment] = useState('');
   const [ticked, setTicked] = useState<string[]>([]);
   const onSuccess = useSubmissionSuccess();
+  const punchesDone = usePunchesBeforeClosing();
   const t = useT();
   const d = app.details!;
   // V4 (2026-11-17, approved): the Admin's final submit checklist; every item must be ticked before Submit.
@@ -88,7 +133,8 @@ export function FinalCommentsScreen() {
       );
       return;
     }
-    ui.showLoading(t('finalComments.submitting'));
+    // 2026-12-25: every punch first; a refused one is the assessor's choice.
+    if (!(await punchesDone(t('finalComments.submitting')))) return;
     let response = null;
     try {
       response = await submitEndAssessment(app, request);

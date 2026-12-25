@@ -552,10 +552,13 @@ public sealed partial class SAController(
         "SELECT TOP (1) CertificationStatus FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Level " +
         "AND SiteAssessorId IS NOT NULL AND SaCertificateNo IS NULL;";
 
-    /// <summary>The unit's parameters of the level with their assessor and the requirements answered (synced) in each.</summary>
+    /// <summary>
+    /// The unit's parameters of the level with their assessor and the requirements answered (synced) in each: the site's answers
+    /// (SaConformance; 2026-12-25: not the desktop's, which are always there on a Desktop + Onsite case).
+    /// </summary>
     public const string AllocationStateSql =
         "SELECT S.SectionId, S.SectionCode, S.AssessorId, (SELECT COUNT(*) FROM dbo.MsmeRequirements R WHERE R.ZedId = S.ZedId AND R.SectionType = S.SectionType " +
-        "AND R.SectionCode = S.SectionCode AND R.NcCount = 0 AND LTRIM(RTRIM(ISNULL(R.Conformance, ''))) <> '') AS Answered " +
+        "AND R.SectionCode = S.SectionCode AND R.NcCount = 0 AND LTRIM(RTRIM(ISNULL(R.SaConformance, ''))) <> '') AS Answered " +
         "FROM dbo.MsmeSections S WHERE S.ZedId = @ZedId AND S.SectionType = @Level AND S.NcCount = 0;";
 
     /// <summary>
@@ -574,11 +577,16 @@ public sealed partial class SAController(
         "VALUES (@ZedId, 'Sections re-allocated by Lead assessor before the opening meeting', GETDATE(), @Level, NULL);\n" +
         "COMMIT;\nSELECT @Changed;";
 
-    /// <summary>The participants of the unit's latest opening meeting for the level (SP_SA_APP_INSERT_OPEN_MEETING keeps them by RefId).</summary>
+    /// <summary>
+    /// The participants of the unit's opening meeting of the current round for the level (a finished round's rows carry its
+    /// certificate's id). 2026-12-25: the app's meetings are stored without a RefId, which never matched, so none came back.
+    /// </summary>
     public const string OpenMeetingParticipantsSql =
-        "SELECT P.Name, P.Designation FROM dbo.MeetingParticipants P WHERE P.ZedId = @ZedId AND P.CertificationType = @Level AND P.MeetingType = 'Open Meeting' " +
-        "AND P.RefId = (SELECT TOP (1) M.RefId FROM dbo.Meetings M WHERE M.ZedId = @ZedId AND M.CertificationType = @Level AND M.MeetingType = 'Open Meeting' ORDER BY M.Id DESC) " +
-        "ORDER BY P.Id;";
+        "SELECT P.Name, P.Designation FROM dbo.MeetingParticipants P " +
+        "CROSS APPLY (SELECT TOP (1) M.RefId FROM dbo.Meetings M WHERE M.ZedId = @ZedId AND M.CertificationType = @Level AND M.MeetingType = 'Open Meeting' " +
+        "AND M.MeetCertId IS NULL ORDER BY M.Id DESC) M " +
+        "WHERE P.ZedId = @ZedId AND P.CertificationType = @Level AND P.MeetingType = 'Open Meeting' AND P.MeetPartCertId IS NULL " +
+        "AND (P.RefId = M.RefId OR (P.RefId IS NULL AND M.RefId IS NULL)) ORDER BY P.Id;";
 
     public sealed class MeetingPersonRow
     {
@@ -862,10 +870,25 @@ public sealed partial class SAController(
             return Fail(string.Format(System.Globalization.CultureInfo.InvariantCulture, ExemptedParameter, parameter.parameterCode?.Trim()));
         }
 
+        // 2026-12-25: answers of another assessment of the unit (an older level or application kept on the phone) are refused; the
+        // procedure saves none of them, and the app took its "1" as saved.
+        var unknown = await db.QuerySqlAsync<long>(OtherRequirementsSql, new
+        {
+            ZedId = Ansi(request.zedId), Level = Ansi(request.certificationType), Code = Ansi(parameter.parameterCode),
+            Ids = System.Text.Json.JsonSerializer.Serialize(requirements.Select(r => r.id).Distinct()),
+        }, ct);
+        if (unknown.Count > 0)
+        {
+            log.LogWarning("Refused SA/SubmitParameter: requirements {Ids} sent by {SaId} are not of parameter {Code} of {ZedId} {Level}",
+                string.Join(", ", unknown), request.saId, parameter.parameterCode, request.zedId, request.certificationType);
+            return Fail(OtherAssessmentAnswers);
+        }
+
         // V4: a requirement with checkpoints is answered checkpoint by checkpoint, with the web's rules (CheckpointAnswers);
         // its conformance and remarks follow from the answers, not from the app's Yes / No.
         var checkpoints = await CheckpointAnswers.LoadAsync(db, request.zedId ?? "", request.certificationType ?? "", null, "dbo", log, ct);
         var decisions = new Dictionary<int, CheckpointAnswers.Decision>();
+        var withoutPhotos = new List<int>();
         foreach (var r in requirements)
         {
             var mine = checkpoints.Where(c => c.RequirementId == r.id).ToList();
@@ -883,6 +906,11 @@ public sealed partial class SAController(
                 CheckpointAnswers.Stage.Site, captured: captured);
             if (decision is null) return Fail($"{r.code}: {problem}");
             decisions[r.id] = decision;
+            // 2026-12-25: changed on the phone to No at every checkpoint, where the app keeps no photo: the earlier answer's photos go
+            // too. Any other answer without photos may have them on the server only (a reinstalled phone), so those stay.
+            if (r.addedEvidences is { Count: 0 } && decision.Answers.All(a => a.Answer.Value == CheckpointAnswers.No)
+                && mine.Any(c => c.Site is { } before && before.Value != CheckpointAnswers.No))
+                withoutPhotos.Add(r.id);
         }
 
         // V4: each evidence the Admin lists for a requirement is answered at the site (Yes with its photo, or No); a No keeps
@@ -936,6 +964,12 @@ public sealed partial class SAController(
         var result = await ExecAsync("SP_APP_SA_SAVE_PARAMETER", args, ct);
         if (result.status == "1")
         {
+            // The procedure replaces only the photos of requirements sent with some.
+            if (withoutPhotos.Count > 0)
+                await db.ExecuteSqlAsync(RemoveRequirementPhotosSql, new
+                {
+                    ZedId = Ansi(request.zedId), Level = Ansi(request.certificationType), Ids = System.Text.Json.JsonSerializer.Serialize(withoutPhotos),
+                }, ct);
             foreach (var decision in decisions.Values)
                 await CheckpointAnswers.SaveAsync(db, request.zedId!, request.certificationType!, CheckpointAnswers.Stage.Site, decision, request.saId ?? "", ct);
             foreach (var (mine, checks) in checked_)
@@ -946,6 +980,26 @@ public sealed partial class SAController(
         }
         return LegacyJson(result);
     });
+
+    /// <summary>
+    /// The requirement ids of a save that are not rows of the parameter for this unit, level and round (the rows SA/Assessment
+    /// sends: SP_APP_SA_CHECK_LOGIN reads the certification's NcCount).
+    /// </summary>
+    public const string OtherRequirementsSql =
+        "SELECT CAST(J.value AS bigint) FROM OPENJSON(@Ids) J WHERE NOT EXISTS (SELECT 1 FROM dbo.MsmeRequirements R " +
+        "WHERE R.Id = CAST(J.value AS bigint) AND R.ZedId = @ZedId AND R.SectionType = @Level AND R.SectionCode = @Code " +
+        "AND ISNULL(R.NcCount, 0) = ISNULL((SELECT TOP (1) C.NcCount FROM dbo.MsmeCertifications C WHERE C.ZedId = @ZedId AND C.Certification = @Level " +
+        "AND C.SiteAssessorId IS NOT NULL AND C.SaCertificateNo IS NULL), 0));";
+
+    /// <summary>The site photos linked to some requirements, as SP_APP_SA_SAVE_PARAMETER removes them before it links the new ones.</summary>
+    public const string RemoveRequirementPhotosSql =
+        "DELETE FROM dbo.SaRequirementPhotos WHERE ZedId = @ZedId AND Certification = @Level AND NcCount = 0 " +
+        "AND RequirementId IN (SELECT CAST(J.value AS int) FROM OPENJSON(@Ids) J);";
+
+    /// <summary>SA/SubmitParameter: the answers are of another assessment of the unit (an older level or application on the phone).</summary>
+    public const string OtherAssessmentAnswers =
+        "These answers belong to another assessment of this unit, so they are not saved. Please remove this assessment from the phone with Clear data, " +
+        "open it again and answer the parameter again.";
 
     /// <summary>
     /// 2026-12-02: the case's own totals for its level and sector questionnaire (the parameters not exempted from the site
@@ -1043,8 +1097,8 @@ public sealed partial class SAController(
     public Task<IActionResult> SubmitStartAssessment(SubmitAssessmentRequest request, CancellationToken ct) => Guarded(nameof(SubmitStartAssessment), async () =>
     {
         RequireCertification(request.certificationType);
-        if (!await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.LeadOrCo, ct))
-            return NotAllotted(nameof(SubmitStartAssessment), request.saId, request.zedId);
+        // 2026-12-25: the lead's only, as in the app.
+        if (await RefuseNotLeadAsync(nameof(SubmitStartAssessment), request.saId, request.zedId, request.certificationType, ct) is { } notLead) return notLead;
         // 2026-12-13 (code review): a retry (the app's queue sends the meeting again when the first answer was lost) succeeds when
         // this assessor's opening meeting of the current round is already recorded; nothing is saved twice.
         if (await MeetingRecordedAsync(nameof(SubmitStartAssessment), request, "Open Meeting", ct)) return LegacyJson(new ServiceResponse { status = "1" });
@@ -1134,7 +1188,7 @@ public sealed partial class SAController(
     [DeviceBound(MobileApps.SiteAssessor, "saId", "userName", TokenRequired = true)]
     public Task<IActionResult> SubmitBasicInformation(BasicInformationRequest request, CancellationToken ct) => Guarded(nameof(SubmitBasicInformation), async () =>
     {
-        if (await CheckNamedAssessorAsync(nameof(SubmitBasicInformation), First(request.saId, request.userName), request.zedId, request.certificationType, ct) is { } refused)
+        if (await RefuseNotLeadAsync(nameof(SubmitBasicInformation), First(request.saId, request.userName), request.zedId, request.certificationType, ct) is { } refused)
             return refused;
         if (request.basicInformation is not { } info) return Fail("No data found.");
 
@@ -1207,7 +1261,7 @@ public sealed partial class SAController(
     public Task<IActionResult> SubmitBasicInfoPhotos(SubmitPhotosRequest request, CancellationToken ct) => Guarded(nameof(SubmitBasicInfoPhotos), async () =>
     {
         RequireCertification(request.certificationType);
-        if (await CheckNamedAssessorAsync(nameof(SubmitBasicInfoPhotos), First(request.saId, request.userName), request.zedId, request.certificationType, ct) is { } refused)
+        if (await RefuseNotLeadAsync(nameof(SubmitBasicInfoPhotos), First(request.saId, request.userName), request.zedId, request.certificationType, ct) is { } refused)
             return refused;
         if (request.photos is null) return Fail("No photos found.");
 
@@ -1229,9 +1283,10 @@ public sealed partial class SAController(
     public Task<IActionResult> SubmitEvidences(SubmitAssessmentRequest request, CancellationToken ct) => Guarded(nameof(SubmitEvidences), async () =>
     {
         RequireCertification(request.certificationType);
-        var coAssessor = request.userType == 2;
-        if (!await IsAllottedAsync(request.saId, request.zedId, request.certificationType, coAssessor ? Role.Co : Role.LeadOrCo, ct))
+        if (!await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.LeadOrCo, ct))
             return NotAllotted(nameof(SubmitEvidences), request.saId, request.zedId);
+        // 2026-12-25: the role of the allotment, not the userType sent.
+        var coAssessor = !await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.Lead, ct);
 
         var st = await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct);
         if (st.ClosingMeetingSubmitted) return Fail(Closed + request.zedId);
@@ -1302,11 +1357,26 @@ public sealed partial class SAController(
     }
 
     /// <summary>
-    /// For the basic-information calls, whose procedures do not record the assessor: the assessor named in the
-    /// request (saId or userName) must be allotted; a request that names none is refused like an unallotted one.
+    /// For the form-correction calls (lead or co-assessor): the assessor named in the request must be allotted; a request that
+    /// names none is refused like an unallotted one.
     /// </summary>
     private async Task<IActionResult?> CheckNamedAssessorAsync(string action, string? assessorId, string? zedId, string? certification, CancellationToken ct) =>
         await IsAllottedAsync(assessorId, zedId, certification, Role.LeadOrCo, ct) ? null : NotAllotted(action, assessorId, zedId);
+
+    /// <summary>A step of the lead assessor (the opening meeting, the basic information and its photos) sent by a co-assessor.</summary>
+    public const string LeadStepOnly = "This step is done by the Lead Assessor only.";
+
+    /// <summary>
+    /// For the lead's steps: the assessor named in the request must be the unit's lead (2026-12-25; a co-assessor was let through);
+    /// a request that names none is refused like an unallotted one.
+    /// </summary>
+    private async Task<IActionResult?> RefuseNotLeadAsync(string action, string? assessorId, string? zedId, string? certification, CancellationToken ct)
+    {
+        if (await IsAllottedAsync(assessorId, zedId, certification, Role.Lead, ct)) return null;
+        if (!await IsAllottedAsync(assessorId, zedId, certification, Role.Co, ct)) return NotAllotted(action, assessorId, zedId);
+        log.LogWarning("Refused SA/{Action}: {AssessorId} is the co-assessor of {ZedId}; the lead's step", action, assessorId, zedId);
+        return Fail(LeadStepOnly);
+    }
 
     private IActionResult NotAllotted(string action, string? assessorId, string? zedId)
     {
@@ -1361,12 +1431,16 @@ public sealed partial class SAController(
             r.Bool("FinalSubmissionDone"), r.Bool("ClosingMeetingSubmitted"));
     }
 
-    /// <summary>Old DbHelper.ExecuteNonStoredProcedure: a database error becomes {status:"0"} (now without its text).</summary>
-    private async Task<ServiceResponse> ExecAsync(string procedure, object args, CancellationToken ct)
+    /// <summary>
+    /// Old DbHelper.ExecuteNonStoredProcedure: a database error becomes {status:"0"} (now without its text).
+    /// <paramref name="whole"/>: in one transaction, for a procedure of several writes.
+    /// </summary>
+    private async Task<ServiceResponse> ExecAsync(string procedure, object args, CancellationToken ct, bool whole = false)
     {
         try
         {
-            await db.ExecuteProcAsync(procedure, args, ct);
+            if (whole) await db.InTransactionAsync(tx => tx.ExecuteProcAsync(procedure, args, ct), ct);
+            else await db.ExecuteProcAsync(procedure, args, ct);
             return new ServiceResponse { status = "1" };
         }
         catch (DbException ex)
@@ -1451,7 +1525,9 @@ public sealed partial class SAController(
         args.Add("Comments", comments);
         if (participants is { Rows.Count: > 0 }) args.Add("ParticipantsList", participants.AsTableValuedParameter("DynamicParticipants"));
         if (photos is { Rows.Count: > 0 }) args.Add("PhotoList", photos.AsTableValuedParameter("DynamicPhotoList2"));
-        return ExecAsync("SP_SA_APP_INSERT_OPEN_MEETING", args, ct);
+        // 2026-12-25: all of the meeting or nothing. The meeting's row is the procedure's first write; when a later one failed, the
+        // app's retry was answered as saved (MeetingRecordedAsync) without the participants, the photos or the new status.
+        return ExecAsync("SP_SA_APP_INSERT_OPEN_MEETING", args, ct, whole: true);
     }
 
     private static DataTable Participants(List<Participant>? participants)

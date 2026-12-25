@@ -246,7 +246,6 @@ export function AttendanceScreen() {
 
   /** submitData + handleSubmissionResponse */
   const submit = async (a: Attendance, pendingFlow = false): Promise<boolean> => {
-    const isLogout = a.attendanceType === 'LOGOUT';
     ui.showLoading();
     let r;
     try {
@@ -270,15 +269,9 @@ export function AttendanceScreen() {
       [
         {
           text: t('common.ok'),
-          onPress: async () => {
-            // handleLogoutForTechUpgradation: after the closing meeting, punching out ends the assessment on the phone.
-            if (isLogout && app.details?.isCloseMeetingSubmitted) {
-              await app.deleteAssessorData();
-              nav.reset([{ name: 'Login' }]);
-              return;
-            }
-            finish(true);
-          },
+          // 2026-12-25: a punch out never removes the assessment from the phone (a closing meeting saved offline counted as
+          // submitted, and the unsent work went with it); the closing the server accepted removes it (useSubmissionSuccess).
+          onPress: () => finish(true),
         },
       ],
       false,

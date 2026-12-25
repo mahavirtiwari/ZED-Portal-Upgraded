@@ -1,4 +1,5 @@
 import {
+  ApiError,
   basicInfoForSubmit,
   errorResponse,
   isNetworkError,
@@ -10,6 +11,7 @@ import {
   type PhotoData,
 } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
+import { timeOf } from '../attendance';
 import { textsOf } from '../content/texts';
 import { PREFS } from '../db/stores';
 import {
@@ -106,9 +108,11 @@ export function queueOpenMeeting(app: SaApp) {
 
 /** Sync Assessment "Opening Meeting": sends the saved request; on success the column is cleared. */
 export async function syncOpenMeeting(app: SaApp): Promise<ServiceResponse | null> {
+  // 2026-12-25: the unit's own host, also when the unit is closed meanwhile (closeAssessment goes back to the main host).
+  const api = app.api;
   const request = await app.store.meeting(app.userId, true);
   if (!request) return { status: '1' };
-  const r = await app.api.submitStartAssessment(request);
+  const r = await api.submitStartAssessment(request);
   if (isSuccess(r)) {
     await app.store.clearMeeting(app.userId, true);
     await app.queue.remove(jobKey(app, 'openMeeting'));
@@ -139,9 +143,10 @@ export async function selfieSyncAllowed(app: SaApp): Promise<boolean> {
 }
 
 export async function syncSelfie(app: SaApp): Promise<ServiceResponse | null> {
+  const api = app.api;
   const request = await app.store.selfie(app.userId);
   if (!request) return { status: '1' };
-  const r = await app.api.submitSelfie(request);
+  const r = await api.submitSelfie(request);
   if (isSuccess(r)) {
     await app.store.clearSelfie(app.userId);
     await app.queue.remove(jobKey(app, 'selfie'));
@@ -316,6 +321,8 @@ export async function submitBasicInformation(app: SaApp, info: BasicInformation)
       } catch (e) {
         return errorResponse((e as Error).message || unknownError);
       }
+      // 2026-12-25: a refused photo stops here, so the basic information is not marked sent without it.
+      if (!isSuccess(response)) return response ?? errorResponse(unknownError);
     }
   }
   // 2026-11-16: the photos of the Admin's repeating entries, one per request as the product photos.
@@ -333,6 +340,8 @@ export async function submitBasicInformation(app: SaApp, info: BasicInformation)
       } catch (e) {
         return errorResponse((e as Error).message || unknownError);
       }
+      // 2026-12-25: a refused photo stops here, so the basic information is not marked sent without it.
+      if (!isSuccess(response)) return response ?? errorResponse(unknownError);
     }
   }
   return response;
@@ -378,4 +387,72 @@ export function queueAttendance(app: SaApp, a: Attendance) {
     label: `Attendance ${a.attendanceType === 'LOGIN' ? 'Punch In' : 'Punch Out'}`,
     payload: { time: a.time, type: a.attendanceType },
   });
+}
+
+/** Why one punch is not taken: the server refused it, or its selfie is no longer on the phone. */
+export type RefusedPunch = { punch: Attendance; reason: string };
+
+/** {@link sendPendingPunches}: `blocked` = the closing waits (the text for the assessor); `refused` = the assessor decides. */
+export type PunchesSent = { blocked: string | null; refused: RefusedPunch[] };
+
+/** The server's own answer against the request itself: not a gateway, a time-out or a lapsed sign-in (those are tried again). */
+const refusedByHttp = (e: unknown): boolean => {
+  const status = e instanceof ApiError ? e.status : null; // none on a NetworkError
+  return status != null && status >= 400 && status <= 500 && ![401, 408, 429].includes(status);
+};
+
+const fileGone = (p: PhotoData | null | undefined): boolean => {
+  if (!p) return false;
+  if (!p.photoPath) return true;
+  try {
+    return !zedDevice().fileExists(p.photoPath);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * 2026-12-25: the punches still on the phone are sent before the assessment is closed (the closing removes the assessment from
+ * the phone). No answer, or status "2" (update the app): the closing waits and that punch stays queued. A punch the server
+ * refused, or without its selfie file, is listed and the others still go: the assessor may close without it
+ * ({@link leaveOutPunches}), so an assessment can always be closed.
+ */
+export async function sendPendingPunches(app: SaApp): Promise<PunchesSent> {
+  const t = textsOf(app.texts);
+  const refused: RefusedPunch[] = [];
+  const waiting = (app.details?.attendanceData?.attendanceList ?? []).filter(a => a && !a.isSubmitted && !a.leftOut).sort((a, b) => timeOf(a) - timeOf(b));
+  for (const a of waiting) {
+    // Checked first: the phone reports a missing file as a failed connection.
+    if (fileGone(a.selfie) || fileGone(a.turned)) {
+      refused.push({ punch: a, reason: t('finalComments.punchRefused.noSelfie') });
+      continue;
+    }
+    let r: BaseServiceResponse | null = null;
+    let httpError: string | null = null;
+    try {
+      r = await submitAttendance(app, a);
+    } catch (e) {
+      if (refusedByHttp(e)) httpError = (e as ApiError).message;
+    }
+    await app.update().catch(() => undefined);
+    if (a.isSubmitted) continue;
+    if (httpError || (r && String(r.status ?? '0') !== '2')) {
+      refused.push({ punch: a, reason: r?.errorMessage?.trim() || httpError || t('finalComments.punchRefused.noReason') });
+      continue;
+    }
+    await queueAttendance(app, a).catch(() => undefined);
+    const text = t('finalComments.punchNotSent');
+    return { blocked: r?.errorMessage?.trim() ? `${r.errorMessage}\n\n${text}` : text, refused };
+  }
+  return { blocked: null, refused };
+}
+
+/** "Close without this punch": those punches are not tried or queued again (they leave the phone with the closing). */
+export async function leaveOutPunches(app: SaApp, refused: RefusedPunch[]) {
+  for (const { punch } of refused) {
+    if (punch.isSubmitted) continue;
+    punch.leftOut = true;
+    await app.queue.remove(jobKey(app, 'attendance', punch.time));
+  }
+  await app.update();
 }

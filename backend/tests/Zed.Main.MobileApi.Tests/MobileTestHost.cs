@@ -71,9 +71,33 @@ public sealed class FakeSql : ISqlExecutor
         _ => args?.GetType().GetProperty(name)?.GetValue(args) switch { Dapper.DbString s => s.Value, var v => v?.ToString() },
     };
 
+    /// <summary>The calls made inside a transaction (<see cref="InTransactionAsync{T}"/>), and the transactions undone by an error.</summary>
+    public ConcurrentQueue<string> Transacted { get; } = new();
+    public int RolledBack { get; private set; }
+    private bool _inTransaction;
+
+    public async Task<T> InTransactionAsync<T>(Func<ISqlExecutor, Task<T>> work, CancellationToken ct = default)
+    {
+        _inTransaction = true;
+        try
+        {
+            return await work(this);
+        }
+        catch
+        {
+            RolledBack++;
+            throw;
+        }
+        finally
+        {
+            _inTransaction = false;
+        }
+    }
+
     private ResultSets Run(string name, object? args)
     {
         Calls.Enqueue((name, args));
+        if (_inTransaction) Transacted.Enqueue(name);
         return Procs.TryGetValue(name, out var f) ? f(args) : Sets();
     }
 

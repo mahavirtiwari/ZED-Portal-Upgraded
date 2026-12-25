@@ -89,7 +89,8 @@ export const PRE_MEETING: readonly string[] = [ALLOCATION, ATTENDANCE, OPEN_MEET
  * The opening meeting is held and the server has it: submitted, and nothing of it waits on the phone (a meeting saved offline
  * or its queued send can still be cleared and held again, as before; the server allows re-allocation until it has it too).
  */
-export const preMeetingLocked = (c: CaseData) => !!c.details?.isOpenMeetingSubmitted && !c.openMeeting && !c.jobs.some(j => j.kind === 'openMeeting');
+// 2026-12-25: nor when the row holds up another assessment of the unit (all of it can be removed then).
+export const preMeetingLocked = (c: CaseData) => !c.details?.otherCaseWaiting && !!c.details?.isOpenMeetingSubmitted && !c.openMeeting && !c.jobs.some(j => j.kind === 'openMeeting');
 
 /** The ids of the sections that can be cleared (the locked ones left out). */
 export const clearableIds = (sections: ClearSection[]) => sections.filter(s => !s.locked).map(s => s.id);
@@ -296,6 +297,12 @@ export function caseSections(c: CaseData, t: T): ClearSection[] {
   }
   return out;
 }
+
+/**
+ * 2026-12-25: work of the case the server does not have yet. Photos no section uses are left out: nothing sends them, and their
+ * status is not kept up to date.
+ */
+export const holdsUnsentWork = (c: CaseData, t: T) => caseSections(c, t).some(s => s.unsent && s.id !== OTHER_PHOTOS);
 
 // ------------------------------------------------------------------ clearing
 

@@ -21,7 +21,7 @@ import {
 import { areAllParametersSubmitted, COMPLETED, EVIDENCE_SITE_TOUR, isSaBasicInfoCompleted, isSaBasicInfoSubmitted, SUBMITTED, type AllottedParameters, type AssessmentDetails, type ServiceResponse } from '../models';
 import { sectionsOf, siteTourAsked, takesSiteTour, tourCounts, tourMissingMessage } from '../siteTour';
 import { C, HeroHeader, Page, SectionLabel, Strip, useBottomInset, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
-import { useSubmissionSuccess } from './FinalCommentsScreen';
+import { usePunchesBeforeClosing, useSubmissionSuccess } from './FinalCommentsScreen';
 import { TickBox } from './ParametersScreens';
 
 type PendingRow = { kind: 'openMeeting' | 'selfie' | 'siteTour' | 'basicInfo' | 'closeMeeting'; title: string };
@@ -44,6 +44,7 @@ export function SubmitParametersScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const onSuccess = useSubmissionSuccess();
+  const punchesDone = usePunchesBeforeClosing();
   const t = useT();
   const d = app.details!;
   const [pending, setPending] = useState<PendingRow[] | null>(null);
@@ -151,7 +152,8 @@ export function SubmitParametersScreen() {
         if (!isSuccess(b)) return ui.toast(b.errorMessage ?? t('sync.unknownError'));
         await basicInfoSubmitted(app);
       }
-      ui.showLoading(t('sync.closingWait'));
+      // 2026-12-25: every punch first; a refused one is the assessor's choice.
+      if (!(await punchesDone(t('sync.closingWait')))) return;
       let r: ServiceResponse | null = null;
       try {
         r = await submitEndAssessment(app, request);

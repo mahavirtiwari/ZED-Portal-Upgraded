@@ -329,6 +329,14 @@ public sealed class SaWriteTests : IDisposable
     }
 
     [Fact]
+    public void The_sites_answers_count_as_answered_not_the_desktops()
+    {
+        // 2026-12-25: on a Desktop + Onsite case the desktop's Conformance is always there, so no parameter could be moved.
+        Assert.Contains("ISNULL(R.SaConformance, '')", SAController.AllocationStateSql);
+        Assert.DoesNotContain("R.Conformance", SAController.AllocationStateSql);
+    }
+
+    [Fact]
     public async Task The_allocation_queries_read_on_a_real_database()
     {
         // ZED_TEST_SQL = a connection string of a migrated database (e.g. the local ZEDV4CHK_ZEDCS_V2_LIVE); skipped without it.
@@ -497,6 +505,74 @@ public sealed class SaWriteTests : IDisposable
         _flags["FinalSubmissionDone"] = true;
         AssertFail(await _t.Json("/SA/SubmitParameter", Request(Co)), "MSME SA Final Submit done for the ZEDID: " + Zed);
         Assert.Single(_t.CallsTo("SP_APP_SA_SAVE_PARAMETER"));
+    }
+
+    /// <summary>2026-12-25: a phone with an older level's or application's data sent its answers; the procedure saved none and the app took "1".</summary>
+    [Fact]
+    public async Task Answers_of_another_assessment_of_the_unit_are_refused()
+    {
+        object Request() => new
+        {
+            saId = Co, zedId = Zed, certificationType = "Silver",
+            allottedParameterObj = new
+            {
+                parameterId = "1", parameterCode = "A1",
+                requirements = new object[] { new { id = 21, code = "R1", conformance = "True" }, new { id = 900, code = "R2", conformance = "True" } },
+            },
+        };
+        _t.Fake.Queries[SAController.OtherRequirementsSql] = args =>
+            JsonSerializer.Deserialize<long[]>(FakeSql.Arg(args, "Ids")!)!.Where(id => id >= 900).Cast<object?>();
+        AssertFail(await _t.Json("/SA/SubmitParameter", Request()), SAController.OtherAssessmentAnswers);
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PARAMETER"));
+        var args = _t.LastArgs(SAController.OtherRequirementsSql);
+        Assert.Equal((Zed, "Silver", "A1"), (FakeSql.Arg(args, "ZedId"), FakeSql.Arg(args, "Level"), FakeSql.Arg(args, "Code")));
+        // The case's own rows are saved as before.
+        _t.Fake.Queries[SAController.OtherRequirementsSql] = _ => [];
+        AssertOk(await _t.Json("/SA/SubmitParameter", Request()));
+        Assert.Single(_t.CallsTo("SP_APP_SA_SAVE_PARAMETER"));
+    }
+
+    [Fact]
+    public async Task The_parameter_queries_run_on_a_real_database()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var db = new Zed.Core.Data.SqlExecutor(cs);
+        Assert.Equal([1L, 2L], (await db.QuerySqlAsync<long>(SAController.OtherRequirementsSql, new { ZedId = "NOBODY", Level = "Silver", Code = "1", Ids = "[1,2]" })).Order());
+        Assert.Equal(0, await db.ExecuteSqlAsync(SAController.RemoveRequirementPhotosSql, new { ZedId = "NOBODY", Level = "Silver", Ids = "[1,2]" }));
+    }
+
+    /// <summary>2026-12-25: a synced Yes changed to No at every checkpoint kept the Yes's photos; any other answer without photos keeps them.</summary>
+    [Fact]
+    public async Task Changing_a_synced_answer_to_No_removes_its_photos()
+    {
+        string? before = "Yes";
+        _t.Fake.Queries[global::Zed.Core.Assessment.CheckpointAnswers.CheckpointSql("dbo")] = _ =>
+            [new { RequirementRowId = 21L, Id = 501L, OptionCode = "1", OptionName = "Has a quality policy", SaAnswer = before }];
+        object Request(string answer, object[]? addedEvidences) => new
+        {
+            saId = Co, zedId = Zed, certificationType = "Silver",
+            allottedParameterObj = new
+            {
+                parameterId = "1", parameterCode = "A1",
+                requirements = new object[]
+                {
+                    new { id = 21, code = "R1", conformance = answer, comments = "", addedEvidences,
+                          checkpointAnswers = new object[] { new { id = 501, answer, remarks = "Seen at the site" } } },
+                },
+            },
+        };
+        AssertOk(await _t.Json("/SA/SubmitParameter", Request("No", [])));
+        Assert.Equal("[21]", FakeSql.Arg(_t.LastArgs(SAController.RemoveRequirementPhotosSql), "Ids"));
+
+        // Still Yes (its photos may be on the server only), an app that sends no list, or a No as before: nothing is removed.
+        _t.Fake.Calls.Clear();
+        AssertOk(await _t.Json("/SA/SubmitParameter", Request("Yes", [])));
+        AssertOk(await _t.Json("/SA/SubmitParameter", Request("No", null)));
+        before = "No";
+        AssertOk(await _t.Json("/SA/SubmitParameter", Request("No", [])));
+        before = null;
+        AssertOk(await _t.Json("/SA/SubmitParameter", Request("No", [])));
+        Assert.Empty(_t.CallsTo(SAController.RemoveRequirementPhotosSql));
     }
 
     [Fact]
@@ -750,6 +826,42 @@ public sealed class SaWriteTests : IDisposable
         Assert.Equal("Open Meeting", AssessorTestHost.Arg(args, "PhotoType"));
         Assert.Equal("start", AssessorTestHost.Arg(args, "Comments"));
         Assert.Equal("", AssessorTestHost.Tvp(args, "ParticipantsList")!.Rows[0]["Designation"]);
+        // 2026-12-25: all of it or nothing.
+        Assert.Equal(["SP_SA_APP_INSERT_OPEN_MEETING"], _t.Fake.Transacted);
+        Assert.Equal(0, _t.Fake.RolledBack);
+    }
+
+    /// <summary>2026-12-25: a meeting whose save fails part way is undone whole and answered as failed, so the app sends it again.</summary>
+    [Fact]
+    public async Task A_meeting_that_fails_part_way_is_undone()
+    {
+        _flags["OpenMeetingSubmitted"] = false;
+        _t.Sql.Failing["SP_SA_APP_INSERT_OPEN_MEETING"] = true;
+        var e = await _t.Json("/SA/SubmitStartAssessment", new
+        {
+            userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", latitude = "1", longitude = "2", inputComment = "start",
+            assessmentPhotos = new[] { Photo("m1", "Exterior") }, startParticipants = new[] { new { name = "A", designation = "Manager" } },
+        });
+        Assert.Equal("0", e.GetProperty("status").GetString());
+        Assert.Equal(1, _t.Fake.RolledBack);
+    }
+
+    /// <summary>2026-12-25: the opening meeting and the basic information are the lead's; the allotment decides, not the userType sent.</summary>
+    [Fact]
+    public async Task A_co_assessor_cannot_do_the_leads_steps()
+    {
+        _flags["OpenMeetingSubmitted"] = false;
+        AssertFail(await _t.Json("/SA/SubmitStartAssessment", new
+        {
+            userType = 1, saId = Co, zedId = Zed, certificationType = "Silver", latitude = "1", longitude = "2", inputComment = "start",
+            assessmentPhotos = new[] { Photo("m1", "Exterior") }, startParticipants = new[] { new { name = "A", designation = "Manager" } },
+        }), SAController.LeadStepOnly);
+        AssertFail(await _t.Json("/SA/SubmitBasicInformation", new { saId = Co, zedId = Zed, certificationType = "Silver", basicInformation = new { energySources = new[] { "x" } } }),
+            SAController.LeadStepOnly);
+        AssertFail(await _t.Json("/SA/SubmitBasicInfoPhotos", new { saId = Co, zedId = Zed, certificationType = "Silver", photos = new[] { Photo("b1") } }), SAController.LeadStepOnly);
+        Assert.Empty(_t.CallsTo("SP_SA_APP_INSERT_OPEN_MEETING"));
+        Assert.Empty(_t.CallsTo("SP_APP_SA_INSERT_BASIC_INFO"));
+        Assert.Empty(_t.AllFiles());
     }
 
     /// <summary>
@@ -993,7 +1105,7 @@ public sealed class SaWriteTests : IDisposable
     [Fact]
     public async Task Basic_info_photos_take_the_assessor_from_saId_as_the_app_sends_it()
     {
-        AssertOk(await _t.Json("/SA/SubmitBasicInfoPhotos", new { saId = Co, zedId = Zed, certificationType = "Silver", photos = new[] { Photo("b1") } }));
+        AssertOk(await _t.Json("/SA/SubmitBasicInfoPhotos", new { saId = Lead, zedId = Zed, certificationType = "Silver", photos = new[] { Photo("b1") } }));
         Assert.Equal(AssessorTestHost.Jpeg, File.ReadAllBytes(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "BasicInfo", "b1.jpg")));
     }
 
@@ -1070,6 +1182,9 @@ public sealed class SaWriteTests : IDisposable
     {
         _flags["FinalSubmissionDone"] = true;
         AssertFail(await _t.Json("/SA/SubmitEvidences", new { userType = 2, saId = Co, zedId = Zed, certificationType = "Silver", addedEvidences = new[] { Photo("ev1") } }),
+            "MSME SA Final Submit done for the ZEDID: " + Zed);
+        // 2026-12-25: also when the co-assessor's request says it is the lead's.
+        AssertFail(await _t.Json("/SA/SubmitEvidences", new { userType = 1, saId = Co, zedId = Zed, certificationType = "Silver", addedEvidences = new[] { Photo("ev1") } }),
             "MSME SA Final Submit done for the ZEDID: " + Zed);
         AssertNotAllotted(await _t.Json("/SA/SubmitEvidences", new { userType = 1, saId = Other, zedId = Zed, certificationType = "Silver", addedEvidences = new[] { Photo("ev1") } }),
             "SP_APP_SA_SAVE_PHOTOS");

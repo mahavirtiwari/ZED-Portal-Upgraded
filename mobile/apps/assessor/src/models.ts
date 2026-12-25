@@ -256,6 +256,8 @@ export type Attendance = {
    * Sent with the punch for the server's liveness check (part `turned`); not shown, and removed from the phone once sent.
    */
   turned?: PhotoData | null;
+  /** 2026-12-25: refused by the server, and the assessor chose to close the assessment without it: not tried again at the closing. */
+  leftOut?: boolean;
 };
 
 export type AttendanceData = { attendanceList: Attendance[] };
@@ -297,6 +299,10 @@ export type AssessmentDetails = BaseServiceResponse & {
    * held answers for them; the case screen says so.
    */
   reallocatedAway?: string[] | null;
+  /** 2026-12-25 (phone only): the host the assessment was opened on; missing on rows stored before (isSurveillance then tells). */
+  system?: 'main' | 'surveillance';
+  /** 2026-12-25 (phone only): another assessment of the unit waits for this row's unsent work to be synced or cleared. */
+  otherCaseWaiting?: boolean;
   /** V4 (redesign): the unit's site tour sections, their photo limits and the team's photos uploaded (siteTour.ts). */
   siteTourSections?: SiteTourSectionInfo[] | null;
   /**
@@ -382,6 +388,30 @@ export function applyServerAllocation(d: AssessmentDetails, fresh: AssessmentDet
   d.allottedParameters = serverList.map(p => phone.get(key(p)) ?? p);
   d.reallocatedAway = away.length ? away : null;
   return true;
+}
+
+/**
+ * 2026-12-25: the row on the phone is of another assessment of the unit than the server's answer (the row is kept per assessor and
+ * unit): another level, the other system (certification / surveillance), or a new application for the same level (its allocation
+ * still to be done, or the same parameters with none of the requirement ids). What the row does not tell counts as the same.
+ */
+export function isAnotherCase(d: AssessmentDetails, fresh: AssessmentDetails): boolean {
+  const level = (x: AssessmentDetails) => (x.certificationType ?? '').trim().toLowerCase();
+  if (level(d) && level(fresh) && level(d) !== level(fresh)) return true;
+  if (d.system && fresh.system ? d.system !== fresh.system : !!d.isSurveillance !== !!fresh.isSurveillance) return true;
+  if (d.allottedParameters?.length && fresh.allottedParameters == null && fresh.inputParameters?.length) return true;
+  const idsByCode = (x: AssessmentDetails) => {
+    const out = new Map<string, string[]>();
+    for (const p of x.allottedParameters ?? []) {
+      const code = String(p?.parameterCode ?? '').trim();
+      const ids = (p?.requirements ?? []).filter(r => r?.id != null).map(r => String(r.id));
+      if (code && ids.length) out.set(code, ids);
+    }
+    return out;
+  };
+  const server = idsByCode(fresh);
+  const both = [...idsByCode(d)].filter(([code]) => server.has(code));
+  return both.length > 0 && both.every(([code, ids]) => !ids.some(id => server.get(code)!.includes(id)));
 }
 
 export function mergeRequirementVideos(d: AssessmentDetails, fresh: AssessmentDetails | null | undefined) {
