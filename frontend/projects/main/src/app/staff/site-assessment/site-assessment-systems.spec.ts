@@ -291,6 +291,7 @@ describe('RemoteAssessmentsPage (consultancy milestone list)', () => {
     ]);
     await settle(fixture);
     expect(el.querySelector('h2')!.textContent).toContain('Milestone 2');
+    expect(el.querySelector('.phone-cards')).toBeNull();
     expect(el.textContent).toContain('October 30, 2026');
     expect((el.querySelector('a.details') as HTMLAnchorElement).getAttribute('href')).toBe('/staff/consultancy/milestones/ZEDMSME000001/Silver');
     // View details on the row, the profile in the row menu; no consultant role under the certification.
@@ -351,6 +352,8 @@ describe('RemoteAssessmentsPage (surveillance)', () => {
     expect(el.textContent).toContain('Remote');
     expect(el.textContent).toContain('Surveillance date');
     expect(el.textContent).not.toContain('View details');
+    // 2026-12-25 (approved): cards on a phone for the assessor, not for the consultant's milestone lists.
+    expect(el.querySelector('.phone-cards td[data-label="Surveillance date"]')).not.toBeNull();
   });
 
   it('says surveillance assessments when the list is empty (2026-12-06)', async () => {

@@ -59,7 +59,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
       <div class="alert alert-danger" role="alert">{{ error() }}</div>
     }
 
-    <div class="list-card">
+    <div class="list-card" [class.phone-cards]="!consultancy">
     @if (consultancy) {
       <div class="table-responsive">
         <table class="table table-zed">
@@ -126,19 +126,19 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
           <tbody>
             @for (s of view.page(); track s['ZedId'] + '|' + s['Certification']) {
               <tr>
-                <td class="unit unit-cell">
+                <td class="unit unit-cell pc-unit">
                   <b>{{ s['PUnitName'] || s['EnterpriseName'] }}</b>
                   <span class="dash-text-clr ra-id">{{ s['ZedId'] }}</span>
                   <small class="ra-addr" [title]="str(s['UnitAddress'])">{{ s['UnitAddress'] }}</small>
                 </td>
-                <td><span [class]="'lv-tag lv-' + lc(s['Certification'])">{{ s['Certification'] }}</span></td>
+                <td class="pc-half" [attr.data-label]="'Level' | t: 'staff.remoteAssessments.column.level'"><span [class]="'lv-tag lv-' + lc(s['Certification'])">{{ s['Certification'] }}</span></td>
                 <!-- 2026-11-18 (the user): the SPOC's mobile and e-mail in full (never masked). -->
-                <td class="unit-cell"><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
-                <td><zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" [bold]="false" /><span class="sub">{{ s['CertificationBodyUserId'] }}</span></td>
-                <td><span class="chip is-info">{{ modeName(mode(s)) }}</span></td>
-                <td class="text-nowrap">{{ s['AssessmentDate'] | dates }}</td>
-                <td><span [class]="'chip ' + stateOf(s).tone">{{ stateOf(s).label }}</span></td>
-                <td class="text-end text-nowrap">
+                <td class="unit-cell" [attr.data-label]="'Unit SPOC' | t: 'staff.remoteAssessments.column.spoc'"><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
+                <td [attr.data-label]="'Agency' | t: 'staff.remoteAssessments.column.agency'"><zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" [bold]="false" /><span class="sub">{{ s['CertificationBodyUserId'] }}</span></td>
+                <td class="pc-half" [attr.data-label]="'Mode' | t: 'staff.remoteAssessments.column.mode'"><span class="chip is-info">{{ modeName(mode(s)) }}</span></td>
+                <td class="text-nowrap" [attr.data-label]="surveillance ? ('Surveillance date' | t: 'staff.remoteAssessments.column.surveillanceDate') : ('Assessment date' | t: 'staff.remoteAssessments.column.assessmentDate')">{{ s['AssessmentDate'] | dates }}</td>
+                <td class="pc-status"><span [class]="'chip ' + stateOf(s).tone">{{ stateOf(s).label }}</span></td>
+                <td class="text-end text-nowrap pc-actions">
                   <div class="ra-btns">
                     <div class="ra-row">
                     @if (surveillance && s['OnsiteVisit']) {

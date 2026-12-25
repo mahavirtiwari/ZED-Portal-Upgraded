@@ -769,6 +769,9 @@ describe('assessment list pages', () => {
     expect(el.querySelector('a[href="/staff/assessment/sa-details/ZEDMSME000004/Bronze"]')).toBeTruthy();
     expect(el.querySelector('tr.is-answered')).toBeTruthy();
     expect(el.textContent).toContain('Onsite');
+    // 2026-12-25 (approved): cards on a phone.
+    expect(el.querySelector('.list-card')!.classList).toContain('phone-cards');
+    expect([...el.querySelectorAll('tbody tr:first-child td[data-label]')].map((c) => c.getAttribute('data-label'))).toEqual(['Level', 'Unit SPOC', 'Agency', 'Mode']);
 
     const level = el.querySelector<HTMLSelectElement>('#ncLevel')!;
     level.value = 'Gold';

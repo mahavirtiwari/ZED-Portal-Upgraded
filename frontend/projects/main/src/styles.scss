@@ -39,6 +39,8 @@ body {
   // 2026-11-19 (Admin UI audit): whole-word wrapping, switches inside tables, one pop-up frame, one segmented control,
   // phone layout and native controls, for every staff page.
   @include meta.load-css('styles/staff-shared');
+  // 2026-12-25 (approved): the assessor's lists as one card per unit on a phone (.list-card.phone-cards).
+  @include meta.load-css('styles/phone-cards');
 }
 // 2026-11-19 (the user, Admin login: 'make the buttons in dark color'): the Admin's dark buttons (staff-layout.ts adds
 // .zed-admin for RoleId 1). The colours as variables (the main one follows a Branding theme); ":not(#zed-x)" gives the

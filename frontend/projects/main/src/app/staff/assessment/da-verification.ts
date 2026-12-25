@@ -60,7 +60,7 @@ import { StatusFilter, byStatus, statusOptions } from '../status-filter';
 
     @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
 
-    <div class="list-card">
+    <div class="list-card phone-cards">
     <div class="table-responsive">
       <table class="table table-zed dv-table">
         <thead>
@@ -75,7 +75,7 @@ import { StatusFilter, byStatus, statusOptions } from '../status-filter';
         <tbody>
           @for (s of view.page(); track col(s, 'ZedId') + col(s, 'Certification')) {
             <tr [class.dv-wait]="stateOf(s).stage === 'accept'" [attr.data-zed]="col(s, 'ZedId')">
-              <td>
+              <td class="pc-unit">
                 <b class="dv-name">{{ col(s, 'PUnitName') }}</b>
                 <div class="dv-line"><span class="dv-id">{{ col(s, 'ZedId') }}</span>@if (place(s); as pl) {<span class="dv-loc"> · {{ pl }}</span>}</div>
                 <div class="dv-tags">
@@ -85,18 +85,18 @@ import { StatusFilter, byStatus, statusOptions } from '../status-filter';
                 </div>
               </td>
               <!-- 2026-11-18 (the user): the SPOC's mobile and e-mail in full (never masked); 2026-12-15: they call and write. -->
-              <td>
+              <td [attr.data-label]="'Unit SPOC' | t: 'staff.daVerification.column.spoc'">
                 <span class="dv-person">{{ proper(col(s, 'UnitSpocName')) }}</span>
                 @if (col(s, 'UnitSpocMobileNo'); as m) { <a class="dv-sub" [href]="'tel:' + m">{{ m }}</a> }
                 @if (col(s, 'UnitSpocEmailId'); as e) { <a class="dv-sub" [href]="'mailto:' + e">{{ e }}</a> }
               </td>
-              <td><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" [bold]="false" /><span class="dv-sub">{{ col(s, 'CertificationBodyUserId') }}</span></td>
-              <td>
+              <td [attr.data-label]="'Agency' | t: 'staff.daVerification.column.agency'"><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" [bold]="false" /><span class="dv-sub">{{ col(s, 'CertificationBodyUserId') }}</span></td>
+              <td class="pc-status">
                 <span class="chip" [class]="'chip ' + stateOf(s).tone">{{ stateOf(s).label }}</span>
                 @if (sentBack(s)) { <zed-sent-back-note [note]="sentBack(s)" [compact]="true" /> }
                 @else if (hintOf(s); as h) { <small class="dv-hint">{{ h }}</small> }
               </td>
-              <td class="text-end text-nowrap">
+              <td class="text-end text-nowrap pc-actions">
                 @if (!f(s, 'DesktopAccepted') && !col(s, 'DesktopReasonForRejection')) {
                   <button type="button" class="btn btn-primary dv-act" (click)="acceptFor.set(s); modalError.set('')">{{ 'Accept' | t: 'staff.daVerification.row.acceptButton' }}</button>
                 }

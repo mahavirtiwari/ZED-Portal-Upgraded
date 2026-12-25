@@ -72,7 +72,7 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
       <zed-chip-filter class="nc-modes" [label]="'Mode' | t: 'staff.nonConformances.filter.mode'" [chips]="modeChips()" [value]="mode()" (valueChange)="mode.set($event)" />
     </div>
 
-    <div class="list-card">
+    <div class="list-card phone-cards">
     <div class="table-responsive">
       <table class="table table-zed">
         <thead>
@@ -90,22 +90,22 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
         <tbody>
           @for (s of view.page(); track col(s, 'ZedId') + col(s, 'Certification')) {
             <tr [class.is-answered]="answered(s)">
-              <td>{{ col(s, 'RowNumber') }}</td>
-              <td class="unit unit-cell">
+              <td class="pc-hide">{{ col(s, 'RowNumber') }}</td>
+              <td class="unit unit-cell pc-unit">
                 <b>{{ col(s, 'PUnitName') }}</b>
                 <span class="dash-text-clr nc-id">{{ col(s, 'ZedId') }}</span>
                 <small class="nc-addr" [title]="col(s, 'UnitAddress')">{{ col(s, 'UnitAddress') }}</small>
               </td>
-              <td><span [class]="'lv-tag lv-' + col(s, 'Certification').toLowerCase()">{{ col(s, 'Certification') }}</span></td>
+              <td class="pc-half" [attr.data-label]="'Level' | t: 'staff.nonConformances.column.level'"><span [class]="'lv-tag lv-' + col(s, 'Certification').toLowerCase()">{{ col(s, 'Certification') }}</span></td>
               <!-- 2026-11-18 (the user): the SPOC's mobile and e-mail in full (never masked). -->
-              <td><b>{{ col(s, 'UnitSpocName') }}</b><span class="sub">{{ col(s, 'UnitSpocMobileNo') }}</span><span class="sub mail-cut" [title]="col(s, 'UnitSpocEmailId')">{{ col(s, 'UnitSpocEmailId') }}</span></td>
-              <td><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" [bold]="false" /><span class="sub">{{ col(s, 'CertificationBodyUserId') }}</span></td>
-              <td>@if (modeOf(s); as m) { <span class="chip is-info">{{ modeLabel(m) }}</span> }</td>
-              <td>
+              <td [attr.data-label]="'Unit SPOC' | t: 'staff.nonConformances.column.spoc'"><b>{{ col(s, 'UnitSpocName') }}</b><span class="sub">{{ col(s, 'UnitSpocMobileNo') }}</span><span class="sub mail-cut" [title]="col(s, 'UnitSpocEmailId')">{{ col(s, 'UnitSpocEmailId') }}</span></td>
+              <td [attr.data-label]="'Agency' | t: 'staff.nonConformances.column.agency'"><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" [bold]="false" /><span class="sub">{{ col(s, 'CertificationBodyUserId') }}</span></td>
+              <td class="pc-half" [attr.data-label]="'Mode' | t: 'staff.nonConformances.column.mode'">@if (modeOf(s); as m) { <span class="chip is-info">{{ modeLabel(m) }}</span> }</td>
+              <td class="pc-status">
                 @if (answered(s)) { <span class="chip is-warn">{{ 'Answered: to review' | t: 'staff.nonConformances.row.answeredText' }}</span> } @else { <span class="chip">{{ 'Waiting for the MSME' | t: 'staff.nonConformances.row.waitingText' }}</span> }
                 <zed-sent-back-note [note]="sentBack(s)" [compact]="true" />
               </td>
-              <td class="text-end text-nowrap">
+              <td class="text-end text-nowrap pc-actions">
                 @if (f(s, 'DesktopAccepted')) {
                   <!-- 2026-12-01: a round raised at the remote or onsite assessment (status 14) is reviewed on the site assessment page. -->
                   <a [routerLink]="assessLink(s)" target="_blank" rel="noopener"

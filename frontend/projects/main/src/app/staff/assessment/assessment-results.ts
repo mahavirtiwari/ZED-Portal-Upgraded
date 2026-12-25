@@ -228,7 +228,7 @@ const EXPORT_LIMIT = 10_000;
       </div>
     </div>
 
-    <div class="list-card">
+    <div class="list-card" [class.phone-cards]="isAssessor() && !consultancy">
     <div class="table-responsive">
       <table class="table table-zed">
         <thead>
@@ -308,25 +308,25 @@ const EXPORT_LIMIT = 10_000;
             } @else if (completed()) {
               <!-- As the old Completed list: a rejected unit's row marked (the reason on hover). -->
               <tr [class.rs-rej]="!!col(s, 'ReasonForRejection')">
-                <td class="unit-cell">
+                <td class="unit-cell pc-unit">
                   <b>{{ col(s, 'PUnitName') }}</b><span class="dash-text-clr rs-id">{{ col(s, 'ZedId') }}</span><small>{{ place(s) }}</small>
                   @if (col(s, 'ReasonForRejection')) { <span class="chip is-bad" [title]="col(s, 'ReasonForRejection')">{{ 'Rejected' | t: 'staff.assessmentResults.row.rejectedChip' }}</span> }
                 </td>
-                <td>
+                <td class="pc-half" [attr.data-label]="surveillance ? ('Level / Surveillance No' | t: 'staff.assessmentResults.column.levelSurveillance') : ('Level' | t: 'staff.assessmentResults.column.level')">
                   <zed-level-medal [level]="col(s, 'Certification')" />
                   @if (surveillance) { <small class="sub">{{ col(s, 'SurveillanceNo') }}</small> }
                 </td>
                 @if (!surveillance) {
-                  <td>@if (isAssessor()) { <span class="chip is-good">{{ 'Completed' | t: 'staff.assessmentResults.completedChip' }}</span> } @else if (col(s, 'CertificationPhase'); as ph) { <span class="chip" [class.is-good]="ph === 'ACTIVE'" [class.is-bad]="badPhase(ph)">{{ ph }}</span> }</td>
+                  <td class="pc-status">@if (isAssessor()) { <span class="chip is-good">{{ 'Completed' | t: 'staff.assessmentResults.completedChip' }}</span> } @else if (col(s, 'CertificationPhase'); as ph) { <span class="chip" [class.is-good]="ph === 'ACTIVE'" [class.is-bad]="badPhase(ph)">{{ ph }}</span> }</td>
                 }
-                <td><span class="chip">{{ mode(s) }}</span></td>
+                <td class="pc-half" [attr.data-label]="'Mode' | t: 'staff.assessmentResults.column.mode'"><span class="chip">{{ mode(s) }}</span></td>
                 @if (assessorView()) {
-                  <td class="text-nowrap">
+                  <td class="text-nowrap pc-hide">
                     @for (p of parts(s); track p.key) { <span class="chip is-good rs-part-chip" [title]="p.title">{{ p.label }}</span> }
                   </td>
                 }
                 @if (!isAgency()) {
-                  <td class="rs-name"><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" /><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small></td>
+                  <td class="rs-name" [attr.data-label]="'Agency' | t: 'staff.assessmentResults.column.agency'"><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" /><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small></td>
                 }
                 @if (!isAssessor()) {
                   <td class="stack rs-name">
@@ -335,11 +335,11 @@ const EXPORT_LIMIT = 10_000;
                 }
                 @if (isAssessor()) {
                   <!-- 2026-12-01: each line named DA / SA (the part it is the date of). -->
-                  <td class="stack">
+                  <td class="stack pc-dates" [attr.data-label]="'Assessment allocated on' | t: 'staff.assessmentResults.column.allocatedOn'">
                     @if (col(s, 'DeskAssessment') === 'D') { <div><span class="rs-part">{{ 'DA' | t: 'staff.assessmentResults.row.daShort' }}</span>{{ col(s, 'DocVerifiAllot') | dates }}</div> }
                     @if (col(s, 'SiteAssessment') === 'S') { <div><span class="rs-part">{{ 'SA' | t: 'staff.assessmentResults.row.saShort' }}</span>{{ col(s, 'ScheduledOn') | dates }}</div> }
                   </td>
-                  <td class="stack">
+                  <td class="stack pc-dates" [attr.data-label]="'Assessment completed on' | t: 'staff.assessmentResults.column.assessmentCompletedOn'">
                     @if (col(s, 'DeskAssessment') === 'D') { <div><span class="rs-part">{{ 'DA' | t: 'staff.assessmentResults.row.daShort' }}</span>{{ assessedOn(s, 'desk') | dates }}</div> }
                     @if (col(s, 'SiteAssessment') === 'S') { <div><span class="rs-part">{{ 'SA' | t: 'staff.assessmentResults.row.saShort' }}</span>{{ assessedOn(s, 'site') | dates }}</div> }
                   </td>
@@ -365,13 +365,13 @@ const EXPORT_LIMIT = 10_000;
             } @else {
               <!-- As the old Rejected list: an open NC (NcStatus 2, status 4 or 14) marked. -->
               <tr [class.rs-nc]="n(s, 'NcStatus') === 2 && (n(s, 'CertificationStatus') === 4 || n(s, 'CertificationStatus') === 14)">
-                <td class="unit-cell"><b>{{ col(s, 'PUnitName') }}</b><span class="dash-text-clr rs-id">{{ col(s, 'ZedId') }}</span><small>{{ place(s) }}</small></td>
-                <td><zed-level-medal [level]="col(s, 'Certification')" /></td>
+                <td class="unit-cell pc-unit"><b>{{ col(s, 'PUnitName') }}</b><span class="dash-text-clr rs-id">{{ col(s, 'ZedId') }}</span><small>{{ place(s) }}</small></td>
+                <td [attr.data-label]="'Level' | t: 'staff.assessmentResults.column.level'" class="pc-status"><zed-level-medal [level]="col(s, 'Certification')" /></td>
                 @if (isMasterAdmin()) { <td class="rs-name"><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" /><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small></td> }
-                <td class="text-nowrap">{{ shortDate(col(s, 'SaAssessmentDate')) || col(s, 'SaAssessmentDate') }}</td>
-                <td class="text-nowrap">{{ shortDate(col(s, 'CertificationStatusDate')) || col(s, 'CertificationStatusDate') }}</td>
-                <td class="rs-reason">{{ col(s, 'ReasonForRejection') | dates }}</td>
-                <td class="text-end text-nowrap">
+                <td class="text-nowrap pc-half" [class.pc-hide]="!col(s, 'SaAssessmentDate')" [attr.data-label]="'Assessed on' | t: 'staff.assessmentResults.column.assessedOn'">{{ shortDate(col(s, 'SaAssessmentDate')) || col(s, 'SaAssessmentDate') }}</td>
+                <td class="text-nowrap pc-half" [attr.data-label]="'Rejected on' | t: 'staff.assessmentResults.column.rejectedOn'">{{ shortDate(col(s, 'CertificationStatusDate')) || col(s, 'CertificationStatusDate') }}</td>
+                <td class="rs-reason" [attr.data-label]="'Reason for rejection' | t: 'staff.assessmentResults.column.reason'">{{ col(s, 'ReasonForRejection') | dates }}</td>
+                <td class="text-end text-nowrap pc-actions">
                   @if (reallotRow(s); as r) {
                     <button type="button" class="btn btn-primary btn-sm rs-act" (click)="reallot.set([r])">{{ 'Re-allot' | t: 'staff.assessmentResults.row.reallotButton' }}</button>
                   }

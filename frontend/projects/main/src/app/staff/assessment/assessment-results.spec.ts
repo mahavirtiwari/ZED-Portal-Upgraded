@@ -136,6 +136,10 @@ describe('AssessmentResultsPage assessor: completed as DA / SA / both', () => {
     expect(trs.map((tr) => tr.querySelectorAll('td')[2].textContent!.trim())).toEqual(['Completed', 'Completed']);
     expect([...trs[0].querySelectorAll('.rs-part-chip')].map((c) => c.textContent!.trim())).toEqual(['DA']);
     expect([...trs[1].querySelectorAll('.rs-part-chip')].map((c) => c.textContent!.trim())).toEqual(['DA', 'SA']);
+    // 2026-12-25 (approved): on a phone the assessor's list is one card per unit; every cell shown there has its label or its place.
+    expect(el.querySelector('.list-card')!.classList).toContain('phone-cards');
+    expect([...trs[0].querySelectorAll('td')].map((c) => c.getAttribute('data-label') ?? c.className.match(/pc-\w+/)?.[0]))
+      .toEqual(['pc-unit', 'Level', 'pc-status', 'Mode', 'pc-hide', 'Agency', 'Assessment allocated on', 'Assessment completed on']);
     // Each date line names its part.
     expect(trs[1].textContent).toContain('SA25 Nov 2026');
     expect(el.querySelector('.lc')!.textContent).toContain('DA');
@@ -162,6 +166,7 @@ describe('AssessmentResultsPage assessor: completed as DA / SA / both', () => {
     await settle(fixture);
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('#resCompletedAs')).toBeNull();
+    expect(el.querySelector('.phone-cards')).toBeNull();
     expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).not.toContain('Completed as');
   });
 });
