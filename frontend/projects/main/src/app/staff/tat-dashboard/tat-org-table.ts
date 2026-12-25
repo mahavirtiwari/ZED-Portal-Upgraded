@@ -35,7 +35,7 @@ import { TAT_HOLDER_COLOURS, TatHolder, TatOrgCard, tatBandName, tatBandTone, ta
       </div>
       @if (rows().length) {
         <div class="table-responsive wrap">
-          <table class="table table-zed tt">
+          <table class="table table-zed tt" [class.big]="full()">
             <thead><tr>
               <th>{{ orgWord() ? ('Organisation' | t: 'staff.tatDashboard.people.column.org') : ('Agency' | t: 'staff.tatDashboard.agencies.column.agency') }}</th>
               <th class="rt">{{ orgWord() ? ('Consultants' | t: 'staff.tatDashboard.orgs.column.consultants') : ('Assessors' | t: 'staff.tatDashboard.orgs.column.assessors') }}</th>
@@ -51,15 +51,15 @@ import { TAT_HOLDER_COLOURS, TatHolder, TatOrgCard, tatBandName, tatBandTone, ta
             <tbody>
               @for (r of rows(); track r.key) {
                 <tr class="pr" [class.other]="r.o.other" [attr.data-org-row]="r.o.id" tabindex="0" role="button" (click)="shown.set(r.o)" (keydown.enter)="shown.set(r.o)">
-                  <td><b>{{ r.label }}</b>@if (r.o.id && r.o.name) { <span class="k">{{ r.o.id }}@if (many()) { , {{ moduleName(r.o.module) }} }</span> } @else if (many()) { <span class="k">{{ moduleName(r.o.module) }}</span> }</td>
-                  <td class="rt">{{ r.o.peopleCount }}</td>
-                  <td class="rt"><b>{{ r.o.open }}</b></td>
-                  <td><span class="hold" role="img" [attr.aria-label]="r.aria" [title]="r.aria" [style.width.%]="r.width">@for (h of r.o.holders ?? []; track h.holder) { <i [style.flex-grow]="h.cases" [style.background]="colours[h.holder]"></i> }</span></td>
-                  <td class="rt">@if (r.o.lateNow) { <span class="lt">{{ r.o.lateNow }}</span> } @else { 0 }</td>
-                  <td class="vs"><span class="ot"><span class="mbar"><span [style.width.%]="r.o.onTimePercent ?? 0"></span></span><b>{{ r.o.onTimePercent === null ? '–' : days(r.o.onTimePercent) + '%' }}</b></span></td>
+                  <td><b>{{ r.label }}</b>@if (r.o.id && r.o.name) { <span class="k">{{ r.o.id + (many() ? ', ' + moduleName(r.o.module) : '') }}</span> } @else if (many()) { <span class="k">{{ moduleName(r.o.module) }}</span> }</td>
+                  <td [attr.data-label]="orgWord() ? ('Consultants' | t: 'staff.tatDashboard.orgs.column.consultants') : ('Assessors' | t: 'staff.tatDashboard.orgs.column.assessors')" class="rt">{{ r.o.peopleCount }}</td>
+                  <td [attr.data-label]="'Open cases' | t: 'staff.tatDashboard.orgs.column.open'" class="rt"><b>{{ r.o.open }}</b></td>
+                  <td [attr.data-label]="'Who has them' | t: 'staff.tatDashboard.orgs.column.who'"><span class="hold" role="img" [attr.aria-label]="r.aria" [title]="r.aria" [style.width.%]="r.width">@for (h of r.o.holders ?? []; track h.holder) { <i [style.flex-grow]="h.cases" [style.background]="colours[h.holder]"></i> }</span></td>
+                  <td [attr.data-label]="'Late' | t: 'staff.tatDashboard.fig.late'" class="rt">@if (r.o.lateNow) { <span class="lt">{{ r.o.lateNow }}</span> } @else { 0 }</td>
+                  <td [attr.data-label]="'On time' | t: 'staff.tatDashboard.kpi.onTime'" class="vs"><span class="ot"><span class="mbar"><span [style.width.%]="r.o.onTimePercent ?? 0"></span></span><b>{{ r.o.onTimePercent === null ? '–' : days(r.o.onTimePercent) + '%' }}</b></span></td>
                   @if (full()) {
-                    <td class="rt">{{ days(r.o.averageDays) }}</td>
-                    <td><span [class]="'pill p-' + bandTone(r.o.band)">{{ bandName(r.o.band) }}</span></td>
+                    <td [attr.data-label]="'Average days per stage' | t: 'staff.tatDashboard.orgs.column.average'" class="rt">{{ days(r.o.averageDays) }}</td>
+                    <td [attr.data-label]="'Band' | t: 'staff.tatDashboard.agencies.column.band'"><span [class]="'pill p-' + bandTone(r.o.band)">{{ bandName(r.o.band) }}</span></td>
                   }
                 </tr>
               }

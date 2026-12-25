@@ -374,10 +374,12 @@ $card-shadow: 0 3px 10px rgba(0, 0, 0, 0.09);
   // 2026-11-26: the head row's teal and white are styles/_table-heads.scss (every login and section).
   table.table.table-zed > tbody > tr:hover > td, .list-card table.table > tbody > tr:hover > td { --bs-table-bg-state: var(--zt-tint-2); background: var(--zt-tint-2); }
   .table-responsive:has(> table.table-zed) { border: 1px solid $card-line; border-radius: 14px; box-shadow: $card-shadow; }
-  :is(.zed-card, .list-card, .uv-card) .table-responsive:has(> table.table-zed) { border: 0; border-radius: 0; box-shadow: none; }
+  :is(.zed-card, .list-card, .uv-card, .tb) .table-responsive:has(> table.table-zed) { border: 0; border-radius: 0; box-shadow: none; }
   // 2026-12-23 (the user, handholding Compare: "why the design is different? … In shadow, is there something?"): a table in a review
   // page's card (.uv-card) drew its own frame and shadow inside the card, with an empty strip below it.
   .uv-card .table-responsive:has(> table.table-zed) { margin-bottom: 0; }
+  // 2026-12-25: a white box over the rounded corners of the TAT dashboard's cards (.tb).
+  .tb .table-responsive:has(> table.table-zed) { background: transparent; }
   .unit-cell b { font-size: 13.5px; font-weight: 700; color: var(--zt-ink); }
   .unit-cell small, .sub { font-size: 11.5px; font-weight: 500; color: #6f8487; }
 

@@ -116,7 +116,8 @@ export class TatDashboardPage {
       : d.view === 'agency' ? (d.showingAll ? t('staff.tatDashboard.scope.agencyAll', 'Every step of your own cases')
         : this.orgWord() ? t('staff.tatDashboard.scope.org', "Your own steps and your consultants' steps") : t('staff.tatDashboard.scope.agency', "Your own steps and your assessors' steps"))
       : d.showingAll ? t('staff.tatDashboard.scope.all', 'Every agency within your sector, states and levels')
-      : this.reach.reach()?.kind === 'agencies' ? t('staff.tatDashboard.scope.own', 'The agencies you created') : '';
+      : this.reach.reach()?.kind === 'agencies' 
+        ? (this.orgWord() ? t('staff.tatDashboard.scope.ownOrgs', 'The consultant organisations you created') : t('staff.tatDashboard.scope.own', 'The agencies you created')) : '';
     const at2 = t('staff.tatDashboard.updatedAt', 'Updated {at}', { at });
     return [what, states, at2].filter((x) => !!x).join('. ');
   });

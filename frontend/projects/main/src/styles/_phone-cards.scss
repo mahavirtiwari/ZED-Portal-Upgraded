@@ -70,3 +70,28 @@
     > zed-pager { display: block; }
   }
 }
+
+// 2026-12-25: the tables of the TAT dashboard (table.tt: agencies, people, steps; .big: with up to ten columns). Below 992px (the big
+// ones below 1200px) each row is a card: the name first, then each figure beside its column's name (data-label), in as many columns
+// as fit.
+@mixin tat-cards {
+  display: block; min-width: 0; margin: 0; background: transparent; box-shadow: none; border: 0;
+
+  > thead { display: none; }
+  > tbody { display: block; }
+  > tbody > tr {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 34px; margin-bottom: 10px; padding: 12px 14px;
+    border: 1px solid #d5e3e4; border-radius: 14px; background: #fff;
+  }
+  > tbody > tr > td {
+    display: flex; gap: 14px; align-items: center; justify-content: space-between; width: auto; min-width: 0; padding: 4px 0 !important;
+    border: 0 !important; background: transparent !important; text-align: right; overflow-wrap: anywhere;
+
+    &:first-child { display: block; grid-column: 1 / -1; text-align: left; }
+    &.none { display: none; }
+    &[data-label]::before { content: attr(data-label); flex: none; max-width: 55%; font-size: 12px; font-weight: 600; color: #5f7173; text-align: left; }
+    > :is(.hold, .ot, .mbar) { flex: 0 1 110px; min-width: 60px; }
+  }
+}
+@media (max-width: 991.98px) { table.table.table-zed.tt { @include tat-cards; } }
+@media (min-width: 992px) and (max-width: 1199.98px) { table.table.table-zed.tt.big { @include tat-cards; } }

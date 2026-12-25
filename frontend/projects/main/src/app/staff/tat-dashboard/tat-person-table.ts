@@ -41,7 +41,7 @@ import { TAT_HOLDER_COLOURS, TatPersonRow, tatBandName, tatBandTone, tatDays } f
         </div>
         @if (rows().length) {
           <div class="table-responsive wrap">
-            <table class="table table-zed tt">
+            <table class="table table-zed tt" [class.big]="full()">
               <thead><tr>
                 <th>{{ 'Name' | t: 'staff.tatDashboard.owners.column.name' }}</th>
                 @if (hasRoles()) { <th>{{ 'Role' | t: 'staff.tatDashboard.people.column.role' }}</th> }
@@ -62,18 +62,18 @@ import { TAT_HOLDER_COLOURS, TatPersonRow, tatBandName, tatBandTone, tatDays } f
                 @for (p of rows(); track p.module + p.id) {
                   <tr class="pr" [attr.data-person]="p.id" tabindex="0" role="button" (click)="openPerson(p)" (keydown.enter)="openPerson(p)">
                     <td><b>{{ p.name ?? p.id }}</b><span class="k">{{ p.id }}</span></td>
-                    @if (hasRoles()) { <td><span class="rl" [attr.data-person-role]="p.role"><i [style.background]="colourOf(p)"></i>{{ roleName(p) }}</span></td> }
-                    @if (showOrg()) { <td>{{ p.agencyName ?? p.agencyId ?? '–' }}</td> }
-                    <td><span class="now"><b>{{ p.withNow ?? p.open }}</b>@if (!full()) { <span class="hold" aria-hidden="true" [style.width.%]="p.width">@if (p.late) { <i class="r" [style.flex-grow]="p.late"></i> }@if (p.fine) { <i [style.flex-grow]="p.fine" [style.background]="colourOf(p)"></i> }</span> }</span></td>
-                    @if (full()) { <td class="rt">{{ p.open }}</td> }
-                    <td class="rt">@if (p.lateNow) { <span class="lt">{{ p.lateNow }}</span> } @else { 0 }</td>
-                    <td class="rt">{{ p.finishedMonth ?? 0 }}</td>
-                    @if (full()) { <td class="rt">{{ p.finished }}</td> }
-                    <td class="vs"><span class="ot"><span class="mbar"><span [style.width.%]="p.onTimePercent ?? 0"></span></span><b>{{ p.onTimePercent === null ? '–' : days(p.onTimePercent) + '%' }}</b></span></td>
+                    @if (hasRoles()) { <td [attr.data-label]="'Role' | t: 'staff.tatDashboard.people.column.role'"><span class="rl" [attr.data-person-role]="p.role"><i [style.background]="colourOf(p)"></i>{{ roleName(p) }}</span></td> }
+                    @if (showOrg()) { <td [attr.data-label]="orgWord() ? ('Organisation' | t: 'staff.tatDashboard.people.column.org') : ('Agency' | t: 'staff.tatDashboard.agencies.column.agency')">{{ p.agencyName ?? p.agencyId ?? '–' }}</td> }
+                    <td [attr.data-label]="'With them now' | t: 'staff.tatDashboard.people.column.withNow'"><span class="now"><b>{{ p.withNow ?? p.open }}</b>@if (!full()) { <span class="hold" aria-hidden="true" [style.width.%]="p.width">@if (p.late) { <i class="r" [style.flex-grow]="p.late"></i> }@if (p.fine) { <i [style.flex-grow]="p.fine" [style.background]="colourOf(p)"></i> }</span> }</span></td>
+                    @if (full()) { <td [attr.data-label]="'Open cases they are on' | t: 'staff.tatDashboard.people.column.openOn'" class="rt">{{ p.open }}</td> }
+                    <td [attr.data-label]="'Late' | t: 'staff.tatDashboard.fig.late'" class="rt">@if (p.lateNow) { <span class="lt">{{ p.lateNow }}</span> } @else { 0 }</td>
+                    <td [attr.data-label]="'Finished this month' | t: 'staff.tatDashboard.people.column.month'" class="rt">{{ p.finishedMonth ?? 0 }}</td>
+                    @if (full()) { <td [attr.data-label]="'Finished in all' | t: 'staff.tatDashboard.people.column.finishedAll'" class="rt">{{ p.finished }}</td> }
+                    <td [attr.data-label]="'On time' | t: 'staff.tatDashboard.kpi.onTime'" class="vs"><span class="ot"><span class="mbar"><span [style.width.%]="p.onTimePercent ?? 0"></span></span><b>{{ p.onTimePercent === null ? '–' : days(p.onTimePercent) + '%' }}</b></span></td>
                     @if (full()) {
-                      @if (hasMilestones()) { <td>{{ milestones(p) }}</td> }
-                      <td class="rt">{{ days(p.averageLateDays) }}</td>
-                      <td><span [class]="'pill ' + (p.lateNow ? 'p-bad' : 'p-' + bandTone(p.band))">{{ p.lateNow ? ('Late work' | t: 'staff.tatDashboard.people.lateWork') : bandName(p.band) }}</span></td>
+                      @if (hasMilestones()) { <td [attr.data-label]="'Milestones open' | t: 'staff.tatDashboard.people.column.milestones'">{{ milestones(p) }}</td> }
+                      <td [attr.data-label]="'Average days late' | t: 'staff.tatDashboard.people.column.averageLate'" class="rt">{{ days(p.averageLateDays) }}</td>
+                      <td [attr.data-label]="'Band' | t: 'staff.tatDashboard.agencies.column.band'"><span [class]="'pill ' + (p.lateNow ? 'p-bad' : 'p-' + bandTone(p.band))">{{ p.lateNow ? ('Late work' | t: 'staff.tatDashboard.people.lateWork') : bandName(p.band) }}</span></td>
                     }
                   </tr>
                 }

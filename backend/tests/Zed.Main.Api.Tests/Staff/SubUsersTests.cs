@@ -402,6 +402,9 @@ public sealed class SubUsersTests : IDisposable
         // 2026-11-21 (production: an Operation Admin given only Expenditure saw "You do not have access" on the dashboard).
         Assert.True(SubUserPermissions.AlwaysReadable("GET", "/api/staff/dashboard/analytics"));
         Assert.True(SubUserPermissions.AlwaysReadable("GET", "/api/staff/msme-edit-history/ZEDM000005"));
+        // 2026-12-25: whose agencies its dashboards show, and the home page's own work.
+        Assert.True(SubUserPermissions.AlwaysReadable("GET", "/api/staff/dashboard-reach"));
+        Assert.True(SubUserPermissions.AlwaysReadable("GET", "/api/staff/dashboard/my-work"));
         Assert.True(SubUserPermissions.AlwaysReadable("GET", "/api/staff/msme-profile/ZEDM000005"));
         Assert.False(SubUserPermissions.AlwaysReadable("POST", "/api/staff/dashboard/analytics"));
         Assert.False(SubUserPermissions.AlwaysReadable("GET", "/api/staff/monitoring"));

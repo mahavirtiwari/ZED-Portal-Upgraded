@@ -79,6 +79,8 @@ public static class IncentivesAdmins
         "/api/staff/ratings/me",
         // 2026-12-12: the login's own states and levels, for the filter bars.
         "/api/staff/login-scope",
+        // 2026-12-25: what "Show all" may do on its dashboards (whose agencies they show).
+        "/api/staff/dashboard-reach",
         // 2026-12-16 (colour audit, all logins): the menu's "My profile" (the login's own details) answered 403.
         "/api/staff/profile/me",
     ];

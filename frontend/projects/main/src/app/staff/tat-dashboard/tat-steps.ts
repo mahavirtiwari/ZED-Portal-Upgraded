@@ -70,18 +70,18 @@ interface Row { id: string; module: string; kind: 'status' | 'relation'; key: st
                     @if (r.row; as s) {
                       @let m = meter(s.averageDays, s.tatDays);
                       <td><button type="button" class="link" (click)="review.emit(r.id)">{{ r.name }}</button><span class="k">{{ r.note }}</span></td>
-                      <td class="rt">{{ s.steps }}</td>
-                      <td class="rt" [class.text-danger]="s.late > 0">{{ s.late }}</td>
-                      <td class="rt">{{ '{days} d' | t: 'staff.tatDashboard.steps.kpi.d' : { days: days(s.averageDays) } }}</td>
-                      <td class="rt">{{ s.tatDays === null ? '–' : ('{days} d' | t: 'staff.tatDashboard.steps.kpi.d' : { days: days(s.tatDays) }) }}</td>
-                      <td class="vs"><span class="mbar" role="img" [attr.aria-label]="barText(s)"><span [class.over]="m.over" [style.width.%]="m.fill"></span>@if (m.mark !== null) { <em [style.left.%]="m.mark"></em> }</span></td>
-                      <td><span class="pill" [class]="'pill ' + tone(s.verdict)">{{ verdictName(s.verdict) }}</span></td>
+                      <td [attr.data-label]="'Finished' | t: 'staff.tatDashboard.steps.column.finished'" class="rt">{{ s.steps }}</td>
+                      <td [attr.data-label]="'Late' | t: 'staff.tatDashboard.steps.column.late'" class="rt" [class.text-danger]="s.late > 0">{{ s.late }}</td>
+                      <td [attr.data-label]="'Average' | t: 'staff.tatDashboard.steps.column.averageShort'" class="rt">{{ '{days} d' | t: 'staff.tatDashboard.steps.kpi.d' : { days: days(s.averageDays) } }}</td>
+                      <td [attr.data-label]="'TAT' | t: 'staff.tatDashboard.steps.column.tatShort'" class="rt">{{ s.tatDays === null ? '–' : ('{days} d' | t: 'staff.tatDashboard.steps.kpi.d' : { days: days(s.tatDays) }) }}</td>
+                      <td [attr.data-label]="'Average against TAT' | t: 'staff.tatDashboard.steps.column.bar'" class="vs"><span class="mbar" role="img" [attr.aria-label]="barText(s)"><span [class.over]="m.over" [style.width.%]="m.fill"></span>@if (m.mark !== null) { <em [style.left.%]="m.mark"></em> }</span></td>
+                      <td [attr.data-label]="'Verdict' | t: 'staff.tatDashboard.steps.column.verdict'"><span class="pill" [class]="'pill ' + tone(s.verdict)">{{ verdictName(s.verdict) }}</span></td>
                     } @else {
                       <td class="muted">{{ r.name }}<span class="k">{{ r.note }}</span></td>
-                      <td class="rt muted">0</td><td class="rt muted">–</td><td class="rt muted">–</td>
-                      <td class="rt">{{ r.tatDays === null ? '–' : ('{days} d' | t: 'staff.tatDashboard.steps.kpi.d' : { days: days(r.tatDays) }) }}</td>
-                      <td></td>
-                      <td><span class="pill">{{ 'Not judged' | t: 'staff.tatDashboard.steps.notJudged' }}</span></td>
+                      <td [attr.data-label]="'Finished' | t: 'staff.tatDashboard.steps.column.finished'" class="rt muted">0</td><td [attr.data-label]="'Late' | t: 'staff.tatDashboard.steps.column.late'" class="rt muted">–</td><td [attr.data-label]="'Average' | t: 'staff.tatDashboard.steps.column.averageShort'" class="rt muted">–</td>
+                      <td [attr.data-label]="'TAT' | t: 'staff.tatDashboard.steps.column.tatShort'" class="rt">{{ r.tatDays === null ? '–' : ('{days} d' | t: 'staff.tatDashboard.steps.kpi.d' : { days: days(r.tatDays) }) }}</td>
+                      <td class="none"></td>
+                      <td [attr.data-label]="'Verdict' | t: 'staff.tatDashboard.steps.column.verdict'"><span class="pill">{{ 'Not judged' | t: 'staff.tatDashboard.steps.notJudged' }}</span></td>
                     }
                   </tr>
                 }
@@ -125,11 +125,16 @@ export class TatSteps {
       const stages = this.journey().filter((s) => s.module === module);
       if (this.kind() !== 'relation') {
         stages.forEach((s, i) => {
+          // 2026-12-25: a status held by the unit, the Operation Admin and the agency in turn (main's first) is measured once: one row.
+          const same = stages.map((x, n) => ({ x, n })).filter((x) => x.x.status === s.status);
+          if (same[0].n !== i) return;
+          const last = same.at(-1)!.n;
           const row = statuses.find((x) => x.key === s.status) ?? null;
-          const who = s.unitHeld ? t('staff.tatDashboard.journey.unitChip', "Unit's time") : tatOwnerName(s.owner);
+          const who = same.map((x) => (x.x.unitHeld ? t('staff.tatDashboard.journey.unitChip', "Unit's time") : tatOwnerName(x.x.owner))).join(', ');
+          const n = last > i ? t('staff.tatDashboard.steps.stepRange', '{from} to {to}', { from: i + 1, to: last + 1 }) : i + 1;
           rows.push({ id: tatStageId({ module, kind: 'status', key: s.status }), module, kind: 'status', key: s.status, name: s.name, row,
-            note: row ? t('staff.tatDashboard.steps.stepOf', 'Step {n} · {owner}', { n: i + 1, owner: who })
-              : t('staff.tatDashboard.steps.noneYet', 'Step {n} · none finished yet', { n: i + 1 }), tatDays: s.counts[0]?.tatDays ?? null });
+            note: row ? t('staff.tatDashboard.steps.stepOf', 'Step {n} · {owner}', { n, owner: who })
+              : t('staff.tatDashboard.steps.noneYet', 'Step {n} · none finished yet', { n }), tatDays: s.counts[0]?.tatDays ?? null });
         });
         for (const s of statuses.filter((x) => !stages.some((j) => j.status === x.key)))
           rows.push({ id: tatStageId(s), module, kind: 'status', key: s.key, name: s.name, row: s, note: t('staff.tatDashboard.stageKind.status', 'Status'), tatDays: s.tatDays });

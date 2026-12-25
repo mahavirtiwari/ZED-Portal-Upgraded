@@ -127,6 +127,9 @@ public sealed class IncentivesAdminTests : IDisposable
         _host.Sql.Queries[Zed.Portal.Features.Staff.Users.DashboardReach.MainAgenciesSql] = _ =>
             new[] { "DESK1", "DESK2", "SITE1" }.Select(a => (object)new { UserId = a, CreatedBy = "INC1", IsActive = true, Incentive = true }).ToArray();
         var inc = await UsersMastersLogin.SignInAsync(_host, "INC1");
+        var reach = await inc.GetFromJsonAsync<JsonElement>("/api/staff/dashboard-reach");
+        Assert.Equal(("agencies", false, 3, 0), (reach.GetProperty("kind").GetString(), reach.GetProperty("canShowAll").GetBoolean(),
+            reach.GetProperty("ownAgencies").GetInt32(), reach.GetProperty("notLinked").GetInt32()));
         var d = await inc.GetFromJsonAsync<JsonElement>("/api/staff/incentives-dashboard");
         var h = d.GetProperty("headline");
         Assert.Equal(4, h.GetProperty("applications").GetInt32());

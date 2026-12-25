@@ -17,7 +17,7 @@ import { TatInsights, TatOrgCard, tatDays } from './tat-dashboard.api';
   imports: [TextPipe, NgTemplateOutlet, TatOrgScore, TatOrgTable, TatPersonTable],
   templateUrl: './tat-people.html',
   styleUrls: ['./tat-ui.scss'],
-  styles: `@media (min-width: 1200px) { .tf-strip.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }`,
+  styles: `@media (min-width: 768px) { .tf-strip.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }`,
 })
 export class TatPeople {
   readonly insights = input.required<TatInsights>();

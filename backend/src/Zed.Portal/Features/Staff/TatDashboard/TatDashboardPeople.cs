@@ -65,7 +65,10 @@ public static class TatDashboardPeople
     private static IEnumerable<(string Id, string? Name)> PeopleOf(TatDashboardCase c) =>
         new[] { Person(c, "desk"), Person(c, "site") }
             .Where(p => !string.IsNullOrWhiteSpace(p.Id) && (c.Module != TatDashboardData.Handholding || p == Person(c, "site")))
-            .Select(p => (p.Id!.Trim(), p.Name));
+            .Select(p => (p.Id!.Trim(), p.Name))
+            // 2026-12-25: with the co-assessors (co-consultants), as the people's table counts them.
+            .Concat((c.People?.CoAssessorIds ?? []).Where(co => !string.IsNullOrWhiteSpace(co))
+                .Select(co => (co.Trim(), (string?)c.People!.CoAssessorNames.GetValueOrDefault(co.ToUpperInvariant()))));
 
     /// <summary>An open case held now by its agency's side (the agency or one of its people), past the TAT.</summary>
     private static bool LateOnAgencySide(TatDashboardCase c) =>

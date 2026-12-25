@@ -7,7 +7,8 @@ import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { PageHead } from '../../msme/shared/page-head';
-import { OwnAgenciesNote, ShowAllTick } from '../show-all-tick';
+import { ShowAllState } from '../show-all';
+import { DashboardReachStore, OwnAgenciesNote, ShowAllTick } from '../show-all-tick';
 import { staffCrumbs } from '../staff-crumbs';
 import { FinCasesDrawer } from './fin-cases-drawer';
 import {
@@ -100,12 +101,18 @@ export class FinancialDashboardPage {
     return [...quarters, ...months];
   });
 
+  /** 2026-12-25: a Master Admin sees the agencies it created until "Show all" is ticked. */
+  private readonly reach = inject(DashboardReachStore).reach;
+  private readonly all = inject(ShowAllState).all;
+  private readonly ownOnly = computed(() => this.reach()?.kind === 'agencies' && !this.all());
+
   protected readonly updated = computed(() => {
     const d = this.data();
     if (!d) return '';
     const at = formatDate(d.generatedAt, 'd MMM yyyy, h:mm a', 'en-US');
     return d.scopeStates
       ? t('staff.finDashboard.updatedStates', 'Updated {at} · {states}', { at, states: d.scopeStates.length ? d.scopeStates.join(', ') : t('staff.finDashboard.noStates', 'no state') })
+      : this.ownOnly() ? t('staff.finDashboard.updatedOwn', 'Updated {at} · your own part', { at })
       : t('staff.finDashboard.updatedAll', 'Updated {at} · All India', { at });
   });
 

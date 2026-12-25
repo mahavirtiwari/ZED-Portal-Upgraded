@@ -247,6 +247,9 @@ public static class SubUserPermissions
             || path.Equals("/api/staff/unit-email-search", StringComparison.OrdinalIgnoreCase)
             // 2026-12-12: the login's own states and levels, for the filter bars (Users/LoginScopeController).
             || path.Equals("/api/staff/login-scope", StringComparison.OrdinalIgnoreCase)
+            // 2026-12-25: what "Show all" may do on the dashboards it was given, and the home page's own work (none for a sub-user).
+            || path.Equals("/api/staff/dashboard-reach", StringComparison.OrdinalIgnoreCase)
+            || path.Equals("/api/staff/dashboard/my-work", StringComparison.OrdinalIgnoreCase)
             || Under(path, "/api/staff/msme-profile")
             || Under(path, "/api/staff/certification-documents"));
 

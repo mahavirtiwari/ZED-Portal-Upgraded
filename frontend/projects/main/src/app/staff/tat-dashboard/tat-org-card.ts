@@ -49,6 +49,7 @@ import { TAT_HOLDER_COLOURS, TatOrgCard, tatBandName, tatBandTone, tatDays, tatH
       }
       <div class="ft">
         <span>{{ hideNames() ? ('Names are hidden for your login' | t: 'staff.tatDashboard.people.hidden')
+          : o.peopleCount === 1 ? ('1 person: {names}' | t: 'staff.tatDashboard.people.personOne' : { names: names() })
           : o.peopleCount ? ('{count} people: {names}' | t: 'staff.tatDashboard.people.peopleList' : { count: o.peopleCount, names: names() }) : ('Nobody named yet' | t: 'staff.tatDashboard.people.nobody') }}</span>
         @if (o.id && o.open) { <button type="button" class="link" data-org-cases (click)="cases.emit(o)">{{ 'Open its cases' | t: 'staff.tatDashboard.people.openCasesLink' }}</button> }
       </div>
