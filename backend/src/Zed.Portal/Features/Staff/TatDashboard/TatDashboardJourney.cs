@@ -76,6 +76,7 @@ public static class TatDashboardJourney
             var milestones = module == TatDashboardData.Handholding && filter.Milestone is null ? new[] { 0, 1, 2, 3 } : [0];
             foreach (var p in points.OrderBy(p => p.Order))
             {
+                if (set.Hidden.Contains((module, p.Code))) continue;   // 2026-12-25: left out of the dashboard by the Admin
                 var here = open.Where(c => c.Module == module && c.Status == p.Code).ToList();
                 var phase = PhaseOf(module, p);
                 IReadOnlyList<StageCount> Counts(List<TatDashboardCase> cases, bool shared) => milestones.Select(m =>
@@ -93,13 +94,14 @@ public static class TatDashboardJourney
                 if (module == TatDashboardData.Assessment && p.Code == "1")
                 {
                     // 2026-12-15 (approved Assessment mock-up): "Payment done, documents pending" by who holds it.
-                    foreach (var part in AllotmentParts)
+                    foreach (var part in AllotmentParts.Where(a => set.Shows(module, p.Code, a)))
                     {
                         var mine = here.Where(c => c.OwnerType == part || (part == TatDashboardOwners.Agency && !AllotmentParts.Contains(c.OwnerType))).ToList();
                         list.Add(new Stage(module, p.Code, p.Name, p.Order, part, part == TatDashboardOwners.Msme, Counts(mine, false), phase, part));
                     }
                     continue;
                 }
+                if (!set.Shows(module, p.Code)) continue;   // 2026-12-25: not a stage of this viewer
                 var shared = SharedWithUnit(module, p.Code);
                 var owner = shared ? TatDashboardOwners.Assessor
                     : here.Count == 0 ? TatDashboardOwners.StageOwner(module, p.Code)
@@ -134,9 +136,11 @@ public static class TatDashboardJourney
         var done = mine.Where(c => !c.Open && c.Status == TatDashboardData.DoneCode(module)).ToList();
         var late = open.Count(c => c.Delayed && !c.WaitingOnMsme);
         var within = open.Count(c => c.Within && !c.WaitingOnMsme);
+        // 2026-12-25: an agency's own part of its cases: the whole time from start to end is not only its own, so it is not shown.
+        var partial = mine.Any(c => c.Partial);
         return (open.Count, late, within, Percent(within, within + late), done.Count, done.Count(c => c.ClosedWithin == true),
-            Average(open.Where(c => (c.EndFrom ?? c.Started) is not null).Select(c => Math.Max(0, (now - (c.EndFrom ?? c.Started)!.Value).TotalDays))),
-            Average(done.Where(c => (c.EndFrom ?? c.Started) is not null && c.ClosedOn is not null)
+            partial ? null : Average(open.Where(c => (c.EndFrom ?? c.Started) is not null).Select(c => Math.Max(0, (now - (c.EndFrom ?? c.Started)!.Value).TotalDays))),
+            partial ? null : Average(done.Where(c => (c.EndFrom ?? c.Started) is not null && c.ClosedOn is not null)
                 .Select(c => Math.Max(0, (c.ClosedOn!.Value - (c.EndFrom ?? c.Started)!.Value).TotalDays))),
             Average(mine.Where(c => c.EndTatDays is not null).Select(c => (double)c.EndTatDays!.Value)),
             StagesOf(module, open), StagesOf(module, done));

@@ -36,7 +36,14 @@ public static class DashboardTypeAccess
     public const string Mis = "mis";
     public const string Incentives = "incentives";
 
-    public static readonly IReadOnlyList<string> Dashboards = [Tat, Financial, Mis, Incentives];
+    /// <summary>
+    /// 2026-12-25 (the user: the tick "Show all" must not be there by itself, the Admin gives it): the type may tick "Show all" on its
+    /// dashboards. A Master Admin: every agency inside its limits, not only the ones it created; an agency: the unit's and the ZED team's
+    /// time on its own cases too (<see cref="DashboardReach"/>). Off until ticked.
+    /// </summary>
+    public const string All = "all";
+
+    public static readonly IReadOnlyList<string> Dashboards = [Tat, Financial, Mis, Incentives, All];
 
     // ---- the options ----
     public const string Team = "team";
@@ -90,24 +97,24 @@ public static class DashboardTypeAccess
         if (system == PortalSystem.Main)
             return
             [
-                new(MasterAdmin, "admin", "Certification", [T(Tat, "states"), T(Financial, "certification"), C(Mis, [View, Edit], View), N(Incentives)]),
-                new(IncentivesMasterAdmin, "admin", "Incentives", [T(Tat, "states"), T(Financial, "incentives"), C(Mis, [View, Edit], View), A(Incentives)]),
-                new(Ministry, "admin", "all", [T(Tat, "all-india"), M(Financial, FinTabs), T(Mis, View), T(Incentives, "all-india")]),
-                new(Dfo, "admin", "all", [T(Tat, "own-state"), M(Financial, FinTabs), T(Mis, View), T(Incentives, "own-state")]),
-                new(DashboardAdmin, "admin", "all", [T(Tat, "states"), M(Financial, FinTabs), C(Mis, [View, Edit], View), T(Incentives, "states")]),
-                new(RC.AssessmentAgency, "people", "Certification", [C(Tat, [Team, Own], Team), T(Financial, "payouts"), N(Mis), N(Incentives)]),
-                new(RC.Assessor, "people", "Certification", [T(Tat, Own), N(Financial), N(Mis), N(Incentives)]),
-                new(RC.IncentiveAgency, "people", "Incentives", [C(Tat, [Team, Own], Team), N(Financial), N(Mis), A(Incentives)]),
-                new(RC.VerificationOfficer, "people", "Incentives", [T(Tat, Own), N(Financial), N(Mis), N(Incentives)]),
+                new(MasterAdmin, "admin", "Certification", [T(Tat, "states"), T(Financial, "certification"), C(Mis, [View, Edit], View), N(Incentives), T(All, "all-agencies")]),
+                new(IncentivesMasterAdmin, "admin", "Incentives", [T(Tat, "states"), T(Financial, "incentives"), C(Mis, [View, Edit], View), A(Incentives), T(All, "all-agencies")]),
+                new(Ministry, "admin", "all", [T(Tat, "all-india"), M(Financial, FinTabs), T(Mis, View), T(Incentives, "all-india"), N(All)]),
+                new(Dfo, "admin", "all", [T(Tat, "own-state"), M(Financial, FinTabs), T(Mis, View), T(Incentives, "own-state"), N(All)]),
+                new(DashboardAdmin, "admin", "all", [T(Tat, "states"), M(Financial, FinTabs), C(Mis, [View, Edit], View), T(Incentives, "states"), N(All)]),
+                new(RC.AssessmentAgency, "people", "Certification", [C(Tat, [Team, Own], Team), T(Financial, "payouts"), N(Mis), N(Incentives), T(All, "all-steps")]),
+                new(RC.Assessor, "people", "Certification", [T(Tat, Own), N(Financial), N(Mis), N(Incentives), N(All)]),
+                new(RC.IncentiveAgency, "people", "Incentives", [C(Tat, [Team, Own], Team), N(Financial), N(Mis), A(Incentives), T(All, "all-steps")]),
+                new(RC.VerificationOfficer, "people", "Incentives", [T(Tat, Own), N(Financial), N(Mis), N(Incentives), N(All)]),
             ];
         var module = system == PortalSystem.Consultancy ? "Handholding" : "Surveillance";
         var agency = system == PortalSystem.Consultancy ? RC.ConsultantOrganisation : RC.AssessmentAgency;
         var person = system == PortalSystem.Consultancy ? RC.Consultant : RC.Assessor;
         return
         [
-            new(MasterAdmin, "admin", module, [T(Tat, "states"), T(Financial, module.ToLowerInvariant()), T(Mis, View)]),
-            new(agency, "people", module, [C(Tat, [Team, Own], Team), T(Financial, "payouts"), N(Mis)]),
-            new(person, "people", module, [T(Tat, Own), N(Financial), N(Mis)]),
+            new(MasterAdmin, "admin", module, [T(Tat, "states"), T(Financial, module.ToLowerInvariant()), T(Mis, View), T(All, "all-agencies")]),
+            new(agency, "people", module, [C(Tat, [Team, Own], Team), T(Financial, "payouts"), N(Mis), T(All, "all-steps")]),
+            new(person, "people", module, [T(Tat, Own), N(Financial), N(Mis), N(All)]),
         ];
     }
 
@@ -132,7 +139,7 @@ public static class DashboardTypeAccess
                 && (!after.Has(r.Type, c.Dashboard) || before.Options(r.Type, c.Dashboard).Except(after.Options(r.Type, c.Dashboard), StringComparer.OrdinalIgnoreCase).Any())))
             .SelectMany(r => RolesOf(r.Type)).Distinct().ToList();
 
-    public static IReadOnlyList<string> DashboardsOf(PortalSystem system) => system == PortalSystem.Main ? Dashboards : [Tat, Financial, Mis];
+    public static IReadOnlyList<string> DashboardsOf(PortalSystem system) => system == PortalSystem.Main ? Dashboards : [Tat, Financial, Mis, All];
 
     // ---- the stored value ----
 

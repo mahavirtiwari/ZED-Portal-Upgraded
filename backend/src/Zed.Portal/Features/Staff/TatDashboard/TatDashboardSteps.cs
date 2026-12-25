@@ -17,6 +17,10 @@ public sealed record TatDashboardStep(string Kind, string Key, string Name, int 
     public const string StatusKind = "status";
     public const string RelationKind = "relation";
 
+    /// <summary>2026-12-25: a relation's two points (to know whose time it measures, <see cref="TatDashboardView"/>).</summary>
+    public string? From { get; init; }
+    public string? To { get; init; }
+
     /// <summary>Took (or has taken so far) longer than its TAT.</summary>
     public bool Late => TatDays is { } t && Days > t;
 }
@@ -88,10 +92,10 @@ public static class TatDashboardSteps
             var (id, name) = agency(from?.Track);
             var order = 1000 + r.SortOrder;
             if (c.Reached.TryGetValue(r.ToStatus, out var end) && end >= start)
-                steps.Add(new(TatDashboardStep.RelationKind, r.Name, r.Name, order, Days(start, end), r.Days, true, end, id, name));
+                steps.Add(new(TatDashboardStep.RelationKind, r.Name, r.Name, order, Days(start, end), r.Days, true, end, id, name) { From = r.FromStatus, To = r.ToStatus });
             else if (open && !(c.Passed?.Contains(r.ToStatus, StringComparer.OrdinalIgnoreCase) ?? false)
                      && !string.Equals(c.Status, r.ToStatus, StringComparison.OrdinalIgnoreCase))
-                steps.Add(new(TatDashboardStep.RelationKind, r.Name, r.Name, order, Days(start, now), r.Days, false, null, id, name));
+                steps.Add(new(TatDashboardStep.RelationKind, r.Name, r.Name, order, Days(start, now), r.Days, false, null, id, name) { From = r.FromStatus, To = r.ToStatus });
         }
         return steps;
     }

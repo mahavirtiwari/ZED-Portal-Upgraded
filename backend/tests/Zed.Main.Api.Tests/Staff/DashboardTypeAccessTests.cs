@@ -131,7 +131,7 @@ public sealed class DashboardTypeAccessTests : IDisposable
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
         var json = await admin.GetFromJsonAsync<JsonElement>(Url);
         Assert.Equal("main", json.GetProperty("portal").GetString());
-        Assert.Equal(["tat", "financial", "mis", "incentives"], json.GetProperty("dashboards").EnumerateArray().Select(d => d.GetString()));
+        Assert.Equal(["tat", "financial", "mis", "incentives", "all"], json.GetProperty("dashboards").EnumerateArray().Select(d => d.GetString()));
         // Started from today's ticks and stored.
         Assert.Equal("MasterAdmin:tat,MasterAdmin:mis=edit,Ministry:financial=certification+handholding+surveillance+incentives", _stored);
         var master = json.GetProperty("rows").EnumerateArray().Single(r => r.GetProperty("type").GetString() == D.MasterAdmin);

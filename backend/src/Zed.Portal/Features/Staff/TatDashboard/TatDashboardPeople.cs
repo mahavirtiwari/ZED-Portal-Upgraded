@@ -23,7 +23,14 @@ public static class TatDashboardPeople
     /// <param name="Milestones">Open handholding milestones 1-3 (three counts; empty on the other modules).</param>
     /// <param name="Role">2026-12-15 (approved Assessment mock-up): "desktop", "site" or "both" on Assessment and Surveillance; null elsewhere.</param>
     public sealed record PersonRow(string Module, string Type, string Id, string? Name, string? AgencyId, string? AgencyName, int Open, int LateNow,
-        int Finished, int Checks, int Within, double? OnTimePercent, IReadOnlyList<int> Milestones, double? AverageLateDays, string Band, string? Role = null);
+        int Finished, int Checks, int Within, double? OnTimePercent, IReadOnlyList<int> Milestones, double? AverageLateDays, string Band, string? Role = null)
+    {
+        /// <summary>2026-12-25: the open cases it holds now (<see cref="Open"/>: every open case it is on).</summary>
+        public int WithNow { get; init; }
+
+        /// <summary>2026-12-25: its steps finished this month.</summary>
+        public int FinishedMonth { get; init; }
+    }
 
     public const int NamesShown = 5;
 
@@ -89,15 +96,19 @@ public static class TatDashboardPeople
     }
 
     /// <summary>The people on the cases (none when names are hidden): most late now first.</summary>
-    public static IReadOnlyList<PersonRow> People(IReadOnlyList<TatDashboardCase> cases, TatAgencyBands.Bands bands, bool hideNames)
+    public static IReadOnlyList<PersonRow> People(IReadOnlyList<TatDashboardCase> cases, TatAgencyBands.Bands bands, bool hideNames, DateTime? now = null)
     {
         if (hideNames) return [];
+        var month = now is { } n ? new DateTime(n.Year, n.Month, 1) : (DateTime?)null;
         var rows = new Dictionary<(string Module, string Id), Acc>();
         foreach (var c in cases)
         {
-            foreach (var slot in new[] { "desk", "site" })
+            // 2026-12-25: a co-assessor (co-consultant) shares the site part with the lead.
+            var people = new[] { "desk", "site" }.Select(slot => (Slot: slot, Of: Person(c, slot)))
+                .Concat((c.People?.CoAssessorIds ?? []).Where(co => !Same(co, c.People?.SiteAssessorId))
+                    .Select(co => (Slot: "site", Of: ((string?)co, c.People!.CoAssessorNames.GetValueOrDefault(co.ToUpperInvariant())))));
+            foreach (var (slot, (id, name)) in people)
             {
-                var (id, name) = Person(c, slot);
                 if (string.IsNullOrWhiteSpace(id) || (c.Module == TatDashboardData.Handholding && slot == "desk")) continue;
                 var key = (c.Module, id.Trim().ToUpperInvariant());
                 if (!rows.TryGetValue(key, out var a)) rows[key] = a = new Acc(c.Module, id.Trim());
@@ -108,11 +119,15 @@ public static class TatDashboardPeople
                 if (c.Open && a.Cases.Add(c.Id))
                 {
                     if (c.People?.Milestone is { } m and >= 1 and <= 3) a.Milestones[m - 1]++;
-                    if (c.Delayed && Same(c.OwnerId, id)) a.LateDays.Add(c.LateDays!.Value);
+                    // 2026-12-25: the lead holds it (its owner), and so does a co-assessor while the site part runs, as on their own dashboards.
+                    var holds = Same(c.OwnerId, id) || (Same(c.OwnerId, c.People?.SiteAssessorId) && slot == "site" && TatDashboardOwners.PersonSlot(c.Module, c.Status) == "site");
+                    if (holds) a.WithNow++;
+                    if (c.Delayed && holds) a.LateDays.Add(c.LateDays!.Value);
                 }
                 foreach (var s in (c.Steps ?? []).Where(s => s.Kind == TatDashboardStep.StatusKind && TatDashboardOwners.PersonSlot(c.Module, s.Key) == slot))
                 {
                     if (s.Done) a.Finished++;
+                    if (s.Done && month is not null && s.EndedOn >= month) a.FinishedMonth++;
                     if (s.TatDays is not null && (s.Done || s.Late))
                     {
                         a.Checks++;
@@ -124,7 +139,8 @@ public static class TatDashboardPeople
         return rows.Values.Select(a => new PersonRow(a.Module, PersonType(a.Module), a.Id, a.Name, a.AgencyId, a.AgencyName, a.Cases.Count, a.LateDays.Count, a.Finished,
                 a.Checks, a.Checks - a.Breaching, Percent(a.Checks - a.Breaching, a.Checks),
                 a.Module == TatDashboardData.Handholding ? a.Milestones : [], Average(a.LateDays), bands.Of(a.Checks, a.Breaching),
-                a.Module is TatDashboardData.Assessment or TatDashboardData.Surveillance ? (a.Desk && a.Site ? "both" : a.Desk ? "desktop" : "site") : null))
+                a.Module is TatDashboardData.Assessment or TatDashboardData.Surveillance ? (a.Desk && a.Site ? "both" : a.Desk ? "desktop" : "site") : null)
+                { WithNow = a.WithNow, FinishedMonth = a.FinishedMonth })
             .OrderByDescending(p => p.LateNow).ThenByDescending(p => p.Open).ThenBy(p => p.Name ?? p.Id, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
@@ -139,6 +155,8 @@ public static class TatDashboardPeople
         public int[] Milestones { get; } = new int[3];
         public List<double> LateDays { get; } = [];
         public int Finished { get; set; }
+        public int FinishedMonth { get; set; }
+        public int WithNow { get; set; }
         public int Checks { get; set; }
         public int Breaching { get; set; }
         public bool Desk { get; set; }

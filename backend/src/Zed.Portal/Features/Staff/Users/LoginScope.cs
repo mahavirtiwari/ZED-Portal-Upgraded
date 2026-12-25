@@ -25,6 +25,12 @@ public sealed record LoginScope(string? Sector, IReadOnlyList<string> Levels, IR
     /// </summary>
     public IReadOnlyList<string> Agencies { get; init; } = [];
 
+    /// <summary>
+    /// 2026-12-25 (own dashboards): <see cref="Agencies"/> are the ones a Master Admin created (<see cref="DashboardReach"/>), not a limit the
+    /// Admin set: a case no agency has yet is still its own team's work (its Operation Admins allot it).
+    /// </summary>
+    public bool OwnAgenciesOnly { get; init; }
+
     /// <summary>Whether an agency (Users.UserId) is inside the scope.</summary>
     public bool AllowsAgency(string? agencyId) =>
         Agencies.Count == 0 || (!string.IsNullOrWhiteSpace(agencyId) && Agencies.Contains(agencyId.Trim(), StringComparer.OrdinalIgnoreCase));
@@ -197,13 +203,14 @@ public static class LoginScopeExtensions
             {
                 StateCodes = scope.StateCodes.Count == 0 ? [own] : scope.StateCodes.Where(s => string.Equals(s, own, StringComparison.OrdinalIgnoreCase)).DefaultIfEmpty("-").ToList(),
             };
-        if (!user.IsSubUser) return scope;
+        if (!user.IsSubUser) return await DashboardReach.NarrowAsync(http, user, scope, ct);
         var sub = await http.RequestServices.GetRequiredService<SubUsers.SubUserStore>().FindCachedAsync(user.ActingUserId!, ct);
-        return sub is null || !sub.HasOwnScope
+        scope = sub is null || !sub.HasOwnScope
             ? scope
             // 2026-11-25: not the Incentives Master Admin's Operation Admins' agencies (assessment agencies do not verify incentives;
             // a stored list would only hide applications). 2026-12-10: its sector and levels too (migration 0160).
             : scope.Narrow(sub.ScopeStates, sub.ScopeAgencies, agencies: user.RoleId == (int)Zed.Core.Security.UserRole.MasterAdmin && !IncentivesAdmins.Is(user),
                 sub.ScopeSector, sub.ScopeLevels);
+        return await DashboardReach.NarrowAsync(http, user, scope, ct);
     }
 }

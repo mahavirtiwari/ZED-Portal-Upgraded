@@ -43,18 +43,45 @@ public sealed record TatDashboardCase(
 
     /// <summary>When that relation started (its start point reached); the case's start when there is no relation.</summary>
     public DateTime? EndFrom { get; init; }
+
+    /// <summary>2026-12-25 (own dashboards): an incentive's onsite agency, when it has one of its own (<see cref="AgencyId"/> is the desktop one).</summary>
+    public string? OnsiteAgencyId { get; init; }
+    public string? OnsiteAgencyName { get; init; }
+
+    /// <summary>2026-12-25: when the unit last answered a non-conformance, and when the assessor closed them (its review of the answer).</summary>
+    public DateTime? RepliedOn { get; init; }
+    public DateTime? ReplyClosedOn { get; init; }
+
+    /// <summary>2026-12-25: only a part of the case is shown (<see cref="TatDashboardView"/>): its time from start to end is not the viewer's.</summary>
+    public bool Partial { get; init; }
 }
 
 /// <summary>The assessors (consultants on Handholding) named on a case and how many NC rounds it has had.</summary>
 /// <param name="Milestone">2026-12-06: Handholding's current milestone (1-3; NcCount there); null elsewhere.</param>
 public sealed record TatCasePeople(string? DesktopAssessorId, string? DesktopAssessorName, string? SiteAssessorId, string? SiteAssessorName, int NcCount,
-    int? Milestone = null);
+    int? Milestone = null)
+{
+    /// <summary>2026-12-25: the co-assessors (co-consultants) of the site part (MsmeCertifications.CoAssessorId: one or several, comma-separated).</summary>
+    public IReadOnlyList<string> CoAssessorIds { get; init; } = [];
+
+    /// <summary>Their names (Users.UserId in capitals → name), as far as known.</summary>
+    public IReadOnlyDictionary<string, string> CoAssessorNames { get; init; } = new Dictionary<string, string>();
+}
 
 /// <summary>The cases of every module and the modules that could not be read (their database not reachable from here).</summary>
 public sealed record TatDashboardSet(DateTime GeneratedAt, IReadOnlyList<TatDashboardCase> Cases, IReadOnlyList<string> Unavailable)
 {
     /// <summary>2026-12-15 (approved TAT dashboard v3): the days the Admin gave each timed status per level (the journey's TAT of a stage no case is at).</summary>
     public IReadOnlyList<TatStatusTat> StatusTats { get; init; } = [];
+
+    /// <summary>2026-12-25: the statuses the Admin left out of the TAT dashboard (<see cref="TatHiddenStatuses"/>), per module.</summary>
+    public IReadOnlySet<(string Module, string Status)> Hidden { get; init; } = new HashSet<(string, string)>();
+
+    /// <summary>2026-12-25: the stages of the journey the viewer has (module, status, the part of a split status); null = every stage.</summary>
+    public Func<string, string, string?, bool>? Stages { get; init; }
+
+    /// <summary>A stage is on the dashboard for this viewer.</summary>
+    public bool Shows(string module, string status, string? part = null) => !Hidden.Contains((module, status)) && (Stages is null || Stages(module, status, part));
 }
 
 /// <summary>The days of one timed status at one level (Milestone 0 = every milestone).</summary>
@@ -88,7 +115,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
     };
 
     public static readonly TimeSpan Keep = TimeSpan.FromMinutes(3);
-    private const string CacheKey = "tat-dashboard:set";
+    public const string CacheKey = "tat-dashboard:set";
 
     /// <summary>The closed cases read back this far (the 12 months of the trend and the current one).</summary>
     public const int ClosedMonths = 13;
@@ -129,16 +156,17 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         var types = string.Join(", ", HistoryColumns.Select(c => $"'{c}'"));
         return $"""
             SELECT CAST(C.Id AS bigint) AS Id, C.ZedId, C.Certification, CAST(C.CertificationStatus AS int) AS CertificationStatus, C.CertificationStatusDate,
-                C.CreatedDate, C.CertificationBodyUserId, C.DesktopAssessorId, C.SiteAssessorId, CAST(C.NcCount AS int) AS NcCount,
+                C.CreatedDate, C.CertificationBodyUserId, C.DesktopAssessorId, C.SiteAssessorId, C.CoAssessorId, CAST(C.NcCount AS int) AS NcCount,
                 CAST(CASE WHEN ISNULL(C.ReasonForRejection, '') <> '' THEN 1 ELSE 0 END AS bit) AS AgencyDeclined,
                 CAST(CASE WHEN ISNULL(C.DesktopReasonForRejection, '') <> '' AND ISNULL(C.DesktopAccepted, 0) = 0 THEN 1 ELSE 0 END AS bit) AS AssessorDeclined,
                 {(system == PortalSystem.Main ? "C.AssessmentFlow" : "CAST(NULL AS varchar(20)) AS AssessmentFlow")},
                 CAST(CASE C.NcCount WHEN 1 THEN C.Nc1Status WHEN 2 THEN C.Nc2Status WHEN 3 THEN C.Nc3Status WHEN 4 THEN C.Nc4Status WHEN 5 THEN C.Nc5Status END AS int) AS NcRoundStatus,
                 M.StateCode, M.StateName, M.UnitName, UA.UserName AS AgencyName, UD.UserName AS DesktopAssessorName, US.UserName AS SiteAssessorName,
-                MT.OpenMeetingOn, MT.CloseMeetingOn, H.DistributedOn, {string.Join(", ", HistoryColumns.Select(c => "H." + c))}
+                MT.OpenMeetingOn, MT.CloseMeetingOn, H.DistributedOn, H.NcAnsweredOn, {string.Join(", ", HistoryColumns.Select(c => "H." + c))}
             FROM dbo.MsmeCertifications C WITH (NOLOCK)
-            LEFT JOIN (SELECT ZedId, CertificationType, {history}, MAX(CASE WHEN Descrip LIKE 'Sections allocation done%' THEN CreatedDate END) AS DistributedOn
-                       FROM dbo.MsmeHistory WITH (NOLOCK) WHERE StatusType IN ({types}) OR Descrip LIKE 'Sections allocation done%'
+            LEFT JOIN (SELECT ZedId, CertificationType, {history}, MAX(CASE WHEN Descrip LIKE 'Sections allocation done%' THEN CreatedDate END) AS DistributedOn,
+                              MAX(CASE WHEN StatusType LIKE 'Nc[1-5]Submitted' THEN CreatedDate END) AS NcAnsweredOn
+                       FROM dbo.MsmeHistory WITH (NOLOCK) WHERE StatusType IN ({types}) OR StatusType LIKE 'Nc[1-5]Submitted' OR Descrip LIKE 'Sections allocation done%'
                        GROUP BY ZedId, CertificationType) H ON H.ZedId = C.ZedId AND H.CertificationType = C.Certification
             LEFT JOIN (SELECT ZedId, CertificationType, MAX(CASE WHEN MeetingType = 'Open Meeting' THEN CreatedDate END) AS OpenMeetingOn,
                               MAX(CASE WHEN MeetingType = 'Close Meeting' THEN CreatedDate END) AS CloseMeetingOn
@@ -185,6 +213,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         public string? CertificationBodyUserId { get; init; }
         public string? DesktopAssessorId { get; init; }
         public string? SiteAssessorId { get; init; }
+        public string? CoAssessorId { get; init; }
         public int? NcCount { get; init; }
         public int? NcRoundStatus { get; init; }
         /// <summary>2026-12-24: the agency, or the desktop assessor, rejected the allotment (<see cref="TatDashboardOwners.CaseFacts"/>).</summary>
@@ -201,6 +230,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         public DateTime? OpenMeetingOn { get; init; }
         public DateTime? CloseMeetingOn { get; init; }
         public DateTime? DistributedOn { get; init; }
+        public DateTime? NcAnsweredOn { get; init; }
         public DateTime? ApplicationReceived { get; init; }
         public DateTime? BasicInfoStatus { get; init; }
         public DateTime? AgencyAlloted { get; init; }
@@ -298,7 +328,11 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         if (system is PortalSystem.Consultancy or PortalSystem.Surveillance)
         {
             var own = await PortalAsync(services.GetRequiredService<ISqlExecutor>(), system, since, now, ct);
-            return new TatDashboardSet(now, own.Cases ?? [], own.Cases is null ? [own.Module] : []) { StatusTats = own.Tats };
+            return new TatDashboardSet(now, own.Cases ?? [], own.Cases is null ? [own.Module] : [])
+            {
+                StatusTats = own.Tats,
+                Hidden = await HiddenAsync([(own.Module, services.GetRequiredService<ISqlExecutor>())], ct),
+            };
         }
         var main = services.GetRequiredService<ISqlExecutor>();
         var schemes = await services.GetRequiredService<SchemeStore>().AllAsync(ct);
@@ -317,7 +351,25 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         var cases = results.Where(r => r.Cases is not null).SelectMany(r => r.Cases!).ToList();
         var unavailable = results.Where(r => r.Cases is null).Select(r => r.Module).ToList();
         log.LogInformation("TAT dashboard read: {Cases} cases ({Unavailable} unavailable)", cases.Count, unavailable.Count == 0 ? "none" : string.Join(", ", unavailable));
-        return new TatDashboardSet(now, cases, unavailable) { StatusTats = results.SelectMany(r => r.Tats).ToList() };
+        return new TatDashboardSet(now, cases, unavailable) 
+        {
+            StatusTats = results.SelectMany(r => r.Tats).ToList(),
+            Hidden = await HiddenAsync(
+            [
+                (Assessment, main), (Incentives, main), (Handholding, SystemDatabases.Open(services, PortalSystem.Consultancy)),
+                (Surveillance, SystemDatabases.Open(services, PortalSystem.Surveillance)),
+            ], ct),
+        };
+    }
+
+    /// <summary>2026-12-25: the statuses each module's Admin settings leave out of the dashboard (each portal keeps its own).</summary>
+    private async Task<IReadOnlySet<(string, string)>> HiddenAsync(IEnumerable<(string Module, ISqlExecutor? Db)> modules, CancellationToken ct)
+    {
+        var hidden = new HashSet<(string, string)>();
+        foreach (var (module, db) in modules)
+            if (db is not null)
+                foreach (var status in await TatHiddenStatuses.ReadAsync(db, module, log, ct)) hidden.Add((module, status));
+        return hidden;
     }
 
     private async Task<(string Module, List<TatDashboardCase>? Cases, List<TatStatusTat> Tats)> PortalAsync(ISqlExecutor? db, PortalSystem system, DateTime since,
@@ -332,6 +384,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             // 2026-12-08 (STATUS-NAMESv2): main's statuses named by each case's flow.
             var names = system == PortalSystem.Main ? await CaseStatusNames.LoadAsync(services.GetRequiredService<Zed.Core.Content.IContentBlockStore>(), ct) : null;
             var cases = rows.Select(r => FromCase(system, r, rules, now, names, since)).Where(c => c is not null).Select(c => c!).ToList();
+            cases = await WithCoAssessorNamesAsync(db, cases, ct);
             return (module, cases, StatusTatsOf(module, TatCatalog.TimedStatuses(system), rules, cases));
         }
         catch (DbException ex)
@@ -339,6 +392,20 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             log.LogWarning(ex, "TAT dashboard: the {Module} cases are not readable", module);
             return (module, null, []);
         }
+    }
+
+    /// <summary>The names of the co-assessors (co-consultants); a case keeps several of them in one column, so they are not joined.</summary>
+    internal const string CoNamesSql = "SELECT UserId, MAX(UserName) AS UserName FROM dbo.Users WITH (NOLOCK) WHERE RoleId = 3 AND UserId IS NOT NULL GROUP BY UserId;";
+
+    private sealed record CoName(string? UserId, string? UserName);
+
+    private static async Task<List<TatDashboardCase>> WithCoAssessorNamesAsync(ISqlExecutor db, List<TatDashboardCase> cases, CancellationToken ct)
+    {
+        var ids = cases.SelectMany(c => c.People?.CoAssessorIds ?? []).Select(i => i.ToUpperInvariant()).ToHashSet();
+        if (ids.Count == 0) return cases;
+        var names = (await db.QuerySqlAsync<CoName>(CoNamesSql, null, ct)).Where(n => ids.Contains(n.UserId!.Trim().ToUpperInvariant()) && Text(n.UserName) is not null)
+            .GroupBy(n => n.UserId!.Trim().ToUpperInvariant()).ToDictionary(g => g.Key, g => g.First().UserName!.Trim());
+        return cases.Select(c => c.People is { CoAssessorIds.Count: > 0 } p ? c with { People = p with { CoAssessorNames = names } } : c).ToList();
     }
 
     /// <summary>2026-12-15: the days of each timed status at each level the module's cases have.</summary>
@@ -403,7 +470,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         // 2026-12-25 (assessor audit): a case its desktop assessor declined is with the agency, no longer one of theirs.
         var people = new TatCasePeople(r.AssessorDeclined ? null : Text(r.DesktopAssessorId), r.AssessorDeclined ? null : Text(r.DesktopAssessorName), Text(r.SiteAssessorId), Text(r.SiteAssessorName),
             system == PortalSystem.Consultancy ? 0 : Math.Max(0, r.NcCount ?? 0),
-            system == PortalSystem.Consultancy ? Math.Clamp(r.NcCount ?? 1, 1, 3) : null);
+            system == PortalSystem.Consultancy ? Math.Clamp(r.NcCount ?? 1, 1, 3) : null) { CoAssessorIds = CoAssessors(r.CoAssessorId) };
 
         if (point.Final)
         {
@@ -411,7 +478,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             var closedOn = r.CertificationStatusDate ?? tatCase.Reached.GetValueOrDefault(code);
             return Measured(new TatDashboardCase(module, r.Id, r.ZedId?.Trim() ?? "", unit.Length == 0 ? null : unit, r.StateCode?.Trim(), r.StateName?.Trim(), level, levelName,
                 code, point.Name, point.Order, "", null, null, started, false, 0, null, null, null, closedOn == default ? null : closedOn,
-                ClosedWithin(rules, tatCase, code, closedOn == default ? null : closedOn)), catalog, tatCase, rules, now, agency) with { People = people };
+                ClosedWithin(rules, tatCase, code, closedOn == default ? null : closedOn)), catalog, tatCase, rules, now, agency) with { People = people, RepliedOn = r.NcAnsweredOn, ReplyClosedOn = r.NcClosed };
         }
 
         var facts = new TatDashboardOwners.CaseFacts(status, r.BasicInfoStatus is not null, r.CertificationBodyUserId, r.DesktopAssessorId, r.SiteAssessorId, r.NcRoundStatus,
@@ -428,7 +495,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             : string.Equals(o.Id, r.DesktopAssessorId?.Trim(), StringComparison.OrdinalIgnoreCase) ? r.DesktopAssessorName
             : r.SiteAssessorName;
         return Measured(Open(module, r.Id, r.ZedId, unit, r.StateCode, r.StateName, level, levelName, point, o, ownerName, started, since, tatCase, rules, now),
-            catalog, AtStatus(tatCase, code, since), rules, now, agency) with { People = people };
+            catalog, AtStatus(tatCase, code, since), rules, now, agency) with { People = people, RepliedOn = r.NcAnsweredOn, ReplyClosedOn = r.NcClosed };
     }
 
     /// <summary>The dashboard's case of an incentive application; null for a draft or a rejected one.</summary>
@@ -472,7 +539,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             var closedOn = reached.TryGetValue(point.Code, out var c) ? c : since;
             return Measured(new TatDashboardCase(Incentives, r.Id, r.ZedId?.Trim() ?? "", unit.Length == 0 ? null : unit, r.StateCode?.Trim(), r.StateName?.Trim(), scheme, schemeName,
                 point.Code, point.Name, point.Order, "", null, null, r.SubmittedOn, false, 0, null, null, null, closedOn, ClosedWithin(rules, tatCase, point.Code, closedOn)),
-                TatCatalog.Incentives, tatCase, rules, now, agency) with { People = people };
+                TatCatalog.Incentives, tatCase, rules, now, agency) with { People = people, OnsiteAgencyId = Text(r.OnsiteAgencyId), OnsiteAgencyName = Text(r.OnsiteAgencyName) };
         }
 
         if (TatDashboardOwners.Incentive(point.Code, r.CertificationBodyUserId, r.FinancialAssessorId, r.OnsiteAgencyId, r.OnsiteAssessorId) is not { } o) return null;
@@ -482,7 +549,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             : string.Equals(o.Id, r.OnsiteAgencyId?.Trim(), StringComparison.OrdinalIgnoreCase) ? r.OnsiteAgencyName
             : r.OnsiteOfficerName;
         return Measured(Open(Incentives, r.Id, r.ZedId, unit, r.StateCode, r.StateName, scheme, schemeName, point, o, ownerName, r.SubmittedOn, since, tatCase, rules, now),
-            TatCatalog.Incentives, tatCase, rules, now, agency) with { People = people };
+            TatCatalog.Incentives, tatCase, rules, now, agency) with { People = people, OnsiteAgencyId = Text(r.OnsiteAgencyId), OnsiteAgencyName = Text(r.OnsiteAgencyName) };
     }
 
     private static TatDashboardCase Open(string module, long id, string? zedId, string unit, string? stateCode, string? stateName, string level, string levelName,
@@ -494,6 +561,10 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             point.Code, point.Name, point.Order, owner.Type, owner.Id, string.IsNullOrWhiteSpace(ownerName) ? null : ownerName.Trim(), started, true,
             Math.Round(days, 1), rules.DaysFor(level, point.Code, tatCase.Milestone), tat.Primary?.Days, tat.Primary is { } p ? Math.Round(p.LateHours / 24, 2) : null);
     }
+
+    /// <summary>The co-assessors of a case (several on a handholding milestone, comma-separated).</summary>
+    private static IReadOnlyList<string> CoAssessors(string? v) =>
+        (v ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     private static string? Text(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 

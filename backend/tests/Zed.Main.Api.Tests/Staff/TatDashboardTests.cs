@@ -292,6 +292,12 @@ public sealed class TatDashboardTests : IDisposable
 
         _masterAccess = TatDashboardAccess.Stored;
         _masterStates = "27";
+        // 2026-12-25: its own agencies first (AGY1 and the incentive agency are its own).
+        _host.Sql.Queries[DashboardReach.MainAgenciesSql] = _ =>
+        [
+            new { UserId = "AGY1", CreatedBy = "MASTER1", IsActive = true, Incentive = false },
+            new { UserId = "INCAGY", CreatedBy = "MASTER1", IsActive = true, Incentive = true },
+        ];
         client = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
         var json = JsonDocument.Parse(await client.GetStringAsync(Url)).RootElement;
         var tiles = json.GetProperty("summary").GetProperty("modules").EnumerateArray().ToDictionary(m => m.GetProperty("module").GetString()!);
@@ -361,7 +367,13 @@ public sealed class TatDashboardTests : IDisposable
         await ForgetSettingsAsync();
         var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
         Assert.Contains(TatDashboardAccess.SubRole, JsonDocument.Parse(await agency.GetStringAsync("/api/auth/me")).RootElement.ToString());
-        Assert.Equal(2, Open(JsonDocument.Parse(await agency.GetStringAsync(Url)).RootElement));
+        // 2026-12-25: its own steps and its people's; ZEDM2 waits for the unit, which only "Show all steps" shows, when the Admin allows it.
+        Assert.Equal(1, Open(JsonDocument.Parse(await agency.GetStringAsync(Url)).RootElement));
+        Assert.Equal(1, Open(JsonDocument.Parse(await agency.GetStringAsync(Url + "?all=true")).RootElement));
+        ticks = "AssessmentAgency:tat=team,AssessmentAgency:all,Assessor:tat";
+        await ForgetSettingsAsync();
+        Assert.Equal(1, Open(JsonDocument.Parse(await agency.GetStringAsync(Url)).RootElement));
+        Assert.Equal(2, Open(JsonDocument.Parse(await agency.GetStringAsync(Url + "?all=true")).RootElement));
         var assessor = await UsersMastersLogin.SignInAsync(_host, "ASSESSOR1");
         Assert.Equal(1, Open(JsonDocument.Parse(await assessor.GetStringAsync(Url)).RootElement));
         var rows = JsonDocument.Parse(await assessor.GetStringAsync(Url + "/cases?kind=open")).RootElement.GetProperty("rows").EnumerateArray();

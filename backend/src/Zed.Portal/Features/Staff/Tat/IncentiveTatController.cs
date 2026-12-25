@@ -18,7 +18,8 @@ namespace Zed.Portal.Features.Staff.Tat;
 [Route(Api)]
 [StaffRoles(UserRole.Admin)]
 [PortalSystems(PortalSystem.Main)]
-public sealed class IncentiveTatController(ISqlExecutor db, SchemeStore schemes, ILogger<IncentiveTatController> log) : StaffApiController
+public sealed class IncentiveTatController(ISqlExecutor db, SchemeStore schemes, IPortalSettings settings, Microsoft.Extensions.Caching.Memory.IMemoryCache cache,
+    ILogger<IncentiveTatController> log) : StaffApiController
 {
     public const string Api = "/api/staff/incentives-tat";
     public const string PageRoute = "/staff/settings/tat/incentives";
@@ -48,7 +49,19 @@ public sealed class IncentiveTatController(ISqlExecutor db, SchemeStore schemes,
             catalog.OrderBy(p => p.Order).Select(p => new PointView(p.Code, p.Name, p.Kind, p.Track)).ToList(),
             days,
             relations.Select(r => new RelationView(r.Id, r.Name, r.Certification, r.FromStatus, r.ToStatus, r.Days, r.IsActive, r.SortOrder)).ToList(),
-            TatCatalog.IncentiveSuggestions.Select(s => new SuggestionView(s.Name, s.From, s.To, s.Days, IsAdded(s, relations))).ToList());
+            TatCatalog.IncentiveSuggestions.Select(s => new SuggestionView(s.Name, s.From, s.To, s.Days, IsAdded(s, relations))).ToList())
+        { OffDashboard = await TatHiddenStatuses.ReadAsync(db, TatCatalog.IncentivesModule, log, ct) };
+    }
+
+    /// <summary>2026-12-25: an incentive status on or off the TAT dashboard.</summary>
+    [HttpPut("dashboard-statuses")]
+    public async Task<ActionResult<DashboardStatusResponse>> SaveDashboardStatus(DashboardStatusRequest req, CancellationToken ct)
+    {
+        if (req.Shown is not { } shown || await TatHiddenStatuses.SetAsync(db, settings, TatCatalog.IncentivesModule, req.Status, shown, ActorId, log, ct) is not { } off)
+            return this.Problem400("Please choose a valid status.");
+        cache.Remove(TatDashboard.TatDashboardData.CacheKey);
+        log.LogInformation("Incentive status {Status} {Change} the TAT dashboard by {UserId}", req.Status, shown ? "put on" : "taken off", ActorId);
+        return new DashboardStatusResponse(shown ? "The status is on the TAT dashboard." : "The status is left out of the TAT dashboard.", off);
     }
 
     [HttpPut("days/{scheme}")]

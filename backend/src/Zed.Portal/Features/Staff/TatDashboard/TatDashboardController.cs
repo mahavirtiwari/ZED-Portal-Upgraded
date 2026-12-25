@@ -46,7 +46,18 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
     /// <param name="Unavailable">Modules whose cases could not be read now (their database not reachable).</param>
     /// <param name="Insights">2026-12-05: areas of concern, completed-step performance, the stages to review and the agency ranking.</param>
     public sealed record DashboardResponse(DateTime GeneratedAt, TatDashboardSummary.Summary Summary, Options Options, IReadOnlyList<string>? ScopeStates,
-        bool HideNames, IReadOnlyList<string> Unavailable, TatDashboardInsights.Insights Insights);
+        bool HideNames, IReadOnlyList<string> Unavailable, TatDashboardInsights.Insights Insights)
+    {
+        /// <summary>2026-12-25 (role dashboards): <see cref="ViewPerson"/> (own steps), <see cref="ViewAgency"/> (own and its people's) or <see cref="ViewAdmin"/>.</summary>
+        public string View { get; init; } = ViewAdmin;
+
+        /// <summary>2026-12-25: "Show all" is ticked and allowed.</summary>
+        public bool ShowingAll { get; init; }
+    }
+
+    public const string ViewPerson = "person";
+    public const string ViewAgency = "agency";
+    public const string ViewAdmin = "admin";
 
     public sealed record StageResponse(TatDashboardInsights.StageReview? Stage, bool HideNames);
 
@@ -61,6 +72,7 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
 
     /// <summary>GET api/staff/tat-dashboard?module=&amp;level=&amp;state=&amp;owner=&amp;from=&amp;to=&amp;fresh=</summary>
     [HttpGet]
+    [OwnAgenciesFirst]
     public async Task<ActionResult<DashboardResponse>> Get([FromQuery] string? module, [FromQuery] string? level, [FromQuery] string? state,
         [FromQuery] string? owner, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] bool fresh, [FromQuery] int? milestone, CancellationToken ct)
     {
@@ -69,14 +81,17 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
         if (Own(picked) is not { } own) return this.Problem400("Invalid module.");
         if (milestone is not (null or >= 1 and <= 3)) return this.Problem400("Invalid milestone.");
         var f = own with { Milestone = milestone };
-        if (await ReachAsync(ct) is not { Ok: true } reach) return Refused();
         var scope = await ScopeAsync(ct);
-        var set = await data.GetAsync(fresh, ct);
+        if (await ViewAsync(fresh, ct) is not { } set) return Refused();
         var hide = TatDashboardAccess.HidesNames(CurrentUser);
-        var summary = TatDashboardSummary.Build(set, f with { ScopeStates = scope, Reach = reach.Cases }, hide, set.GeneratedAt);
+        var summary = TatDashboardSummary.Build(set, f with { ScopeStates = scope }, hide, set.GeneratedAt);
         var bands = await TatAgencyBands.ReadAsync(mainSettings, ct);
-        var insights = TatDashboardInsights.Build(set, f with { ScopeStates = scope, Reach = reach.Cases }, bands, hide, set.GeneratedAt);
-        return new DashboardResponse(set.GeneratedAt, summary, OptionsOf(set, scope, Mine(), reach.Cases), ScopeNames(scope), hide, set.Unavailable, insights);
+        var insights = TatDashboardInsights.Build(set, f with { ScopeStates = scope }, bands, hide, set.GeneratedAt);
+        return new DashboardResponse(set.GeneratedAt, summary, OptionsOf(set, scope, Mine()), ScopeNames(scope), hide, set.Unavailable, insights)
+        {
+            View = PeopleType is not { } type ? ViewAdmin : DashboardTypeAccess.IsOrganisation(type) ? ViewAgency : ViewPerson,
+            ShowingAll = await DashboardReach.ShowsAllAsync(HttpContext, ct),
+        };
     }
 
     /// <summary>
@@ -84,6 +99,7 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
     /// code) or relation (its name) in detail: TAT, average and longest days, within against breaching, the histogram and the worst agencies.
     /// </summary>
     [HttpGet("stage")]
+    [OwnAgenciesFirst]
     public async Task<ActionResult<StageResponse>> Stage([FromQuery] string? module, [FromQuery] string? level, [FromQuery] string? state,
         [FromQuery] string? owner, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? stageModule, [FromQuery] string? stageKind,
         [FromQuery] string? stage, [FromQuery] int? milestone, CancellationToken ct)
@@ -96,12 +112,11 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
         if (Module(Blank(stageModule)) is not { } sm || !Mine().Contains(sm)) return this.Problem400("Invalid module.");
         if (Blank(stageKind) is not (TatDashboardStep.StatusKind or TatDashboardStep.RelationKind)) return this.Problem400("Invalid stage.");
         if (Blank(stage) is not { Length: <= TatStore.MaxName } key) return this.Problem400("Invalid stage.");
-        if (await ReachAsync(ct) is not { Ok: true } reach) return Refused();
         var scope = await ScopeAsync(ct);
-        var set = await data.GetAsync(false, ct);
+        if (await ViewAsync(false, ct) is not { } set) return Refused();
         var hide = TatDashboardAccess.HidesNames(CurrentUser);
         var bands = await TatAgencyBands.ReadAsync(mainSettings, ct);
-        return new StageResponse(TatDashboardInsights.Stage(set, f with { ScopeStates = scope, Reach = reach.Cases }, bands, hide, sm, Blank(stageKind)!, key), hide);
+        return new StageResponse(TatDashboardInsights.Stage(set, f with { ScopeStates = scope }, bands, hide, sm, Blank(stageKind)!, key), hide);
     }
 
     /// <summary>
@@ -109,6 +124,7 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
     /// the cases behind one number (most late first, at most <see cref="TatDashboardSummary.MaxRows"/>).
     /// </summary>
     [HttpGet("cases")]
+    [OwnAgenciesFirst]
     public async Task<ActionResult<CasesResponse>> Cases([FromQuery] string? module, [FromQuery] string? level, [FromQuery] string? state,
         [FromQuery] string? owner, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? kind, [FromQuery] string? pickModule,
         [FromQuery] string? status, [FromQuery] string? ownerType, [FromQuery] string? ownerId, [FromQuery] string? age, [FromQuery] string? month,
@@ -131,11 +147,10 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
         // Names hidden: no owner, agency or person can be picked by its id either.
         if (hide && (Blank(ownerId) ?? Blank(agency) ?? Blank(person)) is not null) return this.Problem400("Invalid filter.");
 
-        if (await ReachAsync(ct) is not { Ok: true } reach) return Refused();
         var scope = await ScopeAsync(ct);
-        var set = await data.GetAsync(false, ct);
+        if (await ViewAsync(false, ct) is not { } set) return Refused();
         var pick = new TatDashboardPick(Blank(kind), Module(Blank(pickModule)), Blank(status), Blank(ownerType), Blank(ownerId), Blank(age), Blank(month), Blank(agency), Blank(person), Blank(pickLevel));
-        var (rows, total) = TatDashboardSummary.Cases(set, f with { ScopeStates = scope, Reach = reach.Cases }, pick);
+        var (rows, total) = TatDashboardSummary.Cases(set, f with { ScopeStates = scope }, pick);
         return new CasesResponse(rows.Select(c => new CaseRow(c.ZedId, c.Unit, c.Module, c.Level, c.LevelName, c.Status, c.StatusName, c.OwnerType,
             hide ? null : c.OwnerName, c.Days, c.TatDays, c.LateDays, c.ClosedOn, c.ClosedWithin)).ToList(), total, rows.Count, hide);
     }
@@ -166,34 +181,30 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
     /// <summary>The panel's type of a signed-in agency, assessor, consultant or verification officer (null for the admin logins).</summary>
     private string? PeopleType => CurrentUser.RoleId is (int)UserRole.Agency or (int)UserRole.DesktopAssessor ? DashboardTypeAccess.TypeOf(CurrentUser, host.System) : null;
 
-    private sealed record ReachResult(bool Ok, Func<TatDashboardCase, bool>? Cases);
-
-    private static bool Same(string? a, string b) => string.Equals(a?.Trim(), b, StringComparison.OrdinalIgnoreCase);
-
     /// <summary>
-    /// 2026-12-12 (approved Dashboards panel): an agency or organisation sees its whole team's cases (the cases allotted to it) or, by its
-    /// type's choice, only the ones it holds itself (and its closed ones); an assessor, consultant or verification officer the cases it
-    /// holds or assessed. The type's tick is read live, so unticking it closes the page at once. The admin logins: their sector, levels and agencies.
+    /// The cases as the signed-in login may see them (<see cref="TatDashboardView"/>), null when its type's tick was taken away (read live).
+    /// 2026-12-12 (approved Dashboards panel) and 2026-12-25 (the user: "assessor can see the TAT for his activities only"): a person its own
+    /// steps; an agency or organisation its own and its people's (by the type's choice only the ones it holds itself), with "Show all" its
+    /// whole cases; a Master Admin the agencies it created, with "Show all" every agency within its sector, levels and states.
     /// </summary>
-    private async Task<ReachResult> ReachAsync(CancellationToken ct)
+    private async Task<TatDashboardSet?> ViewAsync(bool fresh, CancellationToken ct)
     {
         if (PeopleType is not { } type)
         {
             // 2026-12-24 (Master Admin audit): a login limited to a sector, levels or agencies sees only their cases (its states: ScopeAsync).
             var scope = await HttpContext.LoginScopeAsync(ct);
-            if (scope.OneSector is null && scope.Levels.Count == 0 && scope.Agencies.Count == 0) return new(true, null);
-            var units = await ScopeFilter.SectorUnitsAsync(HttpContext, ct);
-            return new(true, c => ScopeFilter.Has(units, c.ZedId) && scope.AllowsAgency(c.AgencyId)
-                && (c.Module == TatDashboardData.Incentives || scope.AllowsLevel(c.Level)));
+            return TatDashboardView.Of(await data.GetAsync(fresh, ct), TatDashboardView.ReachOf(scope, await ScopeFilter.SectorUnitsAsync(HttpContext, ct)));
         }
         var ticks = await DashboardTypeAccess.ReadAsync(HttpContext.RequestServices, host.System, log, ct);
-        if (!ticks.Has(type, DashboardTypeAccess.Tat)) return new(false, null);
+        if (!ticks.Has(type, DashboardTypeAccess.Tat)) return null;
         var me = UserId.Trim();
-        if (!DashboardTypeAccess.IsOrganisation(type))
-            return new(true, c => Same(c.OwnerId, me) || Same(c.People?.DesktopAssessorId, me) || Same(c.People?.SiteAssessorId, me));
-        return DashboardTypeAccess.OptionOf(ticks, host.System, type, DashboardTypeAccess.Tat) == DashboardTypeAccess.Own
-            ? new(true, c => Same(c.AgencyId, me) && (!c.Open || Same(c.OwnerId, me)))
-            : new(true, c => Same(c.AgencyId, me));
+        var set = await data.GetAsync(fresh, ct);
+        // Only its own module's cases: an assessment agency's ID never matches an incentive application's agency.
+        set = set with { Cases = set.Cases.Where(c => Mine().Contains(c.Module)).ToList() };
+        return DashboardTypeAccess.IsOrganisation(type)
+            ? TatDashboardView.ForAgency(set, me, DashboardTypeAccess.OptionOf(ticks, host.System, type, DashboardTypeAccess.Tat) == DashboardTypeAccess.Own,
+                await DashboardReach.ShowsAllAsync(HttpContext, ct))
+            : TatDashboardView.ForPerson(set, me);
     }
 
     /// <summary>The filter within this portal's modules (the Consultancy portal: the handholding only; Surveillance: the surveillance); null for another portal's module.</summary>
@@ -235,9 +246,9 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
         scope?.Where(c => c != "-").Select(StateName).Order(StringComparer.Ordinal).ToList();
 
     /// <summary>The filters' choices: the modules, and the levels / schemes and states that have cases in the user's states.</summary>
-    private static Options OptionsOf(TatDashboardSet set, IReadOnlyList<string>? scope, IReadOnlyList<string> modules, Func<TatDashboardCase, bool>? reach = null)
+    private static Options OptionsOf(TatDashboardSet set, IReadOnlyList<string>? scope, IReadOnlyList<string> modules)
     {
-        var mine = set.Cases.Where(new TatDashboardFilter(null, null, null, null, null, null, scope) { Reach = reach }.Matches)
+        var mine = set.Cases.Where(new TatDashboardFilter(null, null, null, null, null, null, scope).Matches)
             .Where(c => modules.Contains(c.Module, StringComparer.OrdinalIgnoreCase)).ToList();
         var levels = mine.GroupBy(c => (c.Module, Level: c.Level.ToUpperInvariant()))
             .Select(g => new Option(g.First().Level, g.Key.Module == TatDashboardData.Incentives ? g.First().LevelName : LevelRegistry.NameOf(g.First().Level), g.Key.Module))

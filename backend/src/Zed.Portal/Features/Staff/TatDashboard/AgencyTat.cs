@@ -28,7 +28,9 @@ public static class AgencyTat
     public static IReadOnlyList<TatDashboardCase> Cases(TatDashboardSet set, string agencyId, string module) =>
         // 2026-12-24 (agency audit): not a case the agency declined, which waits for the ZED team to allot it to another agency.
         set.Cases.Where(c => c.Module == module && string.Equals(c.AgencyId?.Trim(), agencyId.Trim(), StringComparison.OrdinalIgnoreCase)
-            && !(c.Open && c.OwnerType == TatDashboardOwners.OperationAdmin)).ToList();
+            && !(c.Open && c.OwnerType == TatDashboardOwners.OperationAdmin))
+            // 2026-12-25: its days from when it got the case, as its TAT dashboard counts them.
+            .Select(c => TatDashboardView.HeldSince(c, set.GeneratedAt)).ToList();
 
     /// <summary>The band of an open case: the unit's turn first (not the agency's delay), then against the TAT.</summary>
     public static string Band(TatDashboardCase c) =>

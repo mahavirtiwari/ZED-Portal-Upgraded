@@ -52,7 +52,9 @@ public static class TatDashboardSummary
     public const string KindNoTat = "no-tat";
     public const string KindMsme = "msme";
     public const string KindClosed = "closed";
-    public static readonly IReadOnlyList<string> Kinds = [KindOpen, KindWithin, KindDelayed, KindNoTat, KindMsme, KindClosed];
+    /// <summary>2026-12-25: open cases whose TAT runs out by tomorrow.</summary>
+    public const string KindDue = "due";
+    public static readonly IReadOnlyList<string> Kinds = [KindOpen, KindWithin, KindDelayed, KindNoTat, KindMsme, KindClosed, KindDue];
 
     /// <summary>Days past the TAT, in the page's buckets.</summary>
     public static readonly IReadOnlyList<string> AgeBuckets = ["1-7", "8-15", "16-30", "30+"];
@@ -78,6 +80,22 @@ public static class TatDashboardSummary
 
     public sealed record TrendPoint(string Month, int Closed, int Within, double? Percent);
 
+    /// <summary>2026-12-25 (approved role dashboards): the steps finished in a month that have a TAT, in time and late.</summary>
+    public sealed record StepMonth(string Month, int Finished, int Within, int Late);
+
+    /// <summary>2026-12-25: an open case with its days used and allowed (most urgent first).</summary>
+    /// <param name="Left">Days left (negative = late); null = no TAT.</param>
+    public sealed record OpenCase(string ZedId, string? Unit, string Module, string LevelName, string Status, string StatusName, string? OwnerName, double Days, int? TatDays, double? Left);
+
+    /// <summary>The months of <see cref="Summary.StepMonths"/>, this one last.</summary>
+    public const int StepMonthsShown = 6;
+
+    /// <summary>The open cases listed on the page (all of them open through the list behind the number).</summary>
+    public const int OpenShown = 30;
+
+    /// <summary>Due by tomorrow: at most this many days left.</summary>
+    public const double DueSoonDays = 1;
+
     public sealed record Summary(IReadOnlyList<ModuleTile> Modules, IReadOnlyList<StatusBar> Statuses, IReadOnlyList<OwnerBar> Owners,
         IReadOnlyList<NamedOwner> NamedOwners, IReadOnlyList<AgeBar> Ageing, IReadOnlyList<TrendPoint> Trend)
     {
@@ -88,6 +106,15 @@ public static class TatDashboardSummary
         public IReadOnlyList<TatDashboardJourney.MilestoneRow> Milestones { get; init; } = [];
         /// <summary>2026-12-15 (approved Assessment mock-up): the certification levels (Assessment shown).</summary>
         public IReadOnlyList<TatDashboardJourney.LevelRow> Levels { get; init; } = [];
+
+        /// <summary>2026-12-25: the steps finished in the last <see cref="StepMonthsShown"/> months, the unit's own time left out.</summary>
+        public IReadOnlyList<StepMonth> StepMonths { get; init; } = [];
+
+        /// <summary>2026-12-25: the open cases, most urgent first (at most <see cref="OpenShown"/>).</summary>
+        public IReadOnlyList<OpenCase> OpenCases { get; init; } = [];
+
+        /// <summary>2026-12-25: open cases within their TAT that run out by tomorrow (the unit's own time left out).</summary>
+        public int DueSoon { get; init; }
 
         /// <summary>2026-12-15: the open cases most past their TAT (<see cref="TatDashboardJourney.LateRows"/>).</summary>
         public IReadOnlyList<TatDashboardJourney.LateCase> LateCases { get; init; } = [];
@@ -162,8 +189,26 @@ public static class TatDashboardSummary
             Journey = TatDashboardJourney.Stages(set, shown, filter, open),
             Milestones = shown.Contains(TatDashboardData.Handholding) ? TatDashboardJourney.Milestones(cases, now) : [],
             LateCases = TatDashboardJourney.LateRows(open, hideNames),
+            StepMonths = StepMonthsOf(cases, now),
+            OpenCases = open.Where(c => !c.WaitingOnMsme).OrderBy(c => c.LateDays is null).ThenByDescending(c => c.LateDays).ThenByDescending(c => c.Days)
+                .ThenBy(c => c.ZedId, StringComparer.Ordinal).Take(OpenShown)
+                .Select(c => new OpenCase(c.ZedId, c.Unit, c.Module, c.LevelName, c.Status, c.StatusName, hideNames ? null : c.OwnerName, c.Days, c.TatDays,
+                    c.LateDays is { } late ? Math.Round(-late, 1) : null)).ToList(),
+            DueSoon = open.Count(IsDueSoon),
             Levels = shown.Contains(TatDashboardData.Assessment) ? TatDashboardJourney.Levels(cases, now) : [],
         };
+    }
+
+    private static bool IsDueSoon(TatDashboardCase c) => c.Within && !c.WaitingOnMsme && c.LateDays >= -DueSoonDays;
+
+    /// <summary>The steps finished per month against their TAT (the unit's own steps and the end-to-end relations left out).</summary>
+    private static IReadOnlyList<StepMonth> StepMonthsOf(IReadOnlyList<TatDashboardCase> cases, DateTime now)
+    {
+        var steps = cases.SelectMany(c => (c.Steps ?? []).Where(s => s.Kind == TatDashboardStep.StatusKind && s.Done && s.AgencyHeld && s.TatDays is not null && s.EndedOn is not null))
+            .ToLookup(s => s.EndedOn!.Value.ToString("yyyy-MM", CultureInfo.InvariantCulture));
+        var first = new DateTime(now.Year, now.Month, 1).AddMonths(-(StepMonthsShown - 1));
+        return Enumerable.Range(0, StepMonthsShown).Select(i => first.AddMonths(i).ToString("yyyy-MM", CultureInfo.InvariantCulture))
+            .Select(m => new StepMonth(m, steps[m].Count(), steps[m].Count(s => !s.Late), steps[m].Count(s => s.Late))).ToList();
     }
 
     /// <summary>The cases behind one number of the page (most late first); the total before the cut at <see cref="MaxRows"/>.</summary>
@@ -176,7 +221,8 @@ public static class TatDashboardSummary
             && (pick.OwnerId is null || string.Equals(c.OwnerId, pick.OwnerId, StringComparison.OrdinalIgnoreCase))
             && (pick.Agency is null || string.Equals(c.AgencyId?.Trim(), pick.Agency, StringComparison.OrdinalIgnoreCase))
             && (pick.Person is null || string.Equals(c.People?.DesktopAssessorId?.Trim(), pick.Person, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(c.People?.SiteAssessorId?.Trim(), pick.Person, StringComparison.OrdinalIgnoreCase))
+                || string.Equals(c.People?.SiteAssessorId?.Trim(), pick.Person, StringComparison.OrdinalIgnoreCase)
+                || c.People?.CoAssessorIds.Contains(pick.Person, StringComparer.OrdinalIgnoreCase) == true)
             && (pick.Level is null || string.Equals(c.Level.Trim(), pick.Level, StringComparison.OrdinalIgnoreCase))
             && (pick.Age is null || AgeOf(c) == pick.Age)
             && (pick.Month is null || (!c.Open && c.ClosedWithin is not null && c.ClosedOn?.ToString("yyyy-MM", CultureInfo.InvariantCulture) == pick.Month))
@@ -185,6 +231,7 @@ public static class TatDashboardSummary
                 KindWithin => c.Within,
                 KindDelayed => c.Delayed,
                 KindNoTat => c.NoTat,
+                KindDue => IsDueSoon(c),
                 KindMsme => c.WaitingOnMsme,
                 KindClosed => !c.Open && c.ClosedWithin is not null,
                 _ => pick.Month is not null || c.Open,

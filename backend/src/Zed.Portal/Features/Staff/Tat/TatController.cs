@@ -19,7 +19,8 @@ namespace Zed.Portal.Features.Staff.Tat;
 [Route("api/staff/settings/tat")]
 [StaffRoles(UserRole.Admin)]
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
-public sealed class TatController(ISqlExecutor db, PortalHost host, Zed.Core.Content.IContentBlockStore store, ILogger<TatController> log) : StaffApiController
+public sealed class TatController(ISqlExecutor db, PortalHost host, Zed.Core.Content.IContentBlockStore store, IPortalSettings settings,
+    Microsoft.Extensions.Caching.Memory.IMemoryCache cache, ILogger<TatController> log) : StaffApiController
 {
     /// <param name="Flow">Main (2026-12-08, STATUS-NAMESv2): the level's assessment flow, by which the page names its statuses.</param>
     /// <param name="Codes">Main (2026-12-17): the status codes the level's flow goes through (<see cref="CaseStatusNames.CodesOf"/>);
@@ -46,7 +47,16 @@ public sealed class TatController(ISqlExecutor db, PortalHost host, Zed.Core.Con
         Dictionary<string, Dictionary<string, int>> Days,
         IReadOnlyList<RelationView> Relations,
         IReadOnlyList<SuggestionView> Suggestions,
-        Dictionary<string, Dictionary<string, Dictionary<string, int>>>? MilestoneDays = null);
+        Dictionary<string, Dictionary<string, Dictionary<string, int>>>? MilestoneDays = null)
+    {
+        /// <summary>2026-12-25: the statuses the Admin left out of the TAT dashboard (<see cref="TatHiddenStatuses"/>).</summary>
+        public IReadOnlyList<string> OffDashboard { get; init; } = [];
+    }
+
+    /// <param name="Shown">The status is part of the TAT dashboard.</param>
+    public sealed record DashboardStatusRequest(string? Status, bool? Shown);
+
+    public sealed record DashboardStatusResponse(string Message, IReadOnlyList<string> OffDashboard);
 
     /// <param name="Milestone">0167, Consultancy: 1 (or none) = the days for every milestone, 2 / 3 = that milestone's own days
     /// (blank = same as Milestone 1). Elsewhere none.</param>
@@ -103,7 +113,19 @@ public sealed class TatController(ISqlExecutor db, PortalHost host, Zed.Core.Con
             days,
             relations.Select(View).ToList(),
             TatCatalog.Suggestions(system).Select(s => new SuggestionView(s.Name, s.From, s.To, s.Days, IsAdded(s, relations))).ToList(),
-            milestoneDays);
+            milestoneDays) { OffDashboard = await TatHiddenStatuses.ReadAsync(db, TatCatalog.ModuleOf(system), log, ct) };
+    }
+
+    /// <summary>2026-12-25: a status on or off the TAT dashboard (every login's; its days, the monitoring and the mails stay as they are).</summary>
+    [HttpPut("dashboard-statuses")]
+    public async Task<ActionResult<DashboardStatusResponse>> SaveDashboardStatus(DashboardStatusRequest req, CancellationToken ct)
+    {
+        var module = TatCatalog.ModuleOf(host.System);
+        if (req.Shown is not { } shown || await TatHiddenStatuses.SetAsync(db, settings, module, req.Status, shown, ActorId, log, ct) is not { } off)
+            return this.Problem400("Please choose a valid status.");
+        cache.Remove(TatDashboard.TatDashboardData.CacheKey);
+        log.LogInformation("Status {Status} of {Module} {Change} the TAT dashboard by {UserId}", req.Status, module, shown ? "put on" : "taken off", ActorId);
+        return new DashboardStatusResponse(shown ? "The status is on the TAT dashboard." : "The status is left out of the TAT dashboard.", off);
     }
 
     /// <summary>

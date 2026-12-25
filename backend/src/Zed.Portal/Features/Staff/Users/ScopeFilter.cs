@@ -25,6 +25,10 @@ public sealed class ScopedUnits(ISqlExecutor db, IMemoryCache cache, ILogger<Sco
     internal const string AgencyUnitsSql =
         "SELECT ZedId, Certification FROM dbo.MsmeCertifications WHERE ZedId IS NOT NULL AND CertificationBodyUserId IN @Agencies;";
 
+    /// <summary>2026-12-25: a Master Admin's own agencies (<see cref="LoginScope.OwnAgenciesOnly"/>): the applications no agency has yet too.</summary>
+    internal const string OwnAgencyUnitsSql =
+        "SELECT ZedId, Certification FROM dbo.MsmeCertifications WHERE ZedId IS NOT NULL AND (CertificationBodyUserId IN @Agencies OR NULLIF(LTRIM(RTRIM(CertificationBodyUserId)), '') IS NULL);";
+
     private sealed record Application(string? ZedId, string? Certification);
 
     /// <summary>
@@ -33,12 +37,12 @@ public sealed class ScopedUnits(ISqlExecutor db, IMemoryCache cache, ILogger<Sco
     public async Task<IReadOnlySet<string>?> AgencyUnitsAsync(LoginScope scope, CancellationToken ct)
     {
         if (scope.Agencies.Count == 0) return null;
-        var key = "scope-agency-units:" + string.Join(',', scope.Agencies.Select(a => a.ToUpperInvariant()).Order(StringComparer.Ordinal));
+        var key = (scope.OwnAgenciesOnly ? "scope-own-agency-units:" : "scope-agency-units:") + string.Join(',', scope.Agencies.Select(a => a.ToUpperInvariant()).Order(StringComparer.Ordinal));
         if (cache.TryGetValue(key, out IReadOnlySet<string>? kept) && kept is not null) return kept;
         IReadOnlyList<Application> rows;
         try
         {
-            rows = await db.QuerySqlAsync<Application>(AgencyUnitsSql, new { Agencies = scope.Agencies.ToArray() }, ct);
+            rows = await db.QuerySqlAsync<Application>(scope.OwnAgenciesOnly ? OwnAgencyUnitsSql : AgencyUnitsSql, new { Agencies = scope.Agencies.ToArray() }, ct);
         }
         catch (DbException ex)
         {

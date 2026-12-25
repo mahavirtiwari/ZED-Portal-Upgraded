@@ -163,7 +163,7 @@ public static class TatDashboardInsights
         return new Insights(concerns, steps, stages, agencies, bands, new Limits(LateShareWatch, MinSteps, NoSiteDays, MinCertified))
         {
             Organisations = TatDashboardPeople.Organisations(cases, named, bands, hideNames),
-            People = TatDashboardPeople.People(cases, bands, hideNames),
+            People = TatDashboardPeople.People(cases, bands, hideNames, now),
         };
     }
 
@@ -246,7 +246,7 @@ public static class TatDashboardInsights
         }
 
         // States slowest from allotment to certificate (states with at least 10 certified), against the all-India average.
-        var certified = cases.Where(c => !c.Open && c.Module == TatDashboardData.Assessment && c.Status == TatDashboardData.DoneCode(TatDashboardData.Assessment)
+        var certified = cases.Where(c => !c.Open && !c.Partial && c.Module == TatDashboardData.Assessment && c.Status == TatDashboardData.DoneCode(TatDashboardData.Assessment)
                 && c.AllottedOn is { } a && c.ClosedOn is { } d && d >= a && StateKey(c) is not null)
             .Select(c => (Case: c, Days: (c.ClosedOn!.Value - c.AllottedOn!.Value).TotalDays)).ToList();
         if (certified.Count > 0)
