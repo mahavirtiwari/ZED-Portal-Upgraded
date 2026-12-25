@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Zed.Core.Email;
 using Zed.Core.Http;
@@ -363,6 +364,13 @@ public sealed class MisTests : IDisposable
 
         _masterAccess = "main:tat-dashboard,main:mis-dashboard";
         _masterStates = "27";
+        // 2026-12-25: counted over its own agencies' units.
+        OwnAgencies.Are(_host, "MASTER1", ["AGENCY1"], "ZEDUP", "ZEDMH");
+        _host.Sql.Queries[MisMeasures.All.Single(m => m.Code == "registrations").Parts[0].UnitSql] = _ =>
+        [
+            new { MonthStart = MisPeriod.MonthStart(DateTime.Today), ZedId = "ZEDUP", BaseId = "ZEDUP", StateCode = "9", Value = 12m },
+            new { MonthStart = MisPeriod.MonthStart(DateTime.Today), ZedId = "ZEDMH", BaseId = "ZEDMH", StateCode = "27", Value = 3m },
+        ];
         client = await SignInAsync("MASTER1");
         var json = JsonDocument.Parse(await client.GetStringAsync($"{Dash}?type=Month&fy={MisPeriod.FyOf(DateTime.Today)}&no={MisPeriod.FyMonthNo(DateTime.Today)}")).RootElement;
         Assert.Equal(3, json.GetProperty("rows")[0].GetProperty("achieved").GetDecimal());   // Maharashtra only
@@ -378,6 +386,67 @@ public sealed class MisTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(Targets)).StatusCode);
         var settings = await client.PutAsJsonAsync(Targets + "/settings", new { monthlyMail = true, freezeDay = 2 });
         Assert.Equal(HttpStatusCode.Forbidden, settings.StatusCode);   // the Admin's only
+    }
+
+    /// <summary>
+    /// 2026-12-25 (the user: "respective users can see their respective analytics ... Similarly for MIS also"): a Master Admin its own
+    /// agencies' achieved figures without the programme's targets; with "Show all agencies" (allowed) its module's figures and targets.
+    /// </summary>
+    [Fact]
+    public async Task A_master_admin_sees_its_own_part_of_its_modules_indicators()
+    {
+        var month = MisPeriod.MonthStart(DateTime.Today);
+        _host.Sql.Queries[MisMeasures.All.Single(m => m.Code == "registrations").Parts[0].UnitSql] = _ =>
+        [
+            new { MonthStart = month, ZedId = "ZEDOWN", BaseId = "ZEDOWN", Agencies = (string?)null, StateCode = "9", Value = 1m },
+            new { MonthStart = month, ZedId = "ZEDOTHER", BaseId = "ZEDOTHER", Agencies = (string?)null, StateCode = "9", Value = 1m },
+            new { MonthStart = month, ZedId = "ZEDNEW", BaseId = "ZEDNEW", Agencies = "", StateCode = "27", Value = 1m },   // no application yet
+        ];
+        _targets.Add(new { IndicatorId = 1, FyStart = (short)MisPeriod.FyOf(DateTime.Today), StateCode = "", PeriodType = "Year", PeriodNo = (byte)0, Target = 1200m });
+        var ticks = "MasterAdmin:mis";
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => [new { SettingKey = DashboardTypeAccess.Setting, SettingValue = ticks }];
+        OwnAgencies.Are(_host, "MASTER1", ["AGENCY1"], "ZEDOWN|Bronze");
+        var client = await SignInAsync("MASTER1");
+        var url = $"{Dash}?type=Month&fy={MisPeriod.FyOf(DateTime.Today)}&no={MisPeriod.FyMonthNo(DateTime.Today)}";
+        async Task<JsonElement> Get(string more = "") => JsonDocument.Parse(await client.GetStringAsync(url + more)).RootElement;
+        var json = await Get("&all=true");   // not allowed: its own
+        Assert.True(json.GetProperty("part").GetBoolean());
+        var row = json.GetProperty("rows").EnumerateArray().Single(r => r.GetProperty("code").GetString() == "REG");
+        Assert.Equal(2, row.GetProperty("achieved").GetDecimal());
+        Assert.Equal((JsonValueKind.Null, JsonValueKind.Null), (row.GetProperty("target").ValueKind, row.GetProperty("rag").ValueKind));
+        Assert.True((JsonDocument.Parse(await client.GetStringAsync(Dash + "/cards")).RootElement).GetProperty("part").GetBoolean());
+
+        ticks = "MasterAdmin:mis,MasterAdmin:all";
+        await _host.Services.GetRequiredService<Zed.Core.Data.IPortalSettings>().SetAsync("Test.Unused", null, "TEST");
+        json = await Get("&all=true");
+        Assert.False(json.GetProperty("part").GetBoolean());
+        row = json.GetProperty("rows").EnumerateArray().Single(r => r.GetProperty("code").GetString() == "REG");
+        Assert.Equal((15m, 100m), (row.GetProperty("achieved").GetDecimal(), row.GetProperty("target").GetDecimal()));
+    }
+
+    [Fact]
+    public void Each_module_has_its_own_indicators_and_levels()
+    {
+        var defs = new MisStore.Definitions([new() { GoalId = 1, IsActive = true }, new() { GoalId = 2, IsActive = true }],
+        [
+            Ind(1, measure: "certificates-silver"), Ind(2, measure: "certificates-gold"), Ind(3, measure: "handholding-completions"), Ind(4, measure: "surveillance-done"),
+            Ind(5, measure: "incentives-paid"), Ind(6, measure: "fees-collected"), Ind(7, measure: "tat-within"), Ind(8, kind: "Owner"),
+            Ind(9, measure: "handholding-enrolments", owner: 5),
+        ], [new() { OwnerId = 5, UserId = "MASTER1" }]);
+        int[] Of(string module, string? user = null, params string[] levels) =>
+            new MisReach(module, user, new LoginScope(null, levels, []), null, null).Of(defs).Indicators.Select(i => i.IndicatorId).ToArray();
+        Assert.Equal([1, 2, 6, 7, 8], Of("Assessment"));
+        Assert.Equal([3, 6, 7, 8, 9], Of("Handholding"));
+        Assert.Equal([4, 6, 7, 8], Of("Surveillance"));
+        Assert.Equal([5, 7, 8], Of("Incentives"));
+        Assert.Equal([1, 6, 7, 8], Of("Assessment", null, "Silver"));
+        Assert.Contains(9, Of("Assessment", "MASTER1"));   // it is the owner of that one
+
+        // The whole programme's target only beside the whole figure.
+        var silver = new MisReach("Assessment", null, new LoginScope(null, ["Silver"], []), null, null);
+        Assert.True(silver.Whole(defs.Indicators[0]));
+        Assert.False(silver.Whole(defs.Indicators[5]));   // fees: its module's part of three
+        Assert.False(new MisReach("Assessment", null, new LoginScope("Services", [], []), new HashSet<string>(), null).Whole(defs.Indicators[0]));
     }
 
     [Fact]

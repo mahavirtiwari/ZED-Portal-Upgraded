@@ -157,6 +157,7 @@ public sealed class SurveillanceMasterAdminTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await master.GetAsync(url)).StatusCode);
 
         GiveDashboards("main:financial");
+        OwnAgencies.Are(_host, "MASTER1", ["ZEDAA0001"], "ZEDT1|Bronze");
         master = await SurveillanceLogin.SignInAsync(_host, "MASTER1");
         var json = await master.GetFromJsonAsync<JsonElement>(url);
         Assert.Equal(["surveillance"], json.GetProperty("tabs").EnumerateArray().Select(t => t.GetString()));

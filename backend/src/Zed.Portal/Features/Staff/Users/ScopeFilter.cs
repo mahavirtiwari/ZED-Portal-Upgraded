@@ -114,6 +114,19 @@ public static class ScopeFilter
         return rows.Where(r => Allows(scope, units, zedId(r), level(r), agencyUnits)).ToList();
     }
 
+    /// <summary>
+    /// 2026-12-25: incentive applications for a dashboard. A Master Admin's own agencies (<see cref="LoginScope.OwnAgenciesOnly"/>) are the
+    /// incentive agencies the application itself names (desktop, onsite), not the certification's: its own, or none allotted yet.
+    /// </summary>
+    public static async Task<List<T>> ApplyIncentivesAsync<T>(HttpContext http, IEnumerable<T> rows, Func<T, string?> zedId, Func<T, string?> level,
+        Func<T, (string? Desktop, string? Onsite)> agencies, CancellationToken ct)
+    {
+        var scope = await http.LoginScopeAsync(ct);
+        if (!scope.OwnAgenciesOnly) return await ApplyAsync(http, rows, zedId, level, ct);
+        var units = await http.RequestServices.GetRequiredService<ScopedUnits>().UnitsAsync(scope, ct);
+        return rows.Where(r => Allows(scope, units, zedId(r), level(r)) && scope.OwnsApplication(agencies(r).Desktop, agencies(r).Onsite)).ToList();
+    }
+
     /// <summary>Rows of a procedure (column names as given; the first of <paramref name="levelColumns"/> present is the level).</summary>
     public static Task<List<IDictionary<string, object?>>> ApplyAsync(HttpContext http, IEnumerable<IDictionary<string, object?>> rows, CancellationToken ct,
         string zedIdColumn = "ZedId", params string[] levelColumns) =>

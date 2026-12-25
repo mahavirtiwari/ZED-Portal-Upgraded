@@ -23,6 +23,8 @@ public sealed class MonitoringTatTests : IDisposable
     public MonitoringTatTests()
     {
         SiteAssessmentTestUsers.Register(_host);
+        // The Master Admin (ADMIN1) sees its own agencies' cases (2026-12-25).
+        OwnAgencies.Are(_host, "ADMIN1", ["AGENCYDA"], [.. new[] { "ZEDA", "ZEDB", "ZEDC", "ZEDP", "ZEDQ", "ZEDR", "ZEDS", "ZEDN1", "ZEDN2" }.Select(z => z + "|Silver")]);
         // The procedure's rows: quality check (status 5) desktop + site, in progress (3) desktop + site.
         _host.Sql.Procs["SP_MONITORING_GET_LIST"] = args =>
         {
@@ -250,6 +252,24 @@ public sealed class MonitoringTatTests : IDisposable
         // Only the scope's levels are read.
         var args = _host.Sql.Calls.Last(c => c.Name.StartsWith(MonitoringInsights.FactsPrefix)).Args!;
         Assert.Equal(["Silver"], (IEnumerable<string>)args.GetType().GetProperty("Levels")!.GetValue(args)!);
+    }
+
+    /// <summary>2026-12-25: a Master Admin's list and its counts are its own agencies' cases.</summary>
+    [Fact]
+    public async Task A_master_admin_lists_and_counts_its_own_agencies_cases()
+    {
+        OwnAgencies.Are(_host, "ADMIN1", ["AGENCYDA"], "ZEDB|Silver", "ZEDP|Silver", "ZEDQ|Silver");
+        var client = await SignIn("ADMIN1");
+        var body = await client.GetFromJsonAsync<JsonElement>(Url + "?certification=Silver&status=5&all=true");   // not allowed: ignored
+        Assert.Equal(["ZEDB"], Units(body).Select(u => u.GetProperty("ZedId").GetString()));
+        var counts = body.GetProperty("counts");
+        Assert.Equal((1, 2, 0), (counts.GetProperty("Qc").GetInt32(), counts.GetProperty("InProgress").GetInt32(), counts.GetProperty("Nc").GetInt32()));
+
+        // The details not readable: the chosen status's own count, nothing of the other agencies'.
+        _host.Sql.Queries.TryRemove(MonitoringInsights.FactsPrefix, out _);
+        _host.Sql.Queries[MonitoringInsights.FactsPrefix] = _ => throw new MsmeSchemesTestSupport.FakeDbException("not readable");
+        counts = (await client.GetFromJsonAsync<JsonElement>(Url + "?certification=Silver&status=5")).GetProperty("counts");
+        Assert.Equal((1, 0), (counts.GetProperty("Qc").GetInt32(), counts.GetProperty("InProgress").GetInt32()));
     }
 
     [Fact]

@@ -132,6 +132,42 @@ public sealed class TatDashboardScopeTests : IDisposable
         Assert.True((await GetAsync(client, Url + "?all=true")).GetProperty("showingAll").GetBoolean());
     }
 
+    /// <summary>2026-12-25: the home dashboard's own work: the same cases as the TAT dashboard, the times only with its tick.</summary>
+    [Fact]
+    public async Task The_home_dashboards_work_is_the_logins_own()
+    {
+        const string work = "/api/staff/dashboard/my-work";
+        var assessor = await GetAsync(await UsersMastersLogin.SignInAsync(_host, "ASSESSOR1"), work);
+        Assert.Equal(("person", true, 2, 1), (assessor.GetProperty("kind").GetString(), assessor.GetProperty("times").GetBoolean(),
+            assessor.GetProperty("open").GetInt32(), assessor.GetProperty("late").GetInt32()));
+        Assert.Equal(["ZEDM1", "ZEDM2"], assessor.GetProperty("cases").EnumerateArray().Select(c => c.GetProperty("zedId").GetString()));   // the late one first
+        Assert.All(assessor.GetProperty("cases").EnumerateArray(), c => Assert.Equal(JsonValueKind.Null, c.GetProperty("holderName").ValueKind));
+        Assert.DoesNotContain("AGENCY1", assessor.ToString());
+
+        var agency = await GetAsync(await UsersMastersLogin.SignInAsync(_host, "AGENCY1"), work);
+        Assert.Equal(("agency", 3), (agency.GetProperty("kind").GetString(), agency.GetProperty("open").GetInt32()));
+        Assert.DoesNotContain("ZEDM4", agency.ToString());
+        Assert.Equal(6, agency.GetProperty("months").GetArrayLength());
+
+        // A status left out of the TAT dashboard is still work, without a time.
+        _off = "3";
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        (await admin.PutAsJsonAsync("/api/staff/settings/tat/dashboard-statuses", new { status = "3", shown = false })).EnsureSuccessStatusCode();
+        assessor = await GetAsync(await UsersMastersLogin.SignInAsync(_host, "ASSESSOR1"), work);
+        Assert.Equal((2, 0), (assessor.GetProperty("open").GetInt32(), assessor.GetProperty("late").GetInt32()));
+
+        // Without the TAT dashboard: the work, no times.
+        _ticks = "AssessmentAgency:tat=team,MasterAdmin:tat";
+        await ForgetSettingsAsync();
+        assessor = await GetAsync(await UsersMastersLogin.SignInAsync(_host, "ASSESSOR1"), work);
+        Assert.False(assessor.GetProperty("times").GetBoolean());
+        Assert.Equal(2, assessor.GetProperty("open").GetInt32());
+        Assert.Equal(JsonValueKind.Null, assessor.GetProperty("late").ValueKind);
+        Assert.All(assessor.GetProperty("cases").EnumerateArray(), c => Assert.Equal(JsonValueKind.Null, c.GetProperty("left").ValueKind));
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await UsersMastersLogin.SignInAsync(_host, "MASTER1")).GetAsync(work)).StatusCode);
+    }
+
     [Fact]
     public async Task A_status_the_admin_switched_off_is_on_no_dashboard_and_comes_back()
     {

@@ -66,6 +66,7 @@ public sealed class FeedbackViewController(ISqlExecutor db, PortalHost host, ISe
 
     /// <summary>GET api/staff/feedback/responses?module= — the module's items and answers, newest first, by the filters (all optional).</summary>
     [HttpGet]
+    [Staff.Users.OwnAgenciesFirst]
     public async Task<ActionResult<ResponsesResponse>> Responses([FromQuery] string? module, [FromQuery] string? step, [FromQuery] int? stars, [FromQuery] string? status,
         [FromQuery] string? from, [FromQuery] string? to, [FromQuery] string? state, [FromQuery] string? level, [FromQuery] string? entity, CancellationToken ct)
     {
@@ -198,6 +199,7 @@ public sealed class FeedbackViewController(ISqlExecutor db, PortalHost host, ISe
 
     /// <summary>GET api/staff/feedback/responses/options?module= — the login's tabs and the tab's filter lists (states, levels / schemes, people, forms).</summary>
     [HttpGet("options")]
+    [Staff.Users.OwnAgenciesFirst]
     public async Task<ActionResult<OptionsResponse>> Options([FromQuery] string? module, CancellationToken ct)
     {
         var scope = await FeedbackViewAccess.ScopeAsync(HttpContext, CurrentUser, FeedbackViewAccess.KindFeedback, ct);

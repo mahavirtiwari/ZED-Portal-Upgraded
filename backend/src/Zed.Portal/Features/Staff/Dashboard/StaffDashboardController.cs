@@ -55,6 +55,7 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
     ];
 
     [HttpGet]
+    [OwnAgenciesFirst]
     public async Task<Dictionary<string, object?>> Summary(CancellationToken ct)
     {
         // The procedures have no Admin branch: the Admin is counted as MasterAdmin (the whole portal).
@@ -153,6 +154,9 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
     /// (DesktopAssessorId / SiteAssessorId; payment records are not allotted, so they are not counted for either), a
     /// state-bound Ministry user its state. The test units are left out as in <see cref="Analytics"/>.
     /// </summary>
+    // 2026-12-25: a co-consultant's cases are its own too (CoAssessorId: one user ID or several, comma-separated).
+    private const string CoSql = "CHARINDEX(',' + @ConsultantId + ',', ',' + REPLACE(ISNULL(C.CoAssessorId, ''), ' ', '') + ',') > 0";
+
     // 2026-12-17: an earlier round of a level (GoldR1, HandholdingRounds) counts as its level.
     internal const string HandholdingCardsSql =
         "WITH HandholdingMilestones AS (" +
@@ -162,7 +166,7 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         "AND (@State IS NULL OR M.StateId = @State) " +
         "AND (@IncludeTestUnits = 1 OR NOT EXISTS (SELECT 1 FROM dbo.MsmeBasicInformation B WHERE B.ZedId = C.ZedId AND B.UdyogAadharNo IN (" + TestUdyamNumbers + "))) " +
         "AND (@AgencyId IS NULL OR C.CertificationBodyUserId = @AgencyId) " +
-        "AND (@ConsultantId IS NULL OR C.DesktopAssessorId = @ConsultantId OR C.SiteAssessorId = @ConsultantId) " +
+        "AND (@ConsultantId IS NULL OR C.DesktopAssessorId = @ConsultantId OR C.SiteAssessorId = @ConsultantId OR " + CoSql + ") " +
         "UNION " +
         "SELECT P.ZedId, (CASE WHEN P.Certification LIKE 'Silver[R][0-9]%' THEN 'Silver' WHEN P.Certification LIKE 'Gold[R][0-9]%' THEN 'Gold' WHEN P.Certification LIKE 'ZEDX[R][0-9]%' THEN 'ZEDX' ELSE LTRIM(RTRIM(P.Certification)) END), ISNULL(P.MileStoneNum, 1), NULL " +
         "FROM dbo.MsmePaymentInfo P INNER JOIN dbo.Msme M ON M.ZedId = P.ZedId " +
@@ -264,6 +268,7 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
     /// The procedure counts the whole portal; a state-bound Ministry user is limited to that state here.
     /// </summary>
     [HttpGet("counts")]
+    [OwnAgenciesFirst]
     public async Task<ActionResult<CountsResponse>> Counts(string? state, string? size, string? socialCategory, string? gender, CancellationToken ct)
     {
         var invalid = false;
@@ -277,7 +282,12 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
             stateName = DashboardFilters.States.TryGetValue(code, out var n) ? n : stateName;
 
         // 2026-12-10: a limited login (states, sector, levels, agencies) counts within its scope; the procedure counts the portal.
-        if (await ScopedFiguresAsync(state, size, socialCategory, gender, ct) is { Limited: true } scoped)
+        // 2026-12-25: an agency or assessor its own cases', as its dashboard shows them.
+        var scoped = IsRole(UserRole.Agency) || IsRole(UserRole.DesktopAssessor)
+            ? (Limited: true, Figures: (await Analytics(FiguresView, state, null, null, gender, size, socialCategory, null, null,
+                HttpContext.RequestServices.GetRequiredService<IMemoryCache>(), ct)).Value)
+            : await ScopedFiguresAsync(state, size, socialCategory, gender, ct);
+        if (scoped.Limited)
             return scoped.Figures is { Totals: var t }
                 ? new CountsResponse(t.Registered, t.Bronze, t.Silver, t.Gold)
                 : Problem(title: "You do not have access to this dashboard tab.", statusCode: StatusCodes.Status403Forbidden);
@@ -341,7 +351,25 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         "SUM(CASE WHEN CertificationStatus = 99 OR ZedId LIKE '%[_]D%' THEN 1 ELSE 0 END) AS Rejected " +
         "FROM dbo.MsmeCertifications WHERE Certification NOT IN ('Bronze', 'Silver', 'Gold', 'ZEDX') " +
         // 2026-12-17: a site assessor's own cases too (SiteAssessorId), as SP_V4_DASHBOARD_ANALYTICS counts an assessor's.
-        "AND (@OwnUserId IS NULL OR CertificationBodyUserId = @OwnUserId OR DesktopAssessorId = @OwnUserId OR SiteAssessorId = @OwnUserId) GROUP BY LTRIM(RTRIM(Certification));";
+        "AND (@OwnUserId IS NULL OR CertificationBodyUserId = @OwnUserId OR DesktopAssessorId = @OwnUserId OR SiteAssessorId = @OwnUserId " +
+        "OR CHARINDEX(',' + @OwnUserId + ',', ',' + REPLACE(ISNULL(CoAssessorId, ''), ' ', '') + ',') > 0) GROUP BY LTRIM(RTRIM(Certification));";
+
+    public sealed class OtherLevelCase
+    {
+        public string? ZedId { get; init; }
+        public string? Code { get; init; }
+        public int NcRaised { get; init; }
+        public int Certified { get; init; }
+        public int Rejected { get; init; }
+    }
+
+    /// <summary>The applications of <see cref="OtherLevelsSql"/>, one row each, for a login's scope.</summary>
+    internal const string OtherLevelCasesSql =
+        "SELECT ZedId, LTRIM(RTRIM(Certification)) AS Code, " +
+        "CASE WHEN CertificationStatus IN (4, 14) AND ZedId NOT LIKE '%[_]D%' THEN 1 ELSE 0 END AS NcRaised, " +
+        "CASE WHEN ZedId NOT LIKE '%[_]D%' AND (CertificationStatus = 16 OR (CertificationStatus = 6 AND DaCertificateNo IS NOT NULL)) THEN 1 ELSE 0 END AS Certified, " +
+        "CASE WHEN CertificationStatus = 99 OR ZedId LIKE '%[_]D%' THEN 1 ELSE 0 END AS Rejected " +
+        "FROM dbo.MsmeCertifications WHERE Certification NOT IN ('Bronze', 'Silver', 'Gold', 'ZEDX');";
 
     /// <summary>
     /// 2026-12-17 (end-to-end test: the agency's dashboard still showed its ZED-X case as "Assessment pending" after it was
@@ -351,18 +379,27 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
     /// </summary>
     internal const string OwnCasesStampSql =
         "SELECT COUNT(*) AS Cases, ISNULL(CHECKSUM_AGG(CHECKSUM(Id, Certification, CertificationStatus, CertificationStatusDate, " +
-        "DaCertificateNo, SaCertificateNo, CertificationBodyUserId, DesktopAssessorId, SiteAssessorId)), 0) AS Stamp " +
+        "DaCertificateNo, SaCertificateNo, CertificationBodyUserId, DesktopAssessorId, SiteAssessorId, CoAssessorId)), 0) AS Stamp " +
         "FROM dbo.MsmeCertifications WHERE (@RoleId = '2' AND CertificationBodyUserId = @UserId) " +
-        "OR (@RoleId = '3' AND (DesktopAssessorId = @UserId OR SiteAssessorId = @UserId));";
+        "OR (@RoleId = '3' AND (DesktopAssessorId = @UserId OR SiteAssessorId = @UserId " +
+        "OR CHARINDEX(',' + @UserId + ',', ',' + REPLACE(ISNULL(CoAssessorId, ''), ' ', '') + ',') > 0));";
 
     public sealed record OwnCasesStamp(int Cases, int Stamp);
 
-    private async Task<IReadOnlyList<LevelCount>> OtherLevelsAsync(bool ownOnly, CancellationToken ct)
+    private async Task<IReadOnlyList<LevelCount>> OtherLevelsAsync(bool ownOnly, LoginScope scope, CancellationToken ct)
     {
         var added = LevelRegistry.All.Where(l => !Zed.Portal.Features.CertLevels.CertificationLevelsController.IsBuiltIn(l.Code)).ToList();
         if (host.System != PortalSystem.Main || added.Count == 0) return [];
         IReadOnlyList<LevelCountRow> rows;
-        try { rows = await db.QuerySqlAsync<LevelCountRow>(OtherLevelsSql, new { OwnUserId = ownOnly ? UserId : null }, ct); }
+        try
+        {
+            // 2026-12-25: a limited login's own scope (its sector, states, levels or agencies), as the cards of the built-in levels.
+            rows = !ownOnly && scope.IsLimited
+                ? (await ScopeFilter.ApplyAsync(HttpContext, await db.QuerySqlAsync<OtherLevelCase>(OtherLevelCasesSql, null, ct), r => r.ZedId, r => r.Code, ct))
+                    .GroupBy(r => r.Code ?? "", StringComparer.OrdinalIgnoreCase)
+                    .Select(g => new LevelCountRow { Code = g.Key, Total = g.Count(), NcRaised = g.Sum(r => r.NcRaised), Certified = g.Sum(r => r.Certified), Rejected = g.Sum(r => r.Rejected) }).ToList()
+                : await db.QuerySqlAsync<LevelCountRow>(OtherLevelsSql, new { OwnUserId = ownOnly ? UserId : null }, ct);
+        }
         catch (System.Data.Common.DbException ex)
         {
             log.LogWarning(ex, "Counts of the added levels not read");
@@ -413,6 +450,7 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
     /// <see cref="PortalOptions.DashboardCountsTestUnits"/> says to count them (by default: everywhere but Production).
     /// </summary>
     [HttpGet("analytics")]
+    [OwnAgenciesFirst]
     public async Task<ActionResult<AnalyticsResponse>> Analytics(
         string? view, string? state, string? district, string? certification, string? gender, string? size, string? socialCategory,
         string? from, string? to, [FromServices] IMemoryCache cache, CancellationToken ct, bool fresh = false, string? sector = null)
@@ -456,9 +494,9 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         // 2026-12-05 (Operation Admin audit, migration 0143, main): the scope's state names (the lists match a unit's plant state
         // by code or name) and an operation admin's agencies; the dashboard counted the whole portal for an agency-limited login.
         // 2026-12-06 (Consultancy Master Admin audit, migration 0144): the Consultancy dashboard too (its consultant organisations).
-        var scoped = host.System is PortalSystem.Main or PortalSystem.Consultancy;
-        var scopeStateNames = scoped ? Users.LoginScope.Join(scope.StateNames) : null;
-        var scopeAgencies = scoped ? Users.LoginScope.Join(scope.Agencies) : null;
+        // 2026-12-25 (migration 0288): Surveillance too. A Master Admin's own agencies: the closing comma keeps the cases no agency has yet.
+        var scopeStateNames = Users.LoginScope.Join(scope.StateNames);
+        var scopeAgencies = Users.LoginScope.Join(scope.Agencies) + (scope.OwnAgenciesOnly ? "," : null) is { Length: > 0 } a ? a : null;
         var own = "all";
         if (ownOnly)
         {
@@ -472,7 +510,7 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         var fromAt = fromDate?.ToDateTime(TimeOnly.MinValue);
         var toAt = toDate?.ToDateTime(TimeOnly.MinValue);
         var includeTest = portal.Value.DashboardCountsTestUnits ?? !env.IsProduction();
-        // The state names and agencies only when set: the Surveillance procedure has no such parameters.
+        // The state names and agencies only when set: a database without migrations 0143, 0144 and 0288 keeps its unlimited dashboard.
         object args = scopeAgencies is null && (scopeStates is null || scopeStateNames is null)
             ? new
             {
@@ -504,7 +542,7 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
             sets[8].Select(r => r.Text("Label") ?? "").Where(l => l.Length > 0).ToList(),
             bound, DateTimeOffset.Now, DashboardFilters.Pick(sets[9].FirstOrDefault(), CardColumns), Trend(sets[10], "Year"))
         {
-            OtherLevels = await OtherLevelsAsync(ownOnly, ct),
+            OtherLevels = await OtherLevelsAsync(ownOnly, scope, ct),
             BoundSector = boundSector,
         };
         cache.Set(key, result, AnalyticsCacheTime);

@@ -24,6 +24,9 @@ public sealed record FinScope(IReadOnlyList<string>? States, IReadOnlyList<strin
     /// <summary>2026-12-24 (Master Admin audit): the units of the login's one sector (null = both sectors).</summary>
     public IReadOnlySet<string>? Units { get; init; }
 
+    /// <summary>2026-12-25: the entries of the login's agencies (a Master Admin's own, or an operation admin's); null = every agency.</summary>
+    public Func<FinEntry, bool>? Reach { get; init; }
+
     /// <summary>A module the login sees at all (an agency: the payouts only).</summary>
     public bool Allows(string kind) => Party is null || kind == FinancialDashboardSettings.Payout;
 
@@ -151,6 +154,7 @@ public static partial class FinancialDashboardSummary
             if (!scope.Tabs.Contains(FinancialDashboardTabs.Of(e))) continue;
             if (scope.Party is { } party && (!scope.Allows(kind) || !string.Equals(e.PartyId?.Trim(), party, StringComparison.OrdinalIgnoreCase))) continue;
             if (!ScopeFilter.Has(scope.Units, e.ZedId)) continue;
+            if (scope.Reach is { } reach && !reach(e)) continue;
             if (scope.States is { } states && (e.StateCode is null || !states.Contains(e.StateCode))) continue;
             if (scope.Levels.Count > 0 && (e.Level is null || !scope.Levels.Any(l => Zed.Portal.Features.Staff.Users.LoginScope.BaseLevel(e.Level) is { } b
                 && string.Equals(b, l, StringComparison.OrdinalIgnoreCase)))) continue;

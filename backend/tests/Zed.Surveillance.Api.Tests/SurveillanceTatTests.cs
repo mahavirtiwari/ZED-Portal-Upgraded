@@ -17,6 +17,7 @@ public sealed class SurveillanceTatTests : IDisposable
 
     public SurveillanceTatTests()
     {
+        OwnAgencies.Are(_staff.Sql, "MASTER1", ["ZEDAA0001"], "ZEDS1|Gold", "ZEDS2|Gold");
         _staff.Sql.Procs["SP_MONITORING_GET_LIST"] = args => FakeSql.Arg(args, "Status") == "3" && FakeSql.Arg(args, "CertificationType") == "Gold"
             ? FakeSql.Sets(
                 [new Dictionary<string, object?> { ["Id"] = 5, ["ZedId"] = "ZEDS1", ["Certification"] = "Gold", ["CertificationStatus"] = 9 },

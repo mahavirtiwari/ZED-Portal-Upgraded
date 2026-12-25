@@ -43,7 +43,13 @@ public sealed class MisDbTests
         var last = new MisPeriod(MisPeriod.Year, 2025, 0);
         foreach (var m in MisMeasures.All)
             foreach (var p in m.Parts)
-                await dbs[p.Database].QuerySqlAsync<MisMeasures.Row>(p.Sql, new { last.From, last.To });
+            {
+                var totals = await dbs[p.Database].QuerySqlAsync<MisMeasures.Row>(p.Sql, new { last.From, last.To });
+                // 2026-12-25: the same per unit; the certification's feedback only counts its own forms.
+                var units = await dbs[p.Database].QuerySqlAsync<MisMeasures.UnitRow>(p.UnitSql, new { last.From, last.To });
+                if (m.Code != "feedback-rating")
+                    Assert.Equal((m.Code, totals.Sum(r => r.Value), totals.Sum(r => r.Base ?? 0)), (m.Code, units.Sum(r => r.Value), units.Sum(r => r.Base ?? 0)));
+            }
     }
 
     [Fact]

@@ -105,7 +105,10 @@ public sealed class IncentivesDashboardController(ISqlExecutor db, SchemeStore s
     }
 
     /// <summary>GET api/staff/incentives-dashboard?scheme=&amp;state=&amp;from=&amp;to=</summary>
+    /// <remarks>2026-12-25: an Incentives Master Admin's own agencies' applications first (OwnAgenciesFirst). The Financial Assistance is
+    /// verified by assessment agencies, which are never its own: always whole.</remarks>
     [HttpGet]
+    [OwnAgenciesFirst]
     public async Task<ActionResult<DashboardResponse>> Get([FromQuery] string? scheme, [FromQuery] string? state, [FromQuery] DateOnly? from,
         [FromQuery] DateOnly? to, CancellationToken ct)
     {
@@ -192,7 +195,7 @@ public sealed class IncentivesDashboardController(ISqlExecutor db, SchemeStore s
     private async Task<SchemeData> SchemeRowsAsync(CancellationToken ct)
     {
         var list = await SchemeReview.ListAsync(db, store, SchemeReview.ListAllSql, null, new SchemeReview.ListFilter(null, null, null, null, null), ct,
-            rows => ScopeFilter.ApplyAsync(HttpContext, rows, r => r.ZedId, r => r.Level, ct));
+            rows => ScopeFilter.ApplyIncentivesAsync(HttpContext, rows, r => r.ZedId, r => r.Level, r => (r.Agency, r.OnsiteAgency), ct));
         return new SchemeData(list.Rows, list.Schemes);
     }
 
@@ -200,7 +203,7 @@ public sealed class IncentivesDashboardController(ISqlExecutor db, SchemeStore s
     {
         try
         {
-            return await ScopeFilter.ApplyAsync(HttpContext, await db.QuerySqlAsync<FaRow>(FaSql, null, ct), r => r.ZedId, r => r.CertificationType, ct);
+            return await ScopeFilter.ApplyIncentivesAsync(HttpContext, await db.QuerySqlAsync<FaRow>(FaSql, null, ct), r => r.ZedId, r => r.CertificationType, _ => (null, null), ct);
         }
         catch (DbException ex)
         {

@@ -600,10 +600,10 @@ public sealed class SubUsersTests : IDisposable
         Assert.Equal(("28", "Bronze,Silver"), (FakeSql.Arg(analytics.Args, "ScopeStates"), FakeSql.Arg(analytics.Args, "ScopeLevels")));
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_DASHBOARD_COUNTS_BY_FILTERS");
 
-        // The owner (no scope of its own): the procedure's counts, as before; the summary's level cards are the Dashboard page's
-        // own figures (2026-12-17), read without the sub-user's scope.
+        // The owner (no scope of its own): 2026-12-25, its own cases' counts too (the count procedure counts the whole portal), read
+        // without the sub-user's scope.
         var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
-        Assert.Equal(900, (await agency.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/staff/dashboard/counts")).GetProperty("total").GetInt32());
+        Assert.Equal(12, (await agency.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/staff/dashboard/counts")).GetProperty("total").GetInt32());
         Assert.Equal(4, (await agency.GetFromJsonAsync<Dictionary<string, System.Text.Json.JsonElement>>("/api/staff/dashboard"))!["BronzeTotal"].GetInt32());
         var owner = _host.LastCall("SP_V4_DASHBOARD_ANALYTICS");
         Assert.Equal(("AGENCY1", null), (FakeSql.Arg(owner.Args, "UserId"), FakeSql.Arg(owner.Args, "ScopeStates")));

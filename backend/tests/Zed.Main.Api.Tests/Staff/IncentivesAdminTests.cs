@@ -123,6 +123,9 @@ public sealed class IncentivesAdminTests : IDisposable
     [Fact]
     public async Task The_dashboard_counts_the_schemes_financial_assistance_months_and_states()
     {
+        // 2026-12-25: its own agencies (the applications here have none yet).
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.DashboardReach.MainAgenciesSql] = _ =>
+            new[] { "DESK1", "DESK2", "SITE1" }.Select(a => (object)new { UserId = a, CreatedBy = "INC1", IsActive = true, Incentive = true }).ToArray();
         var inc = await UsersMastersLogin.SignInAsync(_host, "INC1");
         var d = await inc.GetFromJsonAsync<JsonElement>("/api/staff/incentives-dashboard");
         var h = d.GetProperty("headline");

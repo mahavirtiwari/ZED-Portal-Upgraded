@@ -39,6 +39,7 @@ public sealed class MisMeetingsController(ISqlExecutor db, MisData data, ILogger
 
     /// <summary>GET api/staff/mis-meetings: every meeting with its items, and the owners (for the filters and the forms).</summary>
     [HttpGet]
+    [Users.OwnAgenciesFirst]
     public async Task<ActionResult<MeetingsResponse>> Get(CancellationToken ct)
     {
         if (!CanRead) return Refused();
@@ -62,9 +63,13 @@ public sealed class MisMeetingsController(ISqlExecutor db, MisData data, ILogger
         var period = new MisPeriod(MisPeriod.Year, MisPeriod.FyOf(today), 0);
         var mis = data.RequireMain();
         var scope = await MisAccess.ScopeAsync(HttpContext, db, CurrentUser, log, ct);
-        var mine = defs with { Indicators = defs.Indicators.Where(i => linked.Contains(i.IndicatorId)).Select(Active).ToList() };
-        var targets = new MisTargetBook(await MisStore.TargetsAsync(mis, [period.FyStart], ct), mine.Indicators);
-        var figures = await data.FiguresAsync(mine.Indicators, period.Months, today, false, ct);
+        // 2026-12-25: a Master Admin's own figures, as its dashboard.
+        var reach = await MisReach.ForAsync(HttpContext, CurrentUser, ct);
+        var seen = reach?.Of(defs) ?? defs;
+        var mine = defs with { Indicators = seen.Indicators.Where(i => linked.Contains(i.IndicatorId)).Select(Active).ToList() };
+        var rows = await MisStore.TargetsAsync(mis, [period.FyStart], ct);
+        var targets = new MisTargetBook(reach?.Targets(rows, mine) ?? rows, mine.Indicators);
+        var figures = await data.FiguresAsync(mine.Indicators, period.Months, today, false, reach, ct);
         var goals = mine with { Goals = defs.Goals.Select(g => new MisStore.GoalRow { GoalId = g.GoalId, Code = g.Code, Name = g.Name, SortOrder = g.SortOrder, IsActive = true }).ToList() };
         return MisScorecard.Build(goals, targets, figures, period, scope, today)
             .Select(r => new MisMeetings.IndicatorFigure(r.IndicatorId, r.Name, r.Unit, r.Direction, period.Label, r.Target, r.Achieved, r.Percent, r.Rag, r.Unavailable))

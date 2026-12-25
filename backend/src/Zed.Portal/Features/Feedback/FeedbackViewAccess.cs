@@ -299,10 +299,15 @@ public static class FeedbackViewAccess
                 // An operation admin limited to some assessment agencies: those agencies and their assessors.
                 if (scope.Agencies.Count > 0)
                     people = await TeamAsync(services.GetRequiredService<ISqlExecutor>(), scope.Agencies, log, ct);
+                // 2026-12-25 (own dashboards): a Master Admin's own agencies first; its own operation admins stay with them.
+                if (people is not null && scope.OwnAgenciesOnly)
+                    people = people.Concat((await Ratings.RatingsViewScope.OperationAdminsAsync(services, SystemOf(module), log, ct)).Values
+                        .Where(o => string.Equals(o.OwnerUserId?.Trim(), user.UserId.Trim(), StringComparison.OrdinalIgnoreCase)).Select(o => o.UserId.Trim()))
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
                 // 2026-12-24 (Master Admin audit): one limited to a sector, states or levels: the people its lists show and its units' answers.
                 var listed = module == FeedbackModules.Incentives ? null
                     : await (await Staff.Users.LoginUserScope.ForAsync(http, ct)).EveryoneAsync(services.GetRequiredService<ISqlExecutor>(), log, ct);
-                return new ViewScope([new ModuleScope(module, people, user.UserId.Trim(), scope.StateCodes, false, people is null)
+                return new ViewScope([new ModuleScope(module, people, user.UserId.Trim(), scope.StateCodes, false, people is null || scope.OwnAgenciesOnly)
                 {
                     Listed = listed, Units = await Staff.Users.ScopeFilter.SectorUnitsAsync(http, ct), Levels = module == FeedbackModules.Incentives ? [] : scope.Levels,
                 }]);

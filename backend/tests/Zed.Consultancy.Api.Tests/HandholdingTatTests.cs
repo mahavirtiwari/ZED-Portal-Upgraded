@@ -21,6 +21,7 @@ public sealed class HandholdingTatTests : IDisposable
     public HandholdingTatTests()
     {
         _app = _host.WithTestSignIn();
+        OwnAgencies.Are(_host, "MASTER1", ["CO1"], "ZEDH1|Silver", "ZEDH2|Silver");
         _host.Sql.Queries[TatStore.RelationsSql] = _ =>
             [new { Id = 1, Name = "Milestone payment to deliverables accepted", Certification = (string?)null, FromStatus = "1", ToStatus = "100", Days = 30, IsActive = true, SortOrder = 1 }];
         _host.Sql.Queries[TatStore.StatusDaysSql] = _ => [new { Certification = "Silver", StatusCode = "15", Days = 2 }];

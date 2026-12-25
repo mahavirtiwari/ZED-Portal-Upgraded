@@ -118,6 +118,7 @@ public sealed class RatingsViewController(ISqlExecutor db, PortalHost host, ISer
 
     /// <summary>GET api/staff/ratings/admin/leaderboard?module=&amp;type=&amp;month=yyyy-MM&amp;state= — the tab's type's month, best first ("not enough data" last).</summary>
     [HttpGet("leaderboard")]
+    [Staff.Users.OwnAgenciesFirst]
     public async Task<ActionResult<LeaderboardResponse>> Leaderboard([FromQuery] string? module, [FromQuery] string? type, [FromQuery] string? month, [FromQuery] string? state,
         [FromQuery] string? from, [FromQuery] string? to, CancellationToken ct)
     {
@@ -166,6 +167,7 @@ public sealed class RatingsViewController(ISqlExecutor db, PortalHost host, ISer
 
     /// <summary>GET api/staff/ratings/admin/comments?type=&amp;system=&amp;id= — the last 12 months' comments about an entity in the login's view (no unit named).</summary>
     [HttpGet("comments")]
+    [Staff.Users.OwnAgenciesFirst]
     public async Task<ActionResult<CommentsResponse>> Comments([FromQuery] string? type, [FromQuery] string? system, [FromQuery] string? id, CancellationToken ct)
     {
         if (!(await FeedbackViewAccess.ScopeAsync(HttpContext, CurrentUser, FeedbackViewAccess.KindRatings, ct)).Any) return FeedbackViewAccess.Refused();

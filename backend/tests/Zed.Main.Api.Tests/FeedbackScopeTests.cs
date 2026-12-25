@@ -190,6 +190,7 @@ public sealed class FeedbackScopeTests : IDisposable
     public async Task The_main_master_admin_sees_the_certification_tab_only()
     {
         _masterAccess = "main:feedback,main:ratings";
+        OwnAgencies.Are(_host, "MASTER1", ["AGENCY1", "AGENCY2"]);
         var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
         var options = await master.GetFromJsonAsync<JsonElement>("/api/staff/feedback/responses/options");
         Assert.Equal(["Certification"], options.GetProperty("modules").EnumerateArray().Select(m => m.GetString()));
@@ -200,7 +201,8 @@ public sealed class FeedbackScopeTests : IDisposable
             Assert.Equal(HttpStatusCode.Forbidden, (await master.GetAsync("/api/staff/ratings/admin/leaderboard?module=" + module)).StatusCode);
         }
         var body = await master.GetFromJsonAsync<JsonElement>("/api/staff/feedback/responses");
-        Assert.Equal(FeedbackViewController.ResponsesHead + FeedbackViewController.ModuleFilter + FeedbackViewController.ResponsesTail, LastResponses().Name);
+        // 2026-12-25: about its own agencies and their people.
+        Assert.Equal(FeedbackViewController.ResponsesHead + FeedbackViewController.ModuleFilter + FeedbackViewController.PeopleFilter + FeedbackViewController.ResponsesTail, LastResponses().Name);
         Assert.Equal("ZEDMSME000001", Assert.Single(body.GetProperty("rows").EnumerateArray()).GetProperty("zedId").GetString());
 
         var board = await master.GetFromJsonAsync<JsonElement>("/api/staff/ratings/admin/leaderboard?type=AssessmentAgency");

@@ -76,6 +76,7 @@ public sealed class FeedbackScopeConsultancyTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await without.GetAsync("/api/staff/feedback/responses")).StatusCode);
 
         _masterAccess = "main:feedback,main:ratings";
+        OwnAgencies.Are(_host, "MASTER1", ["CO1", "CO2"]);
         var master = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
         var options = await master.GetFromJsonAsync<JsonElement>("/api/staff/feedback/responses/options");
         Assert.Equal(["Handholding"], options.GetProperty("modules").EnumerateArray().Select(m => m.GetString()));

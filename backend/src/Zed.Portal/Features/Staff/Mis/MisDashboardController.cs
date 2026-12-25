@@ -36,23 +36,37 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
 
     public sealed record OptionsView(IReadOnlyList<int> Fys, int CurrentFy, IReadOnlyList<Option> Goals, IReadOnlyList<Option> Owners, IReadOnlyList<Option> States);
 
+    /// <param name="Part">2026-12-25: a Master Admin's own part (its agencies, sector or levels): achieved figures, no targets.</param>
     /// <param name="ScopeStates">The state names the user's dashboard covers; null = all India.</param>
     /// <param name="Unavailable">Measures that could not be counted now (their database not reachable).</param>
     public sealed record DashboardResponse(DateTime GeneratedAt, PeriodView Period, IReadOnlyList<MisScoreRow> Rows, HeatView Heat,
         IReadOnlyList<MisWrites.NoteView> Notes, OptionsView Options, IReadOnlyList<string>? ScopeStates, IReadOnlyList<string> Unavailable,
-        IReadOnlyList<DateTime> FrozenMonths, bool CanEdit, bool IsAdmin, IReadOnlyList<MisMeetings.OpenActionView>? OpenActions = null);
+        IReadOnlyList<DateTime> FrozenMonths, bool CanEdit, bool IsAdmin, IReadOnlyList<MisMeetings.OpenActionView>? OpenActions = null, bool Part = false);
 
     public sealed record NotesResponse(int IndicatorId, string Name, IReadOnlyList<MisWrites.NoteView> Notes);
 
     /// <param name="AsOf">The last month counted year to date (null before the year starts).</param>
     /// <param name="Goals">The category chips: the goals of the cards, in their order.</param>
     public sealed record CardsResponse(int FyStart, string FyLabel, DateTime? AsOf, IReadOnlyList<Option> Goals, IReadOnlyList<MisCardView> Cards,
-        IReadOnlyList<string> Unavailable, IReadOnlyList<int> Fys, int CurrentFy, IReadOnlyList<Option> States, IReadOnlyList<string>? ScopeStates);
+        IReadOnlyList<string> Unavailable, IReadOnlyList<int> Fys, int CurrentFy, IReadOnlyList<Option> States, IReadOnlyList<string>? ScopeStates, bool Part = false);
 
     private ObjectResult Refused()
     {
         log.LogInformation("MIS dashboard refused to {UserId} (role {RoleId})", ActorId, CurrentUser.RoleId);
         return new(new ProblemDetails { Title = IncentivesAdminFilter.NoAccess, Status = StatusCodes.Status403Forbidden }) { StatusCode = StatusCodes.Status403Forbidden };
+    }
+
+    /// <summary>The indicators the login sees (<see cref="MisReach"/>).</summary>
+    private async Task<MisStore.Definitions> DefinitionsAsync(MisReach? reach, CancellationToken ct)
+    {
+        var defs = await MisStore.DefinitionsAsync(Mis, ct);
+        return reach?.Of(defs) ?? defs;
+    }
+
+    private async Task<MisTargetBook> TargetsAsync(MisStore.Definitions defs, MisReach? reach, int fyStart, CancellationToken ct)
+    {
+        var rows = await MisStore.TargetsAsync(Mis, [fyStart], ct);
+        return new MisTargetBook(reach?.Targets(rows, defs) ?? rows, defs.Indicators);
     }
 
     private static string? Blank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
@@ -75,6 +89,7 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
 
     /// <summary>GET api/staff/mis-dashboard?type=&amp;fy=&amp;no=&amp;state=&amp;goal=&amp;owner=&amp;fresh=</summary>
     [HttpGet]
+    [OwnAgenciesFirst]
     public async Task<ActionResult<DashboardResponse>> Get([FromQuery] string? type, [FromQuery] int? fy, [FromQuery] int? no, [FromQuery] string? state,
         [FromQuery] int? goal, [FromQuery] int? owner, [FromQuery] bool fresh, CancellationToken ct)
     {
@@ -85,10 +100,11 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
         var (scope, problem) = Narrow(userScope, state);
         if (problem is not null) return this.Problem400(problem);
 
-        var defs = await MisStore.DefinitionsAsync(Mis, ct);
-        var targets = new MisTargetBook(await MisStore.TargetsAsync(Mis, [period.FyStart], ct), defs.Indicators);
+        var reach = await MisReach.ForAsync(HttpContext, CurrentUser, ct);
+        var defs = await DefinitionsAsync(reach, ct);
+        var targets = await TargetsAsync(defs, reach, period.FyStart, ct);
         var active = defs.Indicators.Where(i => i.IsActive).ToList();
-        var figures = await data.FiguresAsync(active, period.Months, today, fresh, ct);
+        var figures = await data.FiguresAsync(active, period.Months, today, fresh, reach, ct);
         var rows = MisScorecard.Build(defs, targets, figures, period, scope, today)
             .Where(r => (goal is null || r.GoalId == goal) && (owner is null || r.OwnerId == owner)).ToList();
         var shown = rows.Select(r => r.IndicatorId).ToHashSet();
@@ -117,7 +133,7 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
             mineStates);
         return new DashboardResponse(DateTime.Now, new PeriodView(period.Type, period.FyStart, period.No, period.Label, period.From, period.To, period.Months),
             rows, heat, notes, options, userScope?.Where(c => c != "-").Select(StateName).Order(StringComparer.Ordinal).ToList(), figures.Unavailable,
-            figures.FrozenMonths.Order().ToList(), MisAccess.CanEdit(CurrentUser), MisAccess.IsAdmin(CurrentUser), openActions);
+            figures.FrozenMonths.Order().ToList(), MisAccess.CanEdit(CurrentUser), MisAccess.IsAdmin(CurrentUser), openActions, reach?.Partial ?? false);
     }
 
     /// <summary>
@@ -125,6 +141,7 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
     /// with their year-to-date achieved, year-to-date target, annual target and status, for the user's states.
     /// </summary>
     [HttpGet("cards")]
+    [OwnAgenciesFirst]
     public async Task<ActionResult<CardsResponse>> Cards([FromQuery] int? fy, [FromQuery] string? state, [FromQuery] bool fresh, CancellationToken ct)
     {
         if (!MisAccess.CanView(CurrentUser)) return Refused();
@@ -134,11 +151,12 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
         var userScope = await MisAccess.ScopeAsync(HttpContext, db, CurrentUser, log, ct);
         var (scope, problem) = Narrow(userScope, state);
         if (problem is not null) return this.Problem400(problem);
-        var defs = await MisStore.DefinitionsAsync(Mis, ct);
+        var reach = await MisReach.ForAsync(HttpContext, CurrentUser, ct);
+        var defs = await DefinitionsAsync(reach, ct);
         var cards = await MisCardStore.ReadAsync(Mis, log, ct);
-        var targets = new MisTargetBook(await MisStore.TargetsAsync(Mis, [fyStart], ct), defs.Indicators);
+        var targets = await TargetsAsync(defs, reach, fyStart, ct);
         var months = MisCards.YtdMonths(fyStart, today);
-        var figures = await data.FiguresAsync(defs.Indicators.Where(i => i.IsActive).ToList(), months, today, fresh, ct);
+        var figures = await data.FiguresAsync(defs.Indicators.Where(i => i.IsActive).ToList(), months, today, fresh, reach, ct);
         var list = MisCards.Build(defs, cards, targets, figures, fyStart, scope, today);
         var goals = list.Select(c => new Option(c.GoalId.ToString(CultureInfo.InvariantCulture), c.GoalName)).DistinctBy(o => o.Code).ToList();
         var states = (userScope ?? StateMaster.ByCode.Keys.ToList()).Where(s => s != "-").Select(s => new Option(s, StateName(s)))
@@ -146,16 +164,18 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
         // "Year to date on": today in the current year, the last day of an ended one; none for a year not begun.
         DateTime? asOf = months.Count == 0 ? null : months[^1] == MisPeriod.MonthStart(today) ? today : months[^1].AddMonths(1).AddDays(-1);
         return new CardsResponse(fyStart, MisPeriod.FyLabel(fyStart), asOf, goals, list, figures.Unavailable,
-            MisTargetsController.FysAround(today), MisPeriod.FyOf(today), states, userScope?.Where(c => c != "-").Select(StateName).Order(StringComparer.Ordinal).ToList());
+            MisTargetsController.FysAround(today), MisPeriod.FyOf(today), states, userScope?.Where(c => c != "-").Select(StateName).Order(StringComparer.Ordinal).ToList(),
+            reach?.Partial ?? false);
     }
 
     /// <summary>GET api/staff/mis-dashboard/notes/{indicatorId}?type=&amp;fy=&amp;no=: the owner's note and action of each month of the period.</summary>
     [HttpGet("notes/{id:int}")]
+    [OwnAgenciesFirst]
     public async Task<ActionResult<NotesResponse>> Notes(int id, [FromQuery] string? type, [FromQuery] int? fy, [FromQuery] int? no, CancellationToken ct)
     {
         if (!MisAccess.CanView(CurrentUser)) return Refused();
         if (PeriodOf(type, fy, no, DateTime.Today) is not { } period) return this.Problem400("Invalid period.");
-        var ind = (await MisStore.DefinitionsAsync(Mis, ct)).Indicators.FirstOrDefault(i => i.IndicatorId == id);
+        var ind = (await DefinitionsAsync(await MisReach.ForAsync(HttpContext, CurrentUser, ct), ct)).Indicators.FirstOrDefault(i => i.IndicatorId == id);
         if (ind is null) return NotFound();
         var notes = await Mis.QuerySqlAsync<MisStore.NoteRow>(MisWrites.IndicatorNotesSql, new { IndicatorId = id, period.From, period.To }, ct);
         return new NotesResponse(id, ind.Name, notes.OrderByDescending(n => n.MonthStart).Select(MisWrites.View).ToList());

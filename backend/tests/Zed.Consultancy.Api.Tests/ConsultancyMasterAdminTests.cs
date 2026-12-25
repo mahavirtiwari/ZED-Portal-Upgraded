@@ -64,9 +64,14 @@ public sealed class ConsultancyMasterAdminTests : IDisposable
         var args = _host.Sql.Calls.Last(c => c.Name == "SP_V4_DASHBOARD_ANALYTICS").Args;
         Assert.Equal("ZEDCO0207,ZEDCO0209", FakeSql.Arg(args, "ScopeAgencies"));
 
-        // The Master Admin itself: no limit (the procedure's older parameters only).
+        // The Master Admin itself: the organisations it created (2026-12-25) and the cases none has yet (the closing comma).
+        OwnAgencies.Are(_host, "MASTER1", ["ZEDCO0300"]);
         var master = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
         Assert.Equal(HttpStatusCode.OK, (await master.GetAsync("/api/staff/dashboard/analytics?fresh=true")).StatusCode);
+        Assert.Equal("ZEDCO0300,", FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name == "SP_V4_DASHBOARD_ANALYTICS").Args, "ScopeAgencies"));
+        // The Admin: no limit (the procedure's older parameters only).
+        var admin = await ConsultancyLogin.SignInAsync(_host, "ADMIN1");
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/staff/dashboard/analytics?fresh=true")).StatusCode);
         Assert.False(ConsultancyLogin.Has(_host.Sql.Calls.Last(c => c.Name == "SP_V4_DASHBOARD_ANALYTICS").Args, "ScopeAgencies"));
     }
 
@@ -195,6 +200,7 @@ public sealed class ConsultancyMasterAdminTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await master.GetAsync(url)).StatusCode);
 
         GiveDashboards("main:financial");
+        OwnAgencies.Are(_host, "MASTER1", ["CO1"], "ZEDT1|Bronze");
         master = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
         var json = await master.GetFromJsonAsync<JsonElement>(url);
         Assert.Equal(["handholding"], json.GetProperty("tabs").EnumerateArray().Select(t => t.GetString()));

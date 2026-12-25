@@ -165,6 +165,7 @@ public sealed class AssessmentConsultancyTests : IDisposable
         _s.Sql.Procs["SP_MONITORING_GET_LIST"] = _ => FakeSql.Sets(
             [new { ZedId = Zed, Certification = "Silver", CertificationStatus = 8, NcCount = 1, TechExpert = "EXP1", TechExpertName = "Expert", BdsFromDate = "May 1, 2026" }],
             [new { NotStarted = 1, InProgress = 0, Qc = 0, Nc = 0, Rj = 0 }]);
+        OwnAgencies.Are(_s.Sql, "MADMIN", ["CO1"], Zed + "|Silver");
         var client = await _s.SignInAsync("MADMIN", 7);
         var row = (await client.GetFromJsonAsync<JsonElement>("/api/staff/monitoring?certification=Silver&status=2")).GetProperty("units")[0];
         Assert.Equal("Expert", row.GetProperty("TechExpertName").GetString());

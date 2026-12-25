@@ -31,6 +31,14 @@ public sealed record LoginScope(string? Sector, IReadOnlyList<string> Levels, IR
     /// </summary>
     public bool OwnAgenciesOnly { get; init; }
 
+    /// <summary>2026-12-25: whether an application is the login's own agencies': one of them has a part of it, or no agency has it yet.</summary>
+    public bool OwnsApplication(params string?[] agencies)
+    {
+        if (Agencies.Count == 0) return true;
+        var named = agencies.Where(a => !string.IsNullOrWhiteSpace(a)).ToList();
+        return named.Count == 0 ? OwnAgenciesOnly : named.Any(AllowsAgency);
+    }
+
     /// <summary>Whether an agency (Users.UserId) is inside the scope.</summary>
     public bool AllowsAgency(string? agencyId) =>
         Agencies.Count == 0 || (!string.IsNullOrWhiteSpace(agencyId) && Agencies.Contains(agencyId.Trim(), StringComparer.OrdinalIgnoreCase));

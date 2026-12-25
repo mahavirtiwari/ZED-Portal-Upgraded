@@ -58,6 +58,7 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
 
     /// <summary>GET api/staff/financial-dashboard?tab=&amp;fy=&amp;period=&amp;measure=&amp;module=&amp;state=&amp;district=&amp;level=&amp;size=&amp;gender=&amp;category=&amp;scheme=&amp;fresh=</summary>
     [HttpGet]
+    [OwnAgenciesFirst]
     public async Task<ActionResult<DashboardResponse>> Get([FromQuery] string? tab, [FromQuery] string? fy, [FromQuery] string? period, [FromQuery] string? measure,
         [FromQuery] string? module, [FromQuery] string? state, [FromQuery] string? district, [FromQuery] string? level, [FromQuery] string? size,
         [FromQuery] string? gender, [FromQuery] string? category, [FromQuery] string? scheme, [FromQuery] bool fresh, CancellationToken ct)
@@ -78,6 +79,7 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
 
     /// <summary>GET api/staff/financial-dashboard/cases?(the page's filters)&amp;pickModule=&amp;kind=&amp;month=&amp;pickState=&amp;age=: the cases behind a figure.</summary>
     [HttpGet("cases")]
+    [OwnAgenciesFirst]
     public async Task<ActionResult<CasesResponse>> Cases([FromQuery] string? tab, [FromQuery] string? fy, [FromQuery] string? period, [FromQuery] string? measure,
         [FromQuery] string? module, [FromQuery] string? state, [FromQuery] string? district, [FromQuery] string? level, [FromQuery] string? size,
         [FromQuery] string? gender, [FromQuery] string? category, [FromQuery] string? scheme, [FromQuery] string? pickModule, [FromQuery] string? kind,
@@ -247,7 +249,33 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
             states = scope.StateCodes.Count == 0 ? null : own.Count == 0 ? ["-"] : own;
         }
         var levels = scope.Levels.Select(l => LoginScope.BaseLevel(l) ?? l).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        return new FinScope(states, levels, tabs) { Units = await ScopeFilter.SectorUnitsAsync(HttpContext, ct) };
+        return new FinScope(states, levels, tabs) { Units = await ScopeFilter.SectorUnitsAsync(HttpContext, ct), Reach = await ReachAsync(scope, ct) };
+    }
+
+    /// <summary>The scheme applications an incentive verification agency has (desktop or onsite).</summary>
+    internal const string IncentiveAgenciesSql =
+        "SELECT CAST(Id AS bigint) AS Id, LTRIM(RTRIM(CertificationBodyUserId)) AS Desktop, LTRIM(RTRIM(OnsiteAgencyId)) AS Onsite FROM dbo.FinancialAssistance " +
+        "WHERE SchemeCode IS NOT NULL AND (NULLIF(LTRIM(RTRIM(CertificationBodyUserId)), '') IS NOT NULL OR NULLIF(LTRIM(RTRIM(OnsiteAgencyId)), '') IS NOT NULL);";
+
+    public sealed record IncentiveAgencyRow(long Id, string? Desktop, string? Onsite);
+
+    /// <summary>
+    /// 2026-12-25 (the user: a Master Admin sees "their Users dashboard only"): the amounts of the login's agencies. A payout: the agency
+    /// paid; a fee or subsidy: the application's agency (<see cref="ScopedUnits.AgencyUnitsAsync"/>); an incentive: the incentive agency that
+    /// verifies the application, when it has one (Financial Assistance and Technology Upgradation claims have none: always shown).
+    /// </summary>
+    private async Task<Func<FinEntry, bool>?> ReachAsync(LoginScope scope, CancellationToken ct)
+    {
+        if (scope.Agencies.Count == 0) return null;
+        var units = await HttpContext.RequestServices.GetRequiredService<ScopedUnits>().AgencyUnitsAsync(scope, ct);
+        var others = new HashSet<long>();
+        var incentives = scope.OwnAgenciesOnly && IncentivesAdmins.Is(CurrentUser);
+        if (incentives)
+            others = (await db.QuerySqlAsync<IncentiveAgencyRow>(IncentiveAgenciesSql, null, ct))
+                .Where(r => !scope.OwnsApplication(r.Desktop, r.Onsite)).Select(r => r.Id).ToHashSet();
+        return e => e.PartyId is { Length: > 0 } party ? scope.AllowsAgency(party)
+            : incentives ? e.Scheme is null || !others.Contains(e.Id)
+            : ScopeFilter.Allows(LoginScope.None, null, e.ZedId, e.Level, units);
     }
 
     /// <summary>

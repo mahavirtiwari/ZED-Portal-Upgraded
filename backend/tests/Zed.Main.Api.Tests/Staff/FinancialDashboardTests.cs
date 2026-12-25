@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Zed.Core.Http;
 using Zed.Core.Security;
 using Zed.Portal.Features.Incentives;
@@ -421,6 +422,7 @@ public sealed class FinancialDashboardTests : IDisposable
 
         _masterAccess = FinancialDashboardAccess.Stored;
         _masterStates = "27";
+        OwnAgencies.Are(_host, "MASTER1", ["AGY1"], "ZEDF1|Bronze", "ZEDF2|Silver");
         client = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
         var json = JsonDocument.Parse(await client.GetStringAsync(Url)).RootElement;
         Assert.Equal(20000m, json.GetProperty("summary").GetProperty("cards").GetProperty("total").GetDecimal());   // ZEDF2's fee only
@@ -438,6 +440,26 @@ public sealed class FinancialDashboardTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(Url + "?tab=all")).StatusCode);
         // Its pending TU (an incentive) is not counted: only the certification tab was read.
         Assert.Equal(0m, json.GetProperty("summary").GetProperty("cards").GetProperty("pending").GetDecimal());
+    }
+
+    /// <summary>2026-12-25: a Master Admin's own agencies' amounts; another's only with "Show all agencies" the Admin allowed.</summary>
+    [Fact]
+    public async Task A_master_admin_sees_its_own_agencies_amounts()
+    {
+        _settings[DashboardTypeAccess.Setting] = "MasterAdmin:financial";
+        OwnAgencies.Are(_host, "MASTER1", ["AGY1"], "ZEDF1|Bronze", "ZEDF2|Gold");   // ZEDF2's Silver is another agency's
+        var client = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        async Task<decimal> Total(string more = "") => JsonDocument.Parse(await client.GetStringAsync(Url + more)).RootElement
+            .GetProperty("summary").GetProperty("cards").GetProperty("total").GetDecimal();
+        Assert.Equal(15000m, await Total());
+        Assert.Equal(15000m, await Total("?all=true"));   // not allowed
+        Assert.DoesNotContain("ZEDF2", await client.GetStringAsync(Url + "/cases"));
+
+        _settings[DashboardTypeAccess.Setting] = "MasterAdmin:financial,MasterAdmin:all";
+        await _host.Services.GetRequiredService<Zed.Core.Data.IPortalSettings>().SetAsync("Test.Unused", null, "TEST");
+        Assert.Equal(15000m, await Total());
+        Assert.Equal(35000m, await Total("?all=true"));
+        Assert.Contains("ZEDF2", await client.GetStringAsync(Url + "/cases?all=true"));
     }
 
     [Fact]

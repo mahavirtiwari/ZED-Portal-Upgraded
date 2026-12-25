@@ -95,6 +95,9 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, Zed.C
 
     private static readonly string[] CountFields = ["NotStarted", "InProgress", "Qc", "Nc", "Rj"];
 
+    /// <summary>The stage (certification status) each of <see cref="CountFields"/> counts.</summary>
+    private static readonly (string Field, int Stage)[] CountStages = [("NotStarted", 2), ("InProgress", 3), ("Qc", 5), ("Nc", NonConformance), ("Rj", Rejected)];
+
     /// <summary>2026-11-18: the unit's contact (shown in full) and what <see cref="MonitoringInsights.Enrich"/> adds.</summary>
     private static readonly string[] InsightFields =
     [
@@ -118,7 +121,9 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, Zed.C
 
     public sealed record ExtendRequest(string? ZedId, string? Certification, int NoOfDays);
 
+    /// <remarks>2026-12-25: a Master Admin's own agencies' cases first (OwnAgenciesFirst); the actions on a case keep the login's own limits.</remarks>
     [HttpGet]
+    [OwnAgenciesFirst]
     public async Task<ActionResult<ListResponse>> List(
         [FromQuery] string? certification, [FromQuery] int? status, [FromQuery] string? ncClosingDate,
         [FromQuery] string? from, [FromQuery] string? to, CancellationToken ct)
@@ -202,12 +207,12 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, Zed.C
             foreach (var u in units)
                 u["SamePanCount"] = samePan.GetValueOrDefault(Zed.Portal.Features.Staff.Assessment.AssessmentInput.BaseZedId(u.Text("ZedId").Trim()));
         }
-        return new ListResponse(
-            units,
-            counts,
-            master,
-            facts is null ? null : MonitoringInsights.Stages(host.System, cases.Select(c => c.Insight), Consultancy ? ConsultancyStatuses : Statuses),
-            manDays);
+        var stages = facts is null ? null : MonitoringInsights.Stages(host.System, cases.Select(c => c.Insight), Consultancy ? ConsultancyStatuses : Statuses);
+        // 2026-12-25: the procedure counts the whole portal: a limited login's counts are those of its own cases.
+        if ((await HttpContext.LoginScopeAsync(ct)).IsLimited)
+            foreach (var (field, stage) in CountStages)
+                counts[field] = stages?.FirstOrDefault(s => s.Status == stage)?.Total ?? (status == stage ? units.Count : 0);
+        return new ListResponse(units, counts, master, stages, manDays);
     }
 
     /// <summary>The portal's levels (a Master Admin with a level scope: its levels).</summary>

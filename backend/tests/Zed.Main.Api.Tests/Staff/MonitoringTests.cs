@@ -12,6 +12,8 @@ public sealed class MonitoringTests : IDisposable
     public MonitoringTests()
     {
         SiteAssessmentTestUsers.Register(_host);
+        // The Master Admin (ADMIN1) sees its own agencies' cases (2026-12-25).
+        OwnAgencies.Are(_host, "ADMIN1", ["AGENCYDA"], "ZEDMSME000001|Silver", "ZEDMSME000004|Silver", "ZEDMSME000005|Bronze");
         // NC tab: ZEDMSME000001 Silver (NC1). Scheduled tab: ZEDMSME000003 Gold, status 8. Bronze unit in NC too.
         _host.Sql.Procs["SP_MONITORING_GET_LIST"] = args =>
         {
@@ -122,6 +124,7 @@ public sealed class MonitoringTests : IDisposable
     [Fact]
     public async Task Without_a_level_every_level_is_listed_and_the_counts_are_added()
     {
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Monitoring.MonitoringInsights.FactsPrefix] = _ => throw new MsmeSchemesTestSupport.FakeDbException("not readable");
         var client = await SignIn("ADMIN1");
         var body = await client.GetFromJsonAsync<JsonElement>("/api/staff/monitoring?status=4");
         var units = body.GetProperty("units").EnumerateArray().Select(u => u.GetProperty("ZedId").GetString()).ToList();
@@ -131,7 +134,8 @@ public sealed class MonitoringTests : IDisposable
         Assert.DoesNotContain(null, levels);
         Assert.Equal(levels.Count, levels.Distinct().Count());
         Assert.Contains("Silver", levels);
-        Assert.Equal(4 * levels.Count, body.GetProperty("counts").GetProperty("Nc").GetInt32());
+        // 2026-12-25: the login's own cases, not the procedure's count of the whole portal.
+        Assert.Equal(3, body.GetProperty("counts").GetProperty("Nc").GetInt32());
     }
 
     [Theory]

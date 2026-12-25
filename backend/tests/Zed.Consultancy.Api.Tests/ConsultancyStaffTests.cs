@@ -596,7 +596,8 @@ public sealed class ConsultancyStaffTests : IDisposable
         // 2026-11-21: the level cards come from the milestone rows (the procedure's payment-record counts said 0 for a live case).
         _host.Sql.Procs["SP_DASHBOARD_GET_DETAILS"] = _ => FakeSql.Sets([new { AssessmentAgencies = 4, SiteAssessors = 9, SilverM1PaymentDone = 0, SilverTotal = 0, BronzeTotal = 99 }]);
         _host.Sql.Queries["WITH HandholdingMilestones AS ("] = _ => [new { Level = "Silver", Total = 1, M1Paid = 1, M2Paid = 0, M3Paid = 0, M1Done = 0, M2Done = 0, M3Done = 0 }];
-        var master = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
+        // 2026-12-25: a Master Admin's own organisations' figures come from the dashboard's procedure; the Admin's are the whole portal's.
+        var master = await ConsultancyLogin.SignInAsync(_host, "ADMIN1");
         var m = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard");
         Assert.Equal(4, m.GetProperty("AssessmentAgencies").GetInt32());
         Assert.Equal(1, m.GetProperty("SilverTotal").GetInt32());

@@ -174,10 +174,12 @@ public sealed class SurveillanceStaffTests : IDisposable
     {
         _host.Sql.Procs["SP_DASHBOARD_GET_DETAILS"] = _ => FakeSql.Sets([new { BronzeTotal = 5, SaSilverNcRaised = 2, FaTotal = 9 }]);
         _host.Sql.Procs["SP_DASHBOARD_REGISTERED_MSME"] = _ => FakeSql.Sets([new { ZedId = "ZEDMSME1", SurveillanceNo = "2" }], [new { TotalCounts = 1 }]);
-        var master = await SurveillanceLogin.SignInAsync(_host, "MASTER1");
-        var d = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard");
+        // 2026-12-25: the Admin's are the whole portal's; a Master Admin's own agencies' come from the dashboard's procedure.
+        var admin = await SurveillanceLogin.SignInAsync(_host, "ADMIN1");
+        var d = await admin.GetFromJsonAsync<JsonElement>("/api/staff/dashboard");
         Assert.Equal(2, d.GetProperty("SaSilverNcRaised").GetInt32());
         Assert.False(d.TryGetProperty("FaTotal", out _));
+        var master = await SurveillanceLogin.SignInAsync(_host, "MASTER1");
         var reg = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/registered-msme");
         Assert.Equal("2", reg.GetProperty("rows")[0].GetProperty("SurveillanceNo").GetString());
         Assert.False(reg.GetProperty("rows")[0].TryGetProperty("FirstSurveDueDate", out _));

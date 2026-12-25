@@ -53,9 +53,18 @@ public sealed class MisFigures
     /// <summary>Every state code that has a figure.</summary>
     public IEnumerable<string> States => cells.Values.SelectMany(c => c.States.Keys).Where(s => s.Length > 0).Distinct();
 
+    /// <summary>2026-12-25: the figures of two sets of indicators as one.</summary>
+    public MisFigures With(MisFigures other)
+    {
+        var all = new MisFigures { Unavailable = Unavailable.Union(other.Unavailable, StringComparer.OrdinalIgnoreCase).ToList(), FrozenMonths = FrozenMonths.Union(other.FrozenMonths).ToHashSet() };
+        foreach (var (key, cell) in cells.Concat(other.cells)) all.cells[key] = cell;
+        return all;
+    }
+
+    /// <param name="snapshots">2026-12-25: false = every month counted live (a part of the units: a snapshot has the whole programme's).</param>
     /// <param name="live">The live counts of the system measures from a month (inclusive) to a month (exclusive) (the portal keeps them a few minutes).</param>
     public static async Task<MisFigures> LoadAsync(ISqlExecutor main, IReadOnlyList<MisStore.IndicatorRow> indicators, IReadOnlyList<DateTime> months,
-        DateTime today, Func<IReadOnlyList<MisMeasure>, DateTime, DateTime, Task<MisMeasures.Result>> live, ILogger log, CancellationToken ct)
+        DateTime today, Func<IReadOnlyList<MisMeasure>, DateTime, DateTime, Task<MisMeasures.Result>> live, ILogger log, CancellationToken ct, bool snapshots = true)
     {
         var wanted = months.Select(m => MisPeriod.MonthStart(m)).Where(m => m <= MisPeriod.MonthStart(today)).Distinct().Order().ToList();
         var figures = new MisFigures();
@@ -63,10 +72,10 @@ public sealed class MisFigures
         var from = wanted[0];
         var to = wanted[^1].AddMonths(1);
 
-        var snapshots = (await MisStore.SnapshotsAsync(main, log, ct)).Where(s => wanted.Contains(s.MonthStart.Date)).ToList();
-        var frozen = snapshots.Select(s => s.MonthStart.Date).ToHashSet();
-        var values = snapshots.Count == 0 ? [] : await main.QuerySqlAsync<MisStore.SnapshotValueRow>(MisStore.SnapshotValuesSql, new { From = from, To = to }, ct);
-        var monthOf = snapshots.ToDictionary(s => s.SnapshotId, s => s.MonthStart.Date);
+        var taken = snapshots ? (await MisStore.SnapshotsAsync(main, log, ct)).Where(s => wanted.Contains(s.MonthStart.Date)).ToList() : [];
+        var frozen = taken.Select(s => s.MonthStart.Date).ToHashSet();
+        var values = taken.Count == 0 ? [] : await main.QuerySqlAsync<MisStore.SnapshotValueRow>(MisStore.SnapshotValuesSql, new { From = from, To = to }, ct);
+        var monthOf = taken.ToDictionary(s => s.SnapshotId, s => s.MonthStart.Date);
         foreach (var g in values.GroupBy(v => (v.IndicatorId, Month: monthOf.GetValueOrDefault(v.SnapshotId))))
         {
             if (g.Key.Month == default) continue;

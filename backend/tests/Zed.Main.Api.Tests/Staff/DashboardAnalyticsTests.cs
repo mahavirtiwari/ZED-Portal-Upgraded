@@ -118,7 +118,14 @@ public sealed class DashboardAnalyticsTests : IDisposable
         var args = _host.LastCall(Proc).Args;
         Assert.Equal("9,7", FakeSql.Arg(args, "ScopeStates"));
         Assert.Equal("UTTAR PRADESH,DELHI", FakeSql.Arg(args, "ScopeStateNames"));
-        Assert.Null(FakeSql.Arg(args, "ScopeAgencies"));
+        // 2026-12-25: a Master Admin its own agencies (none here: nothing of anybody's), and the cases no agency has yet (the closing comma).
+        Assert.Equal("-,", FakeSql.Arg(args, "ScopeAgencies"));
+        OwnAgencies.Are(_host, "MASTER1", ["AGENCY7", "AGENCY8"]);
+        await scoped.GetFromJsonAsync<StaffDashboardController.AnalyticsResponse>("/api/staff/dashboard/analytics");
+        Assert.Equal("AGENCY7,AGENCY8,", FakeSql.Arg(_host.LastCall(Proc).Args, "ScopeAgencies"));
+        // "Show all agencies" only when the Admin allowed it.
+        await scoped.GetFromJsonAsync<StaffDashboardController.AnalyticsResponse>("/api/staff/dashboard/analytics?all=true&state=BIHAR");
+        Assert.Equal("AGENCY7,AGENCY8,", FakeSql.Arg(_host.LastCall(Proc).Args, "ScopeAgencies"));
 
         var subRow = new
         {
@@ -178,7 +185,7 @@ public sealed class DashboardAnalyticsTests : IDisposable
         Assert.Equal(2, Calls());
 
         // Another portal-wide user shares the figures; an agency gets its own (its cards count its allotments).
-        await (await _host.SignInAsync("MASTER1")).GetFromJsonAsync<StaffDashboardController.AnalyticsResponse>("/api/staff/dashboard/analytics?state=BIHAR");
+        await (await _host.SignInAsync("ADMIN1")).GetFromJsonAsync<StaffDashboardController.AnalyticsResponse>("/api/staff/dashboard/analytics?state=BIHAR");
         Assert.Equal(2, Calls());
         await (await _host.SignInAsync("AGENCY1")).GetFromJsonAsync<StaffDashboardController.AnalyticsResponse>("/api/staff/dashboard/analytics?state=BIHAR");
         Assert.Equal(3, Calls());

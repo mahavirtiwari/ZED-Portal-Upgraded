@@ -273,6 +273,7 @@ public sealed class AssessmentSurveillanceTests : IDisposable
             [new { ZedId = Zed, Certification = "Silver", CertificationStatus = 8, SurveillanceNo = "1st Surveillance", SameUdyamAddress = 2,
                    DocVerifiAllot = "October 1, 2026" }],
             [new { NotStarted = 1, InProgress = 0, Qc = 0, Nc = 0, Rj = 0 }]);
+        OwnAgencies.Are(_s.Sql, "MADMIN", ["ZEDAA0001"], Zed + "|Silver");
         var client = await _s.SignInAsync("MADMIN", 7);
         var row = (await client.GetFromJsonAsync<JsonElement>("/api/staff/monitoring?certification=Silver&status=2")).GetProperty("units")[0];
         Assert.Equal("1st Surveillance", row.GetProperty("SurveillanceNo").GetString());

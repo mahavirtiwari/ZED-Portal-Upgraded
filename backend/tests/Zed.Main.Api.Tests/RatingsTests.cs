@@ -554,6 +554,8 @@ public sealed class RatingsTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await without.GetAsync("/api/staff/ratings/admin/leaderboard")).StatusCode);
 
         access = "main:ratings";
+        OwnAgencies.Are(_host, "MASTER1", ["AG1"]);
+        _host.Sql.Queries[Zed.Portal.Features.Feedback.FeedbackViewAccess.TeamSql] = _ => ["AS1"];
         var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
         Assert.Equal(HttpStatusCode.OK, (await master.GetAsync("/api/staff/ratings/admin/leaderboard?type=AssessmentAgency")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await master.GetAsync("/api/staff/ratings/admin/comments?type=Assessor&system=Main&id=AS1")).StatusCode);
