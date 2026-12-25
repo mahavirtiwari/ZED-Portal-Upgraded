@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { photoTime } from '../date-text';
 import { RouterLink } from '@angular/router';
 import { AuthService, apiErrorMessage } from '@zed/shared';
 import { TextPipe, t } from '../../content/page-text';
@@ -19,12 +20,12 @@ interface ProfileCard {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "02 Dec 2026" (with ", 10:15" when asked); '' when not a date. The server's times are India time without a zone. */
+/** "02 Dec 2026" (with ", 10:15 AM" when asked); '' when not a date. The server's times are India time without a zone. */
 export function profileDate(value: string | null | undefined, withTime = false): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(value ?? '');
   if (!m) return '';
   const day = `${m[3]} ${MONTHS[Number(m[2]) - 1] ?? ''} ${m[1]}`;
-  return withTime && m[4] ? `${day}, ${m[4]}:${m[5]}` : day;
+  return withTime ? photoTime(value) : day;
 }
 
 /**
@@ -40,7 +41,7 @@ export function profileDate(value: string | null | undefined, withTime = false):
   imports: [RouterLink, TextPipe, CaseHeader, DashIcon],
   template: `
     <zed-case-header [crumbs]="crumbs()" [title]="title()" [chips]="chips()">
-      <button type="button" class="btn btn-ph" [disabled]="loading()" (click)="load(true)"><zed-dash-icon name="refresh" [size]="16" />{{ 'Refresh' | t: 'staff.profile.refreshButton' }}</button>
+      <button type="button" class="btn btn-primary refresh-link" [disabled]="loading()" (click)="load(true)"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.profile.refreshButton' }}</button>
       <a class="btn btn-primary" routerLink="/staff/change-password">{{ 'Change Password' | t: 'staff.profile.changePasswordLink' }}</a>
     </zed-case-header>
     @if (error()) {

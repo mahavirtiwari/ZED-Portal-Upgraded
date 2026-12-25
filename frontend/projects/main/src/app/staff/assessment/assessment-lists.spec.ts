@@ -797,12 +797,12 @@ describe('assessment list pages', () => {
     expect(heads).not.toContain('Assessor');
     // 2026-12-11 (legacy comparison): Rows per page goes up to 200, as the old Completed / Rejected pages.
     expect([...el.querySelectorAll<HTMLOptionElement>('.zp-size select option')].map((o) => o.value)).toEqual(['10', '20', '50', '100', '200']);
-    expect(el.textContent).toContain('May 1, 2024');
+    expect(el.textContent).toContain('01 May 2024');
     // 2026-11-21 (Assessor UI audit): a certified Bronze unit's completion falls back to the date it was certified, and the
     // assessor opens its own unit read-only from the row menu.
     const cells = [...el.querySelectorAll('tbody tr td')].map((td) => td.textContent!.replace(/\s+/g, ' ').trim());
     // 2026-12-01 (4be7baa4): each date line starts with its part (DA / SA).
-    expect(cells.some((c) => c.includes('DA') && c.includes('November 14, 2026'))).toBe(true);
+    expect(cells.some((c) => c.includes('DA') && c.includes('14 Nov 2026'))).toBe(true);
     // 2026-12-03 (the user): no Assessment details, no actions column, no duplicates column or tile for an assessor.
     expect(heads).not.toContain('Actions');
     expect(heads).not.toContain('Dup.');

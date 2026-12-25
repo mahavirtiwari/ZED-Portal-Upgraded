@@ -56,7 +56,7 @@ import { baseZedId } from '../unit-email-search';
         <div class="qo-hbox">
         <ol class="qo-history" data-qo-history>
           @for (h of o.history; track $index) {
-            <li [attr.data-kind]="h.kind"><div class="qo-hline"><b>{{ stepTitle(o, $index) }}</b><span>{{ h.at | date: 'd MMM yyyy, h:mm a' }}</span><span>{{ h.byName || h.by }}</span></div>@if (h.text) { <div class="qo-htext">{{ h.text }}</div> }</li>
+            <li [attr.data-kind]="h.kind"><div class="qo-hline"><b>{{ stepTitle(o, $index) }}</b><span>{{ h.at | date: 'dd MMM yyyy, hh:mm a' }}</span><span>{{ h.byName || h.by }}</span></div>@if (h.text) { <div class="qo-htext">{{ h.text }}</div> }</li>
           }
         </ol>
         <div class="qo-times">

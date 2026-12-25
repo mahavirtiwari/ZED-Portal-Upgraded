@@ -43,12 +43,12 @@ export function money(v: number | null | undefined): string {
   return Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 }
 
-/** A date of the API (ISO) as dd-MMM-yyyy. */
+/** A date of the API (ISO) as "20 Nov 2026". */
 export function day(v: string | null | undefined): string {
   if (!v) return '';
   const d = new Date(v);
   if (Number.isNaN(d.getTime())) return v;
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-');
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 /** What a pop-up does once confirmed: the server's message (shown as a toast). */

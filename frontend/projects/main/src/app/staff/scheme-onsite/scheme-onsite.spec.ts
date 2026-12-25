@@ -117,7 +117,7 @@ describe('scheme onsite verification pages', () => {
     });
     await settle();
     expect(el.textContent).toContain('Onsite verification');
-    expect(el.querySelector('[data-visit]')!.textContent).toContain('20-Nov-2026');
+    expect(el.querySelector('[data-visit]')!.textContent).toContain('20 Nov 2026');
     // The representative's mobile in full (signed-in page).
     expect(el.textContent).toContain('R Sharma · 9876543210');
     expect(el.querySelector('[data-onsite="eligible"]')!.textContent).toContain('45,000');

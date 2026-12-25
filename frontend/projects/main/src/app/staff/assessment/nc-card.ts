@@ -1,4 +1,5 @@
 import { t } from '../../content/page-text';
+import { dateText } from '../date-text';
 import { flag, num, text } from './assessment-shared';
 import { Checkpoint, CheckpointAnswer, CheckpointValue } from './checkpoint-dialog';
 import { answerLabel } from './cp-answer';
@@ -43,7 +44,7 @@ export function ncReplyFiles(rows: readonly Row[], track = false, round = 0): Cp
       const date = text(e, 'SyncedDate');
       const ev: CpEvidence = {
         name: text(e, 'EvidenceName') || t('staff.ncCard.file', 'File sent by the unit'),
-        detail: date ? t('staff.ncCard.sent', 'Sent {date}', { date }) : t('staff.ncCard.sentByUnit', 'Sent by the unit'),
+        detail: date ? t('staff.ncCard.sent', 'Sent {date}', { date: dateText(date) }) : t('staff.ncCard.sentByUnit', 'Sent by the unit'),
         url, photo: PICTURE.test(url),
       };
       // 2026-12-22 (migration 0264): a reply document of round `round` carries its row id, recorded when the assessor opens it.

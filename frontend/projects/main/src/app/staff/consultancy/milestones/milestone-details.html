@@ -293,7 +293,7 @@
                             <div class="cpk-st-h">
                               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z" /><circle cx="12" cy="10" r="2.2" /></svg>
                               <span>{{ 'Milestone 1 · Baseline diagnostic study' | t: 'staff.milestoneDetails.parameters.panel.diagnostic' }}</span>
-                              @if (t(r, 'BaselineDate')) { <small>{{ 'Submitted {date}' | t: 'staff.milestoneDetails.parameters.panel.submitted' : { date: t(r, 'BaselineDate') } }}</small> }
+                              @if (t(r, 'BaselineDate')) { <small>{{ 'Submitted {date}' | t: 'staff.milestoneDetails.parameters.panel.submitted' : { date: (t(r, 'BaselineDate') | dates) } }}</small> }
                             </div>
                             <div class="cpk-blk mp-cps">
                               <div class="cpk-lbl">{{ 'Checkpoints' | t: 'staff.milestoneDetails.parameters.panel.checkpoints' }}</div>
@@ -345,7 +345,7 @@
                             <div class="cpk-st-h">
                               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8" /><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" /></svg>
                               <span>{{ 'Milestone 1 · Handholding action plan' | t: 'staff.milestoneDetails.parameters.panel.plan' }}</span>
-                              @if (t(r, 'HActionPlanDate')) { <small>{{ 'Submitted {date}' | t: 'staff.milestoneDetails.parameters.panel.submitted' : { date: t(r, 'HActionPlanDate') } }}</small> }
+                              @if (t(r, 'HActionPlanDate')) { <small>{{ 'Submitted {date}' | t: 'staff.milestoneDetails.parameters.panel.submitted' : { date: (t(r, 'HActionPlanDate') | dates) } }}</small> }
                             </div>
                             <ng-container [ngTemplateOutlet]="kvBullets" [ngTemplateOutletContext]="{ r, s, type: 'HandholdingActionPlan', label: ('Action items' | t: 'staff.cpCard.actions') }" />
                             <ng-container [ngTemplateOutlet]="kvField" [ngTemplateOutletContext]="{ r, f: 'EstimatedTimeInDays', label: ('Estimated time' | t: 'staff.milestoneDetails.parameters.panel.estimated'), days: true }" />
@@ -357,7 +357,7 @@
                             <div class="cpk-st-h">
                               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" /><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" /></svg>
                               <span>{{ 'Milestone 1 · Technology intervention' | t: 'staff.milestoneDetails.parameters.panel.technology' }}</span>
-                              @if (t(r, 'InterventionDate')) { <small>{{ 'Submitted {date}' | t: 'staff.milestoneDetails.parameters.panel.submitted' : { date: t(r, 'InterventionDate') } }}</small> }
+                              @if (t(r, 'InterventionDate')) { <small>{{ 'Submitted {date}' | t: 'staff.milestoneDetails.parameters.panel.submitted' : { date: (t(r, 'InterventionDate') | dates) } }}</small> }
                             </div>
                             <ng-container [ngTemplateOutlet]="kvBullets" [ngTemplateOutletContext]="{ r, type: 'TechnologyIntervention', label: ('Suggested technology' | t: 'staff.milestoneDetails.parameters.panel.suggested') }" />
                             <ng-container [ngTemplateOutlet]="kvField" [ngTemplateOutletContext]="{ r, f: 'Intervention', label: ('Rationale' | t: 'staff.milestoneDetails.parameters.panel.rationale') }" />

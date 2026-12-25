@@ -40,7 +40,7 @@ describe('ChecklistRecords', () => {
     expect(steps.map((s) => s.getAttribute('data-record'))).toEqual(['2', '1']);
     const text = (s: HTMLElement, k: string) => s.querySelector(`[data-${k}]`)!.textContent!.trim();
     expect([text(steps[0], 'title'), text(steps[0], 'stage'), text(steps[0], 'who'), text(steps[0], 'role'), text(steps[0], 'at')])
-      .toEqual(['Agency quality check', 'Site', 'QCI', 'Agency', '1 Dec 2026, 12:40']);
+      .toEqual(['Agency quality check', 'Site', 'QCI', 'Agency', '01 Dec 2026, 12:40 PM']);
     expect(steps[1].querySelector('[data-stage]')!.classList).toContain('desk');
     expect(steps[1].querySelector('.cr-tog')!.textContent).toContain('1 item ticked');
     expect(el.querySelector('.cr-items')).toBeNull();

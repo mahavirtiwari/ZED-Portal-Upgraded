@@ -1,4 +1,5 @@
 import { TrackerStep } from '../../msme/shared/step-tracker';
+import { DatesPipe } from '../date-text';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { DETAILS_STYLES, text } from '../assessment/assessment-shared';
 import { ReviewActionsBar } from '../monitoring/review-actions';
@@ -37,7 +38,7 @@ interface Block<T> {
  */
 @Component({
   selector: 'zed-sa-surveillance-tab',
-  imports: [ReviewActionsBar, RequirementVideo, CaseSummary, BeforeAccept, TextPipe],
+  imports: [ReviewActionsBar, RequirementVideo, CaseSummary, BeforeAccept, TextPipe, DatesPipe],
   templateUrl: './sa-surveillance.html',
   styles: [DETAILS_STYLES, `
     .surveillance-assessment { width: 200px; overflow: auto; vertical-align: middle !important; text-align: center; background-color: #f9cc53; }

@@ -274,7 +274,7 @@
                               <div class="zp-photo">
                                 @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="view(pp.url)"><img [src]="pp.url" alt="" /></button> }
                                 <span>{{ pp.name }}</span>
-                                <span class="zp-muted">{{ 'Generated at {date}' | t: 'staff.saDetails.surveillance.params.photo.generated.text' : { date: pp.createdDate } }}</span>
+                                <span class="zp-muted">{{ 'Generated at {date}' | t: 'staff.saDetails.surveillance.params.photo.generated.text' : { date: (pp.createdDate | dates) } }}</span>
                               </div>
                             }
                           </div>
@@ -287,7 +287,7 @@
                             </div>
                           </div>
                           <div class="zp-remarks">
-                            <div class="zp-label">{{ 'Assessor remarks' | t: 'staff.saDetails.surveillance.params.original.remarks.label' }} @if (t(r, 'SaUpdatedDate')) { <span class="zp-muted">· {{ t(r, 'SaUpdatedDate') }}</span> }</div>
+                            <div class="zp-label">{{ 'Assessor remarks' | t: 'staff.saDetails.surveillance.params.original.remarks.label' }} @if (t(r, 'SaUpdatedDate')) { <span class="zp-muted">· {{ t(r, 'SaUpdatedDate') | dates }}</span> }</div>
                             <div class="zp-row"><span style="white-space: pre-line">{{ t(r, 'SaAssessorRemarks') || '—' }}</span></div>
                           </div>
                         </div>
@@ -306,7 +306,7 @@
                             <div class="zp-photo">
                               @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="view(pp.url)"><img [src]="pp.url" alt="" /></button> }
                               <span>{{ pp.name }}</span>
-                              <span class="zp-muted">{{ 'Generated at {date}' | t: 'staff.saDetails.surveillance.params.photo.generated.text' : { date: pp.createdDate } }}</span>
+                              <span class="zp-muted">{{ 'Generated at {date}' | t: 'staff.saDetails.surveillance.params.photo.generated.text' : { date: (pp.createdDate | dates) } }}</span>
                             </div>
                           }
                         </div>
@@ -326,7 +326,7 @@
                       </div>
                     </div>
                     <div class="zp-remarks">
-                      <div class="zp-label">{{ 'Surveillance assessor remarks' | t: 'staff.saDetails.surveillance.params.remarks.label' }} @if (t(sv, 'SaUpdatedDate')) { <span class="zp-muted">· {{ t(sv, 'SaUpdatedDate') }}</span> }</div>
+                      <div class="zp-label">{{ 'Surveillance assessor remarks' | t: 'staff.saDetails.surveillance.params.remarks.label' }} @if (t(sv, 'SaUpdatedDate')) { <span class="zp-muted">· {{ t(sv, 'SaUpdatedDate') | dates }}</span> }</div>
                       <div class="zp-row">
                         <span style="white-space: pre-line">{{ t(sv, 'SaAssessorRemarks') || '—' }}</span>
                         @if (review().editRemarks) {

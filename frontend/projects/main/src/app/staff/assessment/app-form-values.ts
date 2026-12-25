@@ -79,7 +79,7 @@ export interface AppFormValues {
                       <a [href]="api(u)" target="_blank" rel="noopener" data-photo><img class="afv-photo" [src]="api(u)" [alt]="'{field} {number}' | t: 'staff.appFormValues.photoAlt' : { field: v.label, number: i + 1 }" /></a>
                     }
                   } @else { {{ v.value }} }
-                  @if (v.updatedOn) { <small class="text-muted d-block">{{ v.updatedOn | date: 'dd-MM-yyyy HH:mm' }}</small> }
+                  @if (v.updatedOn) { <small class="text-muted d-block">{{ v.updatedOn | date: 'dd MMM yyyy, hh:mm a' }}</small> }
                 </td>
               </tr>
             }

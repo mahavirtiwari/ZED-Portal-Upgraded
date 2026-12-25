@@ -268,7 +268,7 @@ describe('SaDetailsPage', () => {
       .toEqual(['sa-date', 'open-meeting', 'close-meeting', 'sa-submitted', 'nc1-raised', 'nc1-replied', 'completed', 'certificate']);
     expect(el.querySelector('[data-card="site"]')!.textContent).toContain('Site assessment scheduled on');
     expect(el.querySelector('[data-card="site"]')!.textContent).not.toContain('Distance from the unit location');
-    expect(value('sa-submitted')).toContain('November 10, 2026 05:40 PM');
+    expect(value('sa-submitted')).toContain('10 Nov 2026, 05:40 PM');
     expect(value('nc1-raised')).toContain('11 Nov 2026');
     expect(value('nc1-replied')).toContain('12 Nov 2026');
     expect(value('certificate')).toContain('14 Nov 2026');
@@ -1533,9 +1533,9 @@ describe('SaDetailsPage (surveillance)', () => {
     ]);
     const overview = rows();
     expect(overview).toContain('Unit Name Original Unit');
-    expect(overview).toContain('Certification Date May 20, 2025');
+    expect(overview).toContain('Certification Date 20 May 2025');
     expect(overview).toContain('Mode of Assessment Remote Assessment');
-    expect(overview).toContain('Surveillance Non-Conformance 1 Raised On September 3, 2026');
+    expect(overview).toContain('Surveillance Non-Conformance 1 Raised On 03 Sep 2026');
     expect(overview).toContain('Surveillance Agency Name AGENCYSV Agency SV');
     expect(overview).toContain('Surveillance Assessor Name ASR1 Lead One');
     expect(overview).not.toContain('Site Assessment Date');
@@ -1586,7 +1586,7 @@ describe('SaDetailsPage (surveillance)', () => {
   it('shows MasterAdmin the ONSITE blocks and the site assessment of the original certification', async () => {
     await open(surveillanceDetails({ role: 'MasterAdmin', permissions: { review: NO_REVIEW, canWithdrawExemption: false, assessorOnCurrentPortal: false } }));
     const overview = rows();
-    expect(overview).toContain('Site Assessment Date May 5, 2025');
+    expect(overview).toContain('Site Assessment Date 05 May 2025');
     expect(overview).toContain('Agency Name AG0 Original Agency');
     expect(el.querySelector<HTMLAnchorElement>('a[href="https://www.google.com/maps?q=28.7,77.3"]')).not.toBeNull();
 

@@ -30,7 +30,7 @@ export interface RemarksTrailEntry {
                 @else if (e.kind === 'Rejection') { {{ 'Sent back from the rejection by {by}' | t: 'staff.remarksTrail.rejection' : { by: e.by ?? '' } }} }
                 @else { {{ 'Sent back by {by}' | t: 'staff.remarksTrail.sentBack' : { by: e.by ?? '' } }} }
               </b>
-              @if (e.at) { <span class="rt-when">{{ e.at | date: 'd MMM y, HH:mm' }}</span> }
+              @if (e.at) { <span class="rt-when">{{ e.at | date: 'dd MMM yyyy, hh:mm a' }}</span> }
             </div>
             <div class="rt-text">{{ e.remarks || ('No remarks given.' | t: 'staff.remarksTrail.none') }}</div>
           </div>

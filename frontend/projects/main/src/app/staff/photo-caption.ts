@@ -1,5 +1,6 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { TextPipe } from '../content/page-text';
+import { photoTime } from './date-text';
 import { distanceM, distanceText } from './case-overview/case-overview';
 
 /**
@@ -8,47 +9,7 @@ import { distanceM, distanceText } from './case-overview/case-overview';
  */
 export const EVIDENCE_NAME_MAX = 100;
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const pad = (n: number) => String(n).padStart(2, '0');
-
-/**
- * A photo's time as "02 Dec 2026, 05:57 PM": read from the stored texts ("December 02, 2026 05:57 PM", the apps'
- * "Dec 2, 2026 5:57 PM", the legacy "December 02, 2026 17:57 PM", or ISO "2026-12-02T17:57:00"); any other text as it is.
- */
-export function photoTime(raw: string | null | undefined): string {
-  const s = (raw ?? '').trim();
-  if (!s) return '';
-  const words = /^([A-Za-z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?)?$/.exec(s);
-  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(s);
-  let y: number, mo: number, d: number, h: number | null = null, mi = 0, ampm: string | null = null;
-  if (words) {
-    mo = MONTHS.findIndex((m) => m.toLowerCase() === words[1].slice(0, 3).toLowerCase());
-    if (mo < 0) return s;
-    d = +words[2];
-    y = +words[3];
-    if (words[4] != null) {
-      h = +words[4];
-      mi = +words[5];
-      ampm = words[6]?.toUpperCase() ?? null;
-    }
-  } else if (iso) {
-    y = +iso[1];
-    mo = +iso[2] - 1;
-    d = +iso[3];
-    if (iso[4] != null) {
-      h = +iso[4];
-      mi = +iso[5];
-    }
-  } else return s;
-  const date = `${pad(d)} ${MONTHS[mo]} ${y}`;
-  if (h == null) return date;
-  // A 24-hour clock (or a legacy "17:57 PM") on the 12-hour clock.
-  if (h > 12 || ampm == null) {
-    ampm = h >= 12 ? 'PM' : 'AM';
-    h = h % 12 || 12;
-  }
-  return `${date}, ${pad(h)}:${pad(mi)} ${ampm}`;
-}
+export { photoTime };
 
 /** "28.56858, 77.21986" (5 decimals); null when either is missing, not a number, or both are 0 (no fix). */
 export function photoCoordinates(lat: string | number | null | undefined, lng: string | number | null | undefined): string | null {

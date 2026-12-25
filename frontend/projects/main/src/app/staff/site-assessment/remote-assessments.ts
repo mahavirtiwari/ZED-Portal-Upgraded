@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { DatesPipe } from '../date-text';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ClientConfigService, apiErrorMessage } from '@zed/shared';
@@ -36,11 +37,11 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
  */
 @Component({
   selector: 'zed-staff-remote-assessments',
-  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, TextPipe, DashIcon, StatusFilter],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, TextPipe, DashIcon, StatusFilter, DatesPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()">
-      <button type="button" class="btn btn-ph refresh-link" (click)="load()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.remoteAssessments.refreshButton' }}</button>
+      <button type="button" class="btn btn-primary refresh-link" (click)="load()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.remoteAssessments.refreshButton' }}</button>
     </zed-page-head>
     <zed-list-counts [counts]="consultancy ? milestoneCounts() : counts()" [selected]="stage() ?? 'all'" [label]="'Units by status' | t: 'staff.remoteAssessments.counts.aria'" (pick)="pickStage($event.key)" />
 
@@ -135,7 +136,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
                 <td class="unit-cell"><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
                 <td><zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" [bold]="false" /><span class="sub">{{ s['CertificationBodyUserId'] }}</span></td>
                 <td><span class="chip is-info">{{ modeName(mode(s)) }}</span></td>
-                <td class="text-nowrap">{{ s['AssessmentDate'] }}</td>
+                <td class="text-nowrap">{{ s['AssessmentDate'] | dates }}</td>
                 <td><span [class]="'chip ' + stateOf(s).tone">{{ stateOf(s).label }}</span></td>
                 <td class="text-end text-nowrap">
                   <div class="ra-btns">

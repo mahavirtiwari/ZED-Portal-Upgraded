@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { DatesPipe } from '../date-text';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { t, TextPipe } from '../../content/page-text';
@@ -164,7 +165,7 @@ export function headFacts(cards: CaseCard[], keys?: string[]): CaseCell[] {
  */
 @Component({
   selector: 'zed-case-header',
-  imports: [RouterLink, TextPipe],
+  imports: [RouterLink, TextPipe, DatesPipe],
   host: { class: 'd-block zc-head' },
   template: `
     <div class="zc-head-top">
@@ -196,7 +197,7 @@ export function headFacts(cards: CaseCard[], keys?: string[]): CaseCell[] {
         @for (f of facts(); track $index) {
           <div class="zc-fact" [attr.data-fact]="f.key || null">
             <dt>{{ f.label }}</dt>
-            <dd>{{ f.value }}@if (f.sub && f.sub !== f.value) {&ngsp;<em>{{ f.sub }}</em>}</dd>
+            <dd>{{ f.value | dates }}@if (f.sub && f.sub !== f.value) {&ngsp;<em>{{ f.sub | dates }}</em>}</dd>
           </div>
         }
       </dl>
@@ -334,7 +335,7 @@ export function mapPoints(cards: CaseCard[]): MapPoint[] {
  */
 @Component({
   selector: 'zed-case-summary',
-  imports: [SamePanCount, TextPipe, PersonLink],
+  imports: [SamePanCount, TextPipe, PersonLink, DatesPipe],
   host: { class: 'zc-summary' },
   // 2026-12-16 (the user: separate maps for separate milestones): a map per point, two to a row, the unit's first. Here, not in
   // the global _case-overview.scss, to keep the portals' start-up bundle under its 1 MB budget.
@@ -377,7 +378,7 @@ export function mapPoints(cards: CaseCard[]): MapPoint[] {
                         } @else if (c.chip) {
                           <span [class]="'zc-res ' + c.chip">{{ c.value || '—' }}</span>
                         } @else {
-                          <span [class.zc-strong]="c.strong">{{ c.value }}</span>
+                          <span [class.zc-strong]="c.strong">{{ c.value | dates }}</span>
                           @if (c.sub) {&ngsp;<small class="zc-sub">{{ c.sub }}</small> }
                         }
                         @if (c.link; as ln) { <a class="btn btn-primary btn-sm zc-btn" [href]="ln.url" target="_blank" rel="noopener noreferrer">{{ ln.label }}</a> }

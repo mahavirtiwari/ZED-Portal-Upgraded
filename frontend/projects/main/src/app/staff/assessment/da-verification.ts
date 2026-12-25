@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
@@ -37,11 +38,11 @@ import { StatusFilter, byStatus, statusOptions } from '../status-filter';
  */
 @Component({
   selector: 'zed-staff-da-verification',
-  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, ContentTextComponent, PageHead, ChipFilter, RowMenu, ConfirmDialog, TextPipe, SentBackNoteComponent, StatusFilter],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, ContentTextComponent, PageHead, ChipFilter, RowMenu, ConfirmDialog, TextPipe, SentBackNoteComponent, StatusFilter, DashIcon],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()">
-      <button type="button" class="btn btn-ph" (click)="load()">{{ 'Refresh' | t: 'staff.daVerification.refreshButton' }}</button>
+      <button type="button" class="btn btn-primary refresh-link" (click)="load()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.daVerification.refreshButton' }}</button>
     </zed-page-head>
     <!-- 2026-12-15 (approved redesign): one toolbar — the stages as chips with their counts, the level and the search. -->
     <div class="zed-card dv-bar">

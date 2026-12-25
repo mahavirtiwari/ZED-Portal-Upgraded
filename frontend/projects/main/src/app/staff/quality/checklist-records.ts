@@ -32,7 +32,7 @@ import { TextPipe } from '../../content/page-text';
                 <div class="cr-r1">
                   <b data-title>{{ r.title }}</b>
                   @if (r.stage) { <span class="cr-stage" [class.desk]="r.stage === 'Desktop'" data-stage>{{ r.stage }}</span> }
-                  @if (r.at) { <span class="cr-when" data-at>{{ r.at | date: 'd MMM y, HH:mm' }}</span> }
+                  @if (r.at) { <span class="cr-when" data-at>{{ r.at | date: 'dd MMM yyyy, hh:mm a' }}</span> }
                 </div>
                 <div class="cr-r2">
                   @if (r.byName) { <span data-who>{{ r.byName }}</span> }

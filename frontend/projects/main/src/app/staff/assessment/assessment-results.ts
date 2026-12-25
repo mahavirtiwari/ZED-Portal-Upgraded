@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { DatesPipe } from '../date-text';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService, apiErrorMessage } from '@zed/shared';
@@ -68,7 +69,7 @@ const EXPORT_LIMIT = 10_000;
  */
 @Component({
   selector: 'zed-staff-assessment-results',
-  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, RowMenu, AllotDialog, LevelMedal, DashIcon, TextPipe],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, RowMenu, AllotDialog, LevelMedal, DashIcon, TextPipe, DatesPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="heading()" [subtitle]="subtitle()">
@@ -295,7 +296,7 @@ const EXPORT_LIMIT = 10_000;
                     }
                   </td>
                 }
-                <td class="text-nowrap">{{ col(s, 'CertificationStatusDate') }}</td>
+                <td class="text-nowrap">{{ col(s, 'CertificationStatusDate') | dates }}</td>
                 <td class="text-end text-nowrap">
                   @if (recTech(s); as k) {
                     <a [routerLink]="['/staff/consultancy/technology', col(s, 'ZedId'), col(s, 'Certification')]" target="_blank" rel="noopener" class="btn btn-sm rs-act"
@@ -335,12 +336,12 @@ const EXPORT_LIMIT = 10_000;
                 @if (isAssessor()) {
                   <!-- 2026-12-01: each line named DA / SA (the part it is the date of). -->
                   <td class="stack">
-                    @if (col(s, 'DeskAssessment') === 'D') { <div><span class="rs-part">{{ 'DA' | t: 'staff.assessmentResults.row.daShort' }}</span>{{ col(s, 'DocVerifiAllot') }}</div> }
-                    @if (col(s, 'SiteAssessment') === 'S') { <div><span class="rs-part">{{ 'SA' | t: 'staff.assessmentResults.row.saShort' }}</span>{{ col(s, 'ScheduledOn') }}</div> }
+                    @if (col(s, 'DeskAssessment') === 'D') { <div><span class="rs-part">{{ 'DA' | t: 'staff.assessmentResults.row.daShort' }}</span>{{ col(s, 'DocVerifiAllot') | dates }}</div> }
+                    @if (col(s, 'SiteAssessment') === 'S') { <div><span class="rs-part">{{ 'SA' | t: 'staff.assessmentResults.row.saShort' }}</span>{{ col(s, 'ScheduledOn') | dates }}</div> }
                   </td>
                   <td class="stack">
-                    @if (col(s, 'DeskAssessment') === 'D') { <div><span class="rs-part">{{ 'DA' | t: 'staff.assessmentResults.row.daShort' }}</span>{{ assessedOn(s, 'desk') }}</div> }
-                    @if (col(s, 'SiteAssessment') === 'S') { <div><span class="rs-part">{{ 'SA' | t: 'staff.assessmentResults.row.saShort' }}</span>{{ assessedOn(s, 'site') }}</div> }
+                    @if (col(s, 'DeskAssessment') === 'D') { <div><span class="rs-part">{{ 'DA' | t: 'staff.assessmentResults.row.daShort' }}</span>{{ assessedOn(s, 'desk') | dates }}</div> }
+                    @if (col(s, 'SiteAssessment') === 'S') { <div><span class="rs-part">{{ 'SA' | t: 'staff.assessmentResults.row.saShort' }}</span>{{ assessedOn(s, 'site') | dates }}</div> }
                   </td>
                 } @else {
                   <td class="text-nowrap">{{ shortDate(col(s, 'CertificationStatusDate')) || col(s, 'CertificationStatusDate') }}</td>
@@ -369,7 +370,7 @@ const EXPORT_LIMIT = 10_000;
                 @if (isMasterAdmin()) { <td class="rs-name"><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" /><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small></td> }
                 <td class="text-nowrap">{{ shortDate(col(s, 'SaAssessmentDate')) || col(s, 'SaAssessmentDate') }}</td>
                 <td class="text-nowrap">{{ shortDate(col(s, 'CertificationStatusDate')) || col(s, 'CertificationStatusDate') }}</td>
-                <td class="rs-reason">{{ col(s, 'ReasonForRejection') }}</td>
+                <td class="rs-reason">{{ col(s, 'ReasonForRejection') | dates }}</td>
                 <td class="text-end text-nowrap">
                   @if (reallotRow(s); as r) {
                     <button type="button" class="btn btn-primary btn-sm rs-act" (click)="reallot.set([r])">{{ 'Re-allot' | t: 'staff.assessmentResults.row.reallotButton' }}</button>

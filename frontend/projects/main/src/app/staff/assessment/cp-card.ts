@@ -1,4 +1,5 @@
 import { Component, computed, input, output, signal } from '@angular/core';
+import { dateText } from '../date-text';
 import { TextPipe, t } from '../../content/page-text';
 import { distanceM, distanceText } from '../case-overview/case-overview';
 import { photoCoordinates, photoTime } from '../photo-caption';
@@ -80,7 +81,7 @@ export function checkpointFiles(cp: Checkpoint, all: readonly Checkpoint[], sent
   const claimed = (f: CpFile) => all.some((c) => c.evidences.some((e) => mine(e, f)));
   const doc = (f: CpFile, mandatory = false): CpEvidence => ({
     name: f.name, url: f.url, photo: false, mandatory, row: f.row, opened: f.opened, tags: f.tags,
-    detail: f.date ? t('staff.cpCard.uploaded', 'Uploaded {date}', { date: f.date }) : t('staff.cpCard.uploadedByUnit', 'Uploaded by the unit'),
+    detail: f.date ? t('staff.cpCard.uploaded', 'Uploaded {date}', { date: dateText(f.date) }) : t('staff.cpCard.uploadedByUnit', 'Uploaded by the unit'),
   });
   const out: CpEvidence[] = [];
   for (const e of cp.evidences) {

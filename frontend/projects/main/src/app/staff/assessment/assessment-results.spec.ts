@@ -137,7 +137,7 @@ describe('AssessmentResultsPage assessor: completed as DA / SA / both', () => {
     expect([...trs[0].querySelectorAll('.rs-part-chip')].map((c) => c.textContent!.trim())).toEqual(['DA']);
     expect([...trs[1].querySelectorAll('.rs-part-chip')].map((c) => c.textContent!.trim())).toEqual(['DA', 'SA']);
     // Each date line names its part.
-    expect(trs[1].textContent).toContain('SANovember 25, 2026');
+    expect(trs[1].textContent).toContain('SA25 Nov 2026');
     expect(el.querySelector('.lc')!.textContent).toContain('DA');
     expect([...el.querySelectorAll('.lc-chip')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['DA 2', 'SA 0', 'Both 1']);
 
@@ -226,8 +226,8 @@ describe('AssessmentResultsPage agency filter', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).toContain('Completed on');
     const cells = [...el.querySelectorAll('tbody tr td')].map((td) => td.textContent!.trim());
-    expect(cells).toContain('December 9, 2026');
-    expect(el.querySelector('tbody')!.textContent).not.toContain('December 1, 2026');
+    expect(cells).toContain('09 Dec 2026');
+    expect(el.querySelector('tbody')!.textContent).not.toContain('01 Dec 2026');
     expect(el.querySelector('zed-list-counts')).toBeNull();
   });
 

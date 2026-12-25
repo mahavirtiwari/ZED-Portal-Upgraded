@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
@@ -32,12 +33,12 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
  */
 @Component({
   selector: 'zed-staff-non-conformances',
-  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, TextPipe, SentBackNoteComponent],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, TextPipe, SentBackNoteComponent, DashIcon],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()"
                    [subtitle]="'The units with an open non-conformance round: review each one once the MSME has answered.' | t: 'staff.nonConformances.sub'">
-      <button type="button" class="btn btn-ph" (click)="load()">{{ 'Refresh' | t: 'staff.nonConformances.refreshButton' }}</button>
+      <button type="button" class="btn btn-primary refresh-link" (click)="load()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.nonConformances.refreshButton' }}</button>
     </zed-page-head>
     <zed-list-counts [counts]="counts()" [selected]="stage() ?? 'all'" [label]="'NC rounds' | t: 'staff.nonConformances.countsLabel'" (pick)="pickStage($event.key)" />
 

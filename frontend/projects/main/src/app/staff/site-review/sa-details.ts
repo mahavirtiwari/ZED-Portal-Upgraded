@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { DatesPipe, dateText } from '../date-text';
 import { FormChecksPanel } from '../assessment/form-checks';
 import { AttendanceBoard, faceMismatchCount } from '../attendance-board';
 import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
@@ -104,7 +105,7 @@ function ncBasicFallback(key: string): BasicRow {
  */
 @Component({
   selector: 'zed-staff-sa-details',
-  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard, SentBackNoteComponent, PartialRejectionNote],
+  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard, SentBackNoteComponent, PartialRejectionNote, DatesPipe],
   templateUrl: './sa-details.html',
   styles: [DETAILS_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES, NC_BANNER_STYLES, `.zb-prods th { word-break: normal; overflow-wrap: normal; hyphens: none; } .zb-prods .zb-col-no { width: 44px; } .zb-prods td { font-size: 14px; } .zb-pno { font-weight: 700; color: #1b6b72; } .zb-prods .zb-shot { width: 180px; } .zb-shot { aspect-ratio: auto; overflow: visible; background: none; } .zb-shot img { aspect-ratio: 4 / 3; height: auto; border-radius: 8px; } .zb-geo { position: static; background: none; color: #50636b; padding: 4px 0 0; } .zb-geo.zb-nogeo { background: none; } .zb-geo .zb-far { color: #a15c00; } .zb-file { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 180px; border: 1px solid #dfe7ea; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-weight: 600; color: #1f2d33; text-decoration: none; } .zb-file .pdf-tag { background: #c0392b; color: #fff; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 6px; } .zb-file-gone { border-style: dashed; border-color: #d9b46a; background: #fffaf0; } .zb-gone { display: block; color: #8a5a00; font-size: 12px; font-weight: 600; }`],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
@@ -645,7 +646,7 @@ export class SaDetailsPage {
       .filter((e) => !!text(e, 'FileUrl'))
       .map((e) => ({
         name: text(e, 'EvidenceName') || t('staff.saDetails.ncRound.reply.file', 'File sent by the unit'),
-        detail: text(e, 'SyncedDate') ? t('staff.saDetails.ncRound.reply.sent', 'Sent {date}', { date: text(e, 'SyncedDate') }) : t('staff.saDetails.ncRound.reply.sentByUnit', 'Sent by the unit'),
+        detail: text(e, 'SyncedDate') ? t('staff.saDetails.ncRound.reply.sent', 'Sent {date}', { date: dateText(text(e, 'SyncedDate')) }) : t('staff.saDetails.ncRound.reply.sentByUnit', 'Sent by the unit'),
         url: text(e, 'FileUrl'),
         photo: PICTURE.test(text(e, 'FileUrl')),
         // 2026-12-22 (migration 0264): a reply document of the round itself is recorded when the assessor opens it.

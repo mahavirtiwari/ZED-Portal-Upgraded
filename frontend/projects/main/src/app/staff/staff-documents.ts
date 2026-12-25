@@ -47,7 +47,7 @@ const VIDEO_URL = /youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|\.(mp4|web
     <zed-dashboard-portal-switch [screens]="['documents']" />
     <zed-page-head [crumbs]="crumbs()" [title]="'Documents' | t: 'staff.documents.title'" [subtitle]="'Guidelines, documents and videos shared with you by the ZED team.' | t: 'staff.documents.sub'">
       <!-- 2026-12-01 (the user, Dashboard Admin: "Introduce refresh button"): the documents again, the search and type kept. -->
-      <button type="button" class="btn btn-ph refresh-link" [disabled]="reloading()" (click)="load()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.documents.refreshButton' }}</button>
+      <button type="button" class="btn btn-primary refresh-link" [disabled]="reloading()" (click)="load()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.documents.refreshButton' }}</button>
     </zed-page-head>
     @if (error()) {
       <div class="alert alert-danger" role="alert">{{ error() }}</div>

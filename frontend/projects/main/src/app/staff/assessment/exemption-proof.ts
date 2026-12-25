@@ -177,7 +177,7 @@ export class ExemptionPanel {
       <div class="xp" [class.xp-withdrawn]="p.Withdrawn" data-exemption-proof>
         @if (p.Withdrawn) {
           <div class="xp-row"><span class="xp-tag">{{ 'Exemption withdrawn' | t: 'staff.exemption.proof.withdrawn' }}</span>
-            @if (p.WithdrawnOn) { <small class="xp-meta">{{ p.WithdrawnBy ? ('by {user} on {date}' | t: 'staff.exemption.proof.withdrawnBy' : { user: p.WithdrawnBy, date: (p.WithdrawnOn | date: 'dd MMM yyyy, HH:mm') }) : ('on {date}' | t: 'staff.exemption.proof.withdrawnOn' : { date: (p.WithdrawnOn | date: 'dd MMM yyyy, HH:mm') }) }}</small> }
+            @if (p.WithdrawnOn) { <small class="xp-meta">{{ p.WithdrawnBy ? ('by {user} on {date}' | t: 'staff.exemption.proof.withdrawnBy' : { user: p.WithdrawnBy, date: (p.WithdrawnOn | date: 'dd MMM yyyy, hh:mm a') }) : ('on {date}' | t: 'staff.exemption.proof.withdrawnOn' : { date: (p.WithdrawnOn | date: 'dd MMM yyyy, hh:mm a') }) }}</small> }
           </div>
         }
         @if (p.Url) {
@@ -196,7 +196,7 @@ export class ExemptionPanel {
           </div>
         }
         @if (p.ExemptedOn) {
-          <small class="xp-meta">{{ p.ExemptedBy ? ('Exempted by {user} on {date}' | t: 'staff.exemption.proof.exemptedBy' : { user: p.ExemptedBy, date: (p.ExemptedOn | date: 'dd MMM yyyy, HH:mm') }) : ('Exempted on {date}' | t: 'staff.exemption.proof.exemptedOn' : { date: (p.ExemptedOn | date: 'dd MMM yyyy, HH:mm') }) }}</small>
+          <small class="xp-meta">{{ p.ExemptedBy ? ('Exempted by {user} on {date}' | t: 'staff.exemption.proof.exemptedBy' : { user: p.ExemptedBy, date: (p.ExemptedOn | date: 'dd MMM yyyy, hh:mm a') }) : ('Exempted on {date}' | t: 'staff.exemption.proof.exemptedOn' : { date: (p.ExemptedOn | date: 'dd MMM yyyy, hh:mm a') }) }}</small>
         }
       </div>
     }

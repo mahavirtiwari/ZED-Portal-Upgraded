@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { DatesPipe, dateText } from '../date-text';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -102,7 +103,7 @@ export function submitToast(status: number, ncAfter: number, reviewing: boolean,
 
 @Component({
   selector: 'zed-staff-da-details',
-  imports: [ExemptionPanel, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel, CpCard, SentBackNoteComponent, PartialRejectionNote, RemarksTrail, AssessorNote, AssessorFinal],
+  imports: [ExemptionPanel, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel, CpCard, SentBackNoteComponent, PartialRejectionNote, RemarksTrail, AssessorNote, AssessorFinal, DatesPipe],
   templateUrl: './da-details.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES, NC_LOG_STYLES],
   styleUrls: ['./da-details.css', './da-details.params.css', './da-details.basic.css', './da-details.nc.css', './da-details.submit.css'],
@@ -400,8 +401,8 @@ export class DaDetailsPage {
     const m = this.msme();
     const parts = [];
     // 2026-12-15 (approved design): where the answers come from, once above the list.
-    if (text(m, 'BasicInfoStatus')) parts.push(t('staff.daDetails.basic.fromApp', 'Answers from the ZED MSME app · submitted {date}', { date: text(m, 'BasicInfoStatus') }));
-    if (this.showSiteColumn() && this.saCaptured() && text(m, 'AssessmentDate')) parts.push(t('staff.daDetails.basic.siteOn', 'Site {date}', { date: text(m, 'AssessmentDate') }));
+    if (text(m, 'BasicInfoStatus')) parts.push(t('staff.daDetails.basic.fromApp', 'Answers from the ZED MSME app · submitted {date}', { date: dateText(text(m, 'BasicInfoStatus')) }));
+    if (this.showSiteColumn() && this.saCaptured() && text(m, 'AssessmentDate')) parts.push(t('staff.daDetails.basic.siteOn', 'Site {date}', { date: dateText(text(m, 'AssessmentDate')) }));
     return parts.join(' · ');
   });
   protected async loadBasicInfo(): Promise<void> {

@@ -681,7 +681,7 @@
                                       } @else {
                                         <span class="zp-doc-name">{{ t(e, 'EvidenceName') }}</span>
                                       }
-                                      @if (t(e, 'SyncedDate')) { <div class="zp-ev-remarks">{{ 'Uploaded at' | t: 'staff.saDetails.params.stage.desktop.uploadedColumn' }} {{ t(e, 'SyncedDate') }}</div> }
+                                      @if (t(e, 'SyncedDate')) { <div class="zp-ev-remarks">{{ 'Uploaded at' | t: 'staff.saDetails.params.stage.desktop.uploadedColumn' }} {{ t(e, 'SyncedDate') | dates }}</div> }
                                     </div>
                                   }
                                 </div>
@@ -697,7 +697,7 @@
                                 </div>
                               </div>
                               <div class="zp-remarks zp-da">
-                                <div class="zp-label">{{ 'Desktop assessor remarks' | t: 'staff.saDetails.params.desktopRemarks.label' }} @if (t(r, 'UpdatedDate')) { <span class="zp-muted">· {{ t(r, 'UpdatedDate') }}</span> }</div>
+                                <div class="zp-label">{{ 'Desktop assessor remarks' | t: 'staff.saDetails.params.desktopRemarks.label' }} @if (t(r, 'UpdatedDate')) { <span class="zp-muted">· {{ t(r, 'UpdatedDate') | dates }}</span> }</div>
                                 <zed-bullet-remarks [value]="t(r, 'AssessorRemarks')" />
                               </div>
                             </div>
@@ -745,7 +745,7 @@
                                   }
                                 </div>
                                 <div class="zp-remarks zp-sa" data-remarks>
-                                  <div class="zp-label">{{ 'Site assessor remarks' | t: 'staff.saDetails.params.siteRemarks.label' }} @if (t(r, 'SaUpdatedDate')) { <span class="zp-muted">· {{ t(r, 'SaUpdatedDate') }}</span> }</div>
+                                  <div class="zp-label">{{ 'Site assessor remarks' | t: 'staff.saDetails.params.siteRemarks.label' }} @if (t(r, 'SaUpdatedDate')) { <span class="zp-muted">· {{ t(r, 'SaUpdatedDate') | dates }}</span> }</div>
                                   <div class="zp-row">
                                     <zed-bullet-remarks [value]="t(r, 'SaAssessorRemarks')" [editable]="canAssess()" [required]="remarksRequired(r)" [busy]="!!sa()?.busy()" (save)="sa()?.saveRemarks(r['Id'], $event)" />
                                     @if (review().editRemarks) {

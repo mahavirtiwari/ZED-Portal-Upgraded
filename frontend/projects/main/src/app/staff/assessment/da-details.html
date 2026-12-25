@@ -120,7 +120,7 @@
                 @for (nl of ncList(); track nl.round) {
                   <li>
                     <b>{{ 'NC {round}' | t: 'staff.daDetails.tracker.round.label' : { round: nl.round } }}</b>&ngsp;
-                    <span class="d">{{ nl.replied ? ('Raised {raised} · Unit replied {replied}' | t: 'staff.daDetails.tracker.repliedText' : { raised: nl.raised, replied: nl.replied }) : ("Raised {raised} · Awaiting the unit's reply" | t: 'staff.daDetails.tracker.awaitingText' : { raised: nl.raised }) }}</span>
+                    <span class="d">{{ nl.replied ? ('Raised {raised} · Unit replied {replied}' | t: 'staff.daDetails.tracker.repliedText' : { raised: (nl.raised | dates), replied: (nl.replied | dates) }) : ("Raised {raised} · Awaiting the unit's reply" | t: 'staff.daDetails.tracker.awaitingText' : { raised: nl.raised }) }}</span>
                     @if (nl.state) {&ngsp;<span class="uv-chip" [class.good]="nl.state === 'Closed'" [class.warn]="nl.state === 'Open'" [class.info]="nl.state === 'Replied'" [class.bad]="nl.state === 'Unanswered'">{{ ncStateText(nl.state) }}</span> }
                   </li>
                 }
@@ -180,7 +180,7 @@
                 <div class="zb-pics">
                   @for (p of selfies(); track t(p, 'Id')) {
                     <figure class="zb-fig"><button type="button" class="zb-pic" (click)="openImage(p['Url'])"><img [src]="t(p, 'Url')" [alt]="'Selfie' | t: 'staff.daDetails.basic.selfie.alt'" /></button>
-                      @if (t(p, 'CreatedDate')) { <figcaption>{{ t(p, 'CreatedDate') }}</figcaption> }</figure>
+                      @if (t(p, 'CreatedDate')) { <figcaption>{{ t(p, 'CreatedDate') | dates }}</figcaption> }</figure>
                   } @empty { <span class="zb-muted">—</span> }
                 </div>
               </ng-template>
@@ -188,7 +188,7 @@
                 <div class="zb-pics basic-info">
                   @for (p of siteExterior(); track t(p, 'Id'); let k = $index) {
                     <figure class="zb-fig"><button type="button" class="zb-pic bi-img" (click)="openImage(p['Url'], 'SiteExteriorPhoto', p)"><img [src]="t(p, 'Url')" [alt]="'Site exterior' | t: 'staff.daDetails.basic.siteExterior.alt'" /></button>
-                      <figcaption>{{ 'Photo {n}' | t: 'staff.daDetails.basic.photoN' : { n: k + 1 } }}@if (t(p, 'CreatedDate')) { · {{ t(p, 'CreatedDate') }} }
+                      <figcaption>{{ 'Photo {n}' | t: 'staff.daDetails.basic.photoN' : { n: k + 1 } }}@if (t(p, 'CreatedDate')) { · {{ t(p, 'CreatedDate') | dates }} }
                         <br /><span data-geo>@if (photoCoords(p); as g) { {{ g }} } @else { {{ 'Location not recorded' | t: 'staff.daDetails.basic.noLocation' }} }</span></figcaption></figure>
                   } @empty { <span class="zb-none" aria-hidden="true"></span> }
                 </div>
@@ -609,7 +609,7 @@
                       <button type="button" (click)="openNc('round', r.round)" [attr.aria-label]="'Open NC {round}' | t: 'staff.daDetails.nc.card.openRoundAria' : { round: r.round }">
                         <span class="ov-dot" [attr.data-s]="r.state" aria-hidden="true"></span>
                         <b>{{ 'NC {round}' | t: 'staff.daDetails.nc.card.round.label' : { round: r.round } }}</b><span>{{ stateLabel(r.state) }}</span>
-                        @if (r.date) { <small>{{ r.date }}</small> }
+                        @if (r.date) { <small>{{ r.date | dates }}</small> }
                       </button>
                     }
                   </li>

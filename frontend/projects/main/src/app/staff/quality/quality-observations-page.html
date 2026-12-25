@@ -169,7 +169,7 @@
                 <small>{{ u.summary }}</small>
               </td>
               <td>@if (u.severity) { <span class="qo-sevchip" [attr.data-sev]="u.severity">{{ severityLabel(u.severity) }}</span> } @else { <small>{{ 'None open' | t: 'staff.quality.units.noneOpen' }}</small> }</td>
-              <td class="qo-last">{{ u.lastStep }}<small>{{ u.lastAt | date: 'd MMM yyyy, h:mm a' }}</small></td>
+              <td class="qo-last">{{ u.lastStep }}<small>{{ u.lastAt | date: 'dd MMM yyyy, hh:mm a' }}</small></td>
               <td class="text-end">
                 <button type="button" class="btn btn-primary btn-sm qo-obsbtn" data-qo-open-unit (click)="openPanel(u)"
                   [attr.aria-label]="'Observations of {zedId} {level}' | t: 'staff.quality.units.open.aria' : { zedId: u.zedId, level: u.certification }">

@@ -37,12 +37,12 @@ export function rowSentBack(row: Record<string, unknown> | null | undefined): Se
       @if (compact()) {
         <span class="sbn-row" data-sent-back>
           <!-- 2026-12-15 (the user: "The send back remark could be longer. Please do not show remark here. Keep inside only"). -->
-          <b>{{ 'Sent back by {by}' | t: 'staff.sentBack.row.by' : { by: n.by } }}@if (n.at) { · {{ n.at | date: 'd MMM yyyy' }} }</b>
+          <b>{{ 'Sent back by {by}' | t: 'staff.sentBack.row.by' : { by: n.by } }}@if (n.at) { · {{ n.at | date: 'dd MMM yyyy' }} }</b>
         </span>
       } @else {
         <div class="alert alert-warning sbn" role="status" data-sent-back>
           <strong class="d-block">{{ title() }}</strong>
-          <span class="d-block">{{ 'By {by}' | t: 'staff.sentBack.box.by' : { by: n.by } }}@if (n.at) { · {{ n.at | date: 'd MMM yyyy, h:mm a' }} }</span>
+          <span class="d-block">{{ 'By {by}' | t: 'staff.sentBack.box.by' : { by: n.by } }}@if (n.at) { · {{ n.at | date: 'dd MMM yyyy, hh:mm a' }} }</span>
           <span class="d-block mt-1"><b>{{ 'Remarks:' | t: 'staff.sentBack.box.remarksLabel' }}</b> {{ n.remarks || ('No remarks were entered.' | t: 'staff.sentBack.box.noRemarks') }}</span>
         </div>
       }

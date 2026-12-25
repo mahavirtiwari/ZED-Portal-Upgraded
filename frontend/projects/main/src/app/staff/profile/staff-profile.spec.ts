@@ -45,7 +45,7 @@ describe('StaffProfilePage', () => {
     expect(cell(el, 'email')).toBe('asha@zed.test');
     expect(cell(el, 'mobile')).toBe('9876543210');
     expect(cell(el, 'pan')).toBe('ABCDE1234F');
-    expect(cell(el, 'lastSignIn')).toBe('01 Dec 2026, 09:30');
+    expect(cell(el, 'lastSignIn')).toBe('01 Dec 2026, 09:30 AM');
     expect(cell(el, 'orgName')).toBe('Mahavir Agency ZEDAA0080');
     expect(cell(el, 'levels')).toBe('Bronze: Desktop; Silver: Desktop, Onsite');
     expect(cell(el, 'states')).toBe('Delhi, Uttar Pradesh');
@@ -132,7 +132,7 @@ describe('StaffProfilePage', () => {
 
   it('writes the dates as the pages do', () => {
     expect(profileDate('2026-11-01T10:00:00')).toBe('01 Nov 2026');
-    expect(profileDate('2026-12-01T09:30:12.5', true)).toBe('01 Dec 2026, 09:30');
+    expect(profileDate('2026-12-01T09:30:12.5', true)).toBe('01 Dec 2026, 09:30 AM');
     expect(profileDate(null)).toBe('');
   });
 });

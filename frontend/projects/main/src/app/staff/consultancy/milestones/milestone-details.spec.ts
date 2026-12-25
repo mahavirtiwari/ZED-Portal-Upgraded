@@ -290,7 +290,7 @@ describe('MilestoneDetailsPage', () => {
     await tab('Parameters');
     await expand('Leadership');
     const diag = el.querySelector('section[data-ms-panel="diagnostic"]')!;
-    expect(diag.querySelector('.cpk-st-h')!.textContent).toContain('Submitted December 01, 2026 04:10 PM');
+    expect(diag.querySelector('.cpk-st-h')!.textContent).toContain('Submitted 01 Dec 2026, 04:10 PM');
     const card = diag.querySelector('[data-ms-checkpoint]')!;
     expect(card.querySelector('.cpk-num')!.textContent!.trim()).toBe('1.1.1');
     expect(card.querySelector('.cpk-text')!.textContent!.trim()).toBe('Written quality policy');
@@ -566,11 +566,11 @@ describe('MilestoneDetailsPage', () => {
     expect(el.querySelector('.zc-ms-card')).toBeNull();
     expect(el.querySelector('[data-card="assessment"]')).toBeNull();
     expect(m1.textContent).toContain('Site visit dates');
-    expect(m1.textContent).toContain('May 1, 2025');
+    expect(m1.textContent).toContain('01 May 2025');
     expect(m1.textContent).toContain('Co-consultant (ID - name)');
     expect(m1.textContent).toContain('Co One');
     expect(m2.textContent).toContain('Progress Review 1');
-    expect(m2.textContent).toContain('June 1, 2025');
+    expect(m2.textContent).toContain('01 Jun 2025');
     expect(m2.textContent).not.toContain('Co-consultant');
     const loc = el.querySelector('[data-card="location"]')!;
     // 2026-12-16: a map per point, the unit's (certification) location first, the milestone's with its distance from it.
@@ -612,7 +612,7 @@ describe('MilestoneDetailsPage', () => {
     expect(cell('existing-level')).toBe('Bronze');
     expect(cell('m1-agency')).toBe('ZEDCO0001 CO One');
     expect(cell('m1-lead')).toBe('ZEDCC0015 Lead');
-    expect(cell('m1-completed')).toBe('November 15, 2026');
+    expect(cell('m1-completed')).toBe('15 Nov 2026');
     expect(cell('m2-lead')).toBe('ZEDCC0016 Lead Two');
     expect(cell('m2-completed')).toBe('Not yet');
     expect(el.querySelector('[data-card="location"] a.zc-map-open')!.getAttribute('href')).toBe('https://www.google.com/maps?q=28.5,77.1');
@@ -630,7 +630,7 @@ describe('MilestoneDetailsPage', () => {
     expect(steps[0].querySelector('.zc-tl-w')!.textContent!.trim()).toBe('');
     const card = el.querySelector('[data-card="milestone-1"]')!;
     expect(card.textContent).toContain('Submitted, with the consultant organisation');
-    expect(card.textContent).not.toContain('December 1, 2026');
+    expect(card.textContent).not.toContain('01 Dec 2026');
   });
 
   it("totals each consultant's hours and every consultant's together (2026-12-06)", async () => {

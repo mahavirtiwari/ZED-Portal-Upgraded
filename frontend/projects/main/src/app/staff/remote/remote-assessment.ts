@@ -1,4 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
+import { DatesPipe, dateText } from '../date-text';
 import { AttendanceBoard, faceMismatchCount } from '../attendance-board';
 import { SamePanUnits } from '../msme-profile/same-pan';
 import { SiteTourCards } from '../site-tour-cards';
@@ -130,7 +132,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard, AssessorNote, AssessorFinal, PunchCard],
+  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard, AssessorNote, AssessorFinal, PunchCard, DatesPipe, DashIcon],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, FREE_TEXT_STYLES, NC_LOG_STYLES],
   styleUrl: './remote-assessment.css',
@@ -370,7 +372,7 @@ export class RemoteAssessmentPage {
   /** The facts strip's date and mode. */
   protected readonly factsExtra = computed(() => [
     { label: this.meetingMode() ? t('staff.remote.facts.surveillanceDate.label', 'Surveillance date') : t('staff.remote.facts.assessmentDate.label', 'Assessment date'),
-      value: text(this.msme(), 'AssessmentDate') },
+      value: dateText(text(this.msme(), 'AssessmentDate')) },
     { label: t('staff.remote.facts.mode.label', 'Mode'), value: this.modeLabel() },
   ]);
   /** 2026-12-02: remarks written as points (one per line) show as a list in the NC conversation. */
