@@ -8,7 +8,7 @@
 --   Main portal: ADMINX (Admin, opens the Handholding portal with the portal switch); the units sign in with their ZED ID.
 --   Handholding (consultancy) portal: HMADMINX (Master Admin), HCOX (consultancy organisation), HCL1 (lead consultant),
 --   HCC1 (co-consultant), HTE1 (technical expert). The consultant app signs in with HCL1 / HCC1.
---   Units (Andhra Pradesh, where the state pays what is left after the central subsidy, so nothing is payable):
+--   Units (Andhra Pradesh, where the state's share on top of the central subsidy makes 100%, so nothing is payable):
 --     ZEDMSME998101  Bronze certified -> Silver Handholding, milestones 1-3 (milestone 1 is sent back once)
 --     ZEDMSME998102  Bronze certified -> Silver Handholding, allotment refused once, milestone 1 rejected
 --     ZEDMSME998201  Silver certified -> Gold Handholding, milestones 1-3
@@ -65,8 +65,8 @@ SELECT 'Micro', f.C, f.Fee, f.Fee * 0.18, f.Fee * 1.18, NULL, f.Fee, f.Fee * 0.1
        f.Fee * 0.2, f.Fee * 0.2, f.Fee * 0.2 * 0.18, f.Fee * 0.2 * 1.18, f.Fee * 0.2 * 0.02, f.Fee * 0.2 * 0.10,
        f.Fee * 0.2 * 1.18 - f.Fee * 0.2 * 0.02, f.Fee * 0.2 * 1.18 - f.Fee * 0.2 * 0.10, 1, 0, 80, m.M, 0
 FROM (VALUES ('Silver', 50000), ('Gold', 75000)) f (C, Fee) CROSS JOIN (VALUES (1), (2), (3)) m (M);
--- Andhra Pradesh pays what is left after the central subsidy (Admin -> State Subsidies, migration 0282).
-UPDATE ZEDV4CHK_ZED_CONSULTANT.dbo.StateAssessmentFee SET StateSubsidyOn = 1, StateSubsidyPercentage = 100
+-- Andhra Pradesh pays 20 / 40 / 50% of the full fee on top of the central subsidy (Admin -> State Subsidies, migrations 0282, 0286).
+UPDATE ZEDV4CHK_ZED_CONSULTANT.dbo.StateAssessmentFee SET StateSubsidyOn = 1, StateSubsidyPercentage = CASE EnterpriseTypee WHEN 'Small' THEN 40 WHEN 'Medium' THEN 50 ELSE 20 END
 WHERE StateCode = '28' AND StateSubsidyOn IS NOT NULL AND Certification IN ('Silver', 'Gold');
 
 -- The three units: certified on main, then copied to the Handholding database as a certified unit is.

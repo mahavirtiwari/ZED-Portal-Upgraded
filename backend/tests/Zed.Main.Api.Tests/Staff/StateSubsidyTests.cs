@@ -18,6 +18,8 @@ public sealed class StateSubsidyTests : IDisposable
     private List<(string Name, object? Args)> Saves() =>
         _host.Sql.Calls.Where(c => c.Name.Contains("StateAssessmentFee S WITH", StringComparison.Ordinal)).ToList();
 
+    private static object Level(string scheme, string level, bool on, decimal? micro, decimal small = 0, decimal medium = 0) => new { scheme, level, on, micro, small, medium };
+
     private static object Row(string level, string type, decimal share, bool on, string? by = null) => new
     {
         StateCode = "28", StateName = "ANDHRA PRADESH", EnterpriseTypee = type, Certification = level, Share = (decimal?)share, SubsidyOn = on,
@@ -32,7 +34,7 @@ public sealed class StateSubsidyTests : IDisposable
             var client = await UsersMastersLogin.SignInAsync(_host, user);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(Url)).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden,
-                (await client.PutAsJsonAsync(Url + "/28/certification/Silver", new { on = false, micro = 100, small = 100, medium = 100 })).StatusCode);
+                (await client.PutAsJsonAsync(Url + "/28", new { levels = new[] { Level("certification", "Silver", false, 20) } })).StatusCode);
         }
         Assert.Empty(Saves());
     }
@@ -63,48 +65,45 @@ public sealed class StateSubsidyTests : IDisposable
     }
 
     [Fact]
-    public async Task One_level_of_one_state_is_switched_in_its_own_database()
+    public async Task The_changed_levels_of_one_state_are_saved_together_each_in_its_own_database()
     {
         var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
-        var r = await client.PutAsJsonAsync(Url + "/28/certification/bronze", new { on = false, micro = 100, small = 100, medium = 50 });
+        var r = await client.PutAsJsonAsync(Url + "/28", new { levels = new[] { Level("certification", "bronze", false, 20, 40, 50), Level("handholding", "ZEDX", true, 20) } });
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Equal("Andhra Pradesh's subsidy for Bronze certification is off.",
-            (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+        Assert.Equal("The subsidies of Andhra Pradesh were saved.", (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
         var save = Assert.Single(Saves());
-        Assert.Equal(StateSubsidyController.SaveSql("ZEDCS_V2_LIVE"), save.Name);
-        Assert.Equal(("28", "Bronze", "False", "ADMIN1"), (FakeSql.Arg(save.Args, "StateCode"), FakeSql.Arg(save.Args, "Level"),
-            FakeSql.Arg(save.Args, "On"), FakeSql.Arg(save.Args, "Actor")));
-
-        // Another state, for handholding.
-        _host.Sql.Calls.Clear();
-        r = await client.PutAsJsonAsync(Url + "/29/handholding/ZEDX", new { on = true, micro = 60, small = 0, medium = 0 });
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        save = Assert.Single(Saves());
-        Assert.Equal(StateSubsidyController.SaveSql("ZED_CONSULTANT"), save.Name);
-        Assert.Equal(("29", "KARNATAKA", "ZEDX", "True"), (FakeSql.Arg(save.Args, "StateCode"), FakeSql.Arg(save.Args, "StateName"),
-            FakeSql.Arg(save.Args, "Level"), FakeSql.Arg(save.Args, "On")));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(save.Name, "BEGIN TRANSACTION"));
+        Assert.Contains("FROM ZEDCS_V2_LIVE.dbo.StateAssessmentFee S WITH (UPDLOCK, HOLDLOCK) JOIN @T0", save.Name);
+        Assert.Contains("FROM ZED_CONSULTANT.dbo.StateAssessmentFee S WITH (UPDLOCK, HOLDLOCK) JOIN @T1", save.Name);
+        string? Arg(string name) => Convert.ToString(((Dapper.DynamicParameters)save.Args!).Get<object?>(name), System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(("28", "ANDHRA PRADESH", "ADMIN1"), (Arg("StateCode"), Arg("StateName"), Arg("Actor")));
+        Assert.Equal(("Bronze", "False", "40"), (Arg("Level0"), Arg("On0"), Arg("Small0")));
+        Assert.Equal(("ZEDX", "True", "20"), (Arg("Level1"), Arg("On1"), Arg("Micro1")));
     }
 
     [Theory]
-    [InlineData("/99/certification/Silver", 100, "Please select a valid state.")]
-    [InlineData("/28/handholding/Bronze", 100, "Please select a valid level.")]
-    [InlineData("/28/certification/Silver", 101, "Please enter the state's share for Micro units: 0 to 100, up to two decimals.")]
-    [InlineData("/28/certification/Silver", null, "Please enter the state's share for Micro units: 0 to 100, up to two decimals.")]
-    [InlineData("/28/certification/Silver", 0, "Please enter the state's share before switching the subsidy on.")]
-    public async Task A_wrong_setting_is_refused(string path, int? micro, string message)
+    [InlineData("99", "certification", "Silver", 100, "Please select a valid state.")]
+    [InlineData("28", "handholding", "Bronze", 100, "Please select a valid level.")]
+    [InlineData("28", "surveillance", "Silver", 100, "Please select a valid level.")] // surveillance has no state subsidy
+    [InlineData("28", "certification", "Silver", 101, "Please enter the state's share for Silver certification, Micro units: 0 to 100, up to two decimals.")]
+    [InlineData("28", "certification", "Silver", null, "Please enter the state's share for Silver certification, Micro units: 0 to 100, up to two decimals.")]
+    [InlineData("28", "certification", "Silver", 0, "Please enter the state's share for Silver certification, or switch it off.")]
+    public async Task One_wrong_level_refuses_the_whole_save(string state, string scheme, string level, int? micro, string message)
     {
         var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
-        var r = await client.PutAsJsonAsync(Url + path, new { on = true, micro, small = 0, medium = 0 });
+        var r = await client.PutAsJsonAsync($"{Url}/{state}", new { levels = new[] { Level("certification", "Gold", true, 20), Level(scheme, level, true, micro) } });
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Equal(message, await r.ProblemTitle());
         Assert.Empty(Saves());
     }
 
     [Fact]
-    public async Task Surveillance_has_no_state_subsidy()
+    public async Task Nothing_to_save_or_a_level_twice_is_refused()
     {
         var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
-        Assert.Equal(HttpStatusCode.NotFound,
-            (await client.PutAsJsonAsync(Url + "/28/surveillance/Silver", new { on = true, micro = 1, small = 1, medium = 1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(Url + "/28", new { levels = Array.Empty<object>() })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.PutAsJsonAsync(Url + "/28", new { levels = new[] { Level("certification", "Gold", true, 20), Level("certification", "gold", true, 30) } })).StatusCode);
+        Assert.Empty(Saves());
     }
 }

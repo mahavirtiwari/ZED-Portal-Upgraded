@@ -33,8 +33,27 @@ describe('StateSubsidiesPage', () => {
     fixture.detectChanges();
   }
 
-  const row = (state: string, key: string) => el.querySelector<HTMLElement>(`[data-state="${state}"] [data-row="${key}"]`)!;
-  const box = (state: string, key: string) => row(state, key).querySelector<HTMLInputElement>('input[role="switch"]')!;
+  const row = (key: string) => el.querySelector<HTMLElement>(`[data-row="${key}"]`)!;
+  const box = (key: string) => row(key).querySelector<HTMLInputElement>('input[role="switch"]')!;
+  const button = (name: string) => el.querySelector<HTMLButtonElement>(`[data-${name}]`)!;
+  const message = () => el.querySelector('[data-message]')!.textContent!.trim();
+  const states = () => [...el.querySelectorAll('.ss-state')].map((b) => b.textContent!.trim());
+  async function type(key: string, share: string, value: string) {
+    const input = row(key).querySelector<HTMLInputElement>(`[data-share="${share}"]`)!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await settle();
+  }
+  async function pick(selector: string, value: string) {
+    const select = el.querySelector<HTMLSelectElement>(selector)!;
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+    await settle();
+  }
+  async function click(target: HTMLElement) {
+    target.click();
+    await settle();
+  }
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -48,123 +67,128 @@ describe('StateSubsidiesPage', () => {
 
   afterEach(() => http.verify());
 
-  it('shows a switch for every certification and handholding level of a state', async () => {
+  it('lists the states on the left and every level of the open one, without counts', async () => {
     http.expectOne(URL).flush(data());
     await settle();
-    expect([...el.querySelectorAll('[data-state="28"] [data-row]')].map((r) => r.getAttribute('data-row'))).toEqual([
+    expect(states()).toEqual(['Andhra Pradesh']);
+    expect([...el.querySelectorAll('[data-open="28"] [data-row]')].map((r) => r.getAttribute('data-row'))).toEqual([
       'certification-Bronze', 'certification-Silver', 'certification-Gold', 'certification-ZEDX', 'handholding-Silver', 'handholding-Gold', 'handholding-ZEDX',
     ]);
-    expect(box('28', 'certification-Bronze').checked).toBe(false);
-    expect(box('28', 'certification-Silver').checked).toBe(true);
-    expect(box('28', 'handholding-ZEDX').getAttribute('aria-label')).toBe('Andhra Pradesh subsidy for ZED-X handholding');
-    expect(el.querySelector('[data-on-count]')!.textContent).toContain('On for 5');
+    expect(box('certification-Bronze').checked).toBe(false);
+    expect(box('certification-Silver').checked).toBe(true);
+    expect(box('handholding-ZEDX').getAttribute('aria-label')).toBe('Andhra Pradesh subsidy for ZED-X handholding');
+    expect(el.textContent).not.toContain('On for');
+    expect(el.textContent).toContain('with a central subsidy of 90%, a state share of 20% pays the remaining 10%');
+    expect(button('save').disabled).toBe(true);
+    expect(message()).toBe('');
   });
 
-  it('switches one level off after the confirmation, and keeps it on when cancelled', async () => {
+  it('saves the changed levels of the state together, off after a confirmation', async () => {
     http.expectOne(URL).flush(data());
     await settle();
     const ask = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(false);
-    box('28', 'certification-Silver').click();
-    await settle();
+    await click(box('certification-Silver'));
+    await type('handholding-Gold', 'medium', '75');
+    expect(message()).toBe('2 levels changed, not saved yet.');
+    await click(button('save'));
     expect(ask.mock.calls[0][0]).toMatchObject({ danger: true });
-    expect(box('28', 'certification-Silver').checked).toBe(true);
+    expect(ask.mock.calls[0][0].message).toContain('Silver certification');
+    http.expectNone(`${URL}/28`);
 
     ask.mockResolvedValue(true);
-    box('28', 'certification-Silver').click();
-    await settle();
-    const put = http.expectOne(`${URL}/28/certification/Silver`);
-    expect(put.request.body).toEqual({ on: false, micro: 100, small: 100, medium: 50 });
-    put.flush({ message: 'off' });
+    await click(button('save'));
+    const put = http.expectOne(`${URL}/28`);
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({ levels: [
+      { scheme: 'certification', level: 'Silver', on: false, micro: 100, small: 100, medium: 50 },
+      { scheme: 'handholding', level: 'Gold', on: true, micro: 100, small: 100, medium: 75 },
+    ] });
+    put.flush({ message: 'saved' });
     await settle();
     http.expectOne(URL).flush(data(false));
     await settle();
-    expect(box('28', 'certification-Silver').checked).toBe(false);
-    expect(box('28', 'certification-Gold').checked).toBe(true);
+    expect(box('certification-Silver').checked).toBe(false);
+    expect(button('save').disabled).toBe(true);
   });
 
-  it('adds another state with every level off, and a level without a share asks for it instead of an error', async () => {
-    http.expectOne(URL).flush(data());
-    await settle();
-    const select = el.querySelector<HTMLSelectElement>('[data-add-state]')!;
-    select.value = '29';
-    select.dispatchEvent(new Event('change'));
-    await settle();
-    el.querySelector<HTMLButtonElement>('[data-add]')!.click();
-    await settle();
-    expect([...select.options].map((o) => o.value)).toEqual(['', '33']);
-    expect(el.querySelector('[data-state="29"] [data-on-count]')!.textContent).toContain('Off for every level');
-
-    box('29', 'certification-Bronze').click();
-    await settle();
-    const bronze = () => row('29', 'certification-Bronze');
-    const saveButton = () => bronze().querySelector<HTMLButtonElement>('[data-save]');
-    http.expectNone(`${URL}/29/certification/Bronze`);
-    expect(bronze().querySelector('[data-ask]')!.textContent!.trim()).toBe('Enter the state share (%), then press Save to switch it on.');
-    expect(bronze().querySelector('.ss-switch')!.textContent).toContain('Not saved');
-    expect(saveButton()!.disabled).toBe(true);
-    expect(el.querySelector('[data-state="29"] [data-on-count]')!.textContent).toContain('Off for every level');
-
-    // Switching back only takes the request away: nothing was saved, nothing to confirm.
-    box('29', 'certification-Bronze').click();
-    await settle();
-    expect(box('29', 'certification-Bronze').checked).toBe(false);
-    expect(saveButton()).toBeNull();
-
-    box('29', 'certification-Bronze').click();
-    await settle();
-    const input = bronze().querySelector<HTMLInputElement>('[data-share="micro"]')!;
-    input.value = '30';
-    input.dispatchEvent(new Event('input'));
-    await settle();
-    saveButton()!.click();
-    await settle();
-    const put = http.expectOne(`${URL}/29/certification/Bronze`);
-    expect(put.request.body).toEqual({ on: true, micro: 30, small: 0, medium: 0 });
-    put.flush({ message: 'on' });
-    await settle();
-    const saved = data();
-    saved.states.push({
-      code: '29', name: 'Karnataka',
-      certification: LEVELS.map((l) => ({ ...rule(l, l.level === 'Bronze'), micro: l.level === 'Bronze' ? 30 : 0, small: 0, medium: 0 })),
-      handholding: LEVELS.slice(1).map((l) => ({ ...rule(l, false), micro: 0, small: 0, medium: 0 })),
-    });
-    http.expectOne(URL).flush(saved);
-    await settle();
-    expect(box('29', 'certification-Bronze').checked).toBe(true);
-    expect(bronze().querySelector('[data-ask]')).toBeNull();
-    expect(saveButton()).toBeNull();
-  });
-
-  it('puts the switch back when the server refuses it, and says when a subsidy is on with no share', async () => {
-    const d = data(false);
-    Object.assign(d.states[0].handholding[2], { micro: 0, small: 0, medium: 0 });
+  it('asks for the share of a level switched on without one, and names it', async () => {
+    const d = data();
+    Object.assign(d.states[0].handholding[0], { on: false, micro: 0, small: 0, medium: 0 });
     http.expectOne(URL).flush(d);
     await settle();
-    expect(row('28', 'handholding-ZEDX').querySelector('[data-ask]')!.textContent).toContain('the state pays nothing');
-    expect(row('28', 'handholding-Gold').querySelector('[data-ask]')).toBeNull();
-
-    box('28', 'certification-Silver').click();
+    await click(box('handholding-Silver'));
+    await click(button('save'));
+    expect(message()).toBe('Enter the share for Silver handholding, or switch it off.');
+    expect(row('handholding-Silver').querySelectorAll('.is-wrong').length).toBe(3);
+    await type('handholding-Silver', 'micro', '120');
+    expect(row('handholding-Silver').querySelector('.is-wrong')).toBeNull();
+    await click(button('save'));
+    expect(message()).toBe('Enter a share from 0 to 100 (up to two decimals) for Silver handholding.');
+    await type('handholding-Silver', 'micro', '20');
+    await click(button('save'));
+    const put = http.expectOne(`${URL}/28`);
+    expect(put.request.body).toEqual({ levels: [{ scheme: 'handholding', level: 'Silver', on: true, micro: 20, small: 0, medium: 0 }] });
+    put.flush({ title: 'not saved' }, { status: 400, statusText: 'Bad Request' });
     await settle();
-    http.expectOne(`${URL}/28/certification/Silver`).flush({ title: 'not saved' }, { status: 400, statusText: 'Bad Request' });
-    await settle();
-    expect(box('28', 'certification-Silver').checked).toBe(false);
+    // What was typed stays, to try again; Cancel puts the saved setting back.
+    expect(box('handholding-Silver').checked).toBe(true);
+    await click(button('cancel'));
+    expect(box('handholding-Silver').checked).toBe(false);
+    expect(message()).toBe('');
   });
 
-  it('saves a changed share with the row button', async () => {
+  it('keeps every change made before the page has drawn the first one', async () => {
     http.expectOne(URL).flush(data());
     await settle();
-    expect(el.querySelector('[data-save]')).toBeNull();
-    const input = row('28', 'handholding-Gold').querySelector<HTMLInputElement>('[data-share="medium"]')!;
-    input.value = '75';
-    input.dispatchEvent(new Event('input'));
+    for (const [share, value] of [['micro', '20'], ['small', '40'], ['medium', '50']]) {
+      const input = row('certification-Bronze').querySelector<HTMLInputElement>(`[data-share="${share}"]`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    box('certification-Bronze').click();
     await settle();
-    row('28', 'handholding-Gold').querySelector<HTMLButtonElement>('[data-save]')!.click();
-    await settle();
-    const put = http.expectOne(`${URL}/28/handholding/Gold`);
-    expect(put.request.body).toEqual({ on: true, micro: 100, small: 100, medium: 75 });
+    await click(button('save'));
+    const put = http.expectOne(`${URL}/28`);
+    expect(put.request.body).toEqual({ levels: [{ scheme: 'certification', level: 'Bronze', on: true, micro: 20, small: 40, medium: 50 }] });
     put.flush({ message: 'saved' });
     await settle();
     http.expectOne(URL).flush(data());
+  });
+
+  it('says when a saved subsidy is on with a share of 0%', async () => {
+    const d = data();
+    Object.assign(d.states[0].handholding[2], { micro: 0, small: 0, medium: 0 });
+    http.expectOne(URL).flush(d);
     await settle();
+    expect(message()).toBe('On with a share of 0%, so the state pays nothing: ZED-X handholding.');
+  });
+
+  it('adds a state, finds states, and does not leave unsaved changes', async () => {
+    http.expectOne(URL).flush(data());
+    await settle();
+    await pick('[data-add-state]', '29');
+    await click(button('add'));
+    expect(states()).toEqual(['Andhra Pradesh', 'Karnataka']);
+    expect(el.querySelector('[data-open]')!.getAttribute('data-open')).toBe('29');
+    expect([...el.querySelectorAll<HTMLOptionElement>('[data-add-state] option')].map((o) => o.value)).toEqual(['', '33']);
+
+    await click(box('certification-Bronze'));
+    await click(el.querySelector<HTMLElement>('[data-state="28"]')!);
+    expect(el.querySelector('[data-open]')!.getAttribute('data-open')).toBe('29');
+    expect(message()).toBe('Please save or cancel your changes to Karnataka first.');
+    await click(button('cancel'));
+    await click(el.querySelector<HTMLElement>('[data-state="28"]')!);
+    expect(el.querySelector('[data-open]')!.getAttribute('data-open')).toBe('28');
+
+    await pick('[data-show]', 'off');
+    expect(states()).toEqual(['Karnataka']);
+    await pick('[data-show]', 'on');
+    expect(states()).toEqual(['Andhra Pradesh']);
+    await pick('[data-show]', 'all');
+    const search = el.querySelector<HTMLInputElement>('[data-search]')!;
+    search.value = 'karn';
+    search.dispatchEvent(new Event('input'));
+    await settle();
+    expect(states()).toEqual(['Karnataka']);
   });
 });

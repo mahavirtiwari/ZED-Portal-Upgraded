@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13857,
+  "count": 13868,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -22973,6 +22973,19 @@
       ]
     },
     {
+      "key": "msme.payment.summary.stateOnTopNote",
+      "standard": "Of the full fee, on top of the subsidy above",
+      "kind": "note",
+      "portal": "msme",
+      "page": "payment",
+      "pageName": "Payment",
+      "placeholders": [],
+      "files": [
+        "msme/payment/consultancy-payment.html",
+        "msme/payment/payment-step.html"
+      ]
+    },
+    {
       "key": "msme.payment.summary.stateShareLabel",
       "standard": "{state} Govt. subsidy {rate}",
       "kind": "label",
@@ -22983,19 +22996,6 @@
         "state",
         "rate"
       ],
-      "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html"
-      ]
-    },
-    {
-      "key": "msme.payment.summary.stateShareNote",
-      "standard": "On what is left after the subsidy above",
-      "kind": "note",
-      "portal": "msme",
-      "page": "payment",
-      "pageName": "Payment",
-      "placeholders": [],
       "files": [
         "msme/payment/consultancy-payment.html",
         "msme/payment/payment-step.html"
@@ -152960,33 +152960,35 @@
       ]
     },
     {
-      "key": "staff.stateSubsidies.allOff",
-      "standard": "Off for every level",
+      "key": "staff.stateSubsidies.cancel",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
+      "key": "staff.stateSubsidies.changed.many",
+      "standard": "{count} levels changed, not saved yet.",
       "kind": "text",
       "portal": "staff",
       "page": "stateSubsidies",
       "pageName": "State subsidies",
-      "placeholders": [],
+      "placeholders": [
+        "count"
+      ],
       "files": [
         "staff/fees/state-subsidies.ts"
       ]
     },
     {
-      "key": "staff.stateSubsidies.ask.share",
-      "standard": "Enter the state share (%), then press Save to switch it on.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "stateSubsidies",
-      "pageName": "State subsidies",
-      "placeholders": [],
-      "files": [
-        "staff/fees/state-subsidies.ts"
-      ]
-    },
-    {
-      "key": "staff.stateSubsidies.ask.zero",
-      "standard": "The share is 0%, so the state pays nothing. Enter the share and press Save, or switch it off.",
-      "kind": "note",
+      "key": "staff.stateSubsidies.changed.one",
+      "standard": "1 level changed, not saved yet.",
+      "kind": "text",
       "portal": "staff",
       "page": "stateSubsidies",
       "pageName": "State subsidies",
@@ -153059,6 +153061,18 @@
       ]
     },
     {
+      "key": "staff.stateSubsidies.column.onOff",
+      "standard": "Subsidy",
+      "kind": "label",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
       "key": "staff.stateSubsidies.column.small",
       "standard": "Small %",
       "kind": "label",
@@ -153071,20 +153085,8 @@
       ]
     },
     {
-      "key": "staff.stateSubsidies.column.switch",
-      "standard": "State subsidy",
-      "kind": "label",
-      "portal": "staff",
-      "page": "stateSubsidies",
-      "pageName": "State subsidies",
-      "placeholders": [],
-      "files": [
-        "staff/fees/state-subsidies.ts"
-      ]
-    },
-    {
-      "key": "staff.stateSubsidies.confirmOff.button",
-      "standard": "Switch Off",
+      "key": "staff.stateSubsidies.confirmSaveOff.button",
+      "standard": "Switch Off and Save",
       "kind": "button",
       "portal": "staff",
       "page": "stateSubsidies",
@@ -153095,21 +153097,22 @@
       ]
     },
     {
-      "key": "staff.stateSubsidies.confirmOff.message",
-      "standard": "{subsidy} will be off: units that have not paid yet pay the state's share themselves. Payments already made do not change. You can switch it on again at any time.",
+      "key": "staff.stateSubsidies.confirmSaveOff.message",
+      "standard": "{state} will not pay a share any more for: {levels}. Units that have not paid yet pay it themselves. Payments already made do not change. You can switch it on again at any time.",
       "kind": "message",
       "portal": "staff",
       "page": "stateSubsidies",
       "pageName": "State subsidies",
       "placeholders": [
-        "subsidy"
+        "state",
+        "levels"
       ],
       "files": [
         "staff/fees/state-subsidies.ts"
       ]
     },
     {
-      "key": "staff.stateSubsidies.confirmOff.title",
+      "key": "staff.stateSubsidies.confirmSaveOff.title",
       "standard": "Switch This State Subsidy Off?",
       "kind": "heading",
       "portal": "staff",
@@ -153157,6 +153160,124 @@
       ]
     },
     {
+      "key": "staff.stateSubsidies.error.noShare",
+      "standard": "Enter the share for {level}, or switch it off.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
+      "key": "staff.stateSubsidies.error.range",
+      "standard": "Enter a share from 0 to 100 (up to two decimals) for {level}.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
+      "key": "staff.stateSubsidies.error.unsaved",
+      "standard": "Please save or cancel your changes to {state} first.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [
+        "state"
+      ],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
+      "key": "staff.stateSubsidies.filter.all",
+      "standard": "All states",
+      "kind": "label",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
+      "key": "staff.stateSubsidies.filter.aria",
+      "standard": "States to show",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
+      "key": "staff.stateSubsidies.filter.off",
+      "standard": "All levels off",
+      "kind": "label",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
+      "key": "staff.stateSubsidies.filter.on",
+      "standard": "Subsidy on",
+      "kind": "label",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
+      "key": "staff.stateSubsidies.level.certification",
+      "standard": "{level} certification",
+      "kind": "text",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
+      "key": "staff.stateSubsidies.level.handholding",
+      "standard": "{level} handholding",
+      "kind": "text",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
       "key": "staff.stateSubsidies.loading",
       "standard": "Loading…",
       "kind": "note",
@@ -153193,8 +153314,20 @@
       ]
     },
     {
-      "key": "staff.stateSubsidies.note.share",
-      "standard": "The share is a percent of what is left of the fee after the central subsidy; the unit pays the rest. The fee is the one set on the Payments page. The state is the state of the plant.",
+      "key": "staff.stateSubsidies.note.fee",
+      "standard": "The fee is the one set on the Payments page. The state is the state of the plant.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
+      "key": "staff.stateSubsidies.note.onTop",
+      "standard": "The share is a percent of the full fee, added to the central subsidy. The two never go above 100%: with a central subsidy of 90%, a state share of 20% pays the remaining 10%.",
       "kind": "note",
       "portal": "staff",
       "page": "stateSubsidies",
@@ -153229,27 +153362,15 @@
       ]
     },
     {
-      "key": "staff.stateSubsidies.onCount",
-      "standard": "On for {count}",
+      "key": "staff.stateSubsidies.onWithoutShare",
+      "standard": "On with a share of 0%, so the state pays nothing: {levels}.",
       "kind": "text",
       "portal": "staff",
       "page": "stateSubsidies",
       "pageName": "State subsidies",
       "placeholders": [
-        "count"
+        "levels"
       ],
-      "files": [
-        "staff/fees/state-subsidies.ts"
-      ]
-    },
-    {
-      "key": "staff.stateSubsidies.pending",
-      "standard": "Not saved",
-      "kind": "label",
-      "portal": "staff",
-      "page": "stateSubsidies",
-      "pageName": "State subsidies",
-      "placeholders": [],
       "files": [
         "staff/fees/state-subsidies.ts"
       ]
@@ -153285,8 +153406,8 @@
       ]
     },
     {
-      "key": "staff.stateSubsidies.saveButton",
-      "standard": "Save",
+      "key": "staff.stateSubsidies.saveAll",
+      "standard": "Save changes",
       "kind": "button",
       "portal": "staff",
       "page": "stateSubsidies",
@@ -153312,6 +153433,30 @@
       "key": "staff.stateSubsidies.scheme.handholding",
       "standard": "Handholding fee (every milestone)",
       "kind": "text",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
+      "key": "staff.stateSubsidies.search",
+      "standard": "Search state",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "stateSubsidies",
+      "pageName": "State subsidies",
+      "placeholders": [],
+      "files": [
+        "staff/fees/state-subsidies.ts"
+      ]
+    },
+    {
+      "key": "staff.stateSubsidies.search.none",
+      "standard": "No state found.",
+      "kind": "note",
       "portal": "staff",
       "page": "stateSubsidies",
       "pageName": "State subsidies",

@@ -233,7 +233,7 @@ public static class ConsultancyPaymentSummary
         r.TryGetValue(c, out var v) && v is not null and not DBNull ? Convert.ToString(v, CultureInfo.InvariantCulture) ?? "" : "";
 
     /// <summary>
-    /// 2026-12-17 (handholding test): the Andhra Pradesh state subsidy is the state's share of what is left after the central
+    /// 2026-12-17 (handholding test): the Andhra Pradesh state subsidy is the amount the state pays on top of the central
     /// subsidy (MsmePaymentInfo.StateContributionAfterSubsidy, as the payment page shows it: ₹ 11,800 of a ₹ 59,000 fee at 80 %
     /// central and 100 % state), not the state percentage of the whole fee (the procedure's StateSubsidy, ₹ 59,000). The old
     /// StateSubsidy only for a record without the share. Null when there is none.

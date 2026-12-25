@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Dapper;
 using Microsoft.AspNetCore.Mvc;
 using Zed.Core.Data;
 using Zed.Core.Http;
@@ -12,7 +13,8 @@ namespace Zed.Portal.Features.Staff.Fees;
 /// 2026-12-24 (the user: "add switch on switch off button for Andhra Pradesh subsidy ... similar type of provision for other states ...
 /// only for bronze I can switch off, switch on, only for silver, only for gold, only for ZED-X, handholding, set everything"):
 /// Fees &amp; Finance → State Subsidies. Per state and level, separately for certification and for handholding: whether the state pays
-/// a share of the fee, and how much (percent of what is left after the central subsidy, per enterprise type).
+/// a share of the fee, and how much (percent of the full fee per enterprise type, on top of the central subsidy and at most what
+/// that leaves: 2026-12-25, the user, migration 0286).
 /// Stored as the setting rows (StateSubsidyOn not NULL) of dbo.StateAssessmentFee: ZEDCS_V2_LIVE for certification, ZED_CONSULTANT
 /// for handholding (migrations 0282, 0283). The amounts come from the Admin's own fee when it is charged (dbo.V4_STATE_FEE_ROWS),
 /// so a fee set on the Payments page applies here too. Payments already made do not change; a unit whose first handholding
@@ -112,57 +114,85 @@ public sealed class StateSubsidyController(ISqlExecutor db, ILogger<StateSubsidy
         }),
     ];
 
-    /// <param name="Micro">The state's share for a Micro unit: percent of what is left after the central subsidy (0: none).</param>
-    public sealed record SaveRequest(bool On, decimal? Micro, decimal? Small, decimal? Medium);
+    /// <summary>One level as set on the page.</summary>
+    /// <param name="Scheme"><see cref="Certification"/> or <see cref="Handholding"/>.</param>
+    /// <param name="Micro">The state's share for a Micro unit: percent of the full fee, added to the central subsidy (0: none).</param>
+    public sealed record LevelRequest(string? Scheme, string? Level, bool On, decimal? Micro, decimal? Small, decimal? Medium);
 
-    /// <summary>The level's three rows (Micro, Small, Medium) in one transaction; a state's first save adds them.</summary>
-    internal static string SaveSql(string database) =>
-        $"""
-        SET XACT_ABORT ON; BEGIN TRANSACTION;
-        DECLARE @T TABLE (Type varchar(50), Share decimal(10, 2));
-        INSERT @T VALUES ('Micro', @Micro), ('Small', @Small), ('Medium', @Medium);
-        UPDATE S SET StateSubsidyOn = @On, StateSubsidyPercentage = T.Share, StateName = @StateName, StateSubsidyUpdatedBy = @Actor, StateSubsidyUpdatedOn = GETUTCDATE()
-        FROM {database}.dbo.StateAssessmentFee S WITH (UPDLOCK, HOLDLOCK) JOIN @T T ON T.Type = S.EnterpriseTypee
-        WHERE S.StateSubsidyOn IS NOT NULL AND S.StateCode = @StateCode AND S.Certification = @Level;
-        INSERT {database}.dbo.StateAssessmentFee (StateCode, StateName, EnterpriseTypee, Certification, StateSubsidyPercentage, StateSubsidyOn, StateSubsidyUpdatedBy, StateSubsidyUpdatedOn)
-        SELECT @StateCode, @StateName, T.Type, @Level, T.Share, @On, @Actor, GETUTCDATE() FROM @T T
-        WHERE NOT EXISTS (SELECT 1 FROM {database}.dbo.StateAssessmentFee S WHERE S.StateSubsidyOn IS NOT NULL AND S.StateCode = @StateCode
-                          AND S.Certification = @Level AND S.EnterpriseTypee = T.Type);
-        COMMIT TRANSACTION;
-        """;
+    public sealed record SaveRequest(IReadOnlyList<LevelRequest>? Levels);
 
-    [HttpPut("{state}/{scheme}/{level}")]
-    public async Task<ActionResult<MessageResponse>> Save(string state, string scheme, string level, SaveRequest req, CancellationToken ct)
-    {
-        scheme = scheme.ToLowerInvariant();
-        if (Database(scheme) is not { } database) return NotFound();
-        state = StateMaster.Code(state);
-        if (StateMaster.NameOf(state) is not { } stateName) return this.Problem400("Please select a valid state.");
-        var code = Levels(scheme).FirstOrDefault(l => string.Equals(l, level, StringComparison.OrdinalIgnoreCase));
-        if (code is null) return this.Problem400("Please select a valid level.");
-        decimal?[] shares = [req.Micro, req.Small, req.Medium];
-        for (var i = 0; i < Types.Length; i++)
-            if (shares[i] is not { } s || s < 0 || s > 100 || decimal.Round(s, 2) != s)
-                return this.Problem400($"Please enter the state's share for {Types[i]} units: 0 to 100, up to two decimals.");
-        if (req.On && shares.All(s => s == 0))
-            return this.Problem400("Please enter the state's share before switching the subsidy on.");
-
-        var args = new
+    /// <summary>The levels' rows (Micro, Small, Medium each) in one transaction, all or nothing; a state's first save adds them.</summary>
+    internal static string SaveSql(IReadOnlyList<LevelRequest> levels) =>
+        "SET XACT_ABORT ON; BEGIN TRANSACTION;\n" + string.Concat(levels.Select((l, i) =>
         {
-            StateCode = state, StateName = stateName.ToUpperInvariant(), Level = code, req.On, req.Micro, req.Small, req.Medium, Actor = UserId,
-        };
-        var what = $"{PaymentSummary.StateName(stateName)}'s subsidy for {LevelRegistry.NameOf(code)} {scheme}";
+            var table = $"{Database(l.Scheme!)}.dbo.StateAssessmentFee";
+            return $"""
+                DECLARE @T{i} TABLE (Type varchar(50), Share decimal(10, 2));
+                INSERT @T{i} VALUES ('Micro', @Micro{i}), ('Small', @Small{i}), ('Medium', @Medium{i});
+                UPDATE S SET StateSubsidyOn = @On{i}, StateSubsidyPercentage = T.Share, StateName = @StateName, StateSubsidyUpdatedBy = @Actor, StateSubsidyUpdatedOn = GETUTCDATE()
+                FROM {table} S WITH (UPDLOCK, HOLDLOCK) JOIN @T{i} T ON T.Type = S.EnterpriseTypee
+                WHERE S.StateSubsidyOn IS NOT NULL AND S.StateCode = @StateCode AND S.Certification = @Level{i};
+                INSERT {table} (StateCode, StateName, EnterpriseTypee, Certification, StateSubsidyPercentage, StateSubsidyOn, StateSubsidyUpdatedBy, StateSubsidyUpdatedOn)
+                SELECT @StateCode, @StateName, T.Type, @Level{i}, T.Share, @On{i}, @Actor, GETUTCDATE() FROM @T{i} T
+                WHERE NOT EXISTS (SELECT 1 FROM {table} S WHERE S.StateSubsidyOn IS NOT NULL AND S.StateCode = @StateCode
+                                  AND S.Certification = @Level{i} AND S.EnterpriseTypee = T.Type);
+
+                """;
+        })) + "COMMIT TRANSACTION;";
+
+    internal static DynamicParameters SaveArgs(string state, string stateName, string? actor, IReadOnlyList<LevelRequest> levels)
+    {
+        var p = new DynamicParameters();
+        p.Add("StateCode", state);
+        p.Add("StateName", stateName);
+        p.Add("Actor", actor);
+        for (var i = 0; i < levels.Count; i++)
+        {
+            p.Add($"Level{i}", levels[i].Level);
+            p.Add($"On{i}", levels[i].On);
+            p.Add($"Micro{i}", levels[i].Micro);
+            p.Add($"Small{i}", levels[i].Small);
+            p.Add($"Medium{i}", levels[i].Medium);
+        }
+        return p;
+    }
+
+    /// <summary>2026-12-25 (approved page design): the changed levels of one state, saved together with one button.</summary>
+    [HttpPut("{state}")]
+    public async Task<ActionResult<MessageResponse>> Save(string state, SaveRequest req, CancellationToken ct)
+    {
+        state = StateMaster.Code(state);
+        if (StateMaster.NameOf(state) is not { } name) return this.Problem400("Please select a valid state.");
+        if (req.Levels is not { Count: > 0 }) return this.Problem400("There is no change to save.");
+        var levels = new List<LevelRequest>();
+        foreach (var l in req.Levels)
+        {
+            var scheme = l?.Scheme?.ToLowerInvariant() ?? "";
+            var code = Database(scheme) is null ? null : Levels(scheme).FirstOrDefault(x => string.Equals(x, l!.Level, StringComparison.OrdinalIgnoreCase));
+            if (code is null || levels.Any(x => x.Scheme == scheme && x.Level == code)) return this.Problem400("Please select a valid level.");
+            var what = $"{LevelRegistry.NameOf(code)} {scheme}";
+            decimal?[] shares = [l!.Micro, l.Small, l.Medium];
+            for (var i = 0; i < Types.Length; i++)
+                if (shares[i] is not { } s || s < 0 || s > 100 || decimal.Round(s, 2) != s)
+                    return this.Problem400($"Please enter the state's share for {what}, {Types[i]} units: 0 to 100, up to two decimals.");
+            if (l.On && shares.All(s => s == 0))
+                return this.Problem400($"Please enter the state's share for {what}, or switch it off.");
+            levels.Add(l with { Scheme = scheme, Level = code });
+        }
+
+        var shown = PaymentSummary.StateName(name);
         try
         {
-            await db.ExecuteSqlAsync(SaveSql(database), args, ct);
+            await db.ExecuteSqlAsync(SaveSql(levels), SaveArgs(state, name.ToUpperInvariant(), UserId, levels), ct);
         }
         catch (DbException ex)
         {
-            log.LogError(ex, "State subsidy {State}/{Scheme}/{Level} not saved", state, scheme, code);
-            return this.Problem400($"{what} could not be saved (database error); nothing was changed. Please try again.");
+            log.LogError(ex, "State subsidies of {State} not saved ({Levels} level(s))", state, levels.Count);
+            return this.Problem400($"The subsidies of {shown} could not be saved (database error); nothing was changed. Please try again.");
         }
-        log.LogInformation("State subsidy of {State} for {Scheme} {Level} saved by {Actor}: on {On}, Micro {Micro}%, Small {Small}%, Medium {Medium}%",
-            state, scheme, code, UserId, req.On, req.Micro, req.Small, req.Medium);
-        return new MessageResponse($"{what} is {(req.On ? "on" : "off")}.");
+        foreach (var l in levels)
+            log.LogInformation("State subsidy of {State} for {Scheme} {Level} saved by {Actor}: on {On}, Micro {Micro}%, Small {Small}%, Medium {Medium}%",
+                state, l.Scheme, l.Level, UserId, l.On, l.Micro, l.Small, l.Medium);
+        return new MessageResponse($"The subsidies of {shown} were saved.");
     }
 }

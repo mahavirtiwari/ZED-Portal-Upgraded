@@ -316,7 +316,7 @@ public static class PaymentSummary
 
     /// <summary>
     /// 2026-12-17 (the handholding test found it on the handholding receipt; the same here): the Andhra Pradesh state subsidy is the
-    /// state's share of what is left after the central subsidy, as the payment page, the reports and the dashboards show it
+    /// amount the state pays on top of the central subsidy, as the payment page, the reports and the dashboards show it
     /// (MsmePaymentInfo.StateContributionAfterSubsidy), not SP_MSME_GET_DETAILS's state percentage of the whole fee (StateSubsidy, or
     /// StateSubsidyCoupon of the fee after the joining reward), which overstated it. The procedure's figure (<paramref name="fallback"/>)
     /// only for a record without the share. Null when there is none.

@@ -151,7 +151,7 @@ export interface JoiningRewardSwitch {
 }
 
 /** Client for api/staff/fees (Zed.Main.Api AssessmentFeesController). Admin only; amounts are computed on the server. */
-/** A state's subsidy for one level: on or off, and its share (percent of what is left after the central subsidy) per enterprise type. */
+/** A state's subsidy for one level: on or off, and its share (percent of the full fee, on top of the central subsidy) per enterprise type. */
 export interface StateLevelRule {
   level: string;
   name: string;
@@ -183,6 +183,8 @@ export interface StateSubsidies {
 }
 
 export interface StateRuleRequest {
+  scheme: StateScheme;
+  level: string;
   on: boolean;
   micro: number | null;
   small: number | null;
@@ -271,8 +273,9 @@ export class FeesApi {
     return this.http.get<StateSubsidies>('/api/staff/fees/state-subsidies');
   }
 
-  saveStateSubsidy(state: string, scheme: StateScheme, level: string, req: StateRuleRequest): Observable<MessageResponse> {
-    return this.http.put<MessageResponse>(`/api/staff/fees/state-subsidies/${encodeURIComponent(state)}/${scheme}/${encodeURIComponent(level)}`, req);
+  /** The changed levels of a state, saved together. */
+  saveStateSubsidies(state: string, levels: StateRuleRequest[]): Observable<MessageResponse> {
+    return this.http.put<MessageResponse>(`/api/staff/fees/state-subsidies/${encodeURIComponent(state)}`, { levels });
   }
 
   /** Consultancy: milestone by milestone, or all three at milestone 1 from a date (Micro, Small and Medium alike). */

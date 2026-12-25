@@ -191,7 +191,7 @@ describe('ConsultancyPaymentPage', () => {
     await toPayment(options({ stateSubsidy: true, withoutReward: { ...options().withoutReward, StateSubsidyLabel: '(20%)', StateName: 'Karnataka', StateContributionAfterSubsidy: 23600, ApplicantContributionAfterSubsidy: 0 } }));
     expect(el.textContent).toContain('Karnataka Govt. subsidy');
     expect(el.textContent).toContain('(20%)');
-    expect(el.textContent).toContain('On what is left after the subsidy above');
+    expect(el.textContent).toContain('Of the full fee, on top of the subsidy above');
   });
 
   it('has no line for the state when nothing is left after the central subsidy', async () => {
