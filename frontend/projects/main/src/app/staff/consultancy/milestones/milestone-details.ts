@@ -1,5 +1,5 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { DatesPipe } from '../../date-text';
+import { DatesPipe, dateText } from '../../date-text';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -519,21 +519,15 @@ export class MilestoneDetailsPage {
     return photos.filter((p) => (p.assessorId ?? '').trim() === text(training, 'AssessorId') && p.ncCount === num(training, 'NcCount'));
   }
 
-  /** "October 05, 2025 10:30 AM" as the old page's date filter showed it: "Oct 05, 2025". */
-  protected shortDate(value: string): string {
-    const m = /^([A-Za-z]{3})[A-Za-z]* (\d{1,2}), (\d{4})/.exec(value);
-    return m ? `${m[1]} ${m[2].padStart(2, '0')}, ${m[3]}` : value;
-  }
-
   protected mapUrl(lat: string, lng: string): string {
     const a = Number(lat);
     const b = Number(lng);
     return lat && lng && Number.isFinite(a) && Number.isFinite(b) ? `https://www.google.com/maps?q=${a},${b}` : '';
   }
 
-  /** The attendance day as a date only ("November 17, 2026"; an older value "November 17, 2026 12:00 AM" loses its time). */
+  /** The attendance day as a date only ("17 Nov 2026"; an older value "November 17, 2026 12:00 AM" loses its time). */
   protected attendanceDate(row: Row): string {
-    return text(row, 'TimeStamps').replace(/\s+12:00(:00)?\s*AM$/i, '').trim();
+    return dateText(text(row, 'TimeStamps').replace(/\s+12:00(:00)?\s*AM$/i, '').trim());
   }
 
   /** 2026-12-11: the board's day date (attendanceDate), the unit's point (the ZED certification's location) and the selfie mismatches. */

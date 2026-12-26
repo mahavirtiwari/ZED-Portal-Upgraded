@@ -228,7 +228,7 @@ const EXPORT_LIMIT = 10_000;
       </div>
     </div>
 
-    <div class="list-card" [class.phone-cards]="isAssessor() && !consultancy">
+    <div class="list-card" [class.phone-cards]="isAssessor()">
     <div class="table-responsive">
       <table class="table table-zed">
         <thead>
@@ -280,13 +280,13 @@ const EXPORT_LIMIT = 10_000;
           @for (s of rows(); track $index) {
             @if (consultancy) {
               <tr [class.rs-rej]="!!col(s, 'ReasonForRejection')">
-                <td class="unit-cell">
+                <td class="unit-cell pc-unit">
                   <b>{{ col(s, 'PUnitName') }}</b><span class="dash-text-clr rs-id">{{ col(s, 'ZedId') }}</span><small>{{ place(s) }}</small>
                   @if (col(s, 'ReasonForRejection')) { <span class="chip is-bad" [title]="col(s, 'ReasonForRejection')">{{ 'Rejected' | t: 'staff.assessmentResults.row.rejectedChip' }}</span> }
                 </td>
-                <td><zed-level-medal [level]="col(s, 'Certification')" /><small class="sub">{{ 'Milestone {milestone}' | t: 'staff.assessmentResults.row.milestoneText' : { milestone: col(s, 'NcCount') } }}</small></td>
+                <td class="pc-half" [attr.data-label]="'Level / Milestone' | t: 'staff.assessmentResults.column.levelMilestone'"><zed-level-medal [level]="col(s, 'Certification')" /><small class="sub">{{ 'Milestone {milestone}' | t: 'staff.assessmentResults.row.milestoneText' : { milestone: col(s, 'NcCount') } }}</small></td>
                 @if (!isAgency()) {
-                  <td><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" /><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small></td>
+                  <td [attr.data-label]="'Consultant Organisation' | t: 'staff.assessmentResults.column.coTitle'"><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" /><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small></td>
                 }
                 @if (!isAssessor()) {
                   <td class="stack">
@@ -296,7 +296,7 @@ const EXPORT_LIMIT = 10_000;
                     }
                   </td>
                 }
-                <td class="text-nowrap">{{ col(s, 'CertificationStatusDate') | dates }}</td>
+                <td class="text-nowrap pc-half pc-dates" [attr.data-label]="'Completed on' | t: 'staff.assessmentResults.column.completedOn'">{{ col(s, 'CertificationStatusDate') | dates }}</td>
                 @if (consultancyActions()) { <td class="text-end text-nowrap">
                   @if (recTech(s); as k) {
                     <a [routerLink]="['/staff/consultancy/technology', col(s, 'ZedId'), col(s, 'Certification')]" target="_blank" rel="noopener" class="btn btn-sm rs-act"

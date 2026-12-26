@@ -784,7 +784,7 @@ describe('MilestoneDetailsPage', () => {
     expect(card.querySelector('[data-owner-designation]')!.textContent!.trim()).toBe('Proprietor');
     expect(card.textContent).toContain('Milestone 3');
     expect(card.textContent).toContain('View photograph');
-    expect(card.textContent).toContain('Dec 01, 2026 10:15 AM');
+    expect(card.textContent).toContain('01 Dec 2026, 10:15 AM');
     expect(card.querySelector('[data-owner-length]')!.textContent!.trim()).toBe('58 s');
     expect(card.textContent).toContain('28.61000, 77.20000');
   });

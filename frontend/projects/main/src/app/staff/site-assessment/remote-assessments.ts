@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { DatesPipe } from '../date-text';
+import { DatesPipe, dateText } from '../date-text';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ClientConfigService, apiErrorMessage } from '@zed/shared';
@@ -59,7 +59,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
       <div class="alert alert-danger" role="alert">{{ error() }}</div>
     }
 
-    <div class="list-card" [class.phone-cards]="!consultancy">
+    <div class="list-card phone-cards" [class.tablet-cards]="consultancy">
     @if (consultancy) {
       <div class="table-responsive">
         <table class="table table-zed">
@@ -77,23 +77,23 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
           <tbody>
             @for (s of view.page(); track s['ZedId'] + '|' + s['Certification']) {
               <tr>
-                <td class="unit unit-cell">
+                <td class="unit unit-cell pc-unit">
                   <b>{{ s['PUnitName'] || s['EnterpriseName'] }}</b>
                   <span class="dash-text-clr ra-id">{{ s['ZedId'] }}</span>
                   <small class="ra-addr" [title]="str(s['UnitAddress'])">{{ s['UnitAddress'] }}</small>
                 </td>
-                <td><span [class]="'lv-tag lv-' + lc(s['Certification'])">{{ s['Certification'] }}</span></td>
+                <td class="pc-half" [attr.data-label]="'Desired level' | t: 'staff.remoteAssessments.column.desiredLevel'"><span [class]="'lv-tag lv-' + lc(s['Certification'])">{{ s['Certification'] }}</span></td>
                 <!-- 2026-11-18 (the user): the SPOC's mobile and e-mail in full (never masked). -->
-                <td class="unit-cell"><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
-                <td><zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" [bold]="false" /><span class="sub">{{ s['CertificationBodyUserId'] }}</span></td>
+                <td class="unit-cell" [attr.data-label]="'Unit SPOC' | t: 'staff.remoteAssessments.column.spoc'"><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
+                <td [attr.data-label]="'Consultant organisation' | t: 'staff.remoteAssessments.column.co'"><zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" [bold]="false" /><span class="sub">{{ s['CertificationBodyUserId'] }}</span></td>
                 <!-- 2026-11-22 (Consultant audit): the visit's first to last day (it showed the last day only), BDS and HAP alike. -->
                 @if (milestone === 1 && !oneVisit(s)) {
-                  <td class="ra-dates"><div>{{ 'BDS: {date}' | t: 'staff.remoteAssessments.row.bds.label' : { date: span(s['BdsFromDate'], s['BdsToDate']) } }}</div><div>{{ 'HAP: {date}' | t: 'staff.remoteAssessments.row.hap.label' : { date: span(s['HapFromDate'], s['HapToDate']) } }}</div></td>
+                  <td class="ra-dates pc-half pc-dates" [attr.data-label]="'Site visit dates' | t: 'staff.remoteAssessments.column.siteVisitDates'"><div>{{ 'BDS: {date}' | t: 'staff.remoteAssessments.row.bds.label' : { date: span(s['BdsFromDate'], s['BdsToDate']) } }}</div><div>{{ 'HAP: {date}' | t: 'staff.remoteAssessments.row.hap.label' : { date: span(s['HapFromDate'], s['HapToDate']) } }}</div></td>
                 } @else {
-                  <td class="ra-dates">{{ span(s['BdsFromDate'], s['BdsToDate']) }}</td>
+                  <td class="ra-dates pc-half pc-dates" [attr.data-label]="'Site visit dates' | t: 'staff.remoteAssessments.column.siteVisitDates'">{{ span(s['BdsFromDate'], s['BdsToDate']) }}</td>
                 }
-                <td><span [class]="'chip ' + milestoneState(s).tone">{{ milestoneState(s).label }}</span></td>
-                <td class="text-end text-nowrap">
+                <td class="pc-status"><span [class]="'chip ' + milestoneState(s).tone">{{ milestoneState(s).label }}</span></td>
+                <td class="text-end text-nowrap pc-actions">
                   <a class="btn btn-primary ra-act details" [routerLink]="reviewLink(s)" target="_blank" rel="noopener">{{ 'View details' | t: 'staff.remoteAssessments.viewDetailsButton' }}</a>
                   <zed-row-menu [items]="profileMenu()" [label]="'More actions for {zedId}' | t: 'staff.remoteAssessments.row.menuAria' : { zedId: s['ZedId'] }" (picked)="openProfile(s)" />
                 </td>
@@ -189,6 +189,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
     </div>
 
   `,
+  styleUrl: './remote-assessments.scss',
   styles: `
     .ra-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 14px; margin-bottom: 14px; }
     .ra-q { flex: 1 1 320px; max-width: 420px; }
@@ -218,7 +219,8 @@ export class RemoteAssessmentsPage {
   private readonly remoteAllotments = inject(RemoteAllotments);
   private readonly newTab = inject(NewTab);
   protected readonly str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
-  protected readonly span = dateSpan;
+  /** 2026-12-26 (the user: one date style on the consultant's pages): "16 – 17 Nov 2026". */
+  protected readonly span = (from: unknown, to: unknown) => dateText(dateSpan(from, to));
   /** 2026-12-10 (the user): one visit range since 2026-12-01 (milestone 1 stores it as BDS and HAP alike). */
   protected readonly oneVisit = oneVisitRange;
   protected readonly profileMenu = computed<RowMenuItem[]>(() => [{ key: 'profile', label: t('staff.remoteAssessments.menu.profile.label', 'View MSME profile'), icon: 'people' }]);

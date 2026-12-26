@@ -234,6 +234,21 @@ describe('AssessmentResultsPage agency filter', () => {
     expect(cells).toContain('09 Dec 2026');
     expect(el.querySelector('tbody')!.textContent).not.toContain('01 Dec 2026');
     expect(el.querySelector('zed-list-counts')).toBeNull();
+    // Cards on a phone are the consultant's (below), not the consultant organisation's or the admins'.
+    expect(el.querySelector('.phone-cards')).toBeNull();
+  });
+
+  // 2026-12-26 (approved): on a phone the consultant's Completed list is one card per milestone, every cell with its label or its place.
+  it('consultancy: a consultant\'s completed list shows cards on a phone', async () => {
+    const fixture = await create('consultancy', 3);
+    http.expectOne((r) => r.url === '/api/staff/assessment/completed').flush({ ...empty, rows: [
+      { ZedId: 'ZEDM000022', Certification: 'Gold', PUnitName: 'Dipak Textile', NcCount: 1, AgencyName: 'Org', CertificationBodyUserId: 'HCOX', CertificationStatusDate: 'December 9, 2026' },
+    ], totalCount: 1 });
+    await settle(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.list-card')!.classList).toContain('phone-cards');
+    expect([...el.querySelectorAll('tbody tr td')].map((c) => c.getAttribute('data-label') ?? c.className.match(/pc-\w+/)?.[0]))
+      .toEqual(['pc-unit', 'Level / Milestone', 'Consultant Organisation', 'Completed on']);
   });
 
   // 2026-12-26: the server refuses it to a consultant (403), so its page does not ask.

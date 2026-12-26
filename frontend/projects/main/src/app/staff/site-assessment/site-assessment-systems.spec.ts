@@ -291,8 +291,11 @@ describe('RemoteAssessmentsPage (consultancy milestone list)', () => {
     ]);
     await settle(fixture);
     expect(el.querySelector('h2')!.textContent).toContain('Milestone 2');
-    expect(el.querySelector('.phone-cards')).toBeNull();
-    expect(el.textContent).toContain('October 30, 2026');
+    // 2026-12-26 (approved): one card per unit on a phone, every cell with its label or its place; dates as "30 Oct 2026".
+    expect(el.querySelector('.list-card')!.className).toMatch(/phone-cards.*tablet-cards/);
+    expect([...el.querySelectorAll('tbody tr td')].map((c) => c.getAttribute('data-label') ?? c.className.match(/pc-\w+/)?.[0]))
+      .toEqual(['pc-unit', 'Desired level', 'Unit SPOC', 'Consultant organisation', 'Site visit dates', 'pc-status', 'pc-actions']);
+    expect(el.textContent).toContain('30 Oct 2026');
     expect((el.querySelector('a.details') as HTMLAnchorElement).getAttribute('href')).toBe('/staff/consultancy/milestones/ZEDMSME000001/Silver');
     // View details on the row, the profile in the row menu; no consultant role under the certification.
     const actions = [...el.querySelectorAll('tbody tr td:last-child a')];

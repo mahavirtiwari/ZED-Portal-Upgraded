@@ -2,6 +2,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { TextPipe } from '../../../content/page-text';
 import { distanceM, distanceText } from '../../case-overview/case-overview';
 import { photoCoordinates } from '../../photo-caption';
+import { DatesPipe } from '../../date-text';
 import type { MilestoneOwnerVideo } from './milestones.api';
 
 /**
@@ -11,7 +12,7 @@ import type { MilestoneOwnerVideo } from './milestones.api';
  */
 @Component({
   selector: 'zed-milestone-owner-video',
-  imports: [TextPipe],
+  imports: [TextPipe, DatesPipe],
   template: `
     @if (video(); as ov) {
       <section class="mov" data-owner-video>
@@ -48,7 +49,7 @@ import type { MilestoneOwnerVideo } from './milestones.api';
               </span>
             </div>
             <div class="mov-facts">
-              <div><span class="mov-k">{{ 'Recorded on' | t: 'staff.milestoneOwnerVideo.recordedOn' }}</span><b>{{ ov.recordedAt || '—' }}</b></div>
+              <div><span class="mov-k">{{ 'Recorded on' | t: 'staff.milestoneOwnerVideo.recordedOn' }}</span><b>{{ (ov.recordedAt | dates) || '—' }}</b></div>
               <div><span class="mov-k">{{ 'Length' | t: 'staff.milestoneOwnerVideo.length' }}</span><b data-owner-length>{{ length() || '—' }}</b></div>
               <div class="mov-wide">
                 <span class="mov-k">{{ 'Where recorded' | t: 'staff.milestoneOwnerVideo.where' }}</span>
