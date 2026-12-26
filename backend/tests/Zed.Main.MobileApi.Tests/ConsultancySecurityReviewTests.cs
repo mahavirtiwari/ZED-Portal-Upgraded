@@ -37,7 +37,7 @@ public sealed class ConsultancySecurityReviewTests : IDisposable
         _t.Fake.Queries[ConsultancySAController.ParameterRequirementsSql] = _ => [210L, 11L];
         _t.Fake.Queries[ConsultancySAController.MeetingRecordedSql] = args =>
             [_coFinalSubmitted && FakeSql.Arg(args, "AssessorId") == Co && FakeSql.Arg(args, "MeetingType") == "Final Submit" ? 1 : 0];
-        _t.Fake.Queries[ConsultancySAController.PunchedInTodaySql] = _ => [_punchedIn ? 1 : 0];
+        _t.Fake.Queries[ConsultancySAController.PunchInsSql] = _ => _punchedIn ? [new { MileStoneNo = (int?)1, TakenAt = "t", CreatedDate = (DateTime?)DateTime.Now }] : [];
     }
 
     public void Dispose() => _t.Dispose();
@@ -351,7 +351,7 @@ public sealed class ConsultancySecurityReviewTests : IDisposable
         _punchedIn = true;
         AssertOk(await _t.Form("/SA/SubmitAttendance", AttendanceForm(Lead, "LOGOUT")));
         AssertFail(await _t.Form("/SA/SubmitAttendance", AttendanceForm(Lead, "LOGIN")), closed);
-        var args = _t.CallsTo(ConsultancySAController.PunchedInTodaySql).Last().Args;
+        var args = _t.CallsTo(ConsultancySAController.PunchInsSql).Last().Args;
         Assert.Equal(Lead, ConsultancyAppHost.Arg(args, "ConsultantId"));
         Assert.Equal("Silver", ConsultancyAppHost.Arg(args, "Certification"));
         Assert.Equal(2, _t.CallsTo("SP_APP_SA_INSERT_DAILY_ATTENDANCE").Count());
@@ -388,8 +388,8 @@ public sealed class ConsultancySecurityReviewTests : IDisposable
                 "INSERT INTO dbo.MsmeSections (ZedId, SectionCode, SectionType, NcCount, AssessorId) VALUES (@ZedId, '1', 'Silver', 1, 'ZEDCC0001'), (@ZedId, '1', 'Silver', 2, 'ZEDCC1019');" +
                 "INSERT INTO dbo.MsmeRequirements (ZedId, SectionCode, SectionType, NcCount) VALUES (@ZedId, '1', 'Silver', 1), (@ZedId, '2', 'Silver', 2);" +
                 "INSERT INTO dbo.SaPhotos (ZedId, Certification, PhotoId, PhotoType, AssessorId, NcCount) VALUES (@ZedId, 'Silver', 'ph1', 'ProgressReview', 'ZEDCC1019', 2);" +
-                "INSERT INTO dbo.ConsultantDailyAttendance (ZedId, Certification, ConsultantId, AttendanceType, CreatedDate) VALUES (@ZedId, 'Silver', 'ZEDCC0001', 'LOGIN', GETDATE()), " +
-                "(@ZedId, 'Silver', 'ZEDCC1019', 'LOGIN', DATEADD(day, -1, GETDATE()));",
+                "INSERT INTO dbo.ConsultantDailyAttendance (ZedId, Certification, ConsultantId, AttendanceType, CreatedDate, MileStoneNo, Timestamp) VALUES (@ZedId, 'Silver', 'ZEDCC0001', 'LOGIN', GETDATE(), 2, 'Dec 24, 2026 6:10 PM'), " +
+                "(@ZedId, 'Silver', 'ZEDCC1019', 'LOGIN', DATEADD(day, -1, GETDATE()), 2, NULL);",
                 new { ZedId = unit });
 
             var section = new { ZedId = unit, Level = "Silver", Code = "1" };
@@ -402,8 +402,19 @@ public sealed class ConsultancySecurityReviewTests : IDisposable
                 new { ZedId = unit, Certification = "Silver", PhotoId = "ph1" }));
             Assert.Equal(("ZEDCC1019", "ProgressReview"), (photo.AssessorId, photo.PhotoType));
 
-            Assert.Equal(1, Assert.Single(await db.QuerySqlAsync<int>(ConsultancySAController.PunchedInTodaySql, new { ZedId = unit, Certification = "Silver", ConsultantId = "ZEDCC0001" })));
-            Assert.Equal(0, Assert.Single(await db.QuerySqlAsync<int>(ConsultancySAController.PunchedInTodaySql, new { ZedId = unit, Certification = "Silver", ConsultantId = "ZEDCC1019" })));
+            // 2026-12-26: the punches in with their milestone and time; the caller takes the day's.
+            var punch = Assert.Single(await db.QuerySqlAsync<ConsultancySAController.PunchInRow>(ConsultancySAController.PunchInsSql,
+                new { ZedId = unit, Certification = "Silver", ConsultantId = "ZEDCC0001" }));
+            Assert.Equal((2, "Dec 24, 2026 6:10 PM"), (punch.MileStoneNo, punch.TakenAt));
+
+            // The rows of the case's current milestone (and milestone 1's as the plan's) are its own; any other is not.
+            var first = (await db.QuerySqlAsync<long>("SELECT CAST(Id AS bigint) FROM dbo.MsmeRequirements WHERE ZedId = @ZedId AND NcCount = 1", new { ZedId = unit })).Single();
+            object Of(string plans, params long[] sent) => new { ZedId = unit, Level = "Silver", Code = "1", Ids = JsonSerializer.Serialize(sent), Plans = plans };
+            await db.ExecuteSqlAsync("UPDATE dbo.MsmeRequirements SET SectionCode = '1' WHERE ZedId = @ZedId", new { ZedId = unit });
+            var now = (await db.QuerySqlAsync<long>("SELECT CAST(Id AS bigint) FROM dbo.MsmeRequirements WHERE ZedId = @ZedId AND NcCount = 2", new { ZedId = unit })).Single();
+            Assert.Empty(await db.QuerySqlAsync<long>(ConsultancySAController.OtherRequirementsSql, Of($"[{first}]", now)));
+            Assert.Equal([first], await db.QuerySqlAsync<long>(ConsultancySAController.OtherRequirementsSql, Of("[]", first, now)));
+            Assert.Equal([now], await db.QuerySqlAsync<long>(ConsultancySAController.OtherRequirementsSql, Of($"[{now}]", now)));
         }
         finally
         {

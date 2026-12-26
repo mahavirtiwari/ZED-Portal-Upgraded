@@ -87,21 +87,31 @@ public sealed partial class ConsultancySAController
             await storage.SaveVideoAsync(Video, storage.Folder("SaPhotos", zedId, certification, "OwnerVideo"), videoName, ct);
 
             var key = new { ZedId = Ansi(zedId), Certification = Ansi(certification), Milestone = OwnerVideoMilestone };
-            await db.ExecuteSqlAsync(ReplaceOwnerVideoSql, key, ct);
             var video = PhotoTable();
             AddPhoto(video, request.videoId, Invariant(request.durationSeconds), request.timeStamp, request.latitude, request.longitude, ".mp4");
-            var saved = await SavePhotosAsync(nameof(SubmitOwnerVideo), request.saId, zedId, certification, "OwnerVideo", video, ct);
-            if (saved.status == "0") return LegacyJson(saved);
             var photo = PhotoTable();
             AddPhoto(photo, request.photoId, name, request.timeStamp, request.latitude, request.longitude, ".jpg");
-            saved = await SavePhotosAsync(nameof(SubmitOwnerVideo), request.saId, zedId, certification, "OwnerPhoto", photo, ct);
-            if (saved.status == "0") return LegacyJson(saved);
-            await db.ExecuteSqlAsync(OwnerDetailsSql, new
+            // 2026-12-26: all of it or nothing: a retake that failed part way had already put the earlier video aside.
+            try
             {
-                key.ZedId, key.Certification, key.Milestone,
-                Name = new DbString { Value = name, IsAnsi = false, Length = 200 },
-                Designation = new DbString { Value = designation, IsAnsi = false, Length = 200 },
-            }, ct);
+                await db.InTransactionAsync(async tx =>
+                {
+                    await tx.ExecuteSqlAsync(ReplaceOwnerVideoSql, key, ct);
+                    await tx.ExecuteProcAsync("SP_APP_SA_SAVE_PHOTOS", PhotoArgs(request.saId, zedId, certification, "OwnerVideo", video), ct);
+                    await tx.ExecuteProcAsync("SP_APP_SA_SAVE_PHOTOS", PhotoArgs(request.saId, zedId, certification, "OwnerPhoto", photo), ct);
+                    await tx.ExecuteSqlAsync(OwnerDetailsSql, new
+                    {
+                        key.ZedId, key.Certification, key.Milestone,
+                        Name = new DbString { Value = name, IsAnsi = false, Length = 200 },
+                        Designation = new DbString { Value = designation, IsAnsi = false, Length = 200 },
+                    }, ct);
+                }, ct);
+            }
+            catch (System.Data.Common.DbException ex)
+            {
+                log.LogError(ex, "Consultancy SA/SubmitOwnerVideo: the owner video of {ZedId} {Certification} was not saved", zedId, certification);
+                return Fail(ErrorText);
+            }
             log.LogInformation("Consultancy SA/SubmitOwnerVideo: {ZedId} {Certification} owner video {Bytes} bytes, {Seconds} s", zedId, certification,
                 Video.Length, request.durationSeconds);
             return LegacyJson(new ServiceResponse { status = "1" });

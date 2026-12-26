@@ -98,9 +98,25 @@ public static class HandholdingCheckpoints
         return value == CheckpointAnswers.Yes && !hasPhoto ? $"{name}: Yes needs at least one evidence photo." : null;
     }
 
+    /// <summary>The requirement's photos: the app stores them under the row's own Id (2026-12-26: the master's id never matched, so none counted).</summary>
     public const string PhotoCountSql =
-        "SELECT COUNT(*) AS Total FROM SaRequirementPhotos p WHERE p.ZedId = @ZedId AND p.Certification = @Certification " +
-        "AND p.RequirementId = (SELECT TOP 1 r.RequirementId FROM MsmeRequirements r WHERE r.Id = @Id AND r.ZedId = @ZedId AND r.SectionType = @Certification)";
+        "SELECT COUNT(*) AS Total FROM SaRequirementPhotos p WHERE p.ZedId = @ZedId AND p.Certification = @Certification AND p.RequirementId = @Id";
+
+    /// <summary>
+    /// 2026-12-26: the baseline's conformance of a requirement answered on the milestone page follows its checkpoints (all Yes = Yes,
+    /// all No = No, else Partial), as the app sends it: a Yes lowered on the page left it Yes, so neither the action plan nor the
+    /// technology intervention was asked for (mandatory for Partial and No since 2026-12-17) and the reports disagreed.
+    /// </summary>
+    public const string ConformanceSql =
+        "UPDATE dbo.MsmeRequirements SET SaConformance = @Conformance WHERE Id = @Id AND ZedId = @ZedId AND SectionType = @Certification " +
+        "AND ISNULL(SaConformance, '') <> @Conformance;";
+
+    /// <summary>Yes when every checkpoint is Yes, No when every one is No, else Partial.</summary>
+    public static string ConformanceOf(IEnumerable<string?> answers)
+    {
+        var given = answers.Select(CheckpointAnswers.Normalise).Distinct().ToList();
+        return given is [{ } one] ? one : CheckpointAnswers.Partial;
+    }
 
     public const string ActionPlanSql =
         "SELECT BulletPoints FROM MsmeRequirementBullets WHERE ZedId = @ZedId AND CertificationType = @Certification " +
@@ -139,12 +155,19 @@ public static class HandholdingCheckpoints
         // another window since refuses the save (EditConflictException, nothing written).
         var guards = await CheckpointAnswers.GuardsAsync(db, zedId, AnswerVersions.Kind.Handholding, requirementId,
             decision.Answers.Select(a => a.Checkpoint), req.Answers ?? [], req.Version, withRequirement: false, ct);
-        await CheckpointAnswers.SaveAsync(db, zedId, level, stage, decision, userId, ct, guards: guards);
+        // 2026-12-26: the answers, the conformance and the ticked actions together, or none of them.
+        var added = await db.InTransactionAsync(tx => SaveDecisionAsync(tx, decision, guards), ct);
         if (!fromWeb) await HandholdingAppAnswers.SaveAsync(db, zedId, level, stage, decision, log, ct);
+        return new(null, added);
 
-        var added = 0;
-        if (stage == CheckpointAnswers.Stage.Baseline)
+        async Task<int> SaveDecisionAsync(ISqlExecutor db, CheckpointAnswers.Decision decision, IReadOnlyList<AnswerVersions.Guard> guards)
         {
+            await CheckpointAnswers.SaveAsync(db, zedId, level, stage, decision, userId, ct, guards: guards);
+            if (stage != CheckpointAnswers.Stage.Baseline) return 0;
+            if (fromWeb)
+                await db.ExecuteSqlAsync(ConformanceSql, new { args.Id, args.ZedId, args.Certification, Conformance = Ansi(ConformanceOf(decision.Answers.Select(a => a.Answer.Value)), 10) }, ct);
+
+            var added = 0;
             var id = requirementId.ToString(CultureInfo.InvariantCulture);
             var existing = (await db.QuerySqlAsync<BulletRow>(ActionPlanSql, new { args.ZedId, args.Certification, RequirementId = Ansi(id, 500) }, ct))
                 .Select(b => b.BulletPoints?.Trim() ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -161,8 +184,8 @@ public static class HandholdingCheckpoints
                 }, ct);
                 added++;
             }
+            return added;
         }
-        return new(null, added);
     }
 
     public static string Message(int added) =>

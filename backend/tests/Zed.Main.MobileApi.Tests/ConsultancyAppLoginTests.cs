@@ -140,6 +140,8 @@ public sealed class ConsultancyAllotmentSql(FakeSql inner) : ISqlExecutor
 
     public Task<int> ExecuteSqlAsync(string sql, object? parameters = null, CancellationToken ct = default) => inner.ExecuteSqlAsync(sql, parameters, ct);
 
+    public Task<T> InTransactionAsync<T>(Func<ISqlExecutor, Task<T>> work, CancellationToken ct = default) => inner.InTransactionAsync(_ => work(this), ct);
+
     public async Task<IReadOnlyList<T>> QuerySqlAsync<T>(string sql, object? parameters = null, CancellationToken ct = default)
     {
         var rowsOfInner = await inner.QuerySqlAsync<T>(sql, parameters, ct);

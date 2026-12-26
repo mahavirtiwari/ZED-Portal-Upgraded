@@ -18,7 +18,8 @@ namespace Zed.Core.Assessment;
 /// <item>no app answer yet (or a database before 0135): no restriction.</item>
 /// </list>
 /// Each stage keeps its own copy: the baseline (milestone 1) and the progress reviews 1 and 2 (milestones 2 and 3). The
-/// requirement's conformance (SaConformance, IsProposedActivityCompleted / 2) is written by the app only; the page never edits it.
+/// requirement's conformance at the reviews (IsProposedActivityCompleted / 2) is written by the app only; the baseline's (SaConformance)
+/// follows the checkpoints also when they are answered on the page (2026-12-26, <see cref="HandholdingCheckpoints.ConformanceSql"/>).
 /// </summary>
 public static class HandholdingAppAnswers
 {

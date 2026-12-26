@@ -61,7 +61,7 @@ public sealed partial class ConsultancySAController
         args.Add("ZedId", request.zedId);
         args.Add("CertificationType", request.certificationType);
         args.Add("AllotList", list.AsTableValuedParameter("DynamicSectionAllot"));
-        return LegacyJson(await ExecAsync("SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR", args, ct));
+        return LegacyJson(await ExecAsync("SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR", args, ct, whole: true));
     });
 
     public const string ReallocateAfterMeeting = "Parameters cannot be re-allocated after the opening meeting";
@@ -473,7 +473,7 @@ public sealed partial class ConsultancySAController
             NrmMeasuresTaken = nrm.measuresTaken,
             Turnover = fin.turnover,
             GrossProfit = fin.grossProfit,
-        }, ct);
+        }, ct, whole: true); // it deletes the milestone's row, then writes the new one
         if (result.status == "1" && !await appForm.SaveAsync(request.zedId ?? "", request.certificationType ?? "", First(request.saId, request.userName) ?? "", log, ct))
             result = ServiceResponse.Fail(ErrorText);
         return LegacyJson(result);
@@ -668,7 +668,7 @@ public sealed partial class ConsultancySAController
         args.Add("Remarks", info.remarks);
         args.Add("TrainingType", trainingType);
         if (photos.Rows.Count > 0) args.Add("TrainingPhotos", photos.AsTableValuedParameter("DynamicPhotoList2"));
-        return LegacyJson(await ExecAsync("SP_APP_SA_CONSULTANCY_TRAINING_INFO", args, ct));
+        return LegacyJson(await ExecAsync("SP_APP_SA_CONSULTANCY_TRAINING_INFO", args, ct, whole: true));
     }
 
     public const string TrainingPhotosMissing = "Please add the training photos and the attendance sheets.";
@@ -699,7 +699,9 @@ public sealed partial class ConsultancySAController
         var found = (await db.QuerySqlAsync<string>(TrainingUploadsSql, new
         {
             ZedId = Ansi(request.zedId!.Trim()), Certification = Ansi(request.certificationType!.Trim()), AssessorId = Ansi(request.saId!.Trim()),
-            Section = Ansi(section), Ids = Ansi(string.Join(',', ids)),
+            Section = Ansi(section),
+            // 2026-12-26: the whole list. Ansi() cuts at 50 characters, one photo id is 36: every training was refused.
+            Ids = new DbString { Value = string.Join(',', ids), IsAnsi = true, Length = -1 },
         }, ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var absent = ids.Where(id => !found.Contains(id)).ToList();
         if (absent.Count == 0) return null;
@@ -893,6 +895,7 @@ public sealed partial class ConsultancySAController
         var requirementIds = requirements.SelectMany(r => r.planRequirementId is { } plan ? new[] { (long)r.id, plan } : [(long)r.id]);
         if (await RefuseOthersParameterAsync(action, request.saId, request.zedId, request.certificationType, parameter.parameterCode, requirementIds, ct) is { } others)
             return others;
+        if (await OtherMilestoneAsync(action, request, type, parameter.parameterCode, requirements, ct)) return Fail(OtherMilestoneAnswers);
         if (validate?.Invoke(requirements, parameter.parameterCode) is { } invalid)
         {
             log.LogWarning("Consultancy SA/{Action}: {Problem} ({ZedId} {Level}, parameter {Code}); refused", action, invalid, request.zedId, request.certificationType, parameter.parameterCode);
@@ -926,7 +929,83 @@ public sealed partial class ConsultancySAController
         args.Add("RequirementsList", reqs.AsTableValuedParameter("DynamicRequirementsList1"));
         if (photos.Rows.Count > 0) args.Add("PhotoList", photos.AsTableValuedParameter("DynamicPhotoList2"));
         if (bulletRows.Rows.Count > 0) args.Add("BulletList", bulletRows.AsTableValuedParameter("DynamicParticipants"));
-        return LegacyJson(await ExecAsync("SP_APP_SA_SAVE_PARAMETER", args, ct));
+        // 2026-12-26: the procedure replaces only the lists and photos sent; those the consultant removed go here, in one transaction with it.
+        var noPhotos = requirements.Where(r => type is "BaselineDiagnostic" or "ProgressReview" && (evidences(r)?.Count ?? -1) == 0
+            && fields(r).Conformance is { } given && CheckpointAnswers.Normalise(given) == CheckpointAnswers.No).Select(r => (long)r.id).ToList();
+        var noItems = requirements.Where(r => (bullets(r) ?? []).Count == 0
+            && (type == "BaselineDiagnostic" && CheckpointAnswers.Normalise(r.conformance) == CheckpointAnswers.Yes
+                || type == HandholdingCheckpoints.HandholdingActionPlan && r.plannedActivitiesBase is not null)).Select(r => (long)r.id).ToList();
+        if (noPhotos.Count == 0 && noItems.Count == 0) return LegacyJson(await ExecAsync("SP_APP_SA_SAVE_PARAMETER", args, ct, whole: true));
+        try
+        {
+            await db.InTransactionAsync(async tx =>
+            {
+                await tx.ExecuteSqlAsync(RemovedItemsSql, new
+                {
+                    ZedId = Ansi(request.zedId!.Trim()), Level = Ansi(request.certificationType!.Trim()), Type = Ansi(type),
+                    Photos = JsonSerializer.Serialize(noPhotos), Items = JsonSerializer.Serialize(noItems),
+                }, ct);
+                await tx.ExecuteProcAsync("SP_APP_SA_SAVE_PARAMETER", args, ct);
+            }, ct);
+            return LegacyJson(new ServiceResponse { status = "1" });
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogError(ex, "SP_APP_SA_SAVE_PARAMETER failed");
+            return Fail(ErrorText);
+        }
+    }
+
+    /// <summary>
+    /// 2026-12-26: a requirement's items removed on the phone. Photos: the answer changed to No, where none is asked, and none was
+    /// sent (any other answer without photos may have them on the server only, after a reinstall, so those stay). List items: the gaps
+    /// of a baseline now answered Yes, and an action plan emptied (merged with the web's first).
+    /// </summary>
+    public const string RemovedItemsSql =
+        "DECLARE @Nc int = " + CurrentNcCount + ";\n" +
+        "DELETE P FROM dbo.SaRequirementPhotos P INNER JOIN dbo.MsmeRequirements R ON R.Id = P.RequirementId AND R.ZedId = P.ZedId " +
+        "LEFT JOIN dbo.MsmeRequirements L ON L.ZedId = R.ZedId AND L.SectionType = R.SectionType AND L.SectionCode = R.SectionCode AND L.RequirementId = R.RequirementId AND L.NcCount = 1 " +
+        "WHERE P.ZedId = @ZedId AND P.Certification = @Level AND P.PhotoType = @Type AND P.NcCount = @Nc AND R.Id IN (SELECT CAST(value AS int) FROM OPENJSON(@Photos)) " +
+        "AND CASE WHEN @Type = 'BaselineDiagnostic' THEN R.SaConformance WHEN @Nc = 2 THEN L.IsProposedActivityCompleted ELSE L.IsProposedActivityCompleted2 END IN ('Yes', 'Partial', 'True');\n" +
+        "DELETE FROM dbo.MsmeRequirementBullets WHERE ZedId = @ZedId AND CertificationType = @Level AND ReqType = @Type AND NcCount = @Nc " +
+        "AND RequirementId IN (SELECT CAST(value AS varchar(20)) FROM OPENJSON(@Items));";
+
+    /// <summary>SA/Submit... of a parameter: the answers are of another milestone or application of the unit.</summary>
+    public const string OtherMilestoneAnswers =
+        "These answers belong to another milestone of this unit, so they are not saved. Please remove this unit from the phone with Clear data, " +
+        "open it again and answer the parameter again.";
+
+    /// <summary>
+    /// The requirement ids of a save that are not the parameter's rows for this unit, level and current milestone (the rows
+    /// SA/Assessment sends), and the plan ids that are not its milestone 1 rows.
+    /// </summary>
+    public const string OtherRequirementsSql =
+        "SELECT CAST(J.value AS bigint) FROM OPENJSON(@Ids) J WHERE NOT EXISTS (SELECT 1 FROM dbo.MsmeRequirements R WHERE R.Id = CAST(J.value AS bigint) " +
+        "AND R.ZedId = @ZedId AND R.SectionType = @Level AND R.SectionCode = @Code AND R.NcCount = " + CurrentNcCount + ") " +
+        "UNION SELECT CAST(J.value AS bigint) FROM OPENJSON(@Plans) J WHERE NOT EXISTS (SELECT 1 FROM dbo.MsmeRequirements R WHERE R.Id = CAST(J.value AS bigint) " +
+        "AND R.ZedId = @ZedId AND R.SectionType = @Level AND R.SectionCode = @Code AND R.NcCount = 1);";
+
+    /// <summary>
+    /// 2026-12-26 (as ZED SA): answers kept on the phone from another milestone or application are refused; the procedure saved none
+    /// of them (or filed their photos and gaps under the current milestone), and the app took its "1" as saved. The baseline, the
+    /// action plan and the technology intervention belong to milestone 1, the progress reviews to 2 and 3.
+    /// </summary>
+    private async Task<bool> OtherMilestoneAsync(string action, SubmitParameterRequest request, string type, string? parameterCode,
+        IReadOnlyList<RequirementDetails> requirements, CancellationToken ct)
+    {
+        var (zedId, level) = (request.zedId!.Trim(), request.certificationType!.Trim());
+        var milestone = await CurrentMilestoneAsync(zedId, level, ct);
+        var wrong = milestone is { } m && (type == "ProgressReview") == (m == 1);
+        IReadOnlyList<long> unknown = wrong ? [] : await db.QuerySqlAsync<long>(OtherRequirementsSql, new
+        {
+            ZedId = Ansi(zedId), Level = Ansi(level), Code = Ansi(parameterCode?.Trim()),
+            Ids = JsonSerializer.Serialize(requirements.Select(r => (long)r.id).Distinct()),
+            Plans = JsonSerializer.Serialize(requirements.Where(r => r.planRequirementId is > 0 && r.planRequirementId != r.id).Select(r => r.planRequirementId!.Value).Distinct()),
+        }, ct);
+        if (!wrong && unknown.Count == 0) return false;
+        log.LogWarning("Consultancy SA/{Action}: {User} sent parameter {Code} of {ZedId} {Level} for another milestone (now {Milestone}; requirements {Ids}); refused",
+            action, request.saId, parameterCode, zedId, level, milestone, string.Join(", ", unknown));
+        return true;
     }
 
     /// <summary>
@@ -947,12 +1026,6 @@ public sealed partial class ConsultancySAController
         var certification = RequireCertification(request.certificationType);
         var roles = await RolesAsync(request.saId, request.zedId, certification, ct);
         if (!Has(roles, Role.TeamOrDfo)) return NotAllotted(nameof(SubmitAttendance), request.saId, request.zedId);
-        if (Has(roles, Role.Team) && await RefuseClosedAttendanceAsync(request, certification, CoOnly(roles), ct) is { } closed) return closed;
-        // 2026-12-14: no punch-in before the milestone's scheduled date (ScheduledStart); the TU verifier's visit is not held.
-        if (Has(roles, Role.Team) && ScheduledStart.IsPunchIn(request.attendanceType)
-            && await ScheduledStart.RefusalAsync(db, request.zedId, certification, ct) is { } early) return Fail(early);
-        if (files is null || files.Length <= 0) return Fail("Consultant selfie data not found.");
-
         PhotoInformation? selfie = null;
         try
         {
@@ -963,6 +1036,15 @@ public sealed partial class ConsultancySAController
         {
             selfie = null;
         }
+        // 2026-12-26: a punch out goes with its punch in of the same day, also when it reaches the server later.
+        var punchIn = Has(roles, Role.Team) && !ScheduledStart.IsPunchIn(request.attendanceType)
+            ? await PunchInOfAsync(request, certification, selfie?.timeStamp, ct) : null;
+        if (Has(roles, Role.Team) && await RefuseClosedAttendanceAsync(request, certification, CoOnly(roles), punchIn is not null, ct) is { } closed) return closed;
+        // 2026-12-14: no punch-in before the milestone's scheduled date (ScheduledStart); the TU verifier's visit is not held.
+        if (Has(roles, Role.Team) && ScheduledStart.IsPunchIn(request.attendanceType)
+            && await ScheduledStart.RefusalAsync(db, request.zedId, certification, ct) is { } early) return Fail(early);
+        if (files is null || files.Length <= 0) return Fail("Consultant selfie data not found.");
+
         // The old code failed on a missing or unreadable selfieMetadata (exception text).
         if (selfie is null || string.IsNullOrWhiteSpace(selfie.photoId)) return Fail(ErrorText);
         // 2026-12-19 (security audit M-01): the phone's time within the server's window, when set (PunchClock).
@@ -976,19 +1058,20 @@ public sealed partial class ConsultancySAController
         ResultSets sets;
         try
         {
-            sets = await db.QueryProcMultipleAsync("SP_APP_SA_INSERT_DAILY_ATTENDANCE", new
-            {
-                RefId = RefId(),
-                ZedId = request.zedId,
-                AssessorId = request.saId,
-                CertificationType = request.certificationType,
-                AttendanceType = request.attendanceType,
-                Comments = request.comments,
-                PhotoId = selfie.photoId,
-                Latitude = selfie.latitude,
-                Longitude = selfie.longitude,
-                TimeStamp = selfie.timeStamp,
-            }, ct);
+            var args = new DynamicParameters();
+            args.Add("RefId", RefId());
+            args.Add("ZedId", request.zedId);
+            args.Add("AssessorId", request.saId);
+            args.Add("CertificationType", request.certificationType);
+            args.Add("AttendanceType", request.attendanceType);
+            args.Add("Comments", request.comments);
+            args.Add("PhotoId", selfie.photoId);
+            args.Add("Latitude", selfie.latitude);
+            args.Add("Longitude", selfie.longitude);
+            args.Add("TimeStamp", selfie.timeStamp);
+            // The punch in's milestone when another one has started since (migration 0289).
+            if (punchIn?.MileStoneNo is { } day && day != await CurrentMilestoneAsync(request.zedId!.Trim(), certification, ct)) args.Add("MileStone", day);
+            sets = await db.QueryProcMultipleAsync("SP_APP_SA_INSERT_DAILY_ATTENDANCE", args, ct);
         }
         catch (DbException ex)
         {
@@ -1015,17 +1098,37 @@ public sealed partial class ConsultancySAController
         return LegacyJson(answer);
     });
 
-    /// <summary>1 when the consultant punched in (LOGIN) on the unit today.</summary>
-    public const string PunchedInTodaySql =
-        "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.ConsultantDailyAttendance WHERE ZedId = @ZedId AND Certification = @Certification " +
-        "AND ConsultantId = @ConsultantId AND AttendanceType = 'LOGIN' AND CreatedDate >= CAST(GETDATE() AS date) " +
-        "AND CreatedDate < DATEADD(day, 1, CAST(GETDATE() AS date))) THEN 1 ELSE 0 END;";
+    /// <summary>The consultant's punches in (LOGIN) on the unit, every milestone, newest first.</summary>
+    public const string PunchInsSql =
+        "SELECT MileStoneNo, Timestamp AS TakenAt, CreatedDate FROM dbo.ConsultantDailyAttendance WHERE ZedId = @ZedId AND Certification = @Certification " +
+        "AND ConsultantId = @ConsultantId AND AttendanceType = 'LOGIN' ORDER BY Id DESC;";
+
+    public sealed class PunchInRow
+    {
+        public int? MileStoneNo { get; init; }
+        public string? TakenAt { get; init; }
+        public DateTime? CreatedDate { get; init; }
+    }
+
+    /// <summary>
+    /// The latest punch in of the day the punch out was taken (its own time, not the server's: 2026-12-26, one taken offline and sent
+    /// after midnight, or after the next milestone started, belongs to that day and its milestone). Null when there is none.
+    /// </summary>
+    private async Task<PunchInRow?> PunchInOfAsync(SubmitAttendanceRequest request, string certification, string? timeStamp, CancellationToken ct)
+    {
+        var day = (PunchClock.Taken(timeStamp) ?? DateTime.Now).Date;
+        var rows = await db.QuerySqlAsync<PunchInRow>(PunchInsSql, new
+        {
+            ZedId = Ansi(request.zedId!.Trim()), Certification = Ansi(certification.Trim()), ConsultantId = Ansi(request.saId!.Trim()),
+        }, ct);
+        return rows.FirstOrDefault(r => (PunchClock.Taken(r.TakenAt) ?? r.CreatedDate)?.Date == day);
+    }
 
     /// <summary>
     /// Null while the milestone is open for the consultant's attendance; after the closing meeting (a co-consultant: after its
     /// own Final Submit) only a LOGOUT of a day already punched in is taken, anything else refused with the file's texts.
     /// </summary>
-    private async Task<IActionResult?> RefuseClosedAttendanceAsync(SubmitAttendanceRequest request, string certification, bool coOnly, CancellationToken ct)
+    private async Task<IActionResult?> RefuseClosedAttendanceAsync(SubmitAttendanceRequest request, string certification, bool coOnly, bool punchedIn, CancellationToken ct)
     {
         string? refusal = null;
         if ((await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct)).ClosingMeetingSubmitted) refusal = Closed + request.zedId;
@@ -1033,11 +1136,7 @@ public sealed partial class ConsultancySAController
         if (refusal is null) return null;
 
         var punchOut = string.Equals(request.attendanceType?.Trim(), "LOGOUT", StringComparison.OrdinalIgnoreCase);
-        if (punchOut && (await db.QuerySqlAsync<int>(PunchedInTodaySql, new
-            {
-                ZedId = Ansi(request.zedId!.Trim()), Certification = Ansi(certification.Trim()), ConsultantId = Ansi(request.saId!.Trim()),
-            }, ct)).FirstOrDefault() == 1)
-            return null;
+        if (punchOut && punchedIn) return null;
         log.LogInformation("Consultancy SA/SubmitAttendance: {ZedId} {SaId} {Type} after the milestone's work ended; refused",
             request.zedId, request.saId, request.attendanceType);
         return Fail(refusal);
@@ -1094,7 +1193,9 @@ public sealed partial class ConsultancySAController
         args.Add("Comments", comments);
         if (participants is { Rows.Count: > 0 }) args.Add("ParticipantsList", participants.AsTableValuedParameter("DynamicParticipants"));
         if (photos is { Rows.Count: > 0 }) args.Add("PhotoList", photos.AsTableValuedParameter("DynamicPhotoList2"));
-        return ExecAsync("SP_SA_APP_INSERT_OPEN_MEETING", args, ct);
+        // 2026-12-26 (as ZED SA): all of the meeting or nothing. The meeting's row is the procedure's first write; when a later one
+        // failed, the app's retry was answered as saved (MeetingRecordedAsync) without the participants, the photos or the new status.
+        return ExecAsync("SP_SA_APP_INSERT_OPEN_MEETING", args, ct, whole: true);
     }
 
     private static DataTable Participants(List<Participant>? participants)

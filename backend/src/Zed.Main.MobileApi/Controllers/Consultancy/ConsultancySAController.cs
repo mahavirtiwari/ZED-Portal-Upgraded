@@ -753,12 +753,16 @@ public sealed partial class ConsultancySAController(
         return null;
     }
 
-    /// <summary>Old DbHelper.ExecuteNonStoredProcedure: a database error becomes {status:"0"} (now without its text).</summary>
-    private async Task<ServiceResponse> ExecAsync(string procedure, object args, CancellationToken ct)
+    /// <summary>
+    /// Old DbHelper.ExecuteNonStoredProcedure: a database error becomes {status:"0"} (now without its text).
+    /// <paramref name="whole"/>: in one transaction, for a procedure of several writes.
+    /// </summary>
+    private async Task<ServiceResponse> ExecAsync(string procedure, object args, CancellationToken ct, bool whole = false)
     {
         try
         {
-            await db.ExecuteProcAsync(procedure, args, ct);
+            if (whole) await db.InTransactionAsync(tx => tx.ExecuteProcAsync(procedure, args, ct), ct);
+            else await db.ExecuteProcAsync(procedure, args, ct);
             return new ServiceResponse { status = "1" };
         }
         catch (DbException ex)
@@ -776,13 +780,19 @@ public sealed partial class ConsultancySAController(
             log.LogInformation("Consultancy SA/{Action} sent no photos; refused as the old service did", action);
             return ServiceResponse.Fail(ErrorText);
         }
+        return await ExecAsync("SP_APP_SA_SAVE_PHOTOS", PhotoArgs(assessorId, zedId, certification, photoType, photos), ct);
+    }
+
+    /// <summary>The parameters of SP_APP_SA_SAVE_PHOTOS.</summary>
+    private static DynamicParameters PhotoArgs(string? assessorId, string? zedId, string? certification, string photoType, DataTable photos)
+    {
         var args = new DynamicParameters();
         args.Add("ZedId", zedId);
         args.Add("AssessorId", assessorId);
         args.Add("CertificationType", certification);
         args.Add("PhotoType", photoType);
         args.Add("PhotoList", photos.AsTableValuedParameter("DynamicPhotoList2"));
-        return await ExecAsync("SP_APP_SA_SAVE_PHOTOS", args, ct);
+        return args;
     }
 
     private static DataTable Table(params string[] columns)

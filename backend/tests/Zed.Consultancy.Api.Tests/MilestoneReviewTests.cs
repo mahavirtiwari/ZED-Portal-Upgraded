@@ -360,6 +360,8 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/11/checkpoints",
             new { answers = new object[] { new { id = 801, answer = "Yes" }, new { id = 802, answer = "Yes" } } })).StatusCode);
         Assert.Empty(CallsTo("SP_CONSULTANCY_INSERT_BULLETS"));
+        // 2026-12-26: the requirement's result follows the answers given on the page.
+        Assert.Equal("Yes", FakeSql.Arg(CallsTo(HandholdingCheckpoints.ConformanceSql).Single(), "Conformance"));
 
         var r = await lead.PostAsJsonAsync(Base + "/requirements/11/checkpoints", new
         {
@@ -375,7 +377,8 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.Equal(["Write the policy", "Train the staff"], CallsTo("SP_CONSULTANCY_INSERT_BULLETS").Select(a => FakeSql.Arg(a, "BulletPoints")));
         Assert.All(CallsTo("SP_CONSULTANCY_INSERT_BULLETS"), a => Assert.Equal("HandholdingActionPlan", FakeSql.Arg(a, "ReqType")));
         Assert.Contains(_host.Sql.Calls, c => c.Name.Contains(CheckpointAnswers.UpdateSql(CheckpointAnswers.Stage.Baseline, 1)) && FakeSql.Arg(c.Args, "Id1") == "802");
-        // Handholding sets no conformance.
+        // A No and a Partial: Partial, so the action plan and the technology intervention are asked at the final submit.
+        Assert.Equal("Partial", FakeSql.Arg(CallsTo(HandholdingCheckpoints.ConformanceSql).Last(), "Conformance"));
         Assert.Empty(CallsTo("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT"));
 
         // 2026-12-14 (the user: "In milestone 2 and 3 ... Keep only each proposed activity completed section. The above yes partial no

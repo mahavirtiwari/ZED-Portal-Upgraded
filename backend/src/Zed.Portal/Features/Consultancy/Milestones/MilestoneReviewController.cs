@@ -741,13 +741,14 @@ public sealed class MilestoneReviewController(
             // 2026-12-04: the answers are still the ones the confirm step summarised (else 409 "digest" with the new summary).
             if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await SummaryAsync(ctx, ct));
 
-            await db.ExecuteProcAsync("SP_ASSESSMENT_RA_FINAL_SUBMIT", new
+            // 2026-12-26: the comments, the status and the history together, or none of them.
+            await db.InTransactionAsync(tx => tx.ExecuteProcAsync("SP_ASSESSMENT_RA_FINAL_SUBMIT", new
             {
                 ZedId = AssessmentInput.Ansi(ctx.ZedId),
                 CertificationType = AssessmentInput.Ansi(ctx.Level),
                 AssessorRemarks = AssessmentInput.Ansi(remarks, 5000),
                 UserId = AssessmentInput.Ansi(UserId),
-            }, ct);
+            }, ct), ct);
             log.LogInformation("{UserId} ({Party}) final-submitted milestone {Milestone} of {ZedId} {Level}", UserId, ctx.Party, ctx.Milestone, ctx.ZedId, ctx.Level);
             await SubmissionChecklists.TryRecordAsync(db, log, ctx.ZedId, ctx.Level, kind, $"Milestone {ctx.Milestone}", ctx.Milestone, asked,
                 ctx.Party == MilestoneParty.Lead ? "Lead consultant" : "Co-consultant", null, ActorId, ActorName, ct);
@@ -787,14 +788,14 @@ public sealed class MilestoneReviewController(
             if (unticked is not null) return this.Problem400(unticked);
             // 2026-12-04: the answers are still the ones the confirm step summarised (else 409 "digest" with the new summary).
             if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await SummaryAsync(ctx, ct));
-            await db.ExecuteProcAsync("SP_MONITORING_RA_FINAL_SUBMIT", new
+            await db.InTransactionAsync(tx => tx.ExecuteProcAsync("SP_MONITORING_RA_FINAL_SUBMIT", new
             {
                 UserId = AssessmentInput.Ansi(UserId),
                 ZedId = AssessmentInput.Ansi(ctx.ZedId),
                 CertificationType = AssessmentInput.Ansi(ctx.Level),
                 // 2026-12-19 (security review L-02): 12 random characters (was 4), see VerifyCodes.
                 QrCodeSeqNo = AssessmentInput.Ansi(Documents.VerifyCodes.Random()),
-            }, ct);
+            }, ct), ct);
             log.LogInformation("CO {UserId} completed milestone {Milestone} of {ZedId} {Level}", UserId, ctx.Milestone, ctx.ZedId, ctx.Level);
         }
         await SubmissionChecklists.TryRecordAsync(db, log, ctx.ZedId, ctx.Level, kind, $"Milestone {ctx.Milestone}", ctx.Milestone, asked,
@@ -821,20 +822,24 @@ public sealed class MilestoneReviewController(
             var (ctx, error) = await ForDecision(zedId, certification, ct);
             if (error is not null) return error;
             var since = await Staff.Monitoring.CaseHistory.MarkAsync(db, log, ct);
-            await db.ExecuteProcAsync("SP_MONITORING_SEND_BACK_TO_ASSESSOR", new
+            // 2026-12-26: the send back and the reopening together (one without the other left the co-consultants locked).
+            await db.InTransactionAsync(async tx =>
             {
-                ZedId = AssessmentInput.Ansi(ctx!.ZedId, 100),
-                UserId = AssessmentInput.Ansi(UserId),
-                RoleId = AssessmentInput.Ansi(RoleId.ToString(CultureInfo.InvariantCulture)),
-                CertificationType = AssessmentInput.Ansi(ctx.Level),
-                SendBackRemarks = AssessmentInput.Ansi(remarks, 2000),
+                await tx.ExecuteProcAsync("SP_MONITORING_SEND_BACK_TO_ASSESSOR", new
+                {
+                    ZedId = AssessmentInput.Ansi(ctx!.ZedId, 100),
+                    UserId = AssessmentInput.Ansi(UserId),
+                    RoleId = AssessmentInput.Ansi(RoleId.ToString(CultureInfo.InvariantCulture)),
+                    CertificationType = AssessmentInput.Ansi(ctx.Level),
+                    SendBackRemarks = AssessmentInput.Ansi(remarks, 2000),
+                }, ct);
+                // 2026-12-17 (the user): the co-consultants' web parts reopen too; they submit again before the lead.
+                await tx.ExecuteSqlAsync(MilestoneSendBack.ReopenCoConsultantsSql, new
+                {
+                    ZedId = AssessmentInput.Ansi(ctx.ZedId, 100), Certification = AssessmentInput.Ansi(ctx.Level), NcCount = ctx.Milestone,
+                }, ct);
             }, ct);
-            log.LogInformation("CO {UserId} sent milestone {Milestone} of {ZedId} {Level} back to the consultant", UserId, ctx.Milestone, ctx.ZedId, ctx.Level);
-            // 2026-12-17 (the user): the co-consultants' web parts reopen too; they submit again before the lead.
-            await db.ExecuteSqlAsync(MilestoneSendBack.ReopenCoConsultantsSql, new
-            {
-                ZedId = AssessmentInput.Ansi(ctx.ZedId, 100), Certification = AssessmentInput.Ansi(ctx.Level), NcCount = ctx.Milestone,
-            }, ct);
+            log.LogInformation("CO {UserId} sent milestone {Milestone} of {ZedId} {Level} back to the consultant", UserId, ctx!.Milestone, ctx.ZedId, ctx.Level);
             // 2026-12-01 (the user): who sent it back and the remarks in the unit's history (the procedure's line had neither).
             await Staff.Monitoring.CaseHistory.RecordAsync(db, log, since, ctx.ZedId, ctx.Level, Staff.Monitoring.CaseHistory.CoSendBack,
                 $"Milestone {ctx.Milestone} sent back to the consultant by {Staff.Monitoring.CaseHistory.Who("Consultant Organisation", ActorName, ActorId)}."

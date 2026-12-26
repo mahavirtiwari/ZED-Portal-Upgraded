@@ -582,6 +582,12 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         _t.Fake.Queries[ConsultancySAController.TrainingUploadsSql] = _ => ["tp1", "AS1"];
         AssertOk(await _t.Json("/SA/SubmitZedTrainingInfo", Training(one, sheet)));
         Assert.Equal("Training on ZED", FakeSql.Arg(_t.LastArgs(ConsultancySAController.TrainingUploadsSql), "Section"));
+
+        // The ids the app makes (36 characters each), a photo and three sheets: none is cut on the way to the database (2026-12-26).
+        var real = Enumerable.Range(0, 4).Select(_ => Guid.NewGuid().ToString()).ToList();
+        _t.Fake.Queries[ConsultancySAController.TrainingUploadsSql] = args => FakeSql.Arg(args, "Ids")!.Split(',');
+        AssertOk(await _t.Json("/SA/SubmitZedTrainingInfo", Training(real.Take(1).Select(id => new { photoId = id }), real.Skip(1).Select(id => new { photoId = id }))));
+        Assert.Equal(string.Join(',', real), FakeSql.Arg(_t.LastArgs(ConsultancySAController.TrainingUploadsSql), "Ids"));
     }
 
     [Theory]

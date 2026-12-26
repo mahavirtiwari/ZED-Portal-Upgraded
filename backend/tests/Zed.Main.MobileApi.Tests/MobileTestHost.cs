@@ -68,8 +68,11 @@ public sealed class FakeSql : ISqlExecutor
     public static string? Arg(object? args, string name) => args switch
     {
         Dapper.DynamicParameters dp => dp.ParameterNames.Contains(name) ? dp.Get<object?>(name)?.ToString() : null,
-        _ => args?.GetType().GetProperty(name)?.GetValue(args) switch { Dapper.DbString s => s.Value, var v => v?.ToString() },
+        _ => args?.GetType().GetProperty(name)?.GetValue(args) switch { Dapper.DbString s => Sent(s), var v => v?.ToString() },
     };
+
+    /// <summary>What SQL Server receives: a DbString longer than its Length is cut (2026-12-26: a list of photo ids was cut at 50 unseen).</summary>
+    private static string? Sent(Dapper.DbString s) => s.Value is { } v && s.Length > 0 && v.Length > s.Length ? v[..s.Length] : s.Value;
 
     /// <summary>The calls made inside a transaction (<see cref="InTransactionAsync{T}"/>), and the transactions undone by an error.</summary>
     public ConcurrentQueue<string> Transacted { get; } = new();

@@ -20,14 +20,18 @@ public static class PunchClock
 
     private static readonly string[] Formats = ["MMM dd, yyyy h:mm tt", "MMM d, yyyy h:mm tt", "MMM dd, yyyy hh:mm tt"];
 
+    /// <summary>The phone's local time of a punch's time stamp, or null when it cannot be read.</summary>
+    public static DateTime? Taken(string? timeStamp) =>
+        !string.IsNullOrWhiteSpace(timeStamp) && DateTime.TryParseExact(timeStamp.Trim(), Formats, CultureInfo.InvariantCulture, DateTimeStyles.AllowInnerWhite, out var taken)
+            ? taken : null;
+
     /// <summary>The refusal text for a punch taken at <paramref name="timeStamp"/> (the phone's local time), or null.</summary>
     public static string? Refusal(IConfiguration? config, string? timeStamp, DateTime now, ILogger log)
     {
         var ahead = config?.GetValue<int?>("Mobile:Punch:MaxAheadMinutes");
         var age = config?.GetValue<int?>("Mobile:Punch:MaxAgeHours");
         if (ahead is not > 0 && age is not > 0) return null;
-        if (string.IsNullOrWhiteSpace(timeStamp) ||
-            !DateTime.TryParseExact(timeStamp.Trim(), Formats, CultureInfo.InvariantCulture, DateTimeStyles.AllowInnerWhite, out var taken))
+        if (Taken(timeStamp) is not { } taken)
         {
             log.LogWarning("Punch time stamp {TimeStamp} could not be read; not checked against the server's clock", timeStamp);
             return null;

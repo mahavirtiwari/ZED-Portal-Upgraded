@@ -585,6 +585,9 @@ $Migrations = @(
                       $Surv = @('DEF:dbo.SP_ASSESSMENT_DA_FINAL_SUBMIT:V4 0287', 'DEF:dbo.SP_V4_DASHBOARD_ANALYTICS:V4 0287') } }
     # 0288 (2026-12-25, the user: each login's dashboard shows its own figures): co-assessors' cases; an agency scope on Surveillance.
     @{ File = '0288_dashboard_per_role.sql'; Dbs = @($Main, $Cons, $Surv); Markers = @('DEF:dbo.SP_V4_DASHBOARD_ANALYTICS:V4 0288') }
+    # 0289 (2026-12-26, consultant audit): basic information texts of 500; a punch sent again once; the meeting's own participants; a co-consultant's completed list.
+    @{ File = '0289_consultant_audit.sql'; Dbs = @($Cons); Markers = @('DEF:dbo.SP_APP_SA_CONSULTANCY_INSERT_BASIC_INFO:V4 0289', 'DEF:dbo.SP_APP_SA_INSERT_DAILY_ATTENDANCE:V4 0289',
+       'DEF:dbo.SP_SA_APP_INSERT_OPEN_MEETING:V4 0289', 'DEF:dbo.SP_MONITORING_GET_LIST:V4 0289') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{
