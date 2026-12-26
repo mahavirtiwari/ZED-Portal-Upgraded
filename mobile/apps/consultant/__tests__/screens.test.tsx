@@ -61,7 +61,7 @@ describe('Milestone home (AssessmentOptionsActivity + CompanyProfileActivity)', 
       'option-closing-meeting',
       'option-sync-data',
     ]);
-    expect(texts(r)).toEqual(expect.arrayContaining(['In progress', 'Pending', 'Handholding Action Plan', 'Mandatory · action plan per parameter', '0 of 11 sections completed']));
+    expect(texts(r)).toEqual(expect.arrayContaining(['In progress', 'Pending', 'Handholding Action Plan', 'Optional here · mandatory on the web portal', '0 of 11 sections completed']));
     // The opening meeting is needed first for the sections.
     await act(async () => handler(r, 'option-diagnostic-study').props.onPress());
     expect(texts(r)).toContain('Opening meeting is pending');

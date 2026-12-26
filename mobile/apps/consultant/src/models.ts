@@ -741,25 +741,15 @@ export const isZedTrainingInfoCompleted = (d: AssessmentDetails) => isZedTrainin
 export const isBaselineDiagnosticStudySubmitted = (d: AssessmentDetails) => submitted(d.baselineDiagnosticStudyData);
 export const isBaselineDiagnosticStudyCompleted = (d: AssessmentDetails) => isBaselineDiagnosticStudySubmitted(d) || completed(d.baselineDiagnosticStudyData);
 /**
- * 2026-12-04 (the user: "This is optional in mobile app but the mandatory section"): the Handholding Action Plan of milestone 1
- * holds the closing meeting and the final submission back, for the lead and a co-consultant (each plans its own parameters).
- * The Suggestion for Technology Intervention stays optional (its legacy check switched off, always true).
- */
-export const isHandholdingActionPlanSubmitted = (d: AssessmentDetails) => submitted(d.handholdingActionPlanData) || !!d.handholdingActionPlanOnServer;
-
-/**
- * 2026-12-04 (the user: "Mandatory is in web. Not in mobile. Means consultant have to finish this either in web or mobile app
- * before doing the closing meeting"): the plan of a fresh SA/Login answer is finished when every requirement of the allotted
- * parameters has at least one action (MsmeRequirementBullets 'HandholdingActionPlan', the web's action list); 2026-12-17: one
- * answered Yes needs none.
+ * 2026-12-04: the plan of a fresh SA/Login answer is finished (its section shows Completed) when every requirement of the
+ * allotted parameters has at least one action (MsmeRequirementBullets 'HandholdingActionPlan', the web's action list);
+ * 2026-12-17: one answered Yes needs none.
  */
 export function actionPlanFinishedOnServer(fresh: AssessmentDetails | null | undefined): boolean {
   if (!fresh) return false;
   const reqs = (fresh.allottedParameters ?? []).flatMap(p => p?.requirements ?? []).filter((r): r is RequirementDetails => !!r);
   return reqs.length > 0 && reqs.every(r => r.conformance === YES || !empty(r.plannedActivities));
 }
-export const isHandholdingActionPlanCompleted = (d: AssessmentDetails) => isHandholdingActionPlanSubmitted(d) || completed(d.handholdingActionPlanData);
-export const isSuggestionForTechnologyInterventionSubmitted = (_d: AssessmentDetails) => true;
 export const isHandholdingTrainingSubmitted = (d: AssessmentDetails) => submitted(d.handholdingTraining);
 export const isHandholdingTrainingCompleted = (d: AssessmentDetails) => isHandholdingTrainingSubmitted(d) || completed(d.handholdingTraining);
 export const isProgressReviewSubmitted = (d: AssessmentDetails) => submitted(d.progressReview);
@@ -772,10 +762,15 @@ export const isOwnerVideoCompleted = (d: AssessmentDetails) => isOwnerVideoSubmi
 /** 2026-12-01 (the user's milestone 3 list): no Training on Handholding Implementation Plan at milestone 3; 2026-12-17: the lead's only. */
 export const needsHandholdingTraining = (d: AssessmentDetails) => isLead(d) && d.milestone !== 3;
 
-/** AssessmentDetails.allowCloseMeetingSubmission */
+/**
+ * AssessmentDetails.allowCloseMeetingSubmission. 2026-12-26 (the user: "optional in mobile app ... mandatory in web login and it has
+ * to be completed"): the Handholding Action Plan of milestone 1 no longer holds the closing meeting or the final submission back
+ * (it did since 2026-12-04), as the Suggestion for Technology Intervention; the web's final submit asks for it. What the phone
+ * holds of them goes before the closing (submissions.submitOptionalParameters).
+ */
 export function allowCloseMeetingSubmission(d: AssessmentDetails): boolean {
   if (isFirstMilestone(d)) {
-    const ok = isBaselineDiagnosticStudySubmitted(d) && isHandholdingActionPlanSubmitted(d) && isSuggestionForTechnologyInterventionSubmitted(d);
+    const ok = isBaselineDiagnosticStudySubmitted(d);
     if (!isLead(d)) return ok;
     return ok && d.isOpenMeetingSubmitted && isZedTrainingInfoSubmitted(d) && isSaBasicInfoSubmitted(d) && isHandholdingTrainingSubmitted(d);
   }
@@ -794,7 +789,7 @@ export function allowCloseMeetingSubmission(d: AssessmentDetails): boolean {
 export function allowCloseMeetingCapturing(d: AssessmentDetails): boolean {
   if (isFirstMilestone(d)) {
     // ZED Training Info and Basic Info are not required for a co-consultant.
-    const ok = isBaselineDiagnosticStudyCompleted(d) && isHandholdingActionPlanCompleted(d);
+    const ok = isBaselineDiagnosticStudyCompleted(d);
     if (!isLead(d)) return ok;
     return ok && isZedTrainingInfoCompleted(d) && isSaBasicInfoCompleted(d) && isHandholdingTrainingCompleted(d);
   }

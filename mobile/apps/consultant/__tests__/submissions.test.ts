@@ -285,9 +285,9 @@ describe('closing the meeting (allowCloseMeetingCapturing / allowCloseMeetingSub
     const d = loginAnswer();
     expect(allowCloseMeetingCapturing(d)).toBe(false);
     d.baselineDiagnosticStudyData = { status: Status.COMPLETED, parameters: [] };
-    // 2026-12-04 (the user): the Handholding Action Plan is mandatory too, for the co-consultant as well.
-    expect(allowCloseMeetingCapturing({ ...d, userType: 2 })).toBe(false);
-    d.handholdingActionPlanData = { status: Status.COMPLETED, parameters: [] };
+    // 2026-12-26 (the user): the Handholding Action Plan is optional in the app (mandatory on the web), begun or not.
+    expect(allowCloseMeetingCapturing({ ...d, userType: 2 })).toBe(true);
+    d.handholdingActionPlanData = { status: Status.IN_PROGRESS, parameters: [] };
     expect(allowCloseMeetingCapturing({ ...d, userType: 2 })).toBe(true);
     d.zedTrainingInfo = { status: Status.SUBMITTED };
     d.handholdingTraining = { status: Status.SUBMITTED };
@@ -295,7 +295,6 @@ describe('closing the meeting (allowCloseMeetingCapturing / allowCloseMeetingSub
     expect(allowCloseMeetingCapturing(d)).toBe(true);
     expect(allowCloseMeetingSubmission(d)).toBe(false);
     d.baselineDiagnosticStudyData.status = Status.SUBMITTED;
-    d.handholdingActionPlanData.status = Status.SUBMITTED;
     d.saBasicInformation.status = Status.SUBMITTED;
     expect(allowCloseMeetingSubmission(d)).toBe(false); // the opening meeting
     d.isOpenMeetingSubmitted = true;

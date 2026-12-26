@@ -1893,7 +1893,7 @@ public static partial class ContentCatalogue
         App("app.consultant.milestone.subtitle.trainingOnZed", "Milestone: Training on ZED line", ConsultantApp, Consultancy, "Lead only · Milestone 1"),
         App("app.consultant.milestone.subtitle.diagnosticStudy", "Milestone: Baseline Diagnostic Study line", ConsultantApp, Consultancy, "Parameters of the baseline study"),
         App("app.consultant.milestone.subtitle.basicInfo", "Milestone: Basic Information line", ConsultantApp, Consultancy, "Lead only · unit details"),
-        App("app.consultant.milestone.subtitle.handholdingActionPlan", "Milestone: Handholding Action Plan line", ConsultantApp, Consultancy, "Mandatory · action plan per parameter"),
+        App("app.consultant.milestone.subtitle.handholdingActionPlan", "Milestone: Handholding Action Plan line", ConsultantApp, Consultancy, "Optional here · mandatory on the web portal"),
         App("app.consultant.milestone.subtitle.technologyIntervention", "Milestone: Technology Intervention line", ConsultantApp, Consultancy, "Optional · suggested technologies"),
         App("app.consultant.milestone.subtitle.trainingOnHandholding", "Milestone: Training on Handholding line", ConsultantApp, Consultancy, "Training on the implementation plan"),
         App("app.consultant.milestone.subtitle.progressReview", "Milestone: Progress Review line", ConsultantApp, Consultancy, "Review of the implementation"),

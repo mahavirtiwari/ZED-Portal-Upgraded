@@ -6,6 +6,7 @@ import { textsOf, type T } from '../content/texts';
 import {
   COMPLETED,
   EVIDENCE_ADDED,
+  IN_PROGRESS,
   isFourthMilestone,
   isLead,
   isSaBasicInfoSubmitted,
@@ -305,27 +306,33 @@ export async function saveCloseMeeting(app: SaApp, request: SubmitAssessmentRequ
 }
 
 /**
- * 2026-12-26: the Suggestion for Technology Intervention is optional, so the closing did not wait for it and a finished parameter
- * not yet submitted left the phone unsent with the case. The finished ones go before the closing; answers why one was not taken.
+ * 2026-12-26: the Handholding Action Plan and the Suggestion for Technology Intervention are optional on the phone, so the closing
+ * does not wait for them, and what was not yet submitted left the phone unsent with the case. It goes before the closing: the
+ * finished parameters, and an action plan only begun (it is completed on the web). Answers why one was not taken.
  */
-export async function submitFinishedSuggestions(app: SaApp): Promise<string | null> {
-  if (app.details?.milestone !== 1) return null;
-  for (const p of app.details.suggestionForTechnologyIntervention?.parameters ?? []) {
-    if (p?.status !== COMPLETED) continue;
-    const failed = await submitModuleParameter(app, 'technologyIntervention', p);
+export async function submitOptionalParameters(app: SaApp): Promise<string | null> {
+  const d = app.details;
+  if (d?.milestone !== 1) return null;
+  const begun = (p: AllottedParameters) => p.status === IN_PROGRESS && !!p.requirements?.some(r => r.plannedActivities?.length || r.estimatedTimeInDays?.trim());
+  const waiting = [
+    ...(d.handholdingActionPlanData?.parameters ?? []).filter(p => p?.status === COMPLETED || (p && begun(p))).map(p => ['handholdingActionPlan', p] as const),
+    ...(d.suggestionForTechnologyIntervention?.parameters ?? []).filter(p => p?.status === COMPLETED).map(p => ['technologyIntervention', p] as const),
+  ];
+  for (const [module, p] of waiting) {
+    const failed = await submitModuleParameter(app, module, p);
     if (failed) return failed;
   }
   return null;
 }
 
-/** The added evidences, the finished suggestions, then SubmitEndAssessment (null when one was refused: its message was shown). */
+/** The added evidences, the optional sections' work, then SubmitEndAssessment (null when one was refused: its message was shown). */
 export async function submitEndAssessment(app: SaApp, request: SubmitAssessmentRequest, onEvidenceRefused: (message: string) => void): Promise<ServiceResponse | null> {
   const refused = await submitAddedEvidences(app, request.userType);
   if (refused) {
     onEvidenceRefused(refusalMessage(refused, textsOf(app.texts)('messages.failedToSubmit')));
     return null;
   }
-  const kept = await submitFinishedSuggestions(app);
+  const kept = await submitOptionalParameters(app);
   if (kept) {
     onEvidenceRefused(kept);
     return null;

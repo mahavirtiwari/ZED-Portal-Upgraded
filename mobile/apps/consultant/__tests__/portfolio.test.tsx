@@ -393,7 +393,7 @@ describe('portfolio and milestone helpers', () => {
       'Suggestion for Technology Intervention',
       'Final Submission',
     ]);
-    expect(milestoneSections(loginAnswer({ userType: 2 }), false).filter(s => !s.mandatory).map(s => s.id)).toEqual(['technology-intervention']);
+    expect(milestoneSections(loginAnswer({ userType: 2 }), false).filter(s => !s.mandatory).map(s => s.id)).toEqual(['handholding-action-plan', 'technology-intervention']);
     expect(milestoneSections(tuAnswer(), false).map(s => s.id)).toEqual(['attendance', 'site-photos', 'open-meeting', 'technology-upgradation']);
   });
 

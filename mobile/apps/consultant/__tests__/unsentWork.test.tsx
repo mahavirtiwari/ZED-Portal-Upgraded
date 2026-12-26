@@ -240,6 +240,42 @@ describe('a finished Suggestion for Technology Intervention', () => {
   });
 });
 
+describe('the Handholding Action Plan is optional in the app (2026-12-26)', () => {
+  const params = (d: AssessmentDetails) => JSON.parse(JSON.stringify(d.allottedParameters)) as NonNullable<AssessmentDetails['allottedParameters']>;
+
+  it('a finished and a begun parameter go before the closing; one not touched does not', async () => {
+    const server = new FakeServer();
+    const app = await readyToClose(server, [true, true]);
+    const [one, two] = params(app.details!);
+    const begun = { ...two!, status: 1, requirements: two!.requirements!.map((q, i) => ({ ...q, plannedActivities: i ? [] : ['Train the staff'] })) };
+    app.details!.handholdingActionPlanData = { status: 'IN_PROGRESS' as never, parameters: [{ ...one!, status: COMPLETED }, begun, { ...two!, parameterCode: '9', status: 0 }] };
+    await app.update();
+    await submitComments(render(app, 'FinalComments', { closeMeetingData: closing() }));
+    expect(names(server)).toEqual(['SubmitHandholdingActionPlan', 'SubmitHandholdingActionPlan', 'SubmitEndAssessment']);
+    expect(await app.store.load(SA_ID + ZED_ID)).toBeNull();
+  });
+
+  it('nothing planned: the milestone closes', async () => {
+    const server = new FakeServer();
+    const app = await readyToClose(server, [true, true]);
+    app.details!.handholdingActionPlanData = null;
+    await app.update();
+    await submitComments(render(app, 'FinalComments', { closeMeetingData: closing() }));
+    expect(names(server)).toEqual(['SubmitEndAssessment']);
+  });
+
+  it('a co-consultant: the same at the final submission; a refusal keeps the unit on the phone', async () => {
+    const server = new FakeServer(q => (name(q) === 'SubmitHandholdingActionPlan' ? { status: '0', errorMessage: 'Not taken' } : { status: '1' }));
+    const app = await readyToClose(server, [true, true]);
+    app.details!.userType = 2;
+    app.details!.handholdingActionPlanData = { status: 'COMPLETED' as never, parameters: [{ ...params(app.details!)[0]!, status: COMPLETED }] };
+    await app.update();
+    await submitComments(render(app, 'FinalComments', { finalSubmission: true, closeMeetingData: closing(2) }));
+    expect(names(server)).toEqual(['SubmitHandholdingActionPlan']);
+    expect(await app.store.load(SA_ID + ZED_ID)).not.toBeNull();
+  });
+});
+
 describe('a requirement answered Yes needs no action plan (2026-12-17)', () => {
   it('in the plan, and in what the server already has', () => {
     const r = { id: 1, code: '1', conformance: 'Yes' } as unknown as RequirementDetails;

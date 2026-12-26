@@ -307,7 +307,7 @@ describe('Re-allocation and the action plan from the server (models)', () => {
     expect(after.allottedParameters).toHaveLength(2);
   });
 
-  it('an action plan finished on the consultancy web portal lets the closing meeting and final submission through', () => {
+  it('an action plan finished on the consultancy web portal shows as completed; it holds nothing back (2026-12-26)', () => {
     const plan = (all: boolean) => {
       const a = loginAnswer();
       a.allottedParameters!.forEach((p, i) => p.requirements!.forEach((r, j) => (r.plannedActivities = all || i + j === 0 ? ['Train the staff'] : [])));
@@ -319,12 +319,12 @@ describe('Re-allocation and the action plan from the server (models)', () => {
 
     const co = loginAnswer({ userType: 2, isOpenMeetingSubmitted: true });
     co.baselineDiagnosticStudyData = { status: Status.SUBMITTED, parameters: [] };
-    expect(allowCloseMeetingCapturing(co)).toBe(false);
-    expect(allowCloseMeetingSubmission(co)).toBe(false);
-    co.handholdingActionPlanOnServer = true;
+    const section = () => milestoneSections(co, false).find(x => x.id === 'handholding-action-plan')!;
+    expect(section()).toMatchObject({ mandatory: false, status: null });
     expect(allowCloseMeetingCapturing(co)).toBe(true);
     expect(allowCloseMeetingSubmission(co)).toBe(true);
-    expect(milestoneSections(co, false).find(x => x.id === 'handholding-action-plan')!.status).toBe('Completed');
+    co.handholdingActionPlanOnServer = true;
+    expect(section().status).toBe('Completed');
   });
 
   it('an online open reads whether the plan is finished on the server', async () => {

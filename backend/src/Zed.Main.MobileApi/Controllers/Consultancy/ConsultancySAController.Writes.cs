@@ -764,10 +764,16 @@ public sealed partial class ConsultancySAController
 
     private sealed class PlanRow { public string? BulletPoints { get; init; } }
 
+    /// <summary>The estimated days of a requirement's plan as they are now (set on the web, or sent before).</summary>
+    public const string PlanDaysSql = "SELECT EstimatedTimeInDays FROM dbo.MsmeRequirements WHERE Id = @RequirementId AND ZedId = @ZedId;";
+
     private async Task MergeWebPlanAsync(SubmitParameterRequest request, IReadOnlyList<RequirementDetails> requirements, CancellationToken ct)
     {
         foreach (var r in requirements)
         {
+            // 2026-12-26: a plan only begun on the phone comes with the closing; its blank days do not clear those given on the web.
+            if (string.IsNullOrWhiteSpace(r.estimatedTimeInDays))
+                r.estimatedTimeInDays = (await db.QuerySqlAsync<string?>(PlanDaysSql, new { RequirementId = (long)r.id, ZedId = Ansi(request.zedId!.Trim()) }, ct)).FirstOrDefault();
             if (r.plannedActivitiesBase is null) continue;
             var current = (await db.QuerySqlAsync<PlanRow>(PlanSql, new
             {

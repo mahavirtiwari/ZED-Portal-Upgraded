@@ -100,8 +100,8 @@ export function milestoneSections(d: AssessmentDetails, sitePhotosDone: boolean,
     out.push({
       id: 'handholding-action-plan',
       label: 'Handholding Action Plan',
-      // 2026-12-04 (the user): a mandatory section (models.allowCloseMeetingCapturing).
-      mandatory: true,
+      // 2026-12-26 (the user): optional in the app; the web's final submit asks for it (models.allowCloseMeetingSubmission).
+      mandatory: false,
       // 2026-12-04: finished on the consultancy web portal (and not started on the phone): shown done.
       status: stringStatus(d.handholdingActionPlanData) ?? (d.handholdingActionPlanOnServer ? COMPLETED_TEXT : null),
       module: 'handholdingActionPlan',

@@ -362,7 +362,7 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Milestone: Basic Information line (Consultancy)
   "app.consultant.milestone.subtitle.basicInfo": "Lead only · unit details",
   // Milestone: Handholding Action Plan line (Consultancy)
-  "app.consultant.milestone.subtitle.handholdingActionPlan": "Mandatory · action plan per parameter",
+  "app.consultant.milestone.subtitle.handholdingActionPlan": "Optional here · mandatory on the web portal",
   // Milestone: Technology Intervention line (Consultancy)
   "app.consultant.milestone.subtitle.technologyIntervention": "Optional · suggested technologies",
   // Milestone: Training on Handholding line (Consultancy)

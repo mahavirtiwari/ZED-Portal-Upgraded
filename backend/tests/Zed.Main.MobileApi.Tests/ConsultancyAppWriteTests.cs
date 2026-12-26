@@ -464,6 +464,19 @@ public sealed class ConsultancyAppWriteTests : IDisposable
     }
 
     [Theory]
+    [InlineData("", "45", "45")]    // only begun on the phone: the web's days stay (2026-12-26)
+    [InlineData("30", "45", "30")]
+    [InlineData("", null, null)]
+    public async Task Action_plan_blank_days_do_not_clear_the_webs(string app, string? web, string? saved)
+    {
+        _t.Fake.Queries[global::Zed.Main.MobileApi.Controllers.Consultancy.ConsultancySAController.PlanDaysSql] = _ => [web!];
+        AssertOk(await _t.Json("/SA/SubmitHandholdingActionPlan",
+            Parameter(Co, new { id = 210, code = "R1", estimatedTimeInDays = app, plannedActivities = new[] { "Train" } })));
+        var days = AssessorTestHost.Tvp(_t.LastArgs("SP_APP_SA_SAVE_PARAMETER"), "RequirementsList")!.Rows[0]["Conformance"];
+        Assert.Equal(saved, days as string);
+    }
+
+    [Theory]
     // app, baseline, current (web) -> merged
     [InlineData("A|B", "A|B", "A|B", "A|B")]          // nothing changed on the web
     [InlineData("A", "A|B", "A|B", "A")]              // the consultant removed B in the app

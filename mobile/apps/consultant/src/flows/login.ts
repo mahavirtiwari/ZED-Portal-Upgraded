@@ -93,7 +93,7 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
     if (loginResp.isOpenMeetingSubmitted) d.isOpenMeetingSubmitted = true;
     // 2026-12-04: a re-allocation by the lead before the opening meeting reaches a phone that holds the earlier one.
     applyServerAllocation(d, loginResp);
-    // 2026-12-04: an action plan finished on the consultancy web portal counts for the closing meeting and final submission.
+    // 2026-12-04: an action plan finished on the consultancy web portal shows as completed on the phone.
     d.handholdingActionPlanOnServer = isFirstMilestone(d) && actionPlanFinishedOnServer(loginResp);
     if (loginResp.isSelfieSubmitted) d.isSelfieSubmitted = true;
     if (loginResp.isSiteTourSubmitted) d.isSiteTourSubmitted = true;
