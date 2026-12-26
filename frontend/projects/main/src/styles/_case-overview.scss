@@ -427,6 +427,8 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .abm-day .table-responsive { margin: 0; }
 .abm-table { margin: 0; }
 .abm-table td { vertical-align: middle; font-size: 14px; }
+/* 2026-12-26: on a phone the punch time ran over the next column's selfie; the table scrolls inside its card instead. */
+@media (max-width: 767.98px) { .abm-table td[data-punch] { min-width: 140px; } }
 .abm-who { display: block; font-weight: 600; color: var(--zt-ink); }
 .abm-punch { display: flex; align-items: center; gap: 10px; }
 .abm-pic { border: 0; padding: 0; background: none; flex: none; }

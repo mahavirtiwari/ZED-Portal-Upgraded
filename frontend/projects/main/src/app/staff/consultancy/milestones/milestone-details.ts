@@ -128,6 +128,9 @@ type Dialog = 'consultantSubmit' | 'coSubmit' | 'sendBack' | 'meetingRemarks' | 
  * 2026-11-19 ("All page wording"): every wording is the Admin's (Texts → Page wording, staff.milestoneDetails.*) or the standard
  * one here and in milestone-details.html; the pledges stay HTML texts (zed-text).
  */
+/** 2026-12-26: the app names a requirement's photos by its own code ("BaselineDiagnosticStudy"); no name shows "Photo taken on site". */
+const photoName = (name: string | null | undefined): string | null => (/^[A-Z][a-z]+([A-Z][a-z]*)+\d*$/.test(name ?? '') ? null : (name ?? null));
+
 @Component({
   selector: 'zed-consultancy-milestone-details',
   imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, MilestoneBasicInfo, MilestoneTrainings, MilestoneOwnerVideoTab, MilestoneParamStyle, PhotoName, PhotoMeta, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, DatesPipe],
@@ -226,6 +229,8 @@ export class MilestoneDetailsPage {
   protected readonly milestone = computed(() => this.data()?.milestone ?? 0);
   /** 2026-12-17: the page of a co-consultant (its own work only; the meetings are the lead's). */
   protected readonly coConsultant = computed(() => this.data()?.party === 'CoConsultant');
+  /** The page of the case's own lead or co-consultant. */
+  protected readonly consultantParty = computed(() => this.data()?.party === 'Lead' || this.coConsultant());
   /**
    * 2026-11-14 (frame A): the unit's name (the ZED ID until loaded). 2026-12-10 (the user: remove "· Gold handholding"; "Unit
    * Name should be selected plant unit name"): only the name of the plant the ZED ID was registered for (Msme.PUnitName), the
@@ -237,11 +242,9 @@ export class MilestoneDetailsPage {
   });
   /** 2026-11-21 (UI audit): Home › Consultancy Monitoring (linked) › ZED ID, the list the Master Admin opens the case from. */
   protected readonly headCrumbs = computed(() => {
-    const party = this.data()?.party;
     // A consultant opens the case from its milestone list (it has no Monitoring page).
-    const consultant = party === 'Lead' || party === 'CoConsultant';
     return staffCrumbs(
-      ...(consultant
+      ...(this.consultantParty()
         ? this.milestone() ? [{ label: t('staff.milestoneDetails.crumb.milestone', 'Milestone {n}', { n: this.milestone() }), link: `/staff/site-assessment/milestones/${this.milestone()}` }] : []
         : [{ label: t('staff.milestoneDetails.crumb.monitoring', 'Consultancy Monitoring'), link: '/staff/monitoring' }]),
       { label: this.zedId() },
@@ -810,7 +813,7 @@ export class MilestoneDetailsPage {
       detail: t('staff.milestoneDetails.parameters.evidenceUploaded', 'Uploaded by the unit'),
     }));
     const unit = this.unitPoint();
-    return [...docs, ...photos.map((p) => photoEvidence({ name: p.name, url: p.url, createdDate: p.takenAt || p.createdDate, latitude: p.latitude, longitude: p.longitude }, unit))];
+    return [...docs, ...photos.map((p) => photoEvidence({ name: photoName(p.name), url: p.url, createdDate: p.takenAt || p.createdDate, latitude: p.latitude, longitude: p.longitude }, unit))];
   }
 
   /** 2026-12-14 (the user: "remark will be in bullets"): a remark's lines, as bullets. */

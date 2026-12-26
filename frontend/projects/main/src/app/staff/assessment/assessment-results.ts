@@ -240,7 +240,7 @@ const EXPORT_LIMIT = 10_000;
               @if (!isAssessor()) { <th>{{ 'Consultants' | t: 'staff.assessmentResults.column.consultants' }}</th> }
               <!-- 2026-12-15 (the user: "Please show only completed date"). -->
               <th>{{ 'Completed on' | t: 'staff.assessmentResults.column.completedOn' }}</th>
-              <th class="text-end">{{ 'Actions' | t: 'staff.assessmentResults.column.actions' }}</th>
+              @if (consultancyActions()) { <th class="text-end">{{ 'Actions' | t: 'staff.assessmentResults.column.actions' }}</th> }
             </tr>
           } @else if (completed()) {
             <tr>
@@ -297,13 +297,13 @@ const EXPORT_LIMIT = 10_000;
                   </td>
                 }
                 <td class="text-nowrap">{{ col(s, 'CertificationStatusDate') | dates }}</td>
-                <td class="text-end text-nowrap">
+                @if (consultancyActions()) { <td class="text-end text-nowrap">
                   @if (recTech(s); as k) {
                     <a [routerLink]="['/staff/consultancy/technology', col(s, 'ZedId'), col(s, 'Certification')]" target="_blank" rel="noopener" class="btn btn-sm rs-act"
                        [class.btn-primary]="k === 'recommend'" [class.btn-outline-primary]="k !== 'recommend'">{{ k === 'recommend' ? ('Recommend Technologies' | t: 'staff.assessmentResults.row.recommendLink') : ('View Recommended Technologies' | t: 'staff.assessmentResults.row.viewTechLink') }}</a>
                   }
                   @if (menu(s); as items) { @if (items.length) { <zed-row-menu [items]="items" [label]="'More actions for {id}' | t: 'staff.assessmentResults.row.menuAria' : { id: col(s, 'ZedId') }" (picked)="act(s, $event)" /> } }
-                </td>
+                </td> }
               </tr>
             } @else if (completed()) {
               <!-- As the old Completed list: a rejected unit's row marked (the reason on hover). -->
@@ -603,6 +603,8 @@ export class AssessmentResultsPage {
   private readonly caseStudyOn = signal(false);
 
   private async loadCaseStudy(): Promise<void> {
+    // 2026-12-26: only the CO and the Master / Super Admin may open one; a consultant's page asked too and was refused each time.
+    if (this.isAssessor()) return;
     try {
       this.caseStudyOn.set((await firstValueFrom(this.http.get<{ available: boolean }>(STAFF_CASE_STUDY_AVAILABLE_URL)))?.available === true);
     } catch {
@@ -671,6 +673,9 @@ export class AssessmentResultsPage {
     const upTo = Math.min(Math.max(num(s, 'NcCount'), 1), 3);
     return labels.slice(0, upTo).map((label, i) => ({ n: i + 1, label, href: milestoneReportUrl(text(s, 'ZedId'), text(s, 'Certification'), i + 1) }));
   }
+
+  /** 2026-12-26: a consultant has one action only (recommended technologies); without any on the page, no empty column. */
+  protected readonly consultancyActions = computed(() => !this.isAssessor() || this.rows().some((s) => !!this.recTech(s)));
 
   /**
    * Consultancy, after milestone 3 (as the old Completed page): master admin and CO view the recommended technologies

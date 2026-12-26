@@ -236,6 +236,14 @@ describe('AssessmentResultsPage agency filter', () => {
     expect(el.querySelector('zed-list-counts')).toBeNull();
   });
 
+  // 2026-12-26: the server refuses it to a consultant (403), so its page does not ask.
+  it('consultancy: a consultant\'s completed list does not ask for case studies', async () => {
+    const fixture = await create('consultancy', 3);
+    http.expectNone('/api/staff/case-study/available');
+    http.expectOne((r) => r.url === '/api/staff/assessment/completed').flush(empty);
+    await settle(fixture);
+  });
+
   // 2026-12-17: the handholding case study of a case whose Milestone 3 is complete (Admin → Case Study Settings lets this sign-in open it).
   it('consultancy: a case finished at Milestone 3 has its case study in the row menu', async () => {
     const fixture = await create('consultancy');
@@ -248,6 +256,23 @@ describe('AssessmentResultsPage agency filter', () => {
     expect(keys({ ...base, NcCount: 3, CertificationStatus: 100 })).toContain('casestudy');
     expect(keys({ ...base, NcCount: 3, CertificationStatus: 16 })).toContain('casestudy');
     expect(keys({ ...base, NcCount: 2, CertificationStatus: 100 })).not.toContain('casestudy');
+  });
+
+  // 2026-12-26 (consultant audit): the consultant's Completed list had an empty Actions column.
+  it('consultancy: a consultant has an Actions column only when a row has one', async () => {
+    for (const tuStatus of [0, 1]) {
+      TestBed.resetTestingModule();
+      const fixture = await create('consultancy', 3);
+      http.expectOne((r) => r.url === '/api/staff/assessment/completed').flush({ ...empty, rows: [
+        { ZedId: 'ZEDM000022', Certification: 'Gold', PUnitName: 'Dipak Textile', NcCount: 3, CertificationStatus: 100, DisplayRecTech: 1, TuStatus: tuStatus, CertificationStatusDate: 'December 9, 2026' },
+      ], totalCount: 1 });
+      http.match((r) => r.url === '/api/staff/assessment/completed/counts').forEach((r) => r.flush(counts));
+      await settle(fixture);
+      const el: HTMLElement = fixture.nativeElement;
+      const heads = [...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim());
+      expect(heads.includes('Actions')).toBe(tuStatus === 1);
+      expect(el.querySelectorAll('tbody tr td').length).toBe(heads.length);
+    }
   });
 
   it('an agency has no Agency filter (its own rows only)', async () => {

@@ -15,6 +15,8 @@ import { Component, ViewEncapsulation } from '@angular/core';
     .mp-trail { display: inline-flex; align-items: center; gap: 4px; flex: none; margin-left: auto; }
     .mp-trail i { font-style: normal; color: #6f8487; font-size: 12px; }
     .mp-trail .zp-chip { white-space: nowrap; }
+    /* 2026-12-26: on a phone the three results took the title's room and broke its words; they go on a line of their own. */
+    @media (max-width: 575.98px) { .mp-trail { flex: 0 0 100%; margin-left: 0; } }
     .mp-body { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 14px; }
     .mp-body .mp-panel { display: block; grid-row: auto; border: 1px solid #dfe9ea; border-radius: 10px; overflow: hidden; background: #fff; }
     .mp-panel .cpk-st-h { background: #e8f5ec; color: #1f6a3b; border-bottom: 2px solid #2f8a4f; }

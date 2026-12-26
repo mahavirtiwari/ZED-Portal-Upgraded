@@ -102,7 +102,9 @@ export function authGuard(loginUrl: string, roleIds?: number[]): CanActivateFn {
   return async (_route, state) => {
     const auth = inject(AuthService);
     const router = inject(Router);
-    await auth.ensureLoaded().catch(() => undefined);
+    // 2026-12-26: asked once more when the server did not answer: one lost call sent a signed-in user to the sign-in page, then
+    // to the dashboard, and the page asked for was gone.
+    await auth.ensureLoaded().catch(() => auth.ensureLoaded()).catch(() => undefined);
     const user = auth.currentUser();
     if (!user) return router.parseUrl(loginUrl);
     if (roleIds && !roleIds.includes(user.roleId)) {

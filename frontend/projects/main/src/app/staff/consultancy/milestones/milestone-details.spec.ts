@@ -146,6 +146,17 @@ describe('MilestoneDetailsPage', () => {
     expect(http.match('/api/staff/case-study/available').length).toBe(0);
   });
 
+  // 2026-12-26 (consultant audit): as the assessor's page, "Before you accept" is not for a case the consultant already works on.
+  it('has no "Before you accept" on the consultants\' own page', async () => {
+    for (const [party, shown] of [['Lead', false], ['CoConsultant', false], ['Viewer', true]] as const) {
+      fixture.destroy();
+      fixture = TestBed.createComponent(MilestoneDetailsPage);
+      el = fixture.nativeElement;
+      await open(details({ party }));
+      expect(!!el.querySelector('zed-before-accept')).toBe(shown);
+    }
+  });
+
   it('shows the milestone and only authorised photo addresses', async () => {
     await open(details());
     expect(el.textContent).toContain('Milestone 1');
@@ -283,7 +294,8 @@ describe('MilestoneDetailsPage', () => {
     await open(details({
       options, checkpoints: [checkpoint], checkpointStage: null,
       requirements: [{ ...base.requirements[0], SaConformance: 'No', HActionPlanRemarks: 'First\nSecond', BaselineDate: 'December 01, 2026 04:10 PM',
-        Photos: [{ id: 5, name: 'Site photo', url: '/p/1.jpg', createdDate: 'December 01, 2026 12:35 PM', ncCount: 1, assessorId: null }] }],
+        Photos: [{ id: 5, name: 'Site photo', url: '/p/1.jpg', createdDate: 'December 01, 2026 12:35 PM', ncCount: 1, assessorId: null },
+          { id: 6, name: 'BaselineDiagnosticStudy', url: '/p/2.jpg', createdDate: 'December 01, 2026 12:36 PM', ncCount: 1, assessorId: null }] }],
       bullets: [{ id: 1, requirementId: '11', reqType: 'HandholdingActionPlan', text: 'Write the policy', ncCount: 1, editable: false },
         { id: 2, requirementId: '11', reqType: 'BaselineDiagnostic', text: 'No policy', ncCount: 1, editable: false }],
     }));
@@ -298,6 +310,9 @@ describe('MilestoneDetailsPage', () => {
     // 2026-12-14 (the user: "Please only show the submitted evidence"): the evidence not uploaded is not listed.
     expect(rows.some((r) => r.includes('Policy document'))).toBe(false);
     expect(rows[0]).toContain('Site photo');
+    // 2026-12-26: the app's own code is not shown as the photo's name.
+    expect(rows[1]).toContain('Photo taken on site');
+    expect(rows[1]).not.toContain('BaselineDiagnosticStudy');
     expect(card.querySelector('[data-answer-chip]')!.textContent!.trim()).toBe('No');
     expect(Array.from(card.querySelectorAll('.cpk-list li')).map((l) => l.textContent!.trim())).toEqual(['Not written', 'Not displayed']);
     expect(diag.querySelector('[data-bullets="BaselineDiagnostic"]')!.textContent).toContain('No policy');

@@ -49,6 +49,18 @@ describe('role guard (authGuard, audit item 11)', () => {
     expect(show(await run(authGuard('/login', [1, 2, 7]), '/staff/monitoring', null))).toBe('/login');
   });
 
+  it('asks once more when the server did not answer, so the opened page stays', async () => {
+    let calls = 0;
+    const user = { roleId: 3 };
+    const auth = { ensureLoaded: () => (++calls === 1 ? Promise.reject(new Error('no answer')) : Promise.resolve()), currentUser: () => (calls > 1 ? user : null) };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: auth }] });
+    const open = () => TestBed.runInInjectionContext(() =>
+      authGuard('/staff', [3])({} as ActivatedRouteSnapshot, { url: '/staff/consultancy/x' } as RouterStateSnapshot)) as Promise<boolean | UrlTree>;
+    expect(await open()).toBe(true);
+    expect(calls).toBe(2);
+  });
+
   it('leaves the MSME and public guards as they were', async () => {
     expect(show(await run(authGuard('/msme/login', [5]), '/msme/dashboard', { roleId: 2 }))).toBe('/msme/login');
     expect(show(await run(authGuard('/login', [1, 2, 7]), '/staff/monitoring', { roleId: 5 }))).toBe('/login');

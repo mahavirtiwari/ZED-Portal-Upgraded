@@ -137,7 +137,9 @@ type TourState = 'met' | 'short' | 'none';
     .mst-cmp { display: grid; grid-template-columns: 70px repeat(2, minmax(0, 1fr)); gap: 12px 14px; padding: 16px 18px; align-items: start; }
     .mst-ch { font-size: 12px; font-weight: 700; color: #4d6467; }
     .mst-miss { aspect-ratio: 4 / 3; display: grid; place-items: center; padding: 8px; border: 1px dashed #b5c6c7; border-radius: 10px; color: #5c7072; font-size: 12px; text-align: center; }
-    @media (max-width: 700px) { .mst-cmp { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 700px) { .mst-cmp { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; } .mst-cmp > span:first-child { display: none; } .mst-cmp > .mst-ch:nth-child(n+4) { grid-column: 1 / -1; } }
+    /* 2026-12-26: on a phone the milestone switch left the title one letter wide; the switch goes on a line of its own. */
+    @media (max-width: 767.98px) { .st-head { flex-wrap: wrap; } .st-title { flex-basis: calc(100% - 50px); } .mst-seg { flex: 0 1 auto; max-width: 100%; } }
   `,
 })
 export class MilestoneSiteTour {

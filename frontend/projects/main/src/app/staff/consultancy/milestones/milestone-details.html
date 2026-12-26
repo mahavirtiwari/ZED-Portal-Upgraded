@@ -77,8 +77,11 @@
       @if (tab() === 1) {
         <div class="tab-pane fade show active" role="tabpanel">
           <!-- 2026-12-10 (the user: "duplicate cases like in assessment"): the same-PAN check before the summary, as the assessment
-               overview's "Before you accept" (the Master Admin reads it as "Checks on this unit"). -->
-          <zed-before-accept [zedId]="d.zedId" [accepting]="!qoMaster()" />
+               overview's "Before you accept" (the Master Admin reads it as "Checks on this unit"). 2026-12-26: not on the
+               consultant's own page, as the assessor's (the case is already accepted). -->
+          @if (!consultantParty()) {
+            <zed-before-accept [zedId]="d.zedId" [accepting]="!qoMaster()" />
+          }
           <!-- 2026-12-14 (approved redesign): the unit card, then one card per milestone that has its details. -->
           <zed-case-summary [cards]="summaryCards()" [steps]="stage().steps" [current]="stage().current" />
           <!-- The old page also drew a Google static map above each table; V4 links to the map instead. 2026-12-06: the ZED and the
