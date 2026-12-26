@@ -243,6 +243,26 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.finalComments.pleaseWait": "This might take a while, Please Wait...",
   // Closing meeting comments: saved on the phone after the server's answer (alert) (Consultancy)
   "app.consultant.finalComments.savedLocallyStatus4": "Meeting Data saved locally, you can submit later from Sync Parameters option",
+  // Closing meeting comments: a punch not sent, milestone not closed (alert) (Consultancy)
+  "app.consultant.finalComments.punchNotSent": "The milestone is not closed yet, because a punch in Attendance could not be sent. Please try again in a few minutes.",
+  // Closing meeting comments: a punch refused (question, title) (Consultancy)
+  "app.consultant.finalComments.punchRefused.title": "A punch could not be sent",
+  // Closing meeting comments: one refused punch and why (line in the question) (Consultancy)
+  "app.consultant.finalComments.punchRefused.line": "{{Punch}}, {{Time}}: {{Reason}}",
+  // Closing meeting comments: a punch refused without a reason from the server (Consultancy)
+  "app.consultant.finalComments.punchRefused.noReason": "The server did not accept this punch.",
+  // Closing meeting comments: a punch whose selfie is no longer on the phone (Consultancy)
+  "app.consultant.finalComments.punchRefused.noSelfie": "The selfie of this punch is no longer on this phone.",
+  // Closing meeting comments: a punch refused, close without it? (question, one punch) (Consultancy)
+  "app.consultant.finalComments.punchRefused.text.one": "You can close the milestone without this punch. The punch will then not be recorded. Or go back and close it later.",
+  // Closing meeting comments: punches refused, close without them? (question, several punches) (Consultancy)
+  "app.consultant.finalComments.punchRefused.text.other": "You can close the milestone without these punches. The punches will then not be recorded. Or go back and close it later.",
+  // Closing meeting comments: close without the refused punch (button, one punch) (Consultancy)
+  "app.consultant.finalComments.punchRefused.close.one": "Close without this punch",
+  // Closing meeting comments: close without the refused punches (button, several punches) (Consultancy)
+  "app.consultant.finalComments.punchRefused.close.other": "Close without these punches",
+  // Closing meeting comments: do not close yet (button of the refused punch question) (Consultancy)
+  "app.consultant.finalComments.punchRefused.back": "Go back",
   // Closing meeting comments: not saved (toast) (Consultancy)
   "app.consultant.finalComments.submitError": "Error while submitting data",
   // Closing meeting comments: saved on the phone, data yet to submit (alert) (Consultancy)
@@ -2045,6 +2065,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.login.flow.profileMissing": "MSME Profile Missing",
   // Open milestone: milestone differs from the one on the phone (alert) (Consultancy)
   "app.consultant.login.flow.milestonesMismatch": "The milestones doesn't match, please check",
+  // Open milestone: unsent work of another milestone or application of the unit on the phone (alert) (Consultancy)
+  "app.consultant.login.flow.otherCaseUnsent": "This phone still has unsent work of {{Level}} milestone {{Milestone}} of this unit. Keep the phone online for a few minutes so that it is sent, or remove it with Clear data. Then open this unit again.",
   // Open milestone: case could not be opened, no server message (toast) (Consultancy)
   "app.consultant.login.flow.openFailed": "Unable to open the case, please try again.",
   // Update the app: question (alert) (Consultancy)

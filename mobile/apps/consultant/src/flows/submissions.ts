@@ -1,8 +1,10 @@
-import { AppTexts, basicInfoForSubmit, errorResponse, isNetworkError, isSuccess, removePhoto, type BaseServiceResponse } from '@zed/shared';
+import { ApiError, AppTexts, basicInfoForSubmit, errorResponse, isNetworkError, isSuccess, removePhoto, zedDevice, type BaseServiceResponse, type PhotoData } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
+import { timeOf } from '../attendance';
 import { BUILT_IN_TEXTS } from '../content/builtInTexts';
 import { textsOf, type T } from '../content/texts';
 import {
+  COMPLETED,
   EVIDENCE_ADDED,
   isFourthMilestone,
   isLead,
@@ -302,11 +304,30 @@ export async function saveCloseMeeting(app: SaApp, request: SubmitAssessmentRequ
   return saved;
 }
 
-/** The added evidences, then SubmitEndAssessment (null when an evidence was refused: its message was shown). */
+/**
+ * 2026-12-26: the Suggestion for Technology Intervention is optional, so the closing did not wait for it and a finished parameter
+ * not yet submitted left the phone unsent with the case. The finished ones go before the closing; answers why one was not taken.
+ */
+export async function submitFinishedSuggestions(app: SaApp): Promise<string | null> {
+  if (app.details?.milestone !== 1) return null;
+  for (const p of app.details.suggestionForTechnologyIntervention?.parameters ?? []) {
+    if (p?.status !== COMPLETED) continue;
+    const failed = await submitModuleParameter(app, 'technologyIntervention', p);
+    if (failed) return failed;
+  }
+  return null;
+}
+
+/** The added evidences, the finished suggestions, then SubmitEndAssessment (null when one was refused: its message was shown). */
 export async function submitEndAssessment(app: SaApp, request: SubmitAssessmentRequest, onEvidenceRefused: (message: string) => void): Promise<ServiceResponse | null> {
   const refused = await submitAddedEvidences(app, request.userType);
   if (refused) {
     onEvidenceRefused(refusalMessage(refused, textsOf(app.texts)('messages.failedToSubmit')));
+    return null;
+  }
+  const kept = await submitFinishedSuggestions(app);
+  if (kept) {
+    onEvidenceRefused(kept);
     return null;
   }
   const r = await app.api.submitEndAssessment(request);
@@ -476,6 +497,74 @@ export function queueAttendance(app: SaApp, a: Attendance) {
     label: `Attendance ${a.attendanceType === 'LOGIN' ? 'Punch In' : 'Punch Out'}`,
     payload: { time: a.time, type: a.attendanceType, ...caseIds(app) },
   });
+}
+
+/** Why one punch is not taken: the server refused it, or its selfie is no longer on the phone. */
+export type RefusedPunch = { punch: Attendance; reason: string };
+
+/** {@link sendPendingPunches}: `blocked` = the closing waits (the text for the consultant); `refused` = the consultant decides. */
+export type PunchesSent = { blocked: string | null; refused: RefusedPunch[] };
+
+/** The server's own answer against the request itself: not a gateway, a time-out or a lapsed sign-in (those are tried again). */
+const refusedByHttp = (e: unknown): boolean => {
+  const status = e instanceof ApiError ? e.status : null; // none on a NetworkError
+  return status != null && status >= 400 && status <= 500 && ![401, 408, 429].includes(status);
+};
+
+const fileGone = (p: PhotoData | null | undefined): boolean => {
+  if (!p) return false;
+  if (!p.photoPath) return true;
+  try {
+    return !zedDevice().fileExists(p.photoPath);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * 2026-12-26 (as ZED SA): the punches still on the phone are sent before the milestone is closed (the closing removes the case from
+ * the phone). No answer, or status "2" (update the app): the closing waits and that punch stays queued. A punch the server
+ * refused, or without its selfie file, is listed and the others still go: the consultant may close without it
+ * ({@link leaveOutPunches}), so a milestone can always be closed.
+ */
+export async function sendPendingPunches(app: SaApp): Promise<PunchesSent> {
+  const t = textsOf(app.texts);
+  const refused: RefusedPunch[] = [];
+  const waiting = (app.details?.attendanceData?.attendanceList ?? []).filter(a => a && !a.isSubmitted && !a.leftOut).sort((a, b) => timeOf(a) - timeOf(b));
+  for (const a of waiting) {
+    // Checked first: the phone reports a missing file as a failed connection.
+    if (fileGone(a.selfie) || fileGone(a.turned)) {
+      refused.push({ punch: a, reason: t('finalComments.punchRefused.noSelfie') });
+      continue;
+    }
+    let r: BaseServiceResponse | null = null;
+    let httpError: string | null = null;
+    try {
+      r = await submitAttendance(app, a);
+    } catch (e) {
+      if (refusedByHttp(e)) httpError = (e as ApiError).message;
+    }
+    await app.update().catch(() => undefined);
+    if (a.isSubmitted) continue;
+    if (httpError || (r && String(r.status ?? '0') !== '2')) {
+      refused.push({ punch: a, reason: r?.errorMessage?.trim() || httpError || t('finalComments.punchRefused.noReason') });
+      continue;
+    }
+    await queueAttendance(app, a).catch(() => undefined);
+    const text = t('finalComments.punchNotSent');
+    return { blocked: r?.errorMessage?.trim() ? `${r.errorMessage}\n\n${text}` : text, refused };
+  }
+  return { blocked: null, refused };
+}
+
+/** "Close without this punch": those punches are not tried or queued again (they leave the phone with the closing). */
+export async function leaveOutPunches(app: SaApp, refused: RefusedPunch[]) {
+  for (const { punch } of refused) {
+    if (punch.isSubmitted) continue;
+    punch.leftOut = true;
+    await app.queue.remove(jobKey(app, 'attendance', punch.time));
+  }
+  await app.update();
 }
 
 // ------------------------------------------------------------------ Technology upgradation

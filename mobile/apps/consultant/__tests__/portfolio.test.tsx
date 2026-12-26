@@ -129,13 +129,14 @@ describe('opening a case', () => {
     expect(app.details!.siteTourSections).toEqual(sections);
   });
 
-  it('stops at another milestone than the one on the phone, as the legacy sign-in did', async () => {
+  it('replaces the row of another milestone once nothing of it is unsent (2026-12-26; the legacy sign-in stopped there for good)', async () => {
     const answers: Record<string, unknown> = {};
     const { app } = await makeApp(server(answers));
     await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
     await openAssessment(app, unit(), true);
     answers.Assessment = loginAnswer({ milestone: 2 });
-    expect(await openAssessment(app, unit({ milestone: 2 }), true)).toEqual({ kind: 'alert', message: "The milestones doesn't match, please check" });
+    expect(await openAssessment(app, unit({ milestone: 2 }), true)).toMatchObject({ kind: 'open' });
+    expect(app.details!.milestone).toBe(2);
   });
 
   it('passes on the server refusal and needs the network the first time', async () => {

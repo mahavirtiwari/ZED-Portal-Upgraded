@@ -80,7 +80,7 @@ describe('Login (LoginActivity)', () => {
     expect(await login(app, input, false)).toMatchObject({ kind: 'proceed', allottedParamsAvailable: true });
   });
 
-  it('later sign-ins keep the work on the phone and take the server flags; another milestone stops', async () => {
+  it('later sign-ins keep the work on the phone and take the server flags; another milestone waits for the unsent work (2026-12-26)', async () => {
     let answer = loginAnswer();
     const { app } = await makeApp(new FakeServer(() => answer));
     await login(app, input, true);
@@ -92,7 +92,11 @@ describe('Login (LoginActivity)', () => {
     expect(app.details!.isOpenMeetingSubmitted).toBe(true);
     expect(app.details!.isBasicInfoSubmitted).toBe(true);
     answer = loginAnswer({ milestone: 2 });
-    expect(await login(app, input, true)).toEqual({ kind: 'alert', message: "The milestones doesn't match, please check" });
+    app.details!.baselineDiagnosticStudyData = { status: 'IN_PROGRESS' as never, parameters: [{ ...app.details!.allottedParameters![0]!, status: 2 }] };
+    await app.update();
+    const out = await login(app, input, true);
+    expect(out.kind).toBe('alert');
+    expect((out as { message: string }).message).toContain('unsent work of Silver milestone 1');
   });
 
   it('a stored technology upgradation without parameters is kept; no offline credential then', async () => {

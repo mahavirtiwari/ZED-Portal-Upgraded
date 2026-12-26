@@ -3,8 +3,8 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isNetworkError, isSuccess, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
-import { basicInfoSubmitted, needsBasicInfoFirst, saveCloseMeeting, submitBasicInformation, submitEndAssessment } from '../flows/submissions';
-import { openPairToday } from '../attendance';
+import { basicInfoSubmitted, leaveOutPunches, needsBasicInfoFirst, saveCloseMeeting, sendPendingPunches, submitBasicInformation, submitEndAssessment } from '../flows/submissions';
+import { formatDay, formatTime, openPairToday, timeOf } from '../attendance';
 import { allowCloseMeetingSubmission, EVIDENCE_SITE_TOUR, isFourthMilestone, isLead, isSiteTourMilestone, type SubmitAssessmentRequest } from '../models';
 import { siteTourAsked } from '../siteTour';
 import { C, CharCounter, HeroHeader, Page, SectionLabel, z, ZIcon, ZScroll } from '../ui/zed';
@@ -24,8 +24,10 @@ export function useSubmissionSuccess(message: string) {
     // 2026-12-07 (the product owner: "If closing meeting done, you automatically take this as a punch out and open the pop-up
     // for selfie"): with today's punch pair open, the case stays on the phone and the punch out opens at once; that punch out
     // removes the case (AttendanceScreen). Back from it lands on the milestone page, where Attendance still punches out.
+    // 2026-12-26: not for a punch in the milestone was closed without (nothing to punch out of on the server).
     const d = app.details;
-    if (d && !isFourthMilestone(d) && openPairToday(d.attendanceData)) {
+    const open = d ? openPairToday(d.attendanceData) : null;
+    if (d && !isFourthMilestone(d) && open && !open.inEntry?.leftOut) {
       d.isCloseMeetingSubmitted = true;
       d.milestoneEnded = true;
       await app.update();
@@ -40,6 +42,50 @@ export function useSubmissionSuccess(message: string) {
   };
 }
 
+/**
+ * 2026-12-26 (as ZED SA): every punch before SubmitEndAssessment (the closing comments and Sync Data's closing row). True = go on with the
+ * closing: all are sent, or the consultant chose to close without the refused ones. Shows and hides the loading itself.
+ */
+export function usePunchesBeforeClosing() {
+  const app = useSa();
+  const ui = useUi();
+  const t = useT();
+  return async (loading: string): Promise<boolean> => {
+    ui.showLoading(loading);
+    const { blocked, refused } = await sendPendingPunches(app);
+    if (!blocked && refused.length === 0) return true;
+    ui.hideLoading();
+    if (blocked) {
+      ui.showAlert(blocked);
+      return false;
+    }
+    const lines = refused.map(({ punch, reason }) =>
+      t('finalComments.punchRefused.line', {
+        Punch: t(punch.attendanceType === 'LOGIN' ? 'attendance.punchIn' : 'attendance.punchOut'),
+        Time: `${formatDay(timeOf(punch))} ${formatTime(timeOf(punch))}`,
+        Reason: reason,
+      }),
+    );
+    const one = refused.length === 1;
+    const text = t(one ? 'finalComments.punchRefused.text.one' : 'finalComments.punchRefused.text.other');
+    const without = await new Promise<boolean>(resolve =>
+      ui.alert(
+        t('finalComments.punchRefused.title'),
+        `${lines.join('\n')}\n\n${text}`,
+        [
+          { text: t('finalComments.punchRefused.back'), style: 'cancel', onPress: () => resolve(false) },
+          { text: t(one ? 'finalComments.punchRefused.close.one' : 'finalComments.punchRefused.close.other'), onPress: () => resolve(true) },
+        ],
+        false,
+      ),
+    );
+    if (!without) return false;
+    ui.showLoading(loading);
+    await leaveOutPunches(app, refused);
+    return true;
+  };
+}
+
 /** FinalCommentsActivity: the closing meeting's (or the co-consultant's final) comments, then SubmitEndAssessment. */
 export function FinalCommentsScreen() {
   const app = useSa();
@@ -51,6 +97,7 @@ export function FinalCommentsScreen() {
   // Comments as "• point" lines, 1000 characters in all as before.
   const comments = useBulletComment(COMMENT_MAX);
   const onSuccess = useSubmissionSuccess(t('finalComments.completed'));
+  const punchesDone = usePunchesBeforeClosing();
   const d = app.details!;
   const busy = useRef(false);
 
@@ -85,7 +132,8 @@ export function FinalCommentsScreen() {
       await basicInfoSubmitted(app);
       return submitData();
     }
-    ui.showLoading(t('finalComments.pleaseWait'));
+    // 2026-12-26: every punch first; a refused one is the consultant's choice.
+    if (!(await punchesDone(t('finalComments.pleaseWait')))) return;
     let response = null;
     try {
       response = await submitEndAssessment(app, request, message => ui.toast(message, { long: true }));

@@ -19,6 +19,7 @@ import {
   PARTIAL,
   Status,
   SUBMITTED,
+  takeBaselineAnswers,
   TO_START,
   YES,
   type AllottedParameters,
@@ -72,6 +73,7 @@ export function moduleData(app: SaApp, module: ParametersModule, create = false)
     d[key] = { status: Status.TO_START, parameters: JSON.parse(JSON.stringify(d.allottedParameters)) as AllottedParameters[] };
   }
   const data = (d[key] as BaselineDiagnosticStudyData | null | undefined) ?? null;
+  if (create && data && module === 'handholdingActionPlan') takeBaselineAnswers(d, data);
   // 2026-12-04 (the user): the checkpoints confirmed Yes before are not asked at the progress reviews; a requirement left without
   // any drops out of the progress review's copy, and so does a parameter left without requirements.
   const stage = stageOf(d.milestone);
@@ -669,8 +671,9 @@ function RequirementPage({
       r.plannedActivities = listOrNull(planned);
       r.estimatedTimeInDays = orNull(estimated);
       r.comments = orNull(remarks);
-      if (planned.length === 0) e.add('planned');
-      if (blank(estimated)) e.add('estimated');
+      // 2026-12-17 (the user): nothing to plan for a requirement answered Yes.
+      if (planned.length === 0 && r.conformance !== YES) e.add('planned');
+      if (blank(estimated) && r.conformance !== YES) e.add('estimated');
     } else if (module === 'technologyIntervention') {
       r.suggestedTechnologyIntervention = listOrNull(suggested);
       r.technologyInterventionRationale = orNull(rationale.trim());

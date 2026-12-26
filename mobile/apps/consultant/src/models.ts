@@ -223,7 +223,25 @@ export function isBaselineDiagnosticInfoValid(r: RequirementDetails): boolean {
 export const isSuggestionForTechnologyInterventionValid = (r: RequirementDetails) =>
   !empty(r.suggestedTechnologyIntervention) && !blank(r.technologyInterventionRationale);
 
-export const isHandholdingActionPlanValid = (r: RequirementDetails) => !empty(r.plannedActivities) && !blank(r.estimatedTimeInDays);
+/** 2026-12-17 (the user): the plan is for a requirement answered Partial or No; a Yes needs none (2026-12-26: here too, as on the web). */
+export const isHandholdingActionPlanValid = (r: RequirementDetails) =>
+  r.conformance === YES || (!empty(r.plannedActivities) && !blank(r.estimatedTimeInDays));
+
+/**
+ * 2026-12-26: the action plan's copy of the requirements takes the baseline's answers (the phone's, else what the server sent), and
+ * its parameters' statuses follow: one whose requirements are all Yes has nothing to plan. A parameter already sent stays sent.
+ */
+export function takeBaselineAnswers(d: AssessmentDetails, plan: BaseParametersData): void {
+  const answers = new Map<string, string>();
+  for (const list of [d.allottedParameters, d.baselineDiagnosticStudyData?.parameters])
+    for (const p of list ?? []) for (const r of p?.requirements ?? []) if (r && !blank(r.conformance)) answers.set(String(r.id), r.conformance!);
+  for (const p of plan.parameters) {
+    if (!p || p.status === SUBMITTED) continue;
+    for (const r of p.requirements ?? []) if (r) r.conformance = answers.get(String(r.id)) ?? r.conformance;
+    const reqs = p.requirements ?? [];
+    if (p.status !== TO_START || (reqs.length > 0 && reqs.every(isHandholdingActionPlanValid))) onRequirementUpdated(p, 'handholdingActionPlan');
+  }
+}
 
 /** 2026-12-15 (the user: "In case of yes, consultant have to capture the same. In case of no or partial, it will be optional."). */
 export const isProgressReviewValid = (r: RequirementDetails) =>
@@ -430,6 +448,8 @@ export type Attendance = {
    * Sent with the punch for the server's liveness check (part `turned`); not shown, and removed from the phone once sent.
    */
   turned?: ConsultantPhoto | null;
+  /** 2026-12-26: refused by the server, and the consultant chose to close the milestone without it: not tried again at the closing. */
+  leftOut?: boolean;
 };
 
 export type AttendanceData = { attendanceList: Attendance[] };
@@ -454,6 +474,8 @@ export type AssessmentDetails = BaseServiceResponse & {
    * was open; the case stays on the phone for that punch out, which then removes it (as milestone 4's punch out).
    */
   milestoneEnded?: boolean;
+  /** 2026-12-26 (phone only): another milestone or application of the unit waits for this row's unsent work to be sent or cleared. */
+  otherCaseWaiting?: boolean;
   isSiteTourSubmitted: boolean;
   isBasicInfoSubmitted: boolean;
   certificationType?: string | null;
@@ -659,6 +681,30 @@ export function mergeRequirementVideos(d: AssessmentDetails, fresh: AssessmentDe
       }
 }
 
+/**
+ * 2026-12-26 (as ZED SA): the row on the phone is of another case of the unit than the server's answer (the row is kept per
+ * consultant and unit): another milestone, another level, or a new application for the same ones (its allocation still to be done,
+ * or the same parameters with none of the requirement ids). What the row does not tell counts as the same.
+ */
+export function isAnotherCase(d: AssessmentDetails, fresh: AssessmentDetails): boolean {
+  if (d.milestone && fresh.milestone && d.milestone !== fresh.milestone) return true;
+  const level = (x: AssessmentDetails) => (x.certificationType ?? '').trim().toLowerCase();
+  if (level(d) && level(fresh) && level(d) !== level(fresh)) return true;
+  if (d.allottedParameters?.length && fresh.allottedParameters == null && fresh.inputParameters?.length) return true;
+  const idsByCode = (x: AssessmentDetails) => {
+    const out = new Map<string, string[]>();
+    for (const p of x.allottedParameters ?? []) {
+      const code = String(p?.parameterCode ?? '').trim();
+      const ids = (p?.requirements ?? []).filter(r => r?.id != null).map(r => String(r.id));
+      if (code && ids.length) out.set(code, ids);
+    }
+    return out;
+  };
+  const server = idsByCode(fresh);
+  const both = [...idsByCode(d)].filter(([code]) => server.has(code));
+  return both.length > 0 && both.every(([code, ids]) => !ids.some(id => server.get(code)!.includes(id)));
+}
+
 export function normalizeDetails(d: AssessmentDetails): AssessmentDetails {
   d.userType = Number(d.userType ?? 0);
   d.milestone = Number(d.milestone ?? 0);
@@ -704,12 +750,13 @@ export const isHandholdingActionPlanSubmitted = (d: AssessmentDetails) => submit
 /**
  * 2026-12-04 (the user: "Mandatory is in web. Not in mobile. Means consultant have to finish this either in web or mobile app
  * before doing the closing meeting"): the plan of a fresh SA/Login answer is finished when every requirement of the allotted
- * parameters has at least one action (MsmeRequirementBullets 'HandholdingActionPlan', the web's action list).
+ * parameters has at least one action (MsmeRequirementBullets 'HandholdingActionPlan', the web's action list); 2026-12-17: one
+ * answered Yes needs none.
  */
 export function actionPlanFinishedOnServer(fresh: AssessmentDetails | null | undefined): boolean {
   if (!fresh) return false;
   const reqs = (fresh.allottedParameters ?? []).flatMap(p => p?.requirements ?? []).filter((r): r is RequirementDetails => !!r);
-  return reqs.length > 0 && reqs.every(r => !empty(r.plannedActivities));
+  return reqs.length > 0 && reqs.every(r => r.conformance === YES || !empty(r.plannedActivities));
 }
 export const isHandholdingActionPlanCompleted = (d: AssessmentDetails) => isHandholdingActionPlanSubmitted(d) || completed(d.handholdingActionPlanData);
 export const isSuggestionForTechnologyInterventionSubmitted = (_d: AssessmentDetails) => true;

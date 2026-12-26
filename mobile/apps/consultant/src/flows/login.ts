@@ -1,7 +1,7 @@
 import { isNetworkError, plainId, takeAppToken } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
 import { textsOf } from '../content/texts';
-import { actionPlanFinishedOnServer, applyServerAllocation, isFirstMilestone, isFourthMilestone, mergeRequirementVideos, needsSaBasicInfo, normalizeDetails, rememberPlanBase, type AssessmentDetails } from '../models';
+import { actionPlanFinishedOnServer, applyServerAllocation, isAnotherCase, isFirstMilestone, isFourthMilestone, mergeRequirementVideos, needsSaBasicInfo, normalizeDetails, rememberPlanBase, type AssessmentDetails } from '../models';
 import type { AssessmentSummary } from '../portfolio';
 
 // The outcomes' messages are Admin texts `login.flow.*` (the update question: `login.flow.updateApp`, assessmentActions.ts).
@@ -66,7 +66,16 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
   const t = textsOf(app.texts);
   if (loginResp) {
     normalizeDetails(loginResp);
-    const current = await app.loadDetails(input.assessorId, input.zedId);
+    let current = await app.loadDetails(input.assessorId, input.zedId);
+    // 2026-12-26: the row of another milestone or application of the unit is not taken for this one, nor does it stop it for good
+    // ("The milestones doesn't match"): replaced when all of it is sent, else kept and the consultant told.
+    if (current && !isFourthMilestone(current) && loginResp.milestone !== 4 && isAnotherCase(current, loginResp)) {
+      if (!(await app.removeOtherCase(input.assessorId, input.zedId))) {
+        app.closeAssessment();
+        return { kind: 'alert', message: t('login.flow.otherCaseUnsent', { Level: current.certificationType ?? '', Milestone: current.milestone }) };
+      }
+      current = null;
+    }
     // getAssessmentDetailsByUserId reads the same row: a stored consultancy without parameters is replaced, unless it
     // is a technology upgradation one (kept); the "already in progress" alert never shows.
     if (current == null || (!hasParams(current) && !isFourthMilestone(current))) {
@@ -75,6 +84,7 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
     }
     const d = app.details!;
     if (loginResp.milestone !== 0 && loginResp.milestone !== d.milestone) return { kind: 'alert', message: t('login.flow.milestonesMismatch') };
+    delete d.otherCaseWaiting;
     let available = false;
     if (hasParams(d)) {
       available = true;
@@ -164,7 +174,12 @@ export async function openAssessment(app: SaApp, a: AssessmentSummary, online: b
   const input = { assessorId, password: '', zedId: a.zedId };
   const offline = async (): Promise<OpenOutcome> => {
     const d = await app.loadDetails(assessorId, a.zedId);
-    if (!d) return { kind: 'toast', message: t('login.flow.profileMissing') };
+    // 2026-12-26: a row of the unit's other milestone or level is not opened for this one.
+    const wanted = { certificationType: a.certificationType, milestone: Number(a.milestone ?? 0) } as AssessmentDetails;
+    if (!d || isAnotherCase(d, wanted)) {
+      if (d) app.closeAssessment();
+      return { kind: 'toast', message: t('login.flow.profileMissing') };
+    }
     return { kind: 'open', userType: d.userType || 1, allottedParamsAvailable: hasParams(d) };
   };
   if (!online) return offline();

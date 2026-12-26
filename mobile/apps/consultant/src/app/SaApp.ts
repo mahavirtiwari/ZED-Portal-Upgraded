@@ -17,7 +17,7 @@ import {
   type SqlDb,
 } from '@zed/shared';
 import { SaApi } from '../api';
-import { carryOverLocalWork, caseSections, clearableIds, hasUnsyncedWork, loadCaseData, photosIn, photosInUse, planClear, preMeetingLocked, removePhotos, type ClearSection } from '../clearData';
+import { carryOverLocalWork, caseSections, clearableIds, hasUnsyncedWork, holdsUnsentWork, loadCaseData, photosIn, photosInUse, planClear, preMeetingLocked, removePhotos, type CaseData, type ClearSection } from '../clearData';
 import { BUILT_IN_TEXTS } from '../content/builtInTexts';
 import { setAppTexts, textsOf } from '../content/texts';
 import { ASSESSMENT_DB_NAME, AssessorStore, MEDIA_DB_NAME, nativePrefs, PREFS, PROTECTED_PREFS, type Prefs } from '../db/stores';
@@ -386,6 +386,27 @@ export class SaApp {
       const ids = clearableIds(caseSections(c, textsOf(this.texts)));
       return ids.length ? this.clearSections(zedId, ids) : true;
     }
+    return this.removeStored(c);
+  }
+
+  /**
+   * 2026-12-26 (as ZED SA): the stored row of another milestone or application of the same unit is removed before the one being
+   * opened is stored. False, and the row stays, while it holds work the server does not have.
+   */
+  async removeOtherCase(saId: string, zedId: string): Promise<boolean> {
+    const id = saId + zedId;
+    await this.saving;
+    const c = await loadCaseData(this, saId, zedId, this.userId === id ? this._details : null);
+    if (!holdsUnsentWork(c, textsOf(this.texts))) return this.removeStored(c);
+    await this.store.updateDetails(id, d => {
+      d.otherCaseWaiting = true;
+    });
+    return false;
+  }
+
+  /** The row with its evidences, photos and queued sends. */
+  private async removeStored(c: CaseData): Promise<boolean> {
+    const id = c.id;
     if (!(await this.store.delete(id))) return false;
     await this.store.deleteAllEvidences(id);
     await removePhotos(this.photos, [...photosIn(c.details, c.openMeeting, c.closeMeeting, c.selfie), ...c.stored]);
@@ -480,11 +501,14 @@ export class SaApp {
     return p.then(() => undefined);
   }
 
-  /** deleteAssessorData: the row, its evidences and the remembered assessor/unit. */
+  /** deleteAssessorData: the row, its evidences, (2026-12-26) its photos, and the remembered assessor/unit. */
   async deleteAssessorData(): Promise<boolean> {
     const id = this.userId;
+    await this.saving;
+    const c = await loadCaseData(this, this.saId, this.zedId, this._details).catch(() => null);
     if (!(await this.store.delete(id))) return false;
     await this.store.deleteAllEvidences(id);
+    if (c) await removePhotos(this.photos, [...photosIn(c.details, c.openMeeting, c.closeMeeting, c.selfie), ...c.stored]).catch(() => undefined);
     this.prefs.remove(PREFS.assessment, PREFS.saId);
     this.prefs.remove(PREFS.assessment, PREFS.zedId);
     this._details = null;

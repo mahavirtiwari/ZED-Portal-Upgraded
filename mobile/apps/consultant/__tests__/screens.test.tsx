@@ -271,7 +271,7 @@ describe('Baseline diagnostic study (2026-12-04: the checklist; a requirement wi
     expect(texts(r)).toEqual(expect.arrayContaining(['Test Parameter One', 'Test Parameter Two', '1', '2', 'Pending', '0 of 3 requirements']));
     await act(async () => handler(r, 'module-param-1-header').props.onPress());
     await act(async () => handler(r, 'module-param-1-req-0').props.onPress());
-    expect(texts(r)).toEqual(expect.arrayContaining(['Requirement 1', 'The unit trains its test staff']));
+    expect(texts(r)).toEqual(expect.arrayContaining(['Requirement R3', 'The unit trains its test staff']));
     await act(async () => handler(r, 'req-proceed').props.onPress());
     expect(texts(r)).toContain('Missing/Invalid Data');
     // Conformance "No" needs the gaps identified.

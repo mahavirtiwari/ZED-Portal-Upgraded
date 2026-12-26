@@ -26,7 +26,7 @@ import { syncNow as sendQueued } from '../sync/queue';
 import { milestoneLabel } from '../portfolio';
 import { sectionsOf, siteTourAsked, tourCounts, tourMissingMessage } from '../siteTour';
 import { C, HeroHeader, Page, SectionLabel, z, ZButton, ZIcon, ZScroll, type IconName } from '../ui/zed';
-import { useSubmissionSuccess } from './FinalCommentsScreen';
+import { usePunchesBeforeClosing, useSubmissionSuccess } from './FinalCommentsScreen';
 
 type RowKind = 'openMeeting' | 'selfie' | 'siteTour' | 'ownerVideo' | 'closeMeeting';
 /** `finalComments`: the saved closing meeting is a co-consultant's final comments. */
@@ -100,6 +100,7 @@ export function SubmitParametersScreen() {
   const nav = useNavigation();
   const t = useT();
   const onSuccess = useSubmissionSuccess(t('sync.completed'));
+  const punchesDone = usePunchesBeforeClosing();
   const d = app.details!;
   const [pending, setPending] = useState<PendingRow[] | null>(null);
   const [completed, setCompleted] = useState<AllottedParameters[]>(() => (d.allottedParameters ?? []).filter(p => p && p.status === COMPLETED));
@@ -251,7 +252,8 @@ export function SubmitParametersScreen() {
     }
     const request = await app.store.meeting(app.userId, false);
     if (!request) return false;
-    ui.showLoading(t('sync.closingWait'));
+    // 2026-12-26: every punch first; a refused one is the consultant's choice.
+    if (!(await punchesDone(t('sync.closingWait')))) return false;
     let r: ServiceResponse | null = null;
     try {
       r = await submitEndAssessment(app, request, message => ui.toast(message, { long: true }));
