@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14079,
+  "count": 14115,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -38679,7 +38679,7 @@
     },
     {
       "key": "staff.apiIntegrations.services.sub",
-      "standard": "For information: these are set up on the server; the captcha and the mail servers have their own settings pages.",
+      "standard": "For information: where each one is set up. The captcha and the mail servers have their own settings pages.",
       "kind": "note",
       "portal": "staff",
       "page": "apiIntegrations",
@@ -38877,6 +38877,234 @@
       "key": "staff.apiIntegrations.title",
       "standard": "API Integrations",
       "kind": "heading",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.clientLabel",
+      "standard": "Client ID",
+      "kind": "label",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.hostsLabel",
+      "standard": "Return websites",
+      "kind": "label",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.hostsNote",
+      "standard": "Where the \"Back to UBP\" link may go, separated by commas.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.inUseFile",
+      "standard": "In use: the server settings file",
+      "kind": "note",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.inUseNone",
+      "standard": "Not complete: units cannot sign in from Udyami Bharat yet. Ask Udyami Bharat for these details.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.inUsePage",
+      "standard": "In use: the details saved here",
+      "kind": "note",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.openButton",
+      "standard": "Connection details",
+      "kind": "button",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.remove.confirmButton",
+      "standard": "Remove",
+      "kind": "button",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.remove.message",
+      "standard": "Units cannot sign in from Udyami Bharat until details are entered again.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.remove.title",
+      "standard": "Remove the Connection Details?",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.removeButton",
+      "standard": "Remove",
+      "kind": "button",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.saveButton",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.secretEmptyPlaceholder",
+      "standard": "Not saved",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.secretLabel",
+      "standard": "Client secret",
+      "kind": "label",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.secretSavedPlaceholder",
+      "standard": "Saved (hidden): leave blank to keep",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.testButton",
+      "standard": "Test connection",
+      "kind": "button",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.title",
+      "standard": "Udyami Bharat connection",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.tokenLabel",
+      "standard": "Token address",
+      "kind": "label",
+      "portal": "staff",
+      "page": "apiIntegrations",
+      "pageName": "Api integrations",
+      "placeholders": [],
+      "files": [
+        "staff/settings/api-integrations.ts"
+      ]
+    },
+    {
+      "key": "staff.apiIntegrations.udyami.verifyLabel",
+      "standard": "Verify address",
+      "kind": "label",
       "portal": "staff",
       "page": "apiIntegrations",
       "pageName": "Api integrations",
@@ -125108,8 +125336,20 @@
       ]
     },
     {
+      "key": "staff.paymentGateway.invoices.notReadyWarning",
+      "standard": "Invoices are on, but the QCI ERP connection is not complete. Payments get an invoice number and wait; they are sent once the connection is set up.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentGateway",
+      "pageName": "Payment gateway",
+      "placeholders": [],
+      "files": [
+        "staff/settings/payment-gateway.ts"
+      ]
+    },
+    {
       "key": "staff.paymentGateway.invoices.note",
-      "standard": "On: after each gateway payment the customer, invoice and receipt go to the ERP, and the invoice PDF comes back through the Finance API. Off: payments work as usual and no invoice is made.",
+      "standard": "On: each payment gets an invoice number, and the customer, invoice and receipt go to the ERP; the invoice PDF comes back through the Finance API. Off: payments work as usual, no invoice number is given and nothing is sent. Payments made while off are never sent later.",
       "kind": "note",
       "portal": "staff",
       "page": "paymentGateway",
@@ -170710,6 +170950,207 @@
       "placeholders": [],
       "files": [
         "staff/unsaved-changes.guard.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.certificationText",
+      "standard": "{level} certification",
+      "kind": "text",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.column.action",
+      "standard": "Action",
+      "kind": "button",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.column.invoice",
+      "standard": "Invoice number",
+      "kind": "label",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.column.payment",
+      "standard": "Payment",
+      "kind": "label",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.column.status",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.column.unit",
+      "standard": "Unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.empty",
+      "standard": "Nothing is waiting: every payment with an invoice number has been sent.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.failedStatus",
+      "standard": "Not accepted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.handholdingText",
+      "standard": "{level} handholding, milestone {no}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [
+        "level",
+        "no"
+      ],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.receiptNote",
+      "standard": "The invoice is accepted; the receipt is not.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.refreshButton",
+      "standard": "Refresh",
+      "kind": "button",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.sendAria",
+      "standard": "Send invoice {no} again",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.sendButton",
+      "standard": "Send again",
+      "kind": "button",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.surveillanceText",
+      "standard": "{level} surveillance",
+      "kind": "text",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.title",
+      "standard": "Not yet in the finance system",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.unsentInvoices.waitingStatus",
+      "standard": "Waiting: sent automatically",
+      "kind": "text",
+      "portal": "staff",
+      "page": "unsentInvoices",
+      "pageName": "Unsent invoices",
+      "placeholders": [],
+      "files": [
+        "staff/settings/unsent-invoices.ts"
       ]
     },
     {

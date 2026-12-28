@@ -233,9 +233,6 @@ public static class ZedConfigurationCheck
             Require("Recaptcha:SecretKey");
         }
 
-        if (config.GetValue<bool>("Erp:Enabled"))
-            foreach (var k in new[] { "TenantId", "ClientId", "ClientSecret", "CompanyBaseUrl" }) Require("Erp:" + k, "Erp:Enabled is true");
-
         if (system == PortalSystem.Main)
         {
             foreach (var k in new[] { "MerchantId", "AccessCode", "WorkingKey", "ReconciliationWorkingKey" }) Require("CcAvenue:" + k);
@@ -247,8 +244,7 @@ public static class ZedConfigurationCheck
             if (config.GetValue("Recaptcha:Enabled", true))
                 Require("Recaptcha:AppSecretKey", "MSME app registration captcha, the Android reCAPTCHA key");
             foreach (var k in new[] { "Url", "UserId", "Password" }) Require("ProteanGstin:" + k, "GSTIN check at payment");
-            if (config.GetValue<bool>("UdyamiBharat:Enabled"))
-                foreach (var k in new[] { "TokenUrl", "VerifyUrl", "ClientId", "ClientSecret" }) Require("UdyamiBharat:" + k, "UdyamiBharat:Enabled is true");
+            // 2026-12-29: ERP and Udyami Bharat need nothing here. The Admin's switches decide, and the Admin page says what is missing.
         }
         return problems;
     }

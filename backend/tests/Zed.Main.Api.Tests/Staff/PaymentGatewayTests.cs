@@ -209,7 +209,7 @@ public sealed class PaymentGatewayTests : IDisposable
     [Fact]
     public void A_saved_erp_set_is_used_whole_or_not_at_all()
     {
-        var file = new ErpOptions { Enabled = false };
+        var file = new ErpOptions();
         Assert.False(ErpSettings.Build(file, new Dictionary<string, string?> { [ErpSettings.TenantId] = "t" }).FromAdmin);
         var unreadable = ErpSettings.Build(file, new Dictionary<string, string?>
         {
@@ -228,8 +228,39 @@ public sealed class PaymentGatewayTests : IDisposable
         Assert.Equal(file.ReceiptEndpoint, used.Options.ReceiptEndpoint);
     }
 
+    /// <summary>2026-12-29 (rule 8): switching on records from when payments are sent; the list and Send again need the switch on.</summary>
     [Fact]
-    public async Task Invoices_cannot_be_switched_on_while_the_server_does_not_allow_erp_posting()
+    public async Task Switching_invoices_on_records_the_start_and_off_shows_and_sends_nothing()
+    {
+        const string invoices = "/api/staff/settings/payment-gateway/invoices";
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        Assert.Equal("[]", await admin.GetStringAsync($"{invoices}/unsent"));
+        Assert.Contains("switched off", await (await admin.PostAsJsonAsync($"{invoices}/send-again", new { module = "ZED", paymentId = 1 })).ProblemTitle());
+
+        (string, string)[] account = [(ErpSettings.TenantId, "t"), (ErpSettings.ClientId, "c"), (ErpSettings.ClientSecret, SettingSecret.Protect("s")), (ErpSettings.CompanyBaseUrl, "https://x.test/")];
+        Stored(account);
+        await ClearSettingsCacheAsync();
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync(invoices, new { enabled = true })).StatusCode);
+        Assert.Equal([Zed.Portal.Features.Payments.InvoicePostings.OnSinceKey, Zed.Portal.Features.Payments.InvoicePostings.FirstOnKey, InvoiceSettings.EnabledKey],
+            Merges().Select(m => m.Key).Where(k => k.StartsWith("Invoices.", StringComparison.Ordinal)));
+
+        // Saved again while on: the start stays.
+        Stored([.. account, (InvoiceSettings.EnabledKey, "true"), (Zed.Portal.Features.Payments.InvoicePostings.FirstOnKey, "2026-12-01T00:00:00")]);
+        await ClearSettingsCacheAsync();
+        var before = Merges().Count(m => m.Key == Zed.Portal.Features.Payments.InvoicePostings.OnSinceKey);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync(invoices, new { enabled = true })).StatusCode);
+        Assert.Equal(before, Merges().Count(m => m.Key == Zed.Portal.Features.Payments.InvoicePostings.OnSinceKey));
+
+        _host.Sql.Queries["SELECT x.Id"] = _ => [new { Id = 4, ZedId = "ZEDM000001", UnitName = "Acme", Certification = "Gold", InvoiceNo = "ZEDM/2627/4", CreatedDate = new DateTime(2026, 12, 20) }];
+        var row = JsonDocument.Parse(await admin.GetStringAsync($"{invoices}/unsent")).RootElement[0];
+        Assert.Equal(("ZEDM/2627/4", "waiting", "both"), (row.GetProperty("invoiceNo").GetString(), row.GetProperty("status").GetString(), row.GetProperty("missing").GetString()));
+        var other = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync($"{invoices}/unsent")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.PostAsJsonAsync($"{invoices}/send-again", new { module = "ZED", paymentId = 4 })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Invoices_cannot_be_switched_on_without_a_complete_erp_account()
     {
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
         var r = await admin.PutAsJsonAsync("/api/staff/settings/payment-gateway/invoices", new { enabled = true });

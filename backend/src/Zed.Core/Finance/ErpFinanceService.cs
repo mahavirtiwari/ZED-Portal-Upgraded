@@ -13,14 +13,13 @@ namespace Zed.Core.Finance;
 /// <summary>
 /// QCI's Microsoft Dynamics 365 Business Central (ERP). After a payment the portal posts the customer,
 /// invoice and receipt there. Port of Helpers/ErpIntegrationService.cs, whose tenant, client id and
-/// client secret were hard-coded; they are configuration here.
+/// client secret were hard-coded; they are configuration here. 2026-12-29 (the user): whether anything is posted is the
+/// Admin's Invoices switch alone (InvoiceSettings, off by default); the old "Erp:Enabled" value is not read any more.
 /// </summary>
 public sealed class ErpOptions
 {
     public const string Section = "Erp";
 
-    /// <summary>Off by default so development and test environments never post to the ERP.</summary>
-    public bool Enabled { get; set; }
     public string TenantId { get; set; } = "";
     public string ClientId { get; set; } = "";
     /// <summary>Secret. The value in the old source code must be rotated.</summary>
@@ -52,19 +51,20 @@ public sealed class ErpFinanceService(
 
     public async Task PushAsync(ErpPush push, CancellationToken ct = default)
     {
+        // Admin → Settings → Payment Gateway and Invoices: invoices off (the default) means nothing is posted. The only switch.
+        if (!await Zed.Core.Payments.InvoiceSettings.IsEnabledAsync(settings, ct))
+        {
+            log.LogInformation("Invoices are off; skipped {Document} for {ZedId}/{Certification}", push.Document, push.ZedId, push.Certification);
+            return;
+        }
         // 2026-11-15: the Admin's saved ERP account when complete (ErpSettings), else the settings file's.
         var resolved = await ErpSettings.ResolveAsync(options.Value, settings, ct);
         if (resolved.Problem is { } problem) log.LogError("ERP settings: {Problem}; the server file's account is used", problem);
         var o = resolved.Options;
-        if (!o.Enabled)
+        if (!ErpSettings.Ready(o))
         {
-            log.LogInformation("ERP disabled; skipped {Document} for {ZedId}/{Certification}", push.Document, push.ZedId, push.Certification);
-            return;
-        }
-        // Admin → Settings → Payment Gateway and Invoices: invoices off (the default) means nothing is posted.
-        if (!await Zed.Core.Payments.InvoiceSettings.IsEnabledAsync(settings, ct))
-        {
-            log.LogInformation("Invoices are off; skipped {Document} for {ZedId}/{Certification}", push.Document, push.ZedId, push.Certification);
+            // Not recorded as tried: the payment waits and is posted once the account is complete (InvoicePostings).
+            log.LogError("Invoices are on but the ERP account is not complete; {Document} for {ZedId}/{Certification} waits", push.Document, push.ZedId, push.Certification);
             return;
         }
 
@@ -108,6 +108,13 @@ public sealed class ErpFinanceService(
             if (row is null)
             {
                 log.LogInformation("No {Document} data for {ZedId}/{Certification}", push.Document, push.ZedId, push.Certification);
+                return;
+            }
+            // A payment made while invoices were off has no invoice number: it is never sent, also after switching on.
+            if (!await HasInvoiceNoAsync(push, row, ct))
+            {
+                log.LogInformation("{ZedId}/{Certification} ({Module}) was paid without an invoice number; {Document} not posted",
+                    push.ZedId, push.Certification, push.ModuleName, push.Document);
                 return;
             }
             InvoiceSetup.Apply(row, push.Document, push.ModuleName, push.Certification, setup);
@@ -156,6 +163,21 @@ public sealed class ErpFinanceService(
         _ => null,
     };
 
+    internal const string LatestInvoiceNoSql =
+        "SELECT TOP (1) TadaInvoiceNo FROM dbo.MsmePaymentInfo WHERE ZedId = @ZedId AND Certification = @Certification ORDER BY Id DESC;";
+
+    /// <summary>The invoice and the receipt carry the payment's number; the customer (certification only) is posted for a payment that has one.</summary>
+    private async Task<bool> HasInvoiceNoAsync(ErpPush push, IDictionary<string, object?> row, CancellationToken ct)
+    {
+        var number = push.Document switch
+        {
+            ErpDocument.Invoice => row.Text("TADA_Invoice_No"),
+            ErpDocument.Receipt => row.Text("Applied_to_invoice"),
+            _ => (await db.QuerySqlAsync<PaidInvoiceNo>(LatestInvoiceNoSql, new { push.ZedId, push.Certification }, ct)).FirstOrDefault()?.TadaInvoiceNo,
+        };
+        return !string.IsNullOrWhiteSpace(number);
+    }
+
     private Task Log(ErpPush push, string apiType, string? statusCode, string? success, string? error, CancellationToken ct)
     {
         // SP_API_FINANCE_UNIT_DETAILS_RESPONSE: SuccessResponse varchar(5000), ErrorResponse varchar(2000).
@@ -183,6 +205,8 @@ public sealed class ErpFinanceService(
     }
 
     internal sealed record UnitUdyam(string? UdyogAadharNo);
+
+    internal sealed record PaidInvoiceNo(string? TadaInvoiceNo);
 
     private sealed record TokenResponse([property: JsonPropertyName("access_token")] string? AccessToken);
 }

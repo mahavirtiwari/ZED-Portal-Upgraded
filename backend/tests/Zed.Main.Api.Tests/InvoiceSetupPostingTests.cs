@@ -16,7 +16,7 @@ public sealed class InvoiceSetupPostingTests
 
     private ErpFinanceService Service() => new(
         new HttpClient(new Capture(_bodies)), _sql,
-        Options.Create(new ErpOptions { Enabled = true, TenantId = "tenant", ClientId = "id", ClientSecret = "secret", CompanyBaseUrl = "https://erp.example.test/company" }),
+        Options.Create(new ErpOptions { TenantId = "tenant", ClientId = "id", ClientSecret = "secret", CompanyBaseUrl = "https://erp.example.test/company" }),
         _settings, NullLogger<ErpFinanceService>.Instance);
 
     private const string UdyamQuery = "SELECT TOP (1) UdyogAadharNo FROM dbo.MsmeBasicInformation";
@@ -26,9 +26,9 @@ public sealed class InvoiceSetupPostingTests
         _sql.Procs["SP_API_FINANCE_GET_INVOICE_DETAILS"] = _ => FakeSql.Sets([new
         {
             Board = "ZED", Portal = "NDIE", Location_Code = "NDIE", TA_DA_LedgerName = "ASSESSMENT FEE",
-            Sub_Discipline_Name = "ZMS - ZED SILVER CERTIFICATION", Invoice_No = "ZEDM/2627/1", Quantity = 1,
+            Sub_Discipline_Name = "ZMS - ZED SILVER CERTIFICATION", TADA_Invoice_No = "ZEDM/2627/1", Quantity = 1,
         }]);
-        _sql.Procs["SP_API_FINANCE_GET_RECEIPT_DETAILS"] = _ => FakeSql.Sets([new { Board = "ZED", PortalName = "NDIE", Amount_Received = 1180.00m }]);
+        _sql.Procs["SP_API_FINANCE_GET_RECEIPT_DETAILS"] = _ => FakeSql.Sets([new { Board = "ZED", PortalName = "NDIE", Amount_Received = 1180.00m, Applied_to_invoice = "ZEDM/2627/1" }]);
         _sql.Queries[UdyamQuery] = _ => [new { UdyogAadharNo = "UDYAM-KA-03-0000001" }];
     }
 

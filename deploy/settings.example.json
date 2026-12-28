@@ -82,8 +82,6 @@
     "ProteanGstin__Url": "",
     "ProteanGstin__UserId": "",
     "ProteanGstin__Password": "",
-    "Erp__Enabled": "false",
-    "UdyamiBharat__Enabled": "false",
     "_AllowQueryToken_comment": "2026-12-19 (security audit): partners may still send their API token in the query string (true, default). false once every partner sends it in a header.",
     "ExternalApi__AllowQueryToken": "true",
     "_FindAccountsNeutral_comment": "true hides the ZED MSME app's list of units on forgot password (same answer for every input). The default false keeps the list: the user's decision.",

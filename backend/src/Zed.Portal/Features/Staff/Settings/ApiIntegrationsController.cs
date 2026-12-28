@@ -1,10 +1,14 @@
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Options;
 using Zed.Core.Data;
 using Zed.Core.Http;
+using Zed.Core.Payments;
 using Zed.Core.Security;
 using Zed.Portal.Features.ExternalApi;
+using Zed.Portal.Features.Msme;
 
 namespace Zed.Portal.Features.Staff.Settings;
 
@@ -16,11 +20,22 @@ namespace Zed.Portal.Features.Staff.Settings;
 /// disabled client at once), and Add partner (V4: a new key, shown once). Secrets (tokens, AES keys) are never sent to
 /// the page otherwise; a key the old SP_API_KEY_MAKER put into BaseUrl (?token=...) is masked. Main only: the partner
 /// APIs and their clients live there.
+/// <para>
+/// 2026-12-29 (the user): the switch "Udyami Bharat sign-in" alone decides whether that sign-in works; its connection details
+/// are entered here (<see cref="UdyamiBharatSettings"/>, the secret encrypted and never sent back), and while it is on without
+/// them the page says so.
+/// </para>
 /// </summary>
 [Route("api/staff/settings/integrations")]
 [StaffRoles(UserRole.Admin)]
 [PortalSystems(PortalSystem.Main)]
-public sealed class ApiIntegrationsController(ISqlExecutor db, IPortalSettings settings, ILogger<ApiIntegrationsController> log) : StaffApiController
+public sealed class ApiIntegrationsController(
+    ISqlExecutor db,
+    IPortalSettings settings,
+    IOptions<UdyamiBharatOptions> udyamiFile,
+    IUdyamiBharatVerifier udyami,
+    IHostEnvironment env,
+    ILogger<ApiIntegrationsController> log) : StaffApiController
 {
     internal const string ClientsSql =
         "SELECT c.Id, c.Client, c.ClientId, c.CreatedDate, c.BaseUrl, c.ReverseToken, CAST(CASE WHEN c.AesKey IS NULL OR c.AesKey = '' THEN 0 ELSE 1 END AS bit) AS HasAes, " +
@@ -60,7 +75,8 @@ public sealed class ApiIntegrationsController(ISqlExecutor db, IPortalSettings s
         return access;
     }
 
-    public sealed record ApiGroupItem(string Key, string Name, string UsedBy, string Description, IReadOnlyList<string> Endpoints, bool Enabled);
+    /// <param name="Warning">On, but it cannot work yet: what is missing (the Udyami Bharat connection details).</param>
+    public sealed record ApiGroupItem(string Key, string Name, string UsedBy, string Description, IReadOnlyList<string> Endpoints, bool Enabled, string? Warning = null);
 
     /// <summary>The partner APIs by group (<see cref="PartnerApiGroups"/>), each switched on or off as one.</summary>
     [HttpGet("groups")]
@@ -68,7 +84,11 @@ public sealed class ApiIntegrationsController(ISqlExecutor db, IPortalSettings s
     {
         var items = new List<ApiGroupItem>();
         foreach (var g in PartnerApiGroups.All)
-            items.Add(new ApiGroupItem(g.Key, g.Name, g.UsedBy, g.Description, g.Endpoints, await PartnerApiGroups.IsEnabledAsync(settings, g.Key, ct)));
+        {
+            var on = await PartnerApiGroups.IsEnabledAsync(settings, g.Key, ct);
+            var warning = on && g.Key == PartnerApiGroups.UdyamiSignIn ? await UdyamiWarningAsync(ct) : null;
+            items.Add(new ApiGroupItem(g.Key, g.Name, g.UsedBy, g.Description, g.Endpoints, on, warning));
+        }
         return items;
     }
 
@@ -78,9 +98,162 @@ public sealed class ApiIntegrationsController(ISqlExecutor db, IPortalSettings s
         if (PartnerApiGroups.All.FirstOrDefault(g => g.Key == key) is not { } group) return NotFound();
         await settings.SetAsync(PartnerApiGroups.EnabledKey(group.Key), req.Enabled ? null : "false", UserId, ct);
         log.LogWarning("Partner API group {Group} {State} by {Actor}", group.Key, req.Enabled ? "enabled" : "disabled", UserId);
+        if (req.Enabled && group.Key == PartnerApiGroups.UdyamiSignIn && await UdyamiWarningAsync(ct) is { } warning)
+            return new MessageResponse($"{group.Name} is switched on. {warning}");
         return new MessageResponse(req.Enabled
             ? $"{group.Name} is on again within half a minute."
             : $"{group.Name} is off: its calls are answered \"switched off\" within half a minute.");
+    }
+
+    /// <summary>What keeps the switched-on Udyami Bharat sign-in from working, in words for the Admin; null when its details are complete.</summary>
+    private async Task<string?> UdyamiWarningAsync(CancellationToken ct)
+    {
+        var resolved = await UdyamiBharatSettings.ResolveAsync(udyamiFile.Value, settings, ct);
+        var missing = UdyamiBharatSettings.Missing(resolved.Options);
+        if (missing.Count == 0) return null;
+        return resolved.Problem is { } problem
+            ? $"It does not work yet. {problem}"
+            : $"It does not work yet: the connection details are not complete (missing: {string.Join(", ", missing)}). Enter them in Connection details.";
+    }
+
+    /// <summary>The saved details as the page shows them: never the secret, only whether one is saved.</summary>
+    public sealed record SavedUdyami(string TokenUrl, string VerifyUrl, string ClientId, bool ClientSecretSet, string ReturnHosts);
+
+    /// <param name="InUse">"page": the details saved here; "file": the server settings file's; "none": not complete anywhere.</param>
+    /// <param name="Problem">Why saved details are not used (the secret cannot be read on this server); null otherwise.</param>
+    public sealed record UdyamiView(string InUse, string? Problem, IReadOnlyList<string> Missing, SavedUdyami? Saved, bool FileConfigured, string DefaultReturnHosts);
+
+    public sealed record UdyamiRequest(string? TokenUrl, string? VerifyUrl, string? ClientId, string? ClientSecret, string? ReturnHosts);
+
+    /// <summary>The connection details of the Udyami Bharat sign-in.</summary>
+    [HttpGet("udyami")]
+    public async Task<UdyamiView> Udyami(CancellationToken ct)
+    {
+        var saved = await UdyamiBharatSettings.SavedAsync(settings, ct);
+        var resolved = UdyamiBharatSettings.Build(udyamiFile.Value, saved);
+        string V(string key) => saved.GetValueOrDefault(key)?.Trim() ?? "";
+        var any = UdyamiBharatSettings.All.Any(k => V(k).Length > 0);
+        var missing = UdyamiBharatSettings.Missing(resolved.Options);
+        return new UdyamiView(resolved.FromAdmin ? "page" : missing.Count == 0 ? "file" : "none", resolved.Problem, missing,
+            any ? new SavedUdyami(V(UdyamiBharatSettings.TokenUrl), V(UdyamiBharatSettings.VerifyUrl), V(UdyamiBharatSettings.ClientId),
+                V(UdyamiBharatSettings.ClientSecret).Length > 0, V(UdyamiBharatSettings.ReturnHosts)) : null,
+            UdyamiBharatSettings.Ready(udyamiFile.Value), string.Join(", ", udyamiFile.Value.ReturnHosts.Distinct()));
+    }
+
+    private static readonly Regex HostName = new(@"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$", RegexOptions.CultureInvariant);
+
+    /// <summary>https only: the client secret and the sign-in tokens go there (http for a program on this computer, in development).</summary>
+    private bool IsServiceAddress(string value) =>
+        value.Length is > 0 and <= 500 && Uri.TryCreate(value, UriKind.Absolute, out var u) && u.UserInfo.Length == 0
+        && (u.Scheme == Uri.UriSchemeHttps || (env.IsDevelopment() && u.IsLoopback && u.Scheme == Uri.UriSchemeHttp));
+
+    /// <summary>Saves the details (the secret encrypted; an empty secret keeps the saved one). The switch stays as it is.</summary>
+    [HttpPut("udyami")]
+    public async Task<ActionResult<MessageResponse>> SaveUdyami(UdyamiRequest req, CancellationToken ct)
+    {
+        var token = (req.TokenUrl ?? "").Trim();
+        if (!IsServiceAddress(token)) return this.Problem400("Please enter the token address (https://..., up to 500 characters).");
+        var verify = (req.VerifyUrl ?? "").Trim();
+        if (!IsServiceAddress(verify)) return this.Problem400("Please enter the verify address (https://..., up to 500 characters).");
+        var client = (req.ClientId ?? "").Trim();
+        if (client.Length is 0 or > 200 || client.Any(char.IsControl)) return this.Problem400("Please enter the client ID (up to 200 characters).");
+        var secret = string.IsNullOrWhiteSpace(req.ClientSecret) ? null : req.ClientSecret.Trim();
+        if (secret?.Length > 500) return this.Problem400("The client secret is too long.");
+        var saved = await UdyamiBharatSettings.SavedAsync(settings, ct);
+        if (secret is null && string.IsNullOrWhiteSpace(saved.GetValueOrDefault(UdyamiBharatSettings.ClientSecret)))
+            return this.Problem400("Please enter the client secret.");
+        // The kept secret belongs to the saved token address: it is not sent to another one without being entered again.
+        if (secret is null && !SameHost(saved.GetValueOrDefault(UdyamiBharatSettings.TokenUrl), token))
+            return this.Problem400("The token address is on another server. Please enter the client secret again.");
+        var hosts = UdyamiBharatSettings.SplitHosts(req.ReturnHosts ?? "");
+        if (hosts.Count > 10) return this.Problem400("Up to 10 return hosts can be listed.");
+        if (hosts.FirstOrDefault(h => !HostName.IsMatch(h)) is { } bad)
+            return this.Problem400($"{(bad.Length > 100 ? bad[..100] : bad)} is not a host name. Enter names like ubputl.com, without https://.");
+
+        try
+        {
+            var values = new List<KeyValuePair<string, string?>>
+            {
+                new(UdyamiBharatSettings.TokenUrl, token), new(UdyamiBharatSettings.VerifyUrl, verify), new(UdyamiBharatSettings.ClientId, client),
+                new(UdyamiBharatSettings.ReturnHosts, hosts.Count == 0 ? null : string.Join(",", hosts)),
+            };
+            if (secret is not null) values.Add(new(UdyamiBharatSettings.ClientSecret, SettingSecret.Protect(secret)));
+            await settings.SetManyAsync(values, UserId, ct);
+        }
+        catch (SqlException ex)
+        {
+            log.LogError(ex, "Could not save the Udyami Bharat connection details");
+            return this.Problem400("The details could not be saved. Please try again.");
+        }
+        catch (PlatformNotSupportedException)
+        {
+            return this.Problem400("The client secret can only be saved on the Windows server.");
+        }
+        log.LogWarning("Udyami Bharat connection set by {Actor}: token {TokenUrl}, verify {VerifyUrl}, client {ClientId}, secret changed {Secret}",
+            UserId, token, verify, client, secret is not null);
+        return new MessageResponse(await PartnerApiGroups.IsEnabledAsync(settings, PartnerApiGroups.UdyamiSignIn, ct)
+            ? "Connection details saved. The Udyami Bharat sign-in uses them now. Use Test connection to check them."
+            : "Connection details saved. The Udyami Bharat sign-in is still switched off.");
+    }
+
+    private static bool SameHost(string? saved, string now) =>
+        Uri.TryCreate(saved?.Trim(), UriKind.Absolute, out var a) && Uri.TryCreate(now, UriKind.Absolute, out var b)
+        && string.Equals(a.Authority, b.Authority, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Removes the saved details: the server settings file's are used again, when it has them.</summary>
+    [HttpDelete("udyami")]
+    public async Task<ActionResult<MessageResponse>> RemoveUdyami(CancellationToken ct)
+    {
+        try
+        {
+            await settings.SetManyAsync(UdyamiBharatSettings.All.Select(k => new KeyValuePair<string, string?>(k, null)).ToList(), UserId, ct);
+        }
+        catch (SqlException ex)
+        {
+            log.LogError(ex, "Could not remove the Udyami Bharat connection details");
+            return this.Problem400("The details could not be removed. Please try again.");
+        }
+        log.LogWarning("Udyami Bharat connection details removed by {Actor}", UserId);
+        return new MessageResponse(UdyamiBharatSettings.Ready(udyamiFile.Value)
+            ? "The saved details are removed. The server settings file's details are used again."
+            : "The saved details are removed. The Udyami Bharat sign-in cannot work until new details are entered.");
+    }
+
+    /// <summary>The unit and token of the test: no unit has this ID, so UBP answers "not verified" and nobody is signed in.</summary>
+    internal const string TestApplicationNo = "ZEDM000000";
+    internal const string TestToken = "zed-connection-test";
+
+    /// <summary>
+    /// Asks UBP for an access token with the details in use and calls the verify address with a made-up token. An answer to both
+    /// means the connection works. Nothing is signed in or saved; works while the switch is off too.
+    /// </summary>
+    [HttpPost("udyami/test")]
+    public async Task<ActionResult<MessageResponse>> TestUdyami(CancellationToken ct)
+    {
+        var resolved = await UdyamiBharatSettings.ResolveAsync(udyamiFile.Value, settings, ct);
+        if (UdyamiBharatSettings.Missing(resolved.Options) is { Count: > 0 } missing)
+            return this.Problem400(resolved.Problem ?? $"The connection details are not complete (missing: {string.Join(", ", missing)}).");
+        try
+        {
+            var result = await udyami.VerifyAsync(resolved.Options, TestApplicationNo, TestToken, ct);
+            log.LogInformation("Udyami Bharat connection test by {Actor}: {Status}", UserId, result.StatusCode);
+            return result.StatusCode == nameof(System.Net.HttpStatusCode.OK)
+                ? new MessageResponse("Udyami Bharat answered: the token address and the verify address work.")
+                : this.Problem400($"Udyami Bharat accepted the client ID and secret, but the verify address answered {result.StatusCode}. Please check it with Udyami Bharat.");
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested
+            && ex is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException or System.Text.Json.JsonException)
+        {
+            log.LogWarning(ex, "Udyami Bharat connection test by {Actor} failed", UserId);
+            return this.Problem400(ex switch
+            {
+                HttpRequestException { StatusCode: { } status } =>
+                    $"The token address answered {(int)status} ({status}). Please check the address, the client ID and the client secret with Udyami Bharat.",
+                HttpRequestException or TaskCanceledException =>
+                    "Udyami Bharat did not answer. Please check the addresses, and ask Udyami Bharat whether this server's IP address is allowed.",
+                _ => "Udyami Bharat's answer could not be read. Please check the addresses with Udyami Bharat.",
+            });
+        }
     }
 
     /// <param name="InV4">Whether V4 still calls it (the others were left with the old portal).</param>
@@ -90,10 +263,10 @@ public sealed class ApiIntegrationsController(ISqlExecutor db, IPortalSettings s
     public static readonly IReadOnlyList<OutboundItem> Outbound =
     [
         new("CCAvenue payment gateway", "Certification, handholding and surveillance fee payments", "Administration → Settings → Payment Gateway and Invoices (or the server configuration, CcAvenue)", true),
-        new("QCI ERP (Business Central)", "Customer, invoice and receipt posting after a payment", "Server configuration (Erp); switch: Payment Gateway and Invoices → Invoices", true),
+        new("QCI ERP (Business Central)", "Customer, invoice and receipt posting after a payment", "Administration → Settings → Payment Gateway and Invoices (QCI ERP connection); switch: Invoices on the same page", true),
         new("Udyam registration (MoMSME)", "Udyam number check at MSME registration", "Server configuration (Udyam)", true),
         new("GSTIN verification (Protean)", "GSTIN check on the payment page", "Server configuration (Protean); switch: Payment Gateway and Invoices → GSTIN check", true),
-        new("Udyami Bharat portal", "Verifies the sign-in token of units coming from UBP", "Server configuration (UdyamiBharat); switch: Udyami Bharat sign-in", true),
+        new("Udyami Bharat portal", "Verifies the sign-in token of units coming from UBP", "This page: Partner APIs → Udyami Bharat sign-in (switch and connection details)", true),
         new("Google reCAPTCHA", "Captcha of the login and registration forms", "Administration → Settings → Captcha Settings", true),
         new("E-mail (SMTP)", "All mails, OTPs included", "Administration → Settings → Email Settings", true),
         new("PayU payment gateway", "Alternative gateway of the old portal", "Not used in V4", false),

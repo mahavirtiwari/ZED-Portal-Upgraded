@@ -56,6 +56,57 @@ describe('ApiIntegrationsPage', () => {
     expect(el.querySelector('section[aria-labelledby="ai-outbound"]')!.textContent).toContain('In use');
   });
 
+  it('enters, tests and removes the Udyami Bharat connection, and says when it is on without it (2026-12-29)', async () => {
+    const component = fixture.componentInstance as unknown as { groups: { set(v: unknown): void } };
+    const signIn = { ...groups[0], key: 'udyami-signin', name: 'Udyami Bharat sign-in', warning: 'The connection details are missing: client secret.' };
+    component.groups.set([groups[0], signIn]);
+    await settle();
+    expect(el.querySelectorAll('.g-warn').length).toBe(1);
+    expect(el.querySelector('.g-warn')!.textContent).toContain('client secret');
+    const button = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === text)!;
+    button('Connection details').click();
+    await settle();
+    const none = { inUse: 'none', problem: null, missing: ['client secret'], saved: null, fileConfigured: false, defaultReturnHosts: 'ubputl.com' };
+    http.expectOne(`${url}/udyami`).flush(none);
+    await settle();
+    expect(el.querySelector('[data-testid=ubp-in-use]')!.textContent).toContain('Not complete');
+    expect(button('Test connection')).toBeUndefined();
+
+    const type = (id: string, value: string) => { const i = el.querySelector(`#${id}`) as HTMLInputElement; i.value = value; i.dispatchEvent(new Event('input')); };
+    type('ai-ubp-token', 'https://ubp.example.test/token');
+    type('ai-ubp-verify', 'https://ubp.example.test/verify');
+    type('ai-ubp-client', 'zed');
+    type('ai-ubp-secret', 's3cret');
+    el.querySelector('.modal form')!.dispatchEvent(new Event('submit'));
+    await settle();
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${url}/udyami`);
+    expect(put.request.body).toEqual({ tokenUrl: 'https://ubp.example.test/token', verifyUrl: 'https://ubp.example.test/verify', clientId: 'zed', clientSecret: 's3cret', returnHosts: '' });
+    put.flush({ message: 'Saved.' });
+    await settle();
+    http.expectOne(`${url}/udyami`).flush({ ...none, inUse: 'page', missing: [], saved: { tokenUrl: 'https://ubp.example.test/token', verifyUrl: 'https://ubp.example.test/verify', clientId: 'zed', clientSecretSet: true, returnHosts: '' } });
+    await settle();
+    flushAll();
+    await settle();
+    const secret = el.querySelector('#ai-ubp-secret') as HTMLInputElement;
+    expect([secret.value, secret.type, secret.placeholder]).toEqual(['', 'password', 'Saved (hidden): leave blank to keep']);
+
+    button('Test connection').click();
+    await settle();
+    http.expectOne(`${url}/udyami/test`).flush({ title: 'Udyami Bharat did not accept the client ID or secret.' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    expect(el.querySelector('.modal [role=alert]')!.textContent).toContain('did not accept');
+
+    vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
+    button('Remove').click();
+    await settle();
+    http.expectOne((r) => r.method === 'DELETE' && r.url === `${url}/udyami`).flush({ message: 'Removed.' });
+    await settle();
+    http.expectOne(`${url}/udyami`).flush(none);
+    await settle();
+    flushAll();
+    await settle();
+  });
+
   it('shows the counts, a tab per section and how each partner signs in', async () => {
     // 1 of 2 partners enabled, 1 of 1 API on, no token yet, 1 service in use.
     expect([...el.querySelectorAll('.stat-value')].map((v) => v.textContent!.replace(/\s+/g, ''))).toEqual(['1/2', '1/1', 'Noneyet', '1']);

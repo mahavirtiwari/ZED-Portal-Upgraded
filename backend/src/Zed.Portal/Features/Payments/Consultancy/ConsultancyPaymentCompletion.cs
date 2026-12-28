@@ -270,7 +270,7 @@ public static class ConsultancyPaymentSummary
         // A milestone paid at milestone 1 ("pay all at milestone 1", migration 0044): its Rs. 0 record.
         if (V(p, "PaymentType") == "PaidAtMilestone1")
             return [new("Handholding Fee", "Paid at milestone 1"), new("Net Payable Amount", "₹ 0.00", Bold: true)];
-        var lines = new List<SummaryLine>
+        var lines = new List<SummaryLine>(PaymentSummary.InvoiceNo(p))
         {
             new("Handholding Fee", "₹ " + Inr(V(p, "Total")), coversAll ? "(Milestones 1, 2 and 3)" : null),
             new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + Inr(V(p, "Subsidy"))),

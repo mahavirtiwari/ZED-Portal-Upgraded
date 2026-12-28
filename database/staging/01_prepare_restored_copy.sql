@@ -195,6 +195,10 @@ BEGIN
     EXEC sp_executesql N''SELECT @n = COUNT(*) FROM dbo.V4Settings WHERE SettingKey LIKE ''''Email.%'''''', N''@n bigint OUTPUT'', @n = @n OUTPUT;
     INSERT #Report VALUES (DB_NAME(), ''4 V4Settings office mailboxes deleted'', @n, NULL);
     IF @apply = 1 EXEC sp_executesql N''DELETE FROM dbo.V4Settings WHERE SettingKey LIKE ''''Email.%'''''';
+    -- 2026-12-29: the Admin''''s switches alone decide now, so a copy must not keep them on or keep the real accounts.
+    EXEC sp_executesql N''SELECT @n = COUNT(*) FROM dbo.V4Settings WHERE SettingKey LIKE ''''Erp.%'''' OR SettingKey LIKE ''''UdyamiBharat.%'''' OR SettingKey IN (''''Invoices.Enabled'''', ''''Invoices.OnSince'''')'', N''@n bigint OUTPUT'', @n = @n OUTPUT;
+    INSERT #Report VALUES (DB_NAME(), ''4 V4Settings finance system and Udyami Bharat connections deleted'', @n, NULL);
+    IF @apply = 1 EXEC sp_executesql N''DELETE FROM dbo.V4Settings WHERE SettingKey LIKE ''''Erp.%'''' OR SettingKey LIKE ''''UdyamiBharat.%'''' OR SettingKey IN (''''Invoices.Enabled'''', ''''Invoices.OnSince'''')'';
 END
 IF OBJECT_ID(N''dbo.V4LoginEvents'', N''U'') IS NOT NULL
 BEGIN

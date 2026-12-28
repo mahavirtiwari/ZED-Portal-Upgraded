@@ -34,6 +34,20 @@ public sealed class RowMappingDbTests
             ZedDatabaseNames.Map(Zed.Portal.Features.Incentives.SchemeEligibility.LegacyTuSql, prefix), args);
     }
 
+    /// <summary>2026-12-29 (rule 8): the payments with an invoice number and the finance system's answers read on the three databases.</summary>
+    [Fact]
+    public async Task The_payments_for_the_finance_system_read_on_each_portal_database()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var main = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs).InitialCatalog;
+        var prefix = main.EndsWith("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase) ? main[..^"ZEDCS_V2_LIVE".Length] : "";
+        var since = new { Since = new DateTime(2020, 1, 1) };
+        await new SqlExecutor(cs).QuerySqlAsync<Zed.Portal.Features.Payments.InvoicePostings.ResponseRow>(Zed.Portal.Features.Payments.InvoicePostings.ResponsesSql, since);
+        foreach (var (logical, milestones) in new[] { ("ZEDCS_V2_LIVE", false), ("ZED_CONSULTANT", true), ("ZED_SURVEILLANCE", false) })
+            await new SqlExecutor(new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs) { InitialCatalog = prefix + logical }.ConnectionString)
+                .QuerySqlAsync<Zed.Portal.Features.Payments.InvoicePostings.PaymentRow>(Zed.Portal.Features.Payments.InvoicePostings.SqlOf(milestones), since);
+    }
+
     /// <summary>2026-12-24 (agency audit): the Rejected list's reasons read on main and on Surveillance.</summary>
     [Fact]
     public async Task The_rejection_reasons_of_a_list_read()

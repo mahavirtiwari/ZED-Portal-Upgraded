@@ -358,7 +358,7 @@ agencies, assessors and MSMEs they create), plus:
 - **Real payments**: CCAvenue test gateway and test keys only.
 - **Partner traffic**: no partner tokens are copied (3.0 step 3); do not give partners the staging address unless a
   test is agreed (then give them test rows of their own).
-- **Zed.Jobs schedules, ERP, Udyami Bharat**: off (`Erp__Enabled=false`, `UdyamiBharat__Enabled=false`).
+- **Zed.Jobs schedules, ERP, Udyami Bharat**: off (no `Erp__…` or `UdyamiBharat__…` keys in the file; Invoices and the Udyami Bharat sign-in switched off in Administration).
 - **Search engines**: noindex and robots.txt come with the Staging environment; keep the IP restriction anyway.
 - **Production passwords or keys** in the settings file: use new ones (LIVE-HARDENING §7 lists what is rotated anyway).
 

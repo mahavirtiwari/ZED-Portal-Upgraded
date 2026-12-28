@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Zed.Portal.Features.ExternalApi;
 
 namespace Zed.Main.Api.Tests;
@@ -942,6 +943,30 @@ public sealed class ExternalApiTests : IDisposable
         var saathi = await Json(await Http().GetAsync($"/Msme/GetDetailsByUdyam?token={StaticToken}&udyamNumber={Udyam}&certificationNumber={Cert}"));
         Assert.Equal("200", saathi.GetProperty("StatusCode").GetString());
     }
+
+    /// <summary>2026-12-29 (rule 7): the three calls of the Udyami Bharat portal follow the Admin's switch alone.</summary>
+    [Fact]
+    public async Task The_Udyami_Bharat_registration_calls_follow_the_Admins_switch()
+    {
+        async Task<HttpResponseMessage[]> Calls() =>
+        [
+            await Http().PostAsJsonAsync("/Msme/RegisterPlant", Registration("wrong")),
+            await Http().PostAsync($"/Msme/GetCertificatesByUdyam?Token=wrong&Udyamid={Udyam}", null),
+            await Http().GetAsync($"/Msme/GetCertificateDetails?Token=wrong&ZEDID={ZedId}"),
+        ];
+        // On (no row): the call is taken, and the wrong token refused.
+        Assert.All(await Calls(), r => Assert.Contains("Invalid Token.", r.Content.ReadAsStringAsync().Result));
+        var key = Zed.Portal.Features.ExternalApi.PartnerApiGroups.EnabledKey(Zed.Portal.Features.ExternalApi.PartnerApiGroups.Udyami);
+        _settings[key] = "false";
+        await ClearedAsync();
+        Assert.All(await Calls(), r => Assert.Equal((HttpStatusCode)503, r.StatusCode));
+        _settings.Remove(key);
+        await ClearedAsync();
+        Assert.All(await Calls(), r => Assert.Contains("Invalid Token.", r.Content.ReadAsStringAsync().Result));
+    }
+
+    /// <summary>The settings store keeps what it read for 30 seconds; any save empties it.</summary>
+    private Task ClearedAsync() => _host.Services.GetRequiredService<Zed.Core.Data.IPortalSettings>().SetAsync("Test.Unused", null, "TEST");
 
     [Fact]
     public async Task A_switched_off_api_group_answers_503_and_the_others_still_work()

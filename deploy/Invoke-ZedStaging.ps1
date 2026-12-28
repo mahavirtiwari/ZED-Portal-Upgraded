@@ -362,7 +362,7 @@ try {
                 foreach ($p in (Get-Section $json $s)) {
                     $v = [string]$p.Value
                     if ($p.Name -like '*AllowedRecipientDomains*') { Write-Bad "$s.$($p.Name): remove it (mail to those domains would reach real people)" }
-                    if ($p.Name -in 'Erp__Enabled', 'UdyamiBharat__Enabled' -and $v -ne 'false') { Write-Bad "$s.$($p.Name) must be false on staging" }
+                    if ($p.Name -in 'Erp__ClientSecret', 'UdyamiBharat__ClientSecret' -and $v) { Write-Bad "$s.$($p.Name) must be empty on staging" }
                     if ($p.Name -like 'ConnectionStrings__*' -and $v -notmatch "Database=$Prefix") { Write-Bad "$s.$($p.Name) does not name a $Prefix database" }
                     if ($p.Name -match '(StorageRoot|KeysPath)$' -and $v -and $v -notlike "$StagingRoot*" -and $v -notlike "$InstallRoot*") { Write-Bad "$s.$($p.Name) is outside $StagingRoot" }
                     if ($v -match '^[Dd]:\\') { Write-Bad "$s.$($p.Name) is on D:" }

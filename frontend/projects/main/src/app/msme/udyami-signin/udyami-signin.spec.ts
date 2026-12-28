@@ -53,6 +53,25 @@ describe('Udyami Bharat sign-in hand-over', () => {
     expect(fixture.nativeElement.querySelector('a').getAttribute('href')).toBe('/msme/login');
   });
 
+  it('opens the dashboard at once for the unit already signed in, and checks the token for any other unit (as the old portal)', async () => {
+    const signedIn = async (applicationNo: string) => {
+      const user = { userId: 'ZEDMSME000001', userName: 'Acme', roleId: 5, role: 'Msme' } as never;
+      vi.spyOn(AuthService.prototype, 'ensureLoaded').mockImplementation(async function (this: AuthService) { this.setUser(user); return undefined as never; });
+      const go = vi.spyOn(Router.prototype, 'navigateByUrl').mockResolvedValue(true);
+      const fixture = await open({ applicationNo, token: 'used-before' });
+      await settle();
+      fixture.destroy();
+      return go;
+    };
+    expect(await signedIn('zedmsme000001')).toHaveBeenCalledWith('/msme/dashboard', { replaceUrl: true });
+    http.expectNone('/api/msme/auth/udyami-bharat');
+    TestBed.resetTestingModule();
+    vi.restoreAllMocks();
+    expect(await signedIn('ZEDMSME000002')).not.toHaveBeenCalled();
+    http.expectOne('/api/msme/auth/udyami-bharat');
+    vi.restoreAllMocks();
+  });
+
   it('does not call the API without a token', async () => {
     const fixture = await open({ applicationNo: 'ZEDMSME000001' });
     http.expectNone('/api/msme/auth/udyami-bharat');

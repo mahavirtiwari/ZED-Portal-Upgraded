@@ -558,7 +558,7 @@ public sealed class ErpFinanceModuleTests
 
     private ErpFinanceService Service() => new(
         new HttpClient(new StubHandler(_posted)), _sql,
-        Options.Create(new ErpOptions { Enabled = true, TenantId = "tenant", ClientId = "id", ClientSecret = "secret", CompanyBaseUrl = "https://erp.example.test/company" }),
+        Options.Create(new ErpOptions { TenantId = "tenant", ClientId = "id", ClientSecret = "secret", CompanyBaseUrl = "https://erp.example.test/company" }),
         _settings, NullLogger<ErpFinanceService>.Instance);
 
     public ErpFinanceModuleTests()
@@ -568,7 +568,8 @@ public sealed class ErpFinanceModuleTests
             "SP_API_FINANCE_GET_UNIT_DETAILS", "SP_API_FINANCE_GET_INVOICE_DETAILS", "SP_API_FINANCE_GET_RECEIPT_DETAILS",
             "SP_API_FINANCE_SURVEILLANCE_GET_INVOICE_DETAILS", "SP_API_FINANCE_SURVEILLANCE_GET_RECEIPT_DETAILS",
         })
-            _sql.Procs[proc] = _ => FakeSql.Sets([new { Invoice_No = "INV1", Quantity = 1, Amount_Received = 1180.00m }]);
+            _sql.Procs[proc] = _ => FakeSql.Sets([new { TADA_Invoice_No = "ZEDM/2627/1", Applied_to_invoice = "ZEDM/2627/1", Quantity = 1, Amount_Received = 1180.00m }]);
+        _sql.Queries["SELECT TOP (1) TadaInvoiceNo"] = _ => [new { TadaInvoiceNo = "ZEDM/2627/1" }];
     }
 
     [Theory]

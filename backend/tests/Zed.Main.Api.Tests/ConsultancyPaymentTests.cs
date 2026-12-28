@@ -1044,13 +1044,13 @@ public sealed class ConsultancyPaymentErpTests
 
     private ErpFinanceService Service() => new(
         new HttpClient(new StubHandler(_posted)), _sql,
-        Options.Create(new ErpOptions { Enabled = true, TenantId = "tenant", ClientId = "id", ClientSecret = "secret", CompanyBaseUrl = "https://erp.example.test/company" }),
+        Options.Create(new ErpOptions { TenantId = "tenant", ClientId = "id", ClientSecret = "secret", CompanyBaseUrl = "https://erp.example.test/company" }),
         new InvoicesOnSettings(), NullLogger<ErpFinanceService>.Instance);
 
     public ConsultancyPaymentErpTests()
     {
         foreach (var proc in new[] { "SP_API_FINANCE_CONSULTANCY_GET_INVOICE_DETAILS", "SP_API_FINANCE_CONSULTANCY_GET_RECEIPT_DETAILS" })
-            _sql.Procs[proc] = _ => FakeSql.Sets([new { Invoice_No = "INV1", Quantity = 1, Amount_Received = 23600.00m }]);
+            _sql.Procs[proc] = _ => FakeSql.Sets([new { TADA_Invoice_No = "ZEDM/2627/1", Applied_to_invoice = "ZEDM/2627/1", Quantity = 1, Amount_Received = 23600.00m }]);
     }
 
     [Theory]
@@ -1076,7 +1076,7 @@ public sealed class ConsultancyPaymentErpTests
         Assert.Empty(_sql.Calls);
         Assert.Empty(_posted);
 
-        _sql.Procs["SP_API_FINANCE_GET_INVOICE_DETAILS"] = _ => FakeSql.Sets([new { Invoice_No = "INV1" }]);
+        _sql.Procs["SP_API_FINANCE_GET_INVOICE_DETAILS"] = _ => FakeSql.Sets([new { TADA_Invoice_No = "ZEDM/2627/1" }]);
         await Service().PushAsync(new ErpPush("ZEDMSME000001", "Bronze", ErpDocument.Invoice));
         Assert.Null(FakeSql.Arg(Assert.Single(_sql.Calls, c => c.Name == "SP_API_FINANCE_GET_INVOICE_DETAILS").Args, "LatestMileStoneNo"));
     }

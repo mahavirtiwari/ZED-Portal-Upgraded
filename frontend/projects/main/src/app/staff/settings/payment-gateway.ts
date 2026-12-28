@@ -5,6 +5,7 @@ import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { ConfirmService } from '../confirm-dialog';
+import { UnsentInvoices } from './unsent-invoices';
 
 /** A saved CCAvenue account as the API shows it: never a key, only whether one is saved. */
 export interface SavedGateway {
@@ -73,7 +74,7 @@ export interface PaymentGatewayInfo {
  */
 @Component({
   selector: 'zed-staff-payment-gateway',
-  imports: [FormsModule, TextPipe],
+  imports: [FormsModule, TextPipe, UnsentInvoices],
   template: `
     <div class="page-head">
       <div>
@@ -234,8 +235,11 @@ export interface PaymentGatewayInfo {
             <button type="button" class="btn btn-link p-0 ms-1 align-baseline" (click)="section.set('erp')">{{ i.invoices.erpReady ? ('View' | t: 'staff.paymentGateway.invoices.erpViewButton') : ('Set it up' | t: 'staff.paymentGateway.invoices.erpSetUpButton') }}</button>
           </span>
         </div>
+        @if (i.invoices.enabled && !i.invoices.erpReady) {
+          <div class="alert alert-warning mt-2 mb-0" role="alert" data-testid="invoices-waiting">{{ 'Invoices are on, but the QCI ERP connection is not complete. Payments get an invoice number and wait; they are sent once the connection is set up.' | t: 'staff.paymentGateway.invoices.notReadyWarning' }}</div>
+        }
         <small class="muted d-block mt-2">
-          {{ 'On: after each gateway payment the customer, invoice and receipt go to the ERP, and the invoice PDF comes back through the Finance API. Off: payments work as usual and no invoice is made.' | t: 'staff.paymentGateway.invoices.note' }}
+          {{ 'On: each payment gets an invoice number, and the customer, invoice and receipt go to the ERP; the invoice PDF comes back through the Finance API. Off: payments work as usual, no invoice number is given and nothing is sent. Payments made while off are never sent later.' | t: 'staff.paymentGateway.invoices.note' }}
         </small>
 
         @if (i.invoices.setup; as setup) {
@@ -310,6 +314,9 @@ export interface PaymentGatewayInfo {
           <button type="submit" class="btn btn-primary" [disabled]="busy() || (!i.invoices.setup && invoicesOn() === i.invoices.enabled)">{{ 'Save' | t: 'staff.paymentGateway.saveButton' }}</button>
         </div>
       </form>
+      @if (section() === 'invoices' && i.invoices.enabled) {
+        <zed-unsent-invoices />
+      }
 
       <!-- 2026-11-15 (the user): the ERP account entered here, as the CCAvenue account (else the server file's). -->
       <form class="zed-card" [hidden]="section() !== 'erp'" (ngSubmit)="saveErp()" novalidate>

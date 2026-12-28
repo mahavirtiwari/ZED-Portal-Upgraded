@@ -19,12 +19,14 @@ namespace Zed.Portal.Features.Msme;
 /// (Angular page msme/udyami-signin), which posts here. Port of MsmeController.ZedDashboard and
 /// Helpers/UdyamiIntegrationService. The old code signed the user in with a hard-coded master password
 /// (SECURITY-FINDINGS #1); V4 looks the user up by id once UBP has confirmed the token.
+/// <para>
+/// 2026-12-29 (the user): the Admin's switch "Udyami Bharat sign-in" alone decides whether it works. These values of the server
+/// settings file are used only while the Admin has saved no connection details (<see cref="UdyamiBharatSettings"/>).
+/// </para>
 /// </summary>
 public sealed class UdyamiBharatOptions
 {
     public const string Section = "UdyamiBharat";
-
-    public bool Enabled { get; set; }
 
     /// <summary>Client-credentials token endpoint (old: https://uatgatway.ubputl.com/api/v1/login/token — the UAT gateway, also in production).</summary>
     public string TokenUrl { get; set; } = "";
@@ -34,7 +36,7 @@ public sealed class UdyamiBharatOptions
 
     public string ClientId { get; set; } = "";
 
-    /// <summary>Secret; user secrets or environment only. The old one was in source code: rotate it.</summary>
+    /// <summary>Secret; never in source code (the old one was: rotate it).</summary>
     public string ClientSecret { get; set; } = "";
 
     /// <summary>Hosts (or parent domains) the "Back to UBP" link may point to.</summary>
@@ -45,20 +47,24 @@ public sealed record UdyamiVerification(bool Verified, string? ReturnUrl, string
 
 public interface IUdyamiBharatVerifier
 {
-    Task<UdyamiVerification> VerifyAsync(string applicationNo, string securityToken, CancellationToken ct);
+    /// <param name="connection">The connection details to use (<see cref="UdyamiBharatSettings.ResolveAsync"/>).</param>
+    Task<UdyamiVerification> VerifyAsync(UdyamiBharatOptions connection, string applicationNo, string securityToken, CancellationToken ct);
 }
 
-public sealed class UdyamiBharatVerifier(HttpClient http, IOptions<UdyamiBharatOptions> options) : IUdyamiBharatVerifier
+public sealed class UdyamiBharatVerifier(HttpClient http) : IUdyamiBharatVerifier
 {
     private static readonly SemaphoreSlim TokenLock = new(1, 1);
-    private static (string Token, DateTimeOffset Expires)? _cached;
+    /// <summary>UBP's access token, for the account it was issued to: other details saved by the Admin never use it.</summary>
+    private static (string Account, string Token, DateTimeOffset Expires)? _cached;
 
-    public async Task<UdyamiVerification> VerifyAsync(string applicationNo, string securityToken, CancellationToken ct)
+    /// <summary>The body as the old portal sent it (Newtonsoft: the property names as written, not camelCase).</summary>
+    private static readonly System.Text.Json.JsonSerializerOptions AsWritten = new() { PropertyNamingPolicy = null };
+
+    public async Task<UdyamiVerification> VerifyAsync(UdyamiBharatOptions o, string applicationNo, string securityToken, CancellationToken ct)
     {
-        var o = options.Value;
         using var request = new HttpRequestMessage(HttpMethod.Post, o.VerifyUrl)
         {
-            Content = JsonContent.Create(new { ApplicationIn = applicationNo, ApplicationNo = applicationNo, SecurityToken = securityToken }),
+            Content = JsonContent.Create(new { ApplicationIn = applicationNo, ApplicationNo = applicationNo, SecurityToken = securityToken }, options: AsWritten),
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await AccessTokenAsync(o, ct));
         using var response = await http.SendAsync(request, ct);
@@ -68,13 +74,17 @@ public sealed class UdyamiBharatVerifier(HttpClient http, IOptions<UdyamiBharatO
         return new(result?.IsTokenVerifed == true, result?.UbpRedirectUrl, response.StatusCode.ToString(), body);
     }
 
+    private static string AccountOf(UdyamiBharatOptions o) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', o.TokenUrl, o.ClientId, o.ClientSecret))));
+
     private async Task<string> AccessTokenAsync(UdyamiBharatOptions o, CancellationToken ct)
     {
-        if (_cached is { } c && c.Expires > DateTimeOffset.UtcNow.AddMinutes(1)) return c.Token;
+        var account = AccountOf(o);
+        if (_cached is { } c && c.Account == account && c.Expires > DateTimeOffset.UtcNow.AddMinutes(1)) return c.Token;
         await TokenLock.WaitAsync(ct);
         try
         {
-            if (_cached is { } again && again.Expires > DateTimeOffset.UtcNow.AddMinutes(1)) return again.Token;
+            if (_cached is { } again && again.Account == account && again.Expires > DateTimeOffset.UtcNow.AddMinutes(1)) return again.Token;
             using var response = await http.PostAsync(o.TokenUrl, new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["grant_type"] = "client_credentials",
@@ -84,9 +94,9 @@ public sealed class UdyamiBharatVerifier(HttpClient http, IOptions<UdyamiBharatO
             response.EnsureSuccessStatusCode();
             var token = await response.Content.ReadFromJsonAsync<TokenResponse>(ct)
                         ?? throw new InvalidOperationException("Empty token response from Udyami Bharat.");
-            var seconds = int.TryParse(token.ExpiresIn, out var s) ? s : 300;
-            _cached = (token.AccessToken ?? "", DateTimeOffset.UtcNow.AddSeconds(seconds));
-            return _cached.Value.Token;
+            if (string.IsNullOrWhiteSpace(token.AccessToken)) throw new InvalidOperationException("The token response of Udyami Bharat has no access_token.");
+            _cached = (account, token.AccessToken, DateTimeOffset.UtcNow.AddSeconds(Seconds(token.ExpiresIn)));
+            return token.AccessToken;
         }
         finally
         {
@@ -94,10 +104,18 @@ public sealed class UdyamiBharatVerifier(HttpClient http, IOptions<UdyamiBharatO
         }
     }
 
+    /// <summary>expires_in comes as a number or as text (the old portal read both); five minutes when it is neither.</summary>
+    private static int Seconds(System.Text.Json.JsonElement expiresIn) => expiresIn.ValueKind switch
+    {
+        System.Text.Json.JsonValueKind.Number when expiresIn.TryGetDouble(out var n) && n is >= 0 and < int.MaxValue => (int)n,
+        System.Text.Json.JsonValueKind.String when int.TryParse(expiresIn.GetString(), out var n) && n >= 0 => n,
+        _ => 300,
+    };
+
     private sealed class TokenResponse
     {
         [JsonPropertyName("access_token")] public string? AccessToken { get; set; }
-        [JsonPropertyName("expires_in")] public string? ExpiresIn { get; set; }
+        [JsonPropertyName("expires_in")] public System.Text.Json.JsonElement ExpiresIn { get; set; }
     }
 
     private sealed class VerifyResponse
@@ -108,12 +126,14 @@ public sealed class UdyamiBharatVerifier(HttpClient http, IOptions<UdyamiBharatO
 }
 
 [ApiController]
-[Zed.Portal.Features.ExternalApi.PartnerApi(Zed.Portal.Features.ExternalApi.PartnerApiGroups.UdyamiSignIn)]
+[Zed.Portal.Features.ExternalApi.PartnerApi(Zed.Portal.Features.ExternalApi.PartnerApiGroups.UdyamiSignIn,
+    OffTitle = "Sign-in from Udyami Bharat is switched off. Please use the MSME login.")]
 [Route("api/msme/auth/udyami-bharat")]
 public sealed partial class UdyamiBharatSignInController(
     ISqlExecutor db,
     IUdyamiBharatVerifier verifier,
-    IOptions<UdyamiBharatOptions> options,
+    IOptions<UdyamiBharatOptions> file,
+    IPortalSettings settings,
     ILogger<UdyamiBharatSignInController> log) : ControllerBase
 {
     public sealed record SignInRequest(string? ApplicationNo, string? Token);
@@ -126,7 +146,14 @@ public sealed partial class UdyamiBharatSignInController(
     [LoginAudit(LoginChannels.Web, "Udyami Bharat")]
     public async Task<ActionResult<SignInResponse>> SignIn(SignInRequest req, CancellationToken ct)
     {
-        if (!options.Value.Enabled) return this.Problem400("Sign-in from Udyami Bharat is not available at the moment. Please use the MSME login.");
+        // The Admin's switch was checked by [PartnerApi]; on, it needs only the connection details (the Admin's, else the file's).
+        var connection = await UdyamiBharatSettings.ResolveAsync(file.Value, settings, ct);
+        if (UdyamiBharatSettings.Missing(connection.Options) is { Count: > 0 } missing)
+        {
+            log.LogError("Udyami Bharat sign-in is switched on but its connection details are incomplete ({Missing}){Problem}",
+                string.Join(", ", missing), connection.Problem is { } p ? ": " + p : "");
+            return this.Problem400("Sign-in from Udyami Bharat is not available at the moment. Please use the MSME login.");
+        }
         var zedId = req.ApplicationNo?.Trim().ToUpperInvariant() ?? "";
         if (!Zed.Core.Data.ZedIds.IsUnitId(zedId) || string.IsNullOrWhiteSpace(req.Token) || req.Token.Length > 4000)
             return this.Problem400("Invalid token.");
@@ -134,9 +161,9 @@ public sealed partial class UdyamiBharatSignInController(
         UdyamiVerification result;
         try
         {
-            result = await verifier.VerifyAsync(zedId, req.Token, ct);
+            result = await verifier.VerifyAsync(connection.Options, zedId, req.Token, ct);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException or System.Text.Json.JsonException)
         {
             log.LogError(ex, "Udyami Bharat token check failed for {ZedId}", zedId);
             return this.Problem400("Udyami Bharat could not confirm the sign-in. Please try again from Udyami Bharat or use the MSME login.");
@@ -172,14 +199,14 @@ public sealed partial class UdyamiBharatSignInController(
         var user = new ZedUser(row.Text("UserId"), row.Text("UserName"), (int)UserRole.Msme, row.Text("Email"),
             row.Text("MobileNo"), row.Text("StateCode"), row.Text("DistrictCode"), unitName.Length > 0 ? unitName : null);
         await HttpContext.SignInZedUserAsync(user);
-        return new SignInResponse(CurrentUserResponse.From(user), SafeReturnUrl(result.ReturnUrl));
+        return new SignInResponse(CurrentUserResponse.From(user), SafeReturnUrl(result.ReturnUrl, connection.Options.ReturnHosts));
     }
 
     /// <summary>Only an https address on a configured UBP host, so the "Back to UBP" link cannot be pointed elsewhere.</summary>
-    internal string? SafeReturnUrl(string? url)
+    internal static string? SafeReturnUrl(string? url, IReadOnlyList<string> hosts)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) return null;
-        return options.Value.ReturnHosts.Any(h => uri.Host.Equals(h, StringComparison.OrdinalIgnoreCase)
+        return hosts.Any(h => uri.Host.Equals(h, StringComparison.OrdinalIgnoreCase)
                                                   || uri.Host.EndsWith("." + h, StringComparison.OrdinalIgnoreCase))
             ? uri.ToString()
             : null;

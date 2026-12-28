@@ -65,6 +65,9 @@ public sealed class PartnerApiAttribute(string group) : Attribute, IAsyncActionF
 {
     public string Group { get; } = group;
 
+    /// <summary>For an endpoint a person's browser calls: what the page shows while the group is off (a problem title).</summary>
+    public string? OffTitle { get; set; }
+
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var settings = context.HttpContext.RequestServices.GetService<IPortalSettings>();
@@ -72,6 +75,11 @@ public sealed class PartnerApiAttribute(string group) : Attribute, IAsyncActionF
         {
             context.HttpContext.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Zed.ExternalApi")
                 .LogInformation("Partner API {Group} is switched off: {Path} refused", Group, context.HttpContext.Request.Path);
+            if (OffTitle is not null)
+            {
+                context.Result = new ObjectResult(new ProblemDetails { Title = OffTitle, Status = 503 }) { StatusCode = 503 };
+                return;
+            }
             context.Result = new ObjectResult(new { StatusCode = "503", Message = "This service is switched off. Please contact the ZED team." }) { StatusCode = 503 };
             return;
         }

@@ -18,10 +18,10 @@ namespace Zed.Portal.Features.Staff.Expenditure;
 /// master admin who created the agency approves it or returns it with remarks; after Returned it is uploaded again.
 /// Approved invoices wait for the ERP (ErpExport = Pending).
 /// <para>
-/// TODO(ERP): the ERP integration of today (Zed.Core.Finance.ErpFinanceService, off unless Erp:Enabled) posts the MSMEs'
+/// TODO(ERP): the ERP integration of today (Zed.Core.Finance.ErpFinanceService, on or off by the Admin's Invoices switch) posts the MSMEs'
 /// customer invoices and receipts only; it has no vendor bill. When QCI's ERP API for vendor invoices is given, post the
 /// Approved rows whose ErpExport is 'Pending' (PartyId, InvoiceNo, InvoiceDate, InvoiceAmount, PortalAmount, GstPercent, the
-/// PDF) from a job behind the same Erp:Enabled switch, and set ErpExport to 'Sent' (ErpReference, ErpExportedOn) or 'Failed'.
+/// PDF) from a job behind a switch of the Admin, and set ErpExport to 'Sent' (ErpReference, ErpExportedOn) or 'Failed'.
 /// Nothing is sent to the ERP now.
 /// </para>
 /// </summary>

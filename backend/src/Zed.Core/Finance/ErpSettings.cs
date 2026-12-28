@@ -59,8 +59,6 @@ public static class ErpSettings
             return new Resolved(fromFile, false, "The saved client secret cannot be read on this server (saved on another machine?). Please enter it again.");
         return new Resolved(new ErpOptions
         {
-            // The Admin's complete set switches posting on; whether invoices are made stays the Invoices switch's.
-            Enabled = true,
             TenantId = tenant,
             ClientId = client,
             ClientSecret = secret,
@@ -72,8 +70,8 @@ public static class ErpSettings
         }, true, null);
     }
 
-    /// <summary>The account can post: on, with its keys.</summary>
+    /// <summary>The account can post: it has its keys. Whether anything is posted is the Admin's Invoices switch alone.</summary>
     public static bool Ready(ErpOptions o) =>
-        o.Enabled && !string.IsNullOrWhiteSpace(o.TenantId) && !string.IsNullOrWhiteSpace(o.ClientId)
+        !string.IsNullOrWhiteSpace(o.TenantId) && !string.IsNullOrWhiteSpace(o.ClientId)
         && !string.IsNullOrWhiteSpace(o.ClientSecret) && !string.IsNullOrWhiteSpace(o.CompanyBaseUrl);
 }

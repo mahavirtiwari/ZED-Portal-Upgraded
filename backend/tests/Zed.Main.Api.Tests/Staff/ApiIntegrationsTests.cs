@@ -1,7 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Zed.Core.Data;
+using Zed.Core.Payments;
 using Zed.Portal.Features.ExternalApi;
+using Zed.Portal.Features.Msme;
 using Zed.Portal.Features.Staff.Settings;
 
 namespace Zed.Main.Api.Tests.Staff;
@@ -24,6 +28,72 @@ public sealed class ApiIntegrationsTests : IDisposable
     }
 
     public void Dispose() => _host.Dispose();
+
+    private void Stored(params (string Key, string Value)[] rows) =>
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => rows.Select(r => new { SettingKey = r.Key, SettingValue = r.Value }).ToArray();
+
+    /// <summary>Every key written, saved alone or several in one statement; a null value was removed.</summary>
+    private List<(string Key, string? Value)> AllWrites() =>
+    [
+        .. from c in _host.Sql.Calls
+           where c.Name.Contains("dbo.V4Settings") && !c.Name.StartsWith("SELECT", StringComparison.Ordinal)
+           from suffix in new[] { "" }.Concat(Enumerable.Range(0, 20).Select(i => i.ToString()))
+           let key = FakeSql.Arg(c.Args, "SettingKey" + suffix)
+           where key is not null
+           select (key, FakeSql.Arg(c.Args, "SettingValue" + suffix)),
+    ];
+
+    private Task ClearSettingsCacheAsync() => _host.Services.GetRequiredService<IPortalSettings>().SetAsync("Test.Unused", null, "TEST");
+
+    /// <summary>2026-12-29 (rule 7): on without details the page says so; the details are saved with the secret encrypted, tested, removed.</summary>
+    [Fact]
+    public async Task The_Udyami_Bharat_details_are_entered_here_and_the_switch_says_when_they_are_missing()
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        async Task<JsonElement> SignInGroup() => (await admin.GetFromJsonAsync<JsonElement>($"{Url}/groups")).EnumerateArray()
+            .Single(g => g.GetProperty("key").GetString() == PartnerApiGroups.UdyamiSignIn).Clone();
+        Assert.Contains("missing: token address, verify address, client ID, client secret", (await SignInGroup()).GetProperty("warning").GetString());
+        Assert.Equal("none", (await admin.GetFromJsonAsync<JsonElement>($"{Url}/udyami")).GetProperty("inUse").GetString());
+        var on = await admin.PutAsJsonAsync($"{Url}/groups/{PartnerApiGroups.UdyamiSignIn}", new { enabled = true });
+        Assert.Contains("does not work yet", await on.Content.ReadAsStringAsync());
+
+        object Details(string? secret, string token = "https://ubp.example.test/token", string hosts = "ubputl.com, UDYAMI.example.in") =>
+            new { tokenUrl = token, verifyUrl = "https://ubp.example.test/verify", clientId = "zed", clientSecret = secret, returnHosts = hosts };
+        Assert.Equal("Please enter the client secret.", await (await admin.PutAsJsonAsync($"{Url}/udyami", Details(null))).ProblemTitle());
+        Assert.StartsWith("Please enter the token address", await (await admin.PutAsJsonAsync($"{Url}/udyami", Details("k", "http://ubp.example.test/token"))).ProblemTitle());
+        Assert.Contains("is not a host name", await (await admin.PutAsJsonAsync($"{Url}/udyami", Details("k", hosts: "https://ubputl.com"))).ProblemTitle());
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/udyami", Details("s3cret"))).StatusCode);
+        string? Saved(string key) => AllWrites().Last(w => w.Key == key).Value;
+        var secret = Saved(UdyamiBharatSettings.ClientSecret)!;
+        Assert.Equal("s3cret", SettingSecret.Unprotect(secret));
+        Assert.Equal("ubputl.com,udyami.example.in", Saved(UdyamiBharatSettings.ReturnHosts));
+
+        Stored((UdyamiBharatSettings.TokenUrl, "https://ubp.example.test/token"), (UdyamiBharatSettings.VerifyUrl, "https://ubp.example.test/verify"),
+            (UdyamiBharatSettings.ClientId, "zed"), (UdyamiBharatSettings.ClientSecret, secret));
+        await ClearSettingsCacheAsync();
+        Assert.Equal(JsonValueKind.Null, (await SignInGroup()).GetProperty("warning").ValueKind);
+        var view = await admin.GetStringAsync($"{Url}/udyami");
+        Assert.DoesNotContain("s3cret", view);
+        Assert.DoesNotContain(secret, view);
+        Assert.Contains("\"inUse\":\"page\"", view);
+        // The kept secret is not sent to another server without being entered again.
+        Assert.Contains("enter the client secret again", await (await admin.PutAsJsonAsync($"{Url}/udyami", Details(null, "https://other.example.test/token"))).ProblemTitle());
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/udyami", Details(null))).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.DeleteAsync($"{Url}/udyami")).StatusCode);
+        foreach (var key in UdyamiBharatSettings.All)
+            Assert.Contains((key, null), AllWrites());
+    }
+
+    [Fact]
+    public async Task Another_login_cannot_read_change_or_test_the_Udyami_Bharat_details()
+    {
+        var other = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync($"{Url}/udyami")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.PutAsJsonAsync($"{Url}/udyami", new { clientId = "x" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.DeleteAsync($"{Url}/udyami")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.PostAsJsonAsync($"{Url}/udyami/test", new { })).StatusCode);
+    }
 
     private List<(string Name, object? Args)> SettingWrites() =>
         _host.Sql.Calls.Where(c => (c.Name.StartsWith("MERGE dbo.V4Settings") || c.Name.StartsWith("DELETE FROM dbo.V4Settings"))

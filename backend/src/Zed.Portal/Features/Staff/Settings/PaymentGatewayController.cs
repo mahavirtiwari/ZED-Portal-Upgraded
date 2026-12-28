@@ -8,6 +8,7 @@ using Zed.Core.Finance;
 using Zed.Core.Http;
 using Zed.Core.Payments;
 using Zed.Core.Security;
+using Zed.Portal.Features.Payments;
 
 namespace Zed.Portal.Features.Staff.Settings;
 
@@ -20,7 +21,8 @@ namespace Zed.Portal.Features.Staff.Settings;
 /// <item>GSTIN check with Protean: on or off (<see cref="GstinCheckSwitch"/>; on by default).</item>
 /// <item>Invoices: on or off (<see cref="InvoiceSettings"/>). Off (the default): payments get no invoice number and nothing
 /// is posted to the ERP. On: ZEDM/2627/n or ZEDS/2627/n by the unit's sector (migration 0051), posted to QCI's ERP
-/// after each gateway payment. It can be switched on only when the server allows ERP posting (Erp section).</item>
+/// after each gateway payment. The switch alone decides; it can be switched on only with a complete ERP account (saved here,
+/// else the server file's). Payments that did not reach the finance system are listed (<see cref="InvoicePostings"/>).</item>
 /// </list>
 /// </summary>
 [Route("api/staff/settings/payment-gateway")]
@@ -33,6 +35,7 @@ public sealed partial class PaymentGatewayController(
     IOptions<ErpOptions> erp,
     IOptions<PortalOptions> portal,
     IHostEnvironment env,
+    InvoicePostings postings,
     ILogger<PaymentGatewayController> log) : StaffApiController
 {
     [GeneratedRegex(@"^\d{1,20}$")] private static partial Regex MerchantIdPattern();
@@ -224,6 +227,8 @@ public sealed partial class PaymentGatewayController(
         }
         try
         {
+            // The start first: a payment of the next moment is after it.
+            if (req.Enabled && !await InvoiceSettings.IsEnabledAsync(settings, ct)) await InvoicePostings.MarkOnAsync(settings, DateTime.Now, UserId, ct);
             await settings.SetAsync(InvoiceSettings.EnabledKey, req.Enabled ? "true" : null, UserId, ct);
             foreach (var (key, value) in setup ?? []) await settings.SetAsync(key, value, UserId, ct);
         }
@@ -240,6 +245,47 @@ public sealed partial class PaymentGatewayController(
             : "Invoices are off: payments from now get no invoice number and nothing is posted to the ERP."));
     }
 
+    /// <param name="Status">"waiting": sent by the portal itself within minutes; "failed": refused, the Admin sends it again.</param>
+    public sealed record UnsentInvoice(string Module, int PaymentId, string ZedId, string? UnitName, string Certification, int? Milestone, string InvoiceNo,
+        DateTime PaidOn, string Missing, string Status, string? Problem);
+
+    private const int MaxListed = 200;
+
+    private static UnsentInvoice ToView(InvoicePostings.Unsent x) => new(x.Module, x.PaymentId, x.ZedId, x.UnitName, x.Certification, x.Milestone,
+        x.InvoiceNo, x.PaidOn, x.InvoiceSent ? "receipt" : x.ReceiptSent ? "invoice" : "both", x.Problem is null ? "waiting" : "failed", x.Problem);
+
+    /// <summary>Payments with an invoice number that the finance system has not accepted, since invoices were first switched on. Empty while off.</summary>
+    [HttpGet("invoices/unsent")]
+    public async Task<ActionResult<IReadOnlyList<UnsentInvoice>>> UnsentInvoices(CancellationToken ct)
+    {
+        if (!await InvoiceSettings.IsEnabledAsync(settings, ct) || await InvoicePostings.SinceAsync(settings, InvoicePostings.FirstOnKey, ct) is not { } since)
+            return Ok(Array.Empty<UnsentInvoice>());
+        try
+        {
+            return Ok((await postings.ListAsync(since, ct)).Take(MaxListed).Select(ToView).ToList());
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogError(ex, "The payments not yet in the finance system could not be read");
+            return this.Problem400("The payments not yet sent could not be read. Please try again.");
+        }
+    }
+
+    public sealed record SendAgainRequest(string? Module, int PaymentId);
+
+    [HttpPost("invoices/send-again")]
+    public async Task<ActionResult<MessageResponse>> SendAgain(SendAgainRequest req, CancellationToken ct)
+    {
+        if (!await InvoiceSettings.IsEnabledAsync(settings, ct)) return this.Problem400("Invoices are switched off: nothing is sent to the finance system.");
+        if (!await ErpReadyAsync(ct)) return this.Problem400("The QCI ERP connection is not complete. Please set it up first.");
+        if (await postings.SendAgainAsync(req.Module ?? "", req.PaymentId, ct) is not { } after)
+            return this.Problem400("This payment is not waiting any more. Please refresh the page.");
+        log.LogWarning("Invoice {InvoiceNo} of {ZedId}/{Certification} ({Module}) sent again by {Actor}: invoice {Invoice}, receipt {Receipt}",
+            after.InvoiceNo, after.ZedId, after.Certification, after.Module, UserId, after.InvoiceSent, after.ReceiptSent);
+        if (after.InvoiceSent && after.ReceiptSent) return new MessageResponse($"Invoice {after.InvoiceNo} is in the finance system.");
+        return this.Problem400($"Invoice {after.InvoiceNo} could not be sent. {after.Problem ?? "The finance system gave no answer."}");
+    }
+
     private async Task<SavedGateway?> SavedAsync(CancellationToken ct)
     {
         var merchant = await settings.GetAsync(PaymentGatewayKeys.MerchantId, ct);
@@ -253,7 +299,7 @@ public sealed partial class PaymentGatewayController(
             !string.IsNullOrEmpty(await settings.GetAsync(PaymentGatewayKeys.MobileWorkingKey, ct)));
     }
 
-    /// <summary>ERP posting can work: the Admin's saved account (complete and readable), or the file's (Erp:Enabled with its keys).</summary>
+    /// <summary>ERP posting can work: the Admin's saved account (complete and readable), or the file's with its keys.</summary>
     private async Task<bool> ErpReadyAsync(CancellationToken ct) =>
         ErpSettings.Ready((await ErpSettings.ResolveAsync(erp.Value, settings, ct)).Options);
 
@@ -341,7 +387,9 @@ public sealed partial class PaymentGatewayController(
         log.LogWarning("ERP: back to the server file's account, by {Actor}", UserId);
         return Ok(new MessageResponse(ErpSettings.Ready(erp.Value)
             ? "ERP postings use the server file's account again."
-            : "The saved ERP account is removed; the server file has none, so invoices cannot be switched on."));
+            : await InvoiceSettings.IsEnabledAsync(settings, ct)
+                ? "The saved ERP account is removed and the server file has none. Invoices are still on: payments get a number but wait until an account is entered."
+                : "The saved ERP account is removed; the server file has none, so invoices cannot be switched on."));
     }
 
     private static readonly InvoiceSetupValues DefaultSetup = new(

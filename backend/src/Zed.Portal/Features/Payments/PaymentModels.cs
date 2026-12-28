@@ -345,10 +345,17 @@ public static class PaymentSummary
     internal static string StateName(string name) =>
         CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name.Trim().ToLowerInvariant()).Replace(" And ", " and ", StringComparison.Ordinal);
 
+    /// <summary>
+    /// 2026-12-29 (the user, rule 8): the payment's invoice number, first on the receipt and in the mail of all three modules; no
+    /// line for a payment made while invoices were off.
+    /// </summary>
+    internal static IEnumerable<SummaryLine> InvoiceNo(IDictionary<string, object?> p) =>
+        (V(p, "TadaInvoiceNo") is { Length: > 0 } a ? a : V(p, "TaDaInvoiceNo")).Trim() is { Length: > 0 } number ? [new("Invoice Number", number)] : [];
+
     /// <param name="state">The state of the unit's plant, for the state subsidy's line.</param>
     public static List<SummaryLine> Lines(IDictionary<string, object?> p, string? state = null)
     {
-        var lines = new List<SummaryLine> { new("Certification Fee", "₹ " + Inr(V(p, "Total"))) };
+        var lines = new List<SummaryLine>(InvoiceNo(p)) { new("Certification Fee", "₹ " + Inr(V(p, "Total"))) };
         if (V(p, "UseCoupon") == "Yes")
         {
             lines.Add(new("Joining Reward", "- ₹ " + Inr(V(p, "Coupon"))));

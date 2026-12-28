@@ -152,7 +152,7 @@ public static class SurveillancePaymentSummary
 
     public static List<SummaryLine> Lines(IDictionary<string, object?> p)
     {
-        var lines = new List<SummaryLine> { new("Surveillance Assessment Fee", "₹ " + PaymentSummary.Inr(V(p, "Total"))) };
+        var lines = new List<SummaryLine>(PaymentSummary.InvoiceNo(p)) { new("Surveillance Assessment Fee", "₹ " + PaymentSummary.Inr(V(p, "Total"))) };
         if (V(p, "UseCoupon") == "Yes")
         {
             lines.Add(new("Joining Reward", "- ₹ " + PaymentSummary.Inr(V(p, "Coupon"))));

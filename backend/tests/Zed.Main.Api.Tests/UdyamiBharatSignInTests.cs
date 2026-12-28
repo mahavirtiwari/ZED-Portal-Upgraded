@@ -15,7 +15,7 @@ public sealed class UdyamiBharatSignInTests : IDisposable
         public UdyamiVerification Result { get; set; } = new(true, "https://ubp.ubputl.com/dashboard", "OK", "{}");
         public List<(string App, string Token)> Calls { get; } = [];
 
-        public Task<UdyamiVerification> VerifyAsync(string applicationNo, string securityToken, CancellationToken ct)
+        public Task<UdyamiVerification> VerifyAsync(UdyamiBharatOptions connection, string applicationNo, string securityToken, CancellationToken ct)
         {
             Calls.Add((applicationNo, securityToken));
             return Task.FromResult(Result);
@@ -37,7 +37,11 @@ public sealed class UdyamiBharatSignInTests : IDisposable
         };
         _app = _host.WithWebHostBuilder(b =>
         {
-            b.UseSetting("UdyamiBharat:Enabled", "true");
+            // The server file's details; the switch is the Admin's and is on by default.
+            b.UseSetting("UdyamiBharat:TokenUrl", "https://ubp.example.test/token");
+            b.UseSetting("UdyamiBharat:VerifyUrl", "https://ubp.example.test/verify");
+            b.UseSetting("UdyamiBharat:ClientId", "zed");
+            b.UseSetting("UdyamiBharat:ClientSecret", "file-secret");
             b.ConfigureTestServices(s => { s.RemoveAll<IUdyamiBharatVerifier>(); s.AddSingleton<IUdyamiBharatVerifier>(_verifier); });
         });
     }
@@ -140,7 +144,29 @@ public sealed class UdyamiBharatSignInTests : IDisposable
     }
 
     [Fact]
-    public async Task It_is_off_unless_configured()
+    public async Task Switched_off_by_the_Admin_the_unit_is_told_so_and_UBP_is_not_called()
+    {
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ =>
+            [new { SettingKey = Zed.Portal.Features.ExternalApi.PartnerApiGroups.EnabledKey(Zed.Portal.Features.ExternalApi.PartnerApiGroups.UdyamiSignIn), SettingValue = "false" }];
+        var (_, r) = await SignIn("ZEDMSME000001", "tok");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, r.StatusCode);
+        Assert.Equal("Sign-in from Udyami Bharat is switched off. Please use the MSME login.", await r.ProblemTitle());
+        Assert.Empty(_verifier.Calls);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_UPDATE_LOGIN");
+    }
+
+    [Fact]
+    public async Task The_old_server_file_switch_decides_nothing()
+    {
+        using var app = _app.WithWebHostBuilder(b => b.UseSetting("UdyamiBharat:Enabled", "false"));
+        var cookies = new CookieContainer();
+        var client = app.CreateDefaultClient(new CookieHandler(cookies, app.Server.BaseAddress));
+        (await client.GetAsync("/api/auth/me")).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/msme/auth/udyami-bharat", new { applicationNo = "ZEDMSME000001", token = "tok" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Switched_on_without_connection_details_it_is_not_available()
     {
         var browser = await _host.CreateBrowserAsync();
         var r = await browser.PostAsJsonAsync("/api/msme/auth/udyami-bharat", new { applicationNo = "ZEDMSME000001", token = "tok" });

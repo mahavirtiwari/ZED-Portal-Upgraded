@@ -68,8 +68,8 @@ and refuse to start, listing what is wrong.
 | CCAvenue | QCI's current **live** account (decided 2026-11-06): the test gateway (`test.ccavenue.com`) is refused in Production. In the file (`CcAvenue__…`); the new merchant account, when it arrives, in Administration → Settings → Payment Gateway and Invoices. Payments can be switched off on that page meanwhile |
 | `Recaptcha__…` | keys registered for zedv3.qci.org.in |
 | `Udyam__AccessKey`, `ProteanGstin__…` | live keys |
-| `Erp__Enabled` | `false` until invoices are wanted (then the ERP keys, and switch Invoices on in Administration) |
-| `UdyamiBharat__Enabled` | `false` until Udyami Bharat uses this address |
+| QCI ERP (invoices) | nothing in the file: Administration → Settings → Payment Gateway and Invoices has the ERP connection and the Invoices switch, which alone decides (`Erp__Enabled` is not read any more; `Erp__…` keys in the file are used only while none are saved on the page) |
+| Udyami Bharat sign-in | nothing in the file: Administration → API Integrations → Udyami Bharat sign-in has the connection details and the switch, which alone decides (`UdyamiBharat__Enabled` is not read any more) |
 | Zed.Jobs schedules | on (`appsettings.json` of the service: the mails, renewals and surveillance jobs) |
 | Secrets | new values: never the keys written in the old portal's source (SECURITY-FINDINGS #3, #23, #29) |
 

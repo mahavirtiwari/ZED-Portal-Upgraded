@@ -154,6 +154,31 @@ describe('PaymentGatewayPage', () => {
     expect(input('erp-secret').value).toBe('');
   });
 
+  it('says when invoices are on without the ERP connection, and sends a refused invoice again (2026-12-29)', async () => {
+    await create(info({}, { enabled: true, erpReady: false }));
+    expect(el.querySelector('[data-testid=invoices-waiting]')!.textContent).toContain('Payments get an invoice number and wait');
+    ([...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Invoice')) as HTMLButtonElement).click();
+    await settle();
+    const row = { module: 'CONSULTANCY', paymentId: 7, zedId: 'ZEDM000001', unitName: 'Acme', certification: 'Silver', milestone: 2, invoiceNo: 'ZEDM/2627/7',
+      paidOn: '2026-12-29T10:00:00', missing: 'both', status: 'failed', problem: 'BadRequest: Customer is blocked' };
+    http.expectOne(`${url}/invoices/unsent`).flush([row, { ...row, module: 'ZED', paymentId: 8, milestone: null, status: 'waiting', problem: null, missing: 'receipt' }]);
+    await settle();
+    const rows = [...el.querySelectorAll('zed-unsent-invoices tbody tr')];
+    expect(rows[0].textContent).toContain('Silver handholding, milestone 2');
+    expect(rows[0].textContent).toContain('Customer is blocked');
+    expect(rows[1].textContent).toContain('Waiting: sent automatically');
+    (rows[0].querySelector('button') as HTMLButtonElement).click();
+    await settle();
+    const post = http.expectOne(`${url}/invoices/send-again`);
+    expect(post.request.body).toEqual({ module: 'CONSULTANCY', paymentId: 7 });
+    post.flush({ message: 'Invoice ZEDM/2627/7 sent.' });
+    await settle();
+    http.expectOne(`${url}/invoices/unsent`).flush([]);
+    await settle();
+    expect(el.querySelector('zed-unsent-invoices')!.textContent).toContain('Nothing is waiting');
+    expect(el.querySelector('zed-unsent-invoices [role=status]')!.textContent).toContain('sent.');
+  });
+
   it('switches invoices off', async () => {
     await create(info({}, { enabled: true, erpReady: true }));
     const save = () => forms()[3].querySelector('button[type=submit]') as HTMLButtonElement;

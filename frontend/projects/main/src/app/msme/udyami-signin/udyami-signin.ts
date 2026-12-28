@@ -16,7 +16,8 @@ interface SignInResponse {
 /**
  * Landing page of the Udyami Bharat portal hand-over: UBP sends the browser to
  * /Msme/ZedDashboard?applicationNo=&token= (the old MVC address). The API checks the one-time token with UBP
- * and signs the MSME in; the page then opens the dashboard. Port of MsmeController.ZedDashboard.
+ * and signs the MSME in; the page then opens the dashboard. Port of MsmeController.ZedDashboard, which also opened the
+ * dashboard at once for a unit already signed in (here only when it is the unit UBP names).
  */
 @Component({
   selector: 'zed-udyami-signin',
@@ -52,6 +53,11 @@ export class UdyamiSignInPage implements OnInit {
     }
     try {
       await this.auth.ensureLoaded().catch(() => undefined); // fetches the XSRF cookie
+      const current = this.auth.currentUser();
+      if (current?.userId?.toUpperCase() === applicationNo.trim().toUpperCase()) {
+        await this.router.navigateByUrl('/msme/dashboard', { replaceUrl: true });
+        return;
+      }
       const r = await firstValueFrom(this.http.post<SignInResponse>('/api/msme/auth/udyami-bharat', { applicationNo, token }));
       try {
         if (r.returnUrl) sessionStorage.setItem(UBP_RETURN_KEY, r.returnUrl);

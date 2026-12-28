@@ -148,7 +148,7 @@ foreach ($portal in 'Main', 'Consultancy', 'Surveillance') {
 Write-Note 'Mail server: real SMTP details (Email__Profiles__...), or Administration -> Settings -> Email Settings.'
 Write-Note 'reCAPTCHA: keys registered for zedv3.qci.org.in (Recaptcha__SiteKey, SecretKey, AppSecretKey).'
 Write-Note 'Udyam__AccessKey and ProteanGstin__...: the live values.'
-Write-Note 'Erp__Enabled stays false until invoices are wanted; UdyamiBharat__Enabled stays false until Udyami Bharat uses this address.'
+Write-Note 'QCI ERP and Udyami Bharat: enter the connections and switch them on in Administration (Payment Gateway and Invoices; API Integrations).'
 Write-Note 'Zed.Jobs: switch on the schedules in its appsettings.json (mails, renewals, surveillance); Certificate_Expiry and AutoMail_Recertification must be on (Update-ZedFromGit warns when they are off).'
 Write-Note 'Secrets: new values, never the keys written in the old portal''s source.'
 

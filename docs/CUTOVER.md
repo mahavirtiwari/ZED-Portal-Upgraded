@@ -132,7 +132,7 @@ and evidence are reachable only through V4's checked endpoints (closes #9, #34).
    wrong one in the Windows event log (Application, source "IIS AspNetCore Module V2"). It checks: connection strings
    (main also needs Consultancy and Surveillance; the others need Main), `Portal:PublicBaseUrl` (https),
    the storage folders exist, `DataProtection:KeysPath`, SMTP (`Email:Profiles:Default`; a mail pickup folder is
-   refused in Production), reCAPTCHA keys when enabled, ERP and Udyami Bharat keys when enabled, and on main the
+   refused in Production), reCAPTCHA keys when enabled, and on main the
    CCAvenue web keys (not the test gateway), the Udyam key and the Protean GSTIN account.
 5. `Mobile:Culture`, `Mobile:PathBase`, version gates: see MOBILE-API.md ("Open before go-live" lists the live
    checks to do on the old services first). Keep `Mobile:DeviceBinding = Monitor`.

@@ -53,8 +53,6 @@
     "ProteanGstin__Url": "",
     "ProteanGstin__UserId": "",
     "ProteanGstin__Password": "",
-    "Erp__Enabled": "false",
-    "UdyamiBharat__Enabled": "false",
     "Recaptcha__AppSecretKey": ""
   },
   "Consultancy": {

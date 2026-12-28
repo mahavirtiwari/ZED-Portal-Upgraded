@@ -440,7 +440,8 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
 
         if (host.System != PortalSystem.Main)
         {
-            log.LogWarning("{System}: manual payment update of {ZedId}/{Certification} ({TransactionId}) is not posted to the ERP from this portal",
+            // The main portal has the ERP account: it posts the payment within minutes while invoices are on (InvoicePostings).
+            log.LogInformation("{System}: manual payment update of {ZedId}/{Certification} ({TransactionId}); the main portal posts it when it has an invoice number",
                 host.System, zedId, cert, transactionId);
             return new MessageResponse("Payment status updated.");
         }

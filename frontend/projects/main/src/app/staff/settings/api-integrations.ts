@@ -58,6 +58,27 @@ export interface ApiGroupItem {
   description: string;
   endpoints: string[];
   enabled: boolean;
+  /** On, but it cannot work yet: what is missing. */
+  warning?: string | null;
+}
+
+/** 2026-12-29: the connection to Udyami Bharat as the API shows it: never the secret, only whether one is saved. */
+export interface UdyamiConnection {
+  /** "page": the details saved here; "file": the server settings file's; "none": not complete. */
+  inUse: 'page' | 'file' | 'none';
+  problem: string | null;
+  missing: string[];
+  saved: { tokenUrl: string; verifyUrl: string; clientId: string; clientSecretSet: boolean; returnHosts: string } | null;
+  fileConfigured: boolean;
+  defaultReturnHosts: string;
+}
+
+interface UdyamiForm {
+  tokenUrl: string;
+  verifyUrl: string;
+  clientId: string;
+  clientSecret: string;
+  returnHosts: string;
 }
 
 export interface OutboundItem {
@@ -76,7 +97,8 @@ type Section = 'partners' | 'apis' | 'services';
  * address, incentive submission) and Enable / Disable per partner (at once), an on/off switch per API group (within half
  * a minute); and, for information, the services ZED itself calls. Main only. V4 layout: the counts (partners enabled, APIs
  * on, the latest token, services), a tab per section, each partner with its initials, how it signs in and its activity,
- * the endpoints as chips, and each new secret with its own Copy.
+ * the endpoints as chips, and each new secret with its own Copy. The Udyami Bharat sign-in also has its connection details
+ * here (2026-12-29): its switch alone decides, and while it is on without them the card says so.
  */
 @Component({
   selector: 'zed-staff-api-integrations',
@@ -184,6 +206,10 @@ type Section = 'partners' | 'apis' | 'services';
             </div>
             <p class="mb-2 group-desc">{{ g.description }}</p>
             <small class="used-by"><span class="act-label">{{ 'Used by' | t: 'staff.apiIntegrations.apis.usedByLabel' }}</span> {{ g.usedBy }}</small>
+            @if (g.warning) { <div class="alert alert-warning py-2 px-3 mb-2 g-warn" role="alert">{{ g.warning }}</div> }
+            @if (g.key === signInKey) {
+              <button type="button" class="btn btn-outline-primary btn-sm mb-2 align-self-start" [disabled]="busy()" (click)="openUdyami()">{{ 'Connection details' | t: 'staff.apiIntegrations.udyami.openButton' }}</button>
+            }
             <div class="endpoints">
               @for (ep of g.endpoints; track ep) { <code class="ep">{{ ep }}</code> }
             </div>
@@ -194,7 +220,7 @@ type Section = 'partners' | 'apis' | 'services';
 
     <section class="zed-card" aria-labelledby="ai-outbound" [hidden]="tab() !== 'services'">
       <h5 class="ai-h" id="ai-outbound">{{ 'Services ZED calls' | t: 'staff.apiIntegrations.services.title' }}</h5>
-      <p class="muted">{{ 'For information: these are set up on the server; the captcha and the mail servers have their own settings pages.' | t: 'staff.apiIntegrations.services.sub' }}</p>
+      <p class="muted">{{ 'For information: where each one is set up. The captcha and the mail servers have their own settings pages.' | t: 'staff.apiIntegrations.services.sub' }}</p>
       <div class="ai-services">
         @for (o of outbound(); track o.name) {
           <div class="service" [class.ai-off]="!o.inV4">
@@ -246,6 +272,50 @@ type Section = 'partners' | 'apis' | 'services';
               <div class="modal-footer">
                 <button type="button" class="btn btn-default" (click)="editing.set(null)">{{ 'Cancel' | t: 'staff.apiIntegrations.cancelButton' }}</button>
                 <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'Update' | t: 'staff.apiIntegrations.edit.updateButton' }}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="modal-backdrop show"></div>
+    }
+    @if (udyami(); as u) {
+      <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ai-ubp-title">
+        <div class="modal-dialog modal-popup">
+          <div class="modal-content">
+            <div class="modal-header">
+              <div class="modal-title w-100 d-flex justify-content-between align-items-center">
+                <h3 class="registration-title m-0" id="ai-ubp-title">{{ 'Udyami Bharat connection' | t: 'staff.apiIntegrations.udyami.title' }}</h3>
+                <button type="button" class="btn btn-link p-0" [attr.aria-label]="'Close' | t: 'staff.apiIntegrations.closeAria'" (click)="udyami.set(null)"><img src="Images/svgicons/close.svg" alt="" /></button>
+              </div>
+            </div>
+            <form (ngSubmit)="saveUdyami()" novalidate>
+              <div class="modal-body">
+                @if (u.info.problem) { <div class="alert alert-warning" role="alert">{{ u.info.problem }}</div> }
+                <p class="muted" data-testid="ubp-in-use">{{ u.info.inUse === 'page' ? ('In use: the details saved here' | t: 'staff.apiIntegrations.udyami.inUsePage') : u.info.inUse === 'file' ? ('In use: the server settings file' | t: 'staff.apiIntegrations.udyami.inUseFile') : ('Not complete: units cannot sign in from Udyami Bharat yet. Ask Udyami Bharat for these details.' | t: 'staff.apiIntegrations.udyami.inUseNone') }}</p>
+                <div class="form-grid ubp">
+                  <label for="ai-ubp-token">{{ 'Token address' | t: 'staff.apiIntegrations.udyami.tokenLabel' }}<span class="req">*</span></label>
+                  <input id="ai-ubp-token" name="tokenUrl" type="url" class="form-control" maxlength="500" autocomplete="off" [placeholder]="'https://' | t: 'staff.apiIntegrations.form.url.placeholder'" [(ngModel)]="u.form.tokenUrl" />
+                  <label for="ai-ubp-verify">{{ 'Verify address' | t: 'staff.apiIntegrations.udyami.verifyLabel' }}<span class="req">*</span></label>
+                  <input id="ai-ubp-verify" name="verifyUrl" type="url" class="form-control" maxlength="500" autocomplete="off" [placeholder]="'https://' | t: 'staff.apiIntegrations.form.url.placeholder'" [(ngModel)]="u.form.verifyUrl" />
+                  <label for="ai-ubp-client">{{ 'Client ID' | t: 'staff.apiIntegrations.udyami.clientLabel' }}<span class="req">*</span></label>
+                  <input id="ai-ubp-client" name="clientId" class="form-control" maxlength="200" autocomplete="off" [(ngModel)]="u.form.clientId" />
+                  <label for="ai-ubp-secret">{{ 'Client secret' | t: 'staff.apiIntegrations.udyami.secretLabel' }}<span class="req">*</span></label>
+                  <input id="ai-ubp-secret" name="clientSecret" type="password" class="form-control" maxlength="500" autocomplete="new-password"
+                         [placeholder]="u.info.saved?.clientSecretSet ? ('Saved (hidden): leave blank to keep' | t: 'staff.apiIntegrations.udyami.secretSavedPlaceholder') : ('Not saved' | t: 'staff.apiIntegrations.udyami.secretEmptyPlaceholder')" [(ngModel)]="u.form.clientSecret" />
+                  <label for="ai-ubp-hosts">{{ 'Return websites' | t: 'staff.apiIntegrations.udyami.hostsLabel' }}</label>
+                  <span>
+                    <input id="ai-ubp-hosts" name="returnHosts" class="form-control" maxlength="1000" autocomplete="off" [placeholder]="u.info.defaultReturnHosts" [(ngModel)]="u.form.returnHosts" />
+                    <small class="muted d-block mt-1">{{ 'Where the "Back to UBP" link may go, separated by commas.' | t: 'staff.apiIntegrations.udyami.hostsNote' }}</small>
+                  </span>
+                </div>
+                @if (udyamiError()) { <span class="help-block" role="alert">{{ udyamiError() }}</span> }
+                @if (udyamiOk()) { <div class="alert alert-success mt-2 mb-0" role="status">{{ udyamiOk() }}</div> }
+              </div>
+              <div class="modal-footer">
+                @if (u.info.saved) { <button type="button" class="btn btn-outline-danger" [disabled]="busy()" (click)="removeUdyami()">{{ 'Remove' | t: 'staff.apiIntegrations.udyami.removeButton' }}</button> }
+                @if (u.info.inUse !== 'none') { <button type="button" class="btn btn-outline-primary" [disabled]="busy()" (click)="testUdyami()">{{ 'Test connection' | t: 'staff.apiIntegrations.udyami.testButton' }}</button> }
+                <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'Save' | t: 'staff.apiIntegrations.udyami.saveButton' }}</button>
               </div>
             </form>
           </div>
@@ -375,6 +445,8 @@ type Section = 'partners' | 'apis' | 'services';
     .ai-group-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
     .ai-group-head strong { color: var(--zt-ink); font-size: 15px; }
     .group-desc { font-size: 13.5px; color: #3b4b4c; }
+    .g-warn { font-size: 13px; }
+    @media (max-width: 575.98px) { .modal .ubp { grid-template-columns: minmax(0, 1fr); } }
     .used-by { font-size: 12.5px; color: #3b4b4c; margin-bottom: 8px; }
     .endpoints { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; }
     .ep { font-size: 11.5px; background: #f4f8f8; color: var(--zt-ink); border: 1px solid #e3ecec; border-radius: 6px; padding: 1px 6px; }
@@ -457,6 +529,11 @@ export class ApiIntegrationsPage {
       servicesInUse: this.outbound().filter((o) => o.inV4).length,
     };
   });
+  /** The group whose card has the connection details (PartnerApiGroups.UdyamiSignIn). */
+  protected readonly signInKey = 'udyami-signin';
+  protected readonly udyami = signal<{ info: UdyamiConnection; form: UdyamiForm } | null>(null);
+  protected readonly udyamiError = signal('');
+  protected readonly udyamiOk = signal('');
   protected readonly editError = signal('');
   protected readonly error = signal('');
   protected readonly success = signal('');
@@ -568,6 +645,62 @@ export class ApiIntegrationsPage {
       return;
     }
     await this.run(() => this.http.put<MessageResponse>(`${ApiIntegrationsPage.url}/groups/${g.key}`, { enabled }), input, !enabled);
+  }
+
+  protected async openUdyami(): Promise<void> {
+    this.udyamiError.set('');
+    this.udyamiOk.set('');
+    this.busy.set(true);
+    try {
+      await this.loadUdyami();
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async loadUdyami(): Promise<void> {
+    const info = await firstValueFrom(this.http.get<UdyamiConnection>(`${ApiIntegrationsPage.url}/udyami`));
+    const s = info.saved;
+    this.udyami.set({ info, form: { tokenUrl: s?.tokenUrl ?? '', verifyUrl: s?.verifyUrl ?? '', clientId: s?.clientId ?? '', clientSecret: '', returnHosts: s?.returnHosts ?? '' } });
+  }
+
+  protected async saveUdyami(): Promise<void> {
+    const u = this.udyami();
+    if (u) await this.udyamiCall(() => this.http.put<MessageResponse>(`${ApiIntegrationsPage.url}/udyami`, { ...u.form, clientSecret: u.form.clientSecret || null }), true);
+  }
+
+  /** Tests the saved details (or the server file's), not what is being typed. */
+  protected async testUdyami(): Promise<void> {
+    await this.udyamiCall(() => this.http.post<MessageResponse>(`${ApiIntegrationsPage.url}/udyami/test`, {}), false);
+  }
+
+  protected async removeUdyami(): Promise<void> {
+    if (!(await this.confirms.ask({
+      title: t('staff.apiIntegrations.udyami.remove.title', 'Remove the Connection Details?'),
+      message: t('staff.apiIntegrations.udyami.remove.message', 'Units cannot sign in from Udyami Bharat until details are entered again.'),
+      confirmLabel: t('staff.apiIntegrations.udyami.remove.confirmButton', 'Remove'), danger: true,
+    }))) return;
+    await this.udyamiCall(() => this.http.delete<MessageResponse>(`${ApiIntegrationsPage.url}/udyami`), true);
+  }
+
+  private async udyamiCall(call: () => import('rxjs').Observable<MessageResponse>, reload: boolean): Promise<void> {
+    this.busy.set(true);
+    this.udyamiError.set('');
+    this.udyamiOk.set('');
+    try {
+      const r = await firstValueFrom(call());
+      if (reload) {
+        await this.loadUdyami();
+        await this.load(false);
+      }
+      this.udyamiOk.set(r.message);
+    } catch (err) {
+      this.udyamiError.set(apiErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   private async run(call: () => import('rxjs').Observable<MessageResponse>, input?: HTMLInputElement, revertTo?: boolean,

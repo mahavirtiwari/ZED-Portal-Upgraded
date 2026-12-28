@@ -90,6 +90,9 @@ public static class PortalSetup
         if (system == PortalSystem.Main) services.AddHostedService<Features.Staff.Assessment.AllotmentMailSweepService>();
         // 2026-12-15 (the user): NCs past their date to partial rejection, and partial rejections not reviewed in 15 days rejected.
         if (system is PortalSystem.Main or PortalSystem.Surveillance) services.AddHostedService<Features.Staff.Monitoring.PartialRejectionSweepService>();
+        // 2026-12-29 (the user): paid fees with an invoice number that did not reach the finance system.
+        services.AddScoped<Features.Payments.InvoicePostings>();
+        if (system == PortalSystem.Main) services.AddHostedService<Features.Payments.InvoicePostingSweepService>();
         // 2026-11-20: incentive schemes the Admin defines (Features/Incentives, migration 0105).
         services.AddScoped<Features.Incentives.SchemeStore>();
         // 2026-12-03 (approved TAT dashboard): the cases of the four modules, kept for a few minutes.

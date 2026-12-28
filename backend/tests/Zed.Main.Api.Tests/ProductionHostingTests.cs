@@ -144,12 +144,14 @@ public sealed class ProductionHostingTests : IDisposable
         s["Portal:PublicBaseUrl"] = "http://loginzed.msme.gov.in";
         s["Portal:StorageRoot"] = Path.Combine(folder, "missing");
         s["CcAvenue:GatewayUrl"] = "https://test.ccavenue.com/transaction/transaction.do";
+        // 2026-12-29: the Admin's switches decide; the old file switches ask for nothing.
         s["Erp:Enabled"] = "true";
+        s["UdyamiBharat:Enabled"] = "true";
         var problems = Check(s);
         Assert.Contains(problems, p => p.StartsWith("Portal:PublicBaseUrl"));
         Assert.Contains(problems, p => p.StartsWith("Portal:StorageRoot: folder"));
         Assert.Contains(problems, p => p.Contains("test gateway"));
-        Assert.Contains(problems, p => p.StartsWith("Erp:ClientSecret"));
+        Assert.DoesNotContain(problems, p => p.StartsWith("Erp:") || p.StartsWith("UdyamiBharat:"));
     }
 
     [Fact]
