@@ -595,6 +595,11 @@ $Migrations = @(
     # 0292 (2026-12-29, the user): the Master Admin resets a site / remote assessment, on Surveillance too; the agency plans it again.
     @{ File = '0292_reset_site_assessment.sql'; Dbs = @($Main, $Surv); Markers = @('COL:dbo.MsmeCertifications.SaResetCount',
        'DEF:dbo.SP_MONITORING_SEND_BACK_TO_AGENCY_FOR_REALLOCATION:V4 0292') }
+    # 0294 (2026-12-29, the user's rule 5): the recommended Technology Upgradation pays the Admin's share and maximum, kept on the application (0291-0293: other work).
+    @{ File = '0294_technology_upgradation_admin_share.sql'; Dbs = @($Cons, $Main);
+       DbMarkers = @{ $Cons = @('COL:dbo.FinancialAssistance.SharePercent', 'COL:dbo.FinancialAssistance.MaxAmount', 'DEF:dbo.SP_FINANCIAL_ASSISTANCE_UPDATE_TECHNOLOGY_DATA:V4 0294',
+                                'DEF:dbo.SP_FINANCIAL_ASSISTANCE_FINAL_AUBMIT:V4 0294', 'DEF:dbo.SP_FINANCIAL_ASSISTANCE_GET_DETAILS:V4 0294')
+                      $Main = @('DEF:dbo.SP_APP_MSME_INSERT_TECHNOLOGY_UPGRADATION:V4 0294') } }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

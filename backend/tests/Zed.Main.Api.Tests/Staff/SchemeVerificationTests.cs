@@ -28,6 +28,7 @@ public sealed class SchemeVerificationTests : IDisposable
     private readonly List<object> _heldCertificates = [];
     private readonly List<object> _unitCertificates = [];
     private bool _autoAllot = true;
+    private SchemeGrading _grading = BaseDefinition.Grading;
 
     private static readonly SchemeDefinition BaseDefinition = new()
     {
@@ -67,7 +68,7 @@ public sealed class SchemeVerificationTests : IDisposable
         },
     }.Serialize();
 
-    private SchemeDefinition Definition => BaseDefinition with { Verification = BaseDefinition.Verification with { AutoAllot = _autoAllot } };
+    private SchemeDefinition Definition => BaseDefinition with { Grading = _grading, Verification = BaseDefinition.Verification with { AutoAllot = _autoAllot } };
 
     private const string AccountPath = "_bank/0/account";
 
@@ -529,6 +530,8 @@ public sealed class SchemeVerificationTests : IDisposable
     public async Task Recommend_needs_every_check_valid_and_computes_the_eligible_amount(decimal a1, decimal a2, string eligible)
     {
         _app["FormAnswers"] = Answers(a1, a2);
+        // 2026-12-29: the Admin changed the share, the maximum and the special category extra after it was submitted: it keeps its own.
+        _grading = new() { Mode = SchemeRules.ByLevel, Rows = [new("Bronze", 90, 900000)], CategoryExtraOn = true, CategoryAdditional = [new(1, 10), new(2, 10)] };
         At("Verifying", "AGENCY1", "DA1", accepted: true);
         var da = await SignIn("DA1");
         (await da.PutAsJsonAsync("/api/staff/scheme-verification/assessor/900/checks", new { checks = new[] { new { path = "items/0/amount", status = "Yes", remarks = (string?)null } } })).EnsureSuccessStatusCode();

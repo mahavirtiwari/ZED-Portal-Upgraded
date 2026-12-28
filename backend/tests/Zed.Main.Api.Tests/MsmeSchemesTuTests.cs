@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Zed.Core.Data;
+using Zed.Portal.Features.Incentives;
+using Zed.Portal.Features.Msme.Schemes;
 
 namespace Zed.Main.Api.Tests;
 
@@ -19,13 +21,23 @@ public sealed class MsmeSchemesTuTests : IDisposable
     private int? _tuFlag = 1;
     private string _listFlag = "1";
     private bool _submitted;
+    // 2026-12-29: the Admin's grading decides, not the milestone 3 payment's percentage (85 below: 75 + 10 for a woman-owned unit).
+    private SchemeGrading _grading = new() { Mode = SchemeRules.BySize, Rows = [new("Micro", 75, 300000), new("Small", 60, 300000), new("Medium", 50, 300000)] };
+    private string? _categories = "2";
+    private string? _size = "Micro";
 
     public MsmeSchemesTuTests()
     {
         MsmeSchemesTestSupport.RegisterUsers(_host);
         _host.Sql.Procs["SP_MSME_GET_DETAILS"] = args => FakeSql.Arg(args, "CertificationType") == "Techupgrade"
-            ? FakeSql.Sets([], [], [], [], [new { Certification = "Silver", CertId = 4405, SubsidyPercentage = 80 }])
+            ? FakeSql.Sets([], [], [], [], [new { Certification = "Silver", CertId = 4405, SubsidyPercentage = 85, EnterpriseTypee = "Micro" }])
             : MsmeSchemesTestSupport.MsmeDetails(FakeSql.Arg(args, "ZedId")!, isEligibleForBenefits: _benefits, tuFlag: _tuFlag);
+        _host.Sql.Queries[SchemeStore.AllSql] = _ =>
+        [
+            new { Id = 1, SchemeCode = SchemeTemplates.FaCode, SchemeJson = SchemeRules.Serialize(SchemeTemplates.FinancialAssistance(SchemeTemplates.FaCode) with { TemplateVersion = SchemeTemplates.Version }), Active = true, OrderNo = 1 },
+            new { Id = 2, SchemeCode = SchemeTemplates.DirectTuCode, SchemeJson = SchemeRules.Serialize(SchemeTemplates.TechnologyUpgradation() with { Grading = _grading, TemplateVersion = SchemeTemplates.Version }), Active = false, OrderNo = 2 },
+        ];
+        _host.Sql.Queries["SELECT TOP 1 M.EnterpriseType"] = _ => [new { EnterpriseType = _size, TwoDigitActivity = "24", RegisteredOn = new DateTime(2025, 1, 1), Categories = _categories }];
         _host.Sql.Procs["SP_TECHNOLOGY_UPGRADATION_GET_LIST"] = args => FakeSql.Arg(args, "ZedId") != Me
             ? FakeSql.Sets([], [], [], [])
             : FakeSql.Sets(
@@ -33,12 +45,12 @@ public sealed class MsmeSchemesTuTests : IDisposable
                     new Dictionary<string, object?>
                     {
                         ["Id"] = 1, ["TechnologyCode"] = "T1", ["TechnologyName"] = "Solar rooftop", ["Description"] = "PV", ["Submitted"] = _submitted ? 1 : 0,
-                        ["CertId"] = 4405, ["CertificationType"] = "Silver", ["SNo"] = 1, ["EligibleSubsidyPer"] = 80m, ["DaysLimit"] = 30,
+                        ["CertId"] = 4405, ["CertificationType"] = "Silver", ["SNo"] = 1, ["EligibleSubsidyPer"] = 85m, ["DaysLimit"] = 30,
                     },
                     new Dictionary<string, object?>
                     {
                         ["Id"] = 2, ["TechnologyCode"] = "T2", ["TechnologyName"] = "LED lighting", ["Submitted"] = 0, ["CertId"] = 4405,
-                        ["CertificationType"] = "Silver", ["SNo"] = 2, ["EligibleSubsidyPer"] = 80m, ["DaysLimit"] = 30,
+                        ["CertificationType"] = "Silver", ["SNo"] = 2, ["EligibleSubsidyPer"] = 85m, ["DaysLimit"] = 30,
                     },
                 ],
                 _submitted
@@ -119,6 +131,34 @@ public sealed class MsmeSchemesTuTests : IDisposable
     }
 
     [Fact]
+    public async Task The_share_is_the_admins_with_the_category_extra_only_while_it_is_on()
+    {
+        _submitted = true;
+        var client = await SignIn();
+        async Task<(decimal Share, string? Eligible, decimal Total)> Shown()
+        {
+            var j = await client.GetFromJsonAsync<JsonElement>("/api/msme/schemes/tu");
+            var t = j.GetProperty("technologies")[0];
+            return (t.GetProperty("eligibleSubsidyPer").GetDecimal(), t.GetProperty("details").GetProperty("EligibleAmount").GetString(), j.GetProperty("eligibleTotal").GetDecimal());
+        }
+        Assert.Equal((75m, "375000", 300000m), await Shown());       // a woman-owned unit: nothing added
+        _grading = _grading with { CategoryExtraOn = true, CategoryAdditional = [new(2, 5)], Rows = [new("Micro", 75, 450000), .. _grading.Rows.Skip(1)] };
+        Assert.Equal((80m, "400000", 400000m), await Shown());       // the Admin's extra and the Admin's maximum
+        _categories = null;
+        Assert.Equal((75m, "375000", 375000m), await Shown());
+        _size = null;                                                // unknown on the unit: the size it paid milestone 3 as
+        Assert.Equal(75m, (await Shown()).Share);
+
+        // By level: the handholding's level.
+        _grading = new() { Mode = SchemeRules.ByLevel, Rows = [new("Silver", 40, 100000)] };
+        Assert.Equal((40m, "200000", 100000m), await Shown());
+        _grading = new() { Mode = SchemeRules.ByLevel, Rows = [new("Gold", 40, 100000)] };
+        var none = await client.GetFromJsonAsync<JsonElement>("/api/msme/schemes/tu");
+        Assert.False(none.GetProperty("canApply").GetBoolean());
+        Assert.Contains("not yet set up", none.GetProperty("message").GetString());
+    }
+
+    [Fact]
     public async Task Units_that_may_not_apply_get_a_message_and_no_list()
     {
         var client = await SignIn();
@@ -153,7 +193,7 @@ public sealed class MsmeSchemesTuTests : IDisposable
         Assert.Equal("4405", FakeSql.Arg(args, "CertId"));
         Assert.Equal("T1", FakeSql.Arg(args, "TechnologyCode"));
         Assert.Equal("100001", FakeSql.Arg(args, "AmountPaid"));
-        Assert.Equal("80000.8", FakeSql.Arg(args, "EligibleAmount"));
+        Assert.Equal("75000.75", FakeSql.Arg(args, "EligibleAmount")); // the Admin's 75%, not the milestone's 85%
         Assert.Equal(2, MsmeSchemesTestSupport.PhotoList(args).Rows.Count);
     }
 
@@ -223,6 +263,13 @@ public sealed class MsmeSchemesTuTests : IDisposable
         Assert.Equal(Me, FakeSql.Arg(args, "ZedId"));
         Assert.Equal("4405", FakeSql.Arg(args, "CertId"));
         Assert.Equal("Silver", FakeSql.Arg(args, "CertificationType"));
+        // The share it was submitted with is kept on the application, before the procedure works out the amount.
+        var stored = Assert.Single(MsmeSchemesTestSupport.CallsTo(_host, MsmeTechnologyUpgradationController.StoreGradeSql));
+        Assert.Equal((Me, "Silver", "4405", 75m, 300000m), (FakeSql.Arg(stored, "ZedId"), FakeSql.Arg(stored, "Certification"), FakeSql.Arg(stored, "CertId"),
+            decimal.Parse(FakeSql.Arg(stored, "Share")!), decimal.Parse(FakeSql.Arg(stored, "Max")!)));
+        var order = _host.Sql.Calls.Select(c => c.Name).ToList();
+        Assert.True(order.IndexOf(MsmeTechnologyUpgradationController.StoreGradeSql) < order.IndexOf(Final));
+        Assert.Contains(MsmeTechnologyUpgradationController.StoreAmountsSql, order);
         var photo = Assert.Single(MsmeSchemesTestSupport.PhotoList(args).Rows.Cast<DataRow>());
         Assert.Equal("Copy of Cancelled Cheque", photo["Name"]);
 

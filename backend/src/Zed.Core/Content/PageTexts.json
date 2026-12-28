@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14041,
+  "count": 14052,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -76898,7 +76898,7 @@
       "pageName": "Fee structure",
       "placeholders": [],
       "files": [
-        "staff/fees/fee-structure.ts"
+        "staff/fees/fee-categories.ts"
       ]
     },
     {
@@ -76910,7 +76910,7 @@
       "pageName": "Fee structure",
       "placeholders": [],
       "files": [
-        "staff/fees/fee-structure.ts"
+        "staff/fees/fee-categories.ts"
       ]
     },
     {
@@ -76922,7 +76922,7 @@
       "pageName": "Fee structure",
       "placeholders": [],
       "files": [
-        "staff/fees/fee-structure.ts"
+        "staff/fees/fee-categories.ts"
       ]
     },
     {
@@ -76934,7 +76934,7 @@
       "pageName": "Fee structure",
       "placeholders": [],
       "files": [
-        "staff/fees/fee-structure.ts"
+        "staff/fees/fee-categories.ts"
       ]
     },
     {
@@ -76946,7 +76946,7 @@
       "pageName": "Fee structure",
       "placeholders": [],
       "files": [
-        "staff/fees/fee-structure.ts"
+        "staff/fees/fee-categories.ts"
       ]
     },
     {
@@ -76958,7 +76958,7 @@
       "pageName": "Fee structure",
       "placeholders": [],
       "files": [
-        "staff/fees/fee-structure.ts"
+        "staff/fees/fee-categories.ts"
       ]
     },
     {
@@ -76972,7 +76972,7 @@
         "number"
       ],
       "files": [
-        "staff/fees/fee-structure.ts"
+        "staff/fees/fee-categories.ts"
       ]
     },
     {
@@ -76984,7 +76984,7 @@
       "pageName": "Fee structure",
       "placeholders": [],
       "files": [
-        "staff/fees/fee-structure.ts"
+        "staff/fees/fee-categories.ts"
       ]
     },
     {
@@ -76996,7 +76996,7 @@
       "pageName": "Fee structure",
       "placeholders": [],
       "files": [
-        "staff/fees/fee-structure.ts"
+        "staff/fees/fee-categories.ts"
       ]
     },
     {
@@ -77008,7 +77008,7 @@
       "pageName": "Fee structure",
       "placeholders": [],
       "files": [
-        "staff/fees/fee-structure.ts"
+        "staff/fees/fee-categories.ts"
       ]
     },
     {
@@ -89705,6 +89705,80 @@
       ]
     },
     {
+      "key": "staff.incentivesAdmin.editor.grading.categoryAria",
+      "standard": "Additional share: {category}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [
+        "category"
+      ],
+      "files": [
+        "staff/incentives-admin/scheme-editor.html"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.editor.grading.categoryColumn",
+      "standard": "Category",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/scheme-editor.html"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.editor.grading.categoryHelp",
+      "standard": "Added on top of the share, at most 100% in all; the maximum stays the same. A unit that fits more than one category gets the highest one only, they are not added together. New applications only: a submitted application keeps its share.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/scheme-editor.html"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.editor.grading.categoryOff",
+      "standard": "Off: every unit gets exactly the share set in this step, whatever its category.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/scheme-editor.html"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.editor.grading.categorySwitchedOff",
+      "standard": "Switched off in Master → Payments: nothing added",
+      "kind": "note",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/scheme-editor.html"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.editor.grading.categoryTitle",
+      "standard": "Additional share by special category",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/scheme-editor.html"
+      ]
+    },
+    {
       "key": "staff.incentivesAdmin.editor.grading.example",
       "standard": "Example: a claim of {claim} ({key}) pays {pays}{cap}",
       "kind": "text",
@@ -89939,6 +90013,30 @@
       "placeholders": [],
       "files": [
         "staff/incentives-admin/scheme-editor.html"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.editor.grading.tuNote",
+      "standard": "This share and maximum are used for every Technology Upgradation application: applied for directly, or after the consultant's recommendation in Handholding.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/scheme-editor.html"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.editor.issue.categoryShare",
+      "standard": "Grading: the additional share by special category is 0 to 100 %.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/scheme-editor.ts"
       ]
     },
     {
@@ -90639,6 +90737,18 @@
       ]
     },
     {
+      "key": "staff.incentivesAdmin.editor.step.gradingCategory",
+      "standard": " + by category",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/scheme-editor.ts"
+      ]
+    },
+    {
       "key": "staff.incentivesAdmin.editor.step.gradingExtra",
       "standard": " + by size",
       "kind": "label",
@@ -90829,6 +90939,18 @@
     {
       "key": "staff.incentivesAdmin.editor.try.bill",
       "standard": "Bill (₹)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/scheme-editor.html"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.editor.try.category",
+      "standard": "Category",
       "kind": "label",
       "portal": "staff",
       "page": "incentivesAdmin",
@@ -91726,6 +91848,20 @@
       ]
     },
     {
+      "key": "staff.incentivesAdmin.grading.summaryCategory",
+      "standard": "+ up to {share}% for special categories",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [
+        "share"
+      ],
+      "files": [
+        "staff/incentives-admin/schemes-admin.api.ts"
+      ]
+    },
+    {
       "key": "staff.incentivesAdmin.grading.summaryRow",
       "standard": "{key}: {share}% up to {max}",
       "kind": "text",
@@ -91863,6 +91999,7 @@
       "pageName": "Incentives admin",
       "placeholders": [],
       "files": [
+        "staff/incentives-admin/scheme-editor.html",
         "staff/incentives-admin/schemes-list.ts"
       ]
     },
@@ -91875,6 +92012,7 @@
       "pageName": "Incentives admin",
       "placeholders": [],
       "files": [
+        "staff/incentives-admin/scheme-editor.html",
         "staff/incentives-admin/schemes-list.ts"
       ]
     },

@@ -62,8 +62,22 @@ public static class SchemeEligibility
         "SELECT TOP 1 CAST(Id AS varchar(20)) AS Ref, CertificationStatusDate AS CompletedOn FROM ZED_CONSULTANT.dbo.MsmeCertifications " +
         "WHERE ZedId = @ZedId AND NcCount = 3 AND CertificationStatus = 100 ORDER BY Id DESC;";
 
+    /// <remarks>
+    /// 2026-12-29: Categories = the special categories the unit fits ("1,2"), by the fee's rule (dbo.FN_V4_SUBSIDY_CATEGORY): the
+    /// owner's social category and gender, and Admin → Master → Subsidy Regions for its district and state; a category switched off
+    /// in Master → Payments is left out.
+    /// </remarks>
     internal const string UnitSql =
-        "SELECT TOP 1 M.EnterpriseType, M.TwoDigitActivity, M.CreatedDate AS RegisteredOn FROM dbo.Msme M WHERE M.ZedId = @ZedId;";
+        "SELECT TOP 1 M.EnterpriseType, M.TwoDigitActivity, M.CreatedDate AS RegisteredOn, " +
+        "(SELECT STRING_AGG(CAST(F.Category AS varchar(5)), ',') FROM (" +
+        "SELECT CASE B.SocialCategoryName WHEN 'SC' THEN 1 WHEN 'ST' THEN 3 END AS Category FROM dbo.MsmeBasicInformation B WHERE B.MsmeId = M.MsmeId " +
+        "UNION SELECT 2 FROM dbo.MsmeBasicInformation B WHERE B.MsmeId = M.MsmeId AND B.Gender = 'Female' " +
+        "UNION SELECT R.Category FROM dbo.Districts D LEFT JOIN dbo.States S ON LTRIM(RTRIM(S.StateCode)) = LTRIM(RTRIM(D.StateCode)) " +
+        "CROSS APPLY (VALUES (4, D.SubsidyAspirational, S.SubsidyAspirational), (5, D.SubsidyLwe, S.SubsidyLwe), (6, D.SubsidyHimalayan, S.SubsidyHimalayan), " +
+        "(7, D.SubsidyIsland, S.SubsidyIsland), (8, D.SubsidyNer, S.SubsidyNer)) R (Category, InDistrict, InState) " +
+        "WHERE TRY_CAST(LTRIM(RTRIM(D.DistrictCode)) AS int) = M.PLgDistrictCode AND (R.InDistrict = 1 OR R.InState = 1)) F " +
+        "WHERE F.Category IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.AssessmentFee O WHERE O.SpecialCategory = F.Category AND O.SubsidyOff = 1)) AS Categories " +
+        "FROM dbo.Msme M WHERE M.ZedId = @ZedId;";
 
     /// <summary>The unit's Financial Assistance applications before the framework (not rejected), with the invoice numbers used.</summary>
     internal const string LegacyFaSql =
@@ -77,7 +91,7 @@ public static class SchemeEligibility
 
     public sealed record CertifiedRow(string? Certification, string? CertNo, DateTime? CertifiedOn, string? Phase);
     public sealed record HandholdingRow(string? Ref, DateTime? CompletedOn);
-    public sealed record UnitRow(string? EnterpriseType, string? TwoDigitActivity, DateTime? RegisteredOn);
+    public sealed record UnitRow(string? EnterpriseType, string? TwoDigitActivity, DateTime? RegisteredOn, string? Categories = null);
 
     /// <summary>A legacy application row (<see cref="LegacyFaSql"/> / <see cref="LegacyTuSql"/>).</summary>
     public sealed record LegacyRow(int Id, string? Level, int? VerificationStatus, DateTime? CreatedOn, string? InvoiceNo);
@@ -104,6 +118,9 @@ public static class SchemeEligibility
     {
         /// <summary>MsmeBasicInformation.IsEligibleForFinancial (0: the ZED team blocked financial assistance; empty = allowed).</summary>
         public bool Financial { get; init; } = true;
+
+        /// <summary>The special categories the unit fits (<see cref="SchemeRules.Categories"/>; empty = General).</summary>
+        public IReadOnlyList<int> Categories { get; init; } = [];
 
         /// <summary>The legacy Financial Assistance applications (read when asked: <see cref="FactsAsync"/> with legacy).</summary>
         public IReadOnlyList<LegacyClaim> LegacyFa { get; init; } = [];
@@ -169,6 +186,7 @@ public static class SchemeEligibility
         var facts = new UnitFacts(zedId, Size(unit?.EnterpriseType), unit?.TwoDigitActivity, benefits, unit?.RegisteredOn, certificates, certified, hh)
         {
             Financial = financial,
+            Categories = ParseCategories(unit?.Categories),
         };
         if (!legacy) return facts;
         return facts with
@@ -253,8 +271,9 @@ public static class SchemeEligibility
     }
 
     /// <summary>
-    /// The grade of a claim: the row of its level (or "All"), or of the unit's enterprise size. By level, the additional share
-    /// of the unit's size (2026-11-24) is added to the row's share, at most 100%; the maximum stays the row's.
+    /// The grade of a claim: the row of its level (or "All"), or of the unit's enterprise size: exactly the share the Admin set.
+    /// By level, the additional share of the unit's size (2026-11-24) is added; by level and by size, while the Admin has it on,
+    /// the additional share of its special category (2026-12-29). At most 100% in all; the maximum stays the row's.
     /// </summary>
     public static SchemeGrade? Grade(SchemeGrading? grading, string level, UnitFacts unit)
     {
@@ -262,14 +281,23 @@ public static class SchemeEligibility
         var key = grading.Mode == SchemeRules.BySize ? unit.Size : level;
         var row = grading.Rows.FirstOrDefault(r => string.Equals(r.Key, key, StringComparison.OrdinalIgnoreCase))
             ?? grading.Rows.FirstOrDefault(r => string.Equals(r.Key, "All", StringComparison.OrdinalIgnoreCase));
-        if (row is null || grading.Mode == SchemeRules.BySize) return row;
-        var extra = AdditionalShare(grading, unit.Size);
+        if (row is null) return null;
+        var extra = (grading.Mode == SchemeRules.BySize ? 0m : AdditionalShare(grading, unit.Size)) + CategoryShare(grading, unit.Categories);
         return extra == 0 ? row : row with { SharePercent = Math.Min(100m, row.SharePercent + extra) };
     }
 
     /// <summary>The additional share (%) of an enterprise size (0 when none is set, or for an unknown size).</summary>
     public static decimal AdditionalShare(SchemeGrading grading, string? size) =>
         size is null ? 0m : (grading.SizeAdditional ?? []).FirstOrDefault(a => string.Equals(a.Size, size, StringComparison.OrdinalIgnoreCase))?.AdditionalPercent ?? 0m;
+
+    /// <summary>The additional share (%) for a unit's special categories: the highest one, never their sum; 0 while the Admin has it off.</summary>
+    public static decimal CategoryShare(SchemeGrading grading, IReadOnlyList<int> categories) =>
+        !grading.CategoryExtraOn ? 0m
+            : (grading.CategoryAdditional ?? []).Where(c => categories.Contains(c.Category)).Select(c => c.AdditionalPercent).DefaultIfEmpty(0m).Max();
+
+    private static IReadOnlyList<int> ParseCategories(string? list) =>
+        (list ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(c => int.TryParse(c, out var n) ? n : 0).Where(SchemeRules.Categories.ContainsKey).Order().ToList();
 
     /// <summary>Eligible = share % of the claim (whole rupees), at most the grade's maximum (FA / TU: truncate, then the share).</summary>
     public static decimal Eligible(decimal claim, SchemeGrade? grade) =>

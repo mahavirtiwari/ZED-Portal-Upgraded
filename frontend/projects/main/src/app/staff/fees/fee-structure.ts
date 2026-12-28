@@ -7,6 +7,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 import { HANDHOLDING_LEVEL_CODES, levelCodes, levelName } from '../../msme/shared/levels';
 import { ENTERPRISE_TYPES, FeeRow, FeeSet, FeesApi, LevelFee, OffCategory, MAIN_ENTERPRISE_TYPES, PaymentSchedule, SurveillanceRounds, isFullFee } from './fees.api';
+import { CATEGORY_ORDER, categoryName, categoryRank } from './fee-categories';
 import { ConfirmService } from '../confirm-dialog';
 import { TextPipe, t } from '../../content/page-text';
 import { JoiningRewardSwitchComponent } from './joining-reward-switch';
@@ -30,25 +31,6 @@ const CATEGORIES: Record<number, { code: string; name: string }> = {
   7: { code: 'ISL', name: 'Island territory' },
   8: { code: 'NER', name: 'North Eastern Region' },
 };
-/** A category's name as shown (the code stays; the wording can be changed by the Admin). */
-function categoryName(category: number): string {
-  switch (category) {
-    case 0: return t('staff.feeStructure.category.general', 'General');
-    case 1: return t('staff.feeStructure.category.sc', 'SC-owned MSME');
-    case 3: return t('staff.feeStructure.category.st', 'ST-owned MSME');
-    case 2: return t('staff.feeStructure.category.woman', 'Woman-owned MSME');
-    case 4: return t('staff.feeStructure.category.aspirational', 'Aspirational district');
-    case 5: return t('staff.feeStructure.category.lwe', 'LWE district');
-    case 6: return t('staff.feeStructure.category.himalayan', 'Himalayan region');
-    case 7: return t('staff.feeStructure.category.island', 'Island territory');
-    case 8: return t('staff.feeStructure.category.ner', 'North Eastern Region');
-    default: return t('staff.feeStructure.category.other', 'Special category {number}', { number: category });
-  }
-}
-/** The order the categories are listed in: General, the owners' categories, then the regions. */
-const CATEGORY_ORDER = [0, 1, 3, 2, 4, 5, 6, 7, 8];
-const categoryRank = (category: number) => { const i = CATEGORY_ORDER.indexOf(category); return i < 0 ? 99 : i; };
-
 /** A row of the Payment Structure: its fee row and what its subsidy is made of. */
 interface StructureRow {
   row: FeeRow;

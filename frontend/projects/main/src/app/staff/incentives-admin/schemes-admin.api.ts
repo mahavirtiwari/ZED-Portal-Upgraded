@@ -29,7 +29,9 @@ export interface SchemeActivation { mode: ActivationMode; levels: string[] }
 export interface SchemeGrade { key: string; sharePercent: number; maxAmount: number }
 /** 2026-11-24: by level, the share added on top of the level's share for a unit of that size (at most 100%; the maximum stays the level's). */
 export interface SizeShare { size: string; additionalPercent: number }
-export interface SchemeGrading { mode: GradingMode; rows: SchemeGrade[]; sizeAdditional?: SizeShare[] }
+/** 2026-12-29: the share added for a unit of a special category (1-8, as the fee's), only while categoryExtraOn; the highest one counts. */
+export interface CategoryShare { category: number; additionalPercent: number }
+export interface SchemeGrading { mode: GradingMode; rows: SchemeGrade[]; sizeAdditional?: SizeShare[]; categoryExtraOn?: boolean; categoryAdditional?: CategoryShare[] }
 export interface SchemeBlocks { disclaimer: boolean; instructions: boolean; unitConfirm: boolean; bankAccount: boolean; declaration: boolean }
 export interface PickSource { kind: PickKind; label: string; options: string[]; sectorFilter: boolean; noRepeat: boolean }
 
@@ -130,6 +132,16 @@ export interface SchemeSummary {
 
 /** One line for a grading: "All levels: 75% up to ₹50,000" when every row is the same, else each row (or shares with one cap). */
 export function gradingSummary(g: SchemeGrading, levels: readonly LevelOption[]): string[] {
+  const top = topCategoryExtra(g);
+  return [...shareSummary(g, levels), ...(top > 0 && g.rows.length ? [t('staff.incentivesAdmin.grading.summaryCategory', '+ up to {share}% for special categories', { share: top })] : [])];
+}
+
+/** 2026-12-29: the highest additional share of a special category; 0 while the Admin has it switched off. */
+export function topCategoryExtra(g: SchemeGrading): number {
+  return g.categoryExtraOn ? Math.max(0, ...(g.categoryAdditional ?? []).map((a) => a.additionalPercent ?? 0)) : 0;
+}
+
+function shareSummary(g: SchemeGrading, levels: readonly LevelOption[]): string[] {
   const rows = g.rows;
   if (!rows.length) return [];
   const same = rows.every((r) => r.sharePercent === rows[0].sharePercent && r.maxAmount === rows[0].maxAmount);
@@ -151,7 +163,7 @@ export function noBenefit(g: SchemeGrading): boolean {
 
 export interface LevelOption { code: string; name: string }
 
-export interface SchemesResponse { schemes: SchemeSummary[]; templates: string[]; levels: LevelOption[]; sizes: string[] }
+export interface SchemesResponse { schemes: SchemeSummary[]; templates: string[]; levels: LevelOption[]; sizes: string[]; /** The Technology Upgradation card's scheme. */ tuSchemeCode?: string | null }
 
 export interface CardSettings {
   /** 2026-11-20: any certification level; the GET also lists the levels. */

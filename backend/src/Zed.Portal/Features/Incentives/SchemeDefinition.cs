@@ -72,12 +72,27 @@ public sealed record SchemeGrading
     /// level's. Empty (or 0) = no additional share, as before.
     /// </summary>
     public IReadOnlyList<SizeShare> SizeAdditional { get; init; } = [];
+    /// <summary>
+    /// 2026-12-29 (the user: "if I have set 75% throughout it will be only 75% ... in future if there is additional benefit on and
+    /// above the normal, you have to keep the provision"): the additional share by special category is given only while this is on.
+    /// Off (the default): every unit gets the row's share, whatever its category. The percentages stay saved while it is off.
+    /// </summary>
+    public bool CategoryExtraOn { get; init; }
+    /// <summary>
+    /// The share added on top for a unit of a special category (the fee's categories, 1-8), by level and by size alike. A unit of
+    /// more than one category gets the highest one only, never their sum (as the fee's subsidy, dbo.FN_V4_SUBSIDY_CATEGORY); at
+    /// most 100% in all; the maximum stays the row's.
+    /// </summary>
+    public IReadOnlyList<CategoryShare> CategoryAdditional { get; init; } = [];
 }
 
 public sealed record SchemeGrade(string Key, decimal SharePercent, decimal MaxAmount);
 
 /// <summary>The additional share (%) of an enterprise size, on top of the level's share (<see cref="SchemeGrading.SizeAdditional"/>).</summary>
 public sealed record SizeShare(string Size, decimal AdditionalPercent);
+
+/// <summary>The additional share (%) of a special category (<see cref="SchemeGrading.CategoryAdditional"/>).</summary>
+public sealed record CategoryShare(int Category, decimal AdditionalPercent);
 
 /// <summary>The applicant's form: the standard blocks, the Admin's sections and the document rules.</summary>
 public sealed record SchemeForm
@@ -210,6 +225,13 @@ public static partial class SchemeRules
     public const string BySize = "Size";
     public static readonly IReadOnlyList<string> Sizes = ["Micro", "Small", "Medium"];
 
+    /// <summary>The special categories (AssessmentFee.SpecialCategory without 0 General), named as on the fee page.</summary>
+    public static readonly IReadOnlyDictionary<int, string> Categories = new Dictionary<int, string>
+    {
+        [1] = "SC-owned MSME", [2] = "Woman-owned MSME", [3] = "ST-owned MSME", [4] = "Aspirational district",
+        [5] = "LWE district", [6] = "Himalayan region", [7] = "Island territory", [8] = "North Eastern Region",
+    };
+
     public const string Desktop = "Desktop";
     public const string DesktopOnsite = "DesktopOnsite";
 
@@ -322,6 +344,13 @@ public static partial class SchemeRules
         if ((d.Grading.SizeAdditional ?? []).GroupBy(a => a.Size, StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1)) return "Grading: an enterprise size is listed twice.";
         if (d.Grading.Mode == BySize && (d.Grading.SizeAdditional ?? []).Any(a => a.AdditionalPercent != 0))
             return "Grading: the additional share by enterprise size goes with grading by level.";
+        foreach (var c in d.Grading.CategoryAdditional ?? [])
+        {
+            if (!Categories.TryGetValue(c.Category, out var name)) return $"Grading: unknown special category {c.Category}.";
+            if (c.AdditionalPercent is < 0 or > 100) return $"Grading {name}: the additional share is 0–100 %.";
+            if (c.AdditionalPercent != decimal.Round(c.AdditionalPercent, 2)) return $"Grading {name}: the additional share can have at most 2 decimals.";
+        }
+        if ((d.Grading.CategoryAdditional ?? []).GroupBy(c => c.Category).Any(g => g.Count() > 1)) return "Grading: a special category is listed twice.";
         if (GradingGap(d.Activation, d.Grading) is { } gap) return gap;
 
         foreach (var (label, text) in new[] { ("disclaimer", d.Disclaimer), ("instructions", d.Instructions), ("declaration", d.Declaration) })

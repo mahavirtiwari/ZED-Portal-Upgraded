@@ -13,8 +13,8 @@ using Zed.Portal.Templates;
 namespace Zed.Portal.Features.Msme.Schemes;
 
 /// <summary>
-/// The MSME's application for financial support for Zero Effect Solutions (technology upgradation, up to
-/// Rs. 3,00,000) after Handholding milestone 3: the technologies the consultant recommended, the purchase
+/// The MSME's application for financial support for Zero Effect Solutions (technology upgradation, the share and
+/// maximum the Admin set) after Handholding milestone 3: the technologies the consultant recommended, the purchase
 /// details of each, then the reimbursement bank account. The data lives in ZED_CONSULTANT; the main
 /// procedures write there and auto-allot an agency (verified on the consultancy portal).
 /// Port of TechnologyUpgradationController.Index / GetTechnologyList / UploadDocs / SubmitTechnologyData /
@@ -60,7 +60,19 @@ public sealed class MsmeTechnologyUpgradationController(
     public const string CancelledCheque = "Copy of Cancelled Cheque";
     public static readonly string[] TechnologyDocumentTypes = [PurchasedTechnology, InvoiceCopy, CaCertificate];
     public static readonly string[] DocumentTypes = [PurchasedTechnology, InvoiceCopy, CaCertificate, CancelledCheque];
-    public const decimal SupportCap = 300_000m;
+
+    /// <summary>
+    /// 2026-12-29 (the user: the Technology Upgradation share is exactly what the Admin set): the grade the application is submitted
+    /// with is kept on it (migration 0294), so the staff's quality check, reports and payment use it whatever the Admin changes later.
+    /// </summary>
+    internal const string StoreGradeSql =
+        "UPDATE ZED_CONSULTANT.dbo.FinancialAssistance SET SharePercent = @Share, MaxAmount = @Max " +
+        "WHERE ZedId = @ZedId AND CertificationType = @Certification AND CertId = @CertId AND TechUpgradeStatus = 1;";
+
+    /// <summary>The amounts per technology follow the submitted share (a technology saved before the Admin changed it had the earlier one).</summary>
+    internal const string StoreAmountsSql =
+        "UPDATE ZED_CONSULTANT.dbo.TechnologyUpgradation SET EligibleAmount = CONVERT(varchar(50), CAST(ROUND(FLOOR(TRY_CAST(AmountPaid AS decimal(18, 2))) * @Share / 100, 2) AS decimal(18, 2))) " +
+        "WHERE ZedId = @ZedId AND CertificationType = @Certification AND CertId = @CertId AND TRY_CAST(AmountPaid AS decimal(18, 2)) IS NOT NULL;";
 
     public static readonly string[] SubmittedColumns =
     [
@@ -147,9 +159,8 @@ public sealed class MsmeTechnologyUpgradationController(
             if (photos is null) return this.Problem400("Please upload the required documents.");
 
             var amount = SchemeInput.Amount(req.AmountPaid)!.Value;
-            // As the legacy page: amount paid (whole rupees) × the subsidy percentage of the milestone payment.
-            var percent = SchemeRows.Decimal(tech, "EligibleSubsidyPer") ?? 0m;
-            var eligible = decimal.Round(decimal.Truncate(amount) * percent / 100m, 2);
+            // Amount paid (whole rupees) × the Admin's share (2026-12-29; until then the subsidy percentage of the milestone 3 payment).
+            var eligible = Share(amount, s.Grade!);
 
             ResultSets result;
             try
@@ -216,6 +227,13 @@ public sealed class MsmeTechnologyUpgradationController(
 
             try
             {
+                var key = new { ZedId = Ansi(ZedId), Certification = Ansi(certification), CertId = int.Parse(s.CertId!, CultureInfo.InvariantCulture), Share = s.Grade!.SharePercent, Max = s.Grade.MaxAmount };
+                if (await db.ExecuteSqlAsync(StoreGradeSql, key, ct) == 0)
+                {
+                    log.LogWarning("No Technology Upgradation draft of {ZedId} ({Certification}/{CertId}) to submit", ZedId, certification, s.CertId);
+                    return this.Problem400("The application could not be submitted. It may already have been submitted.");
+                }
+                await db.ExecuteSqlAsync(StoreAmountsSql, key, ct);
                 await db.ExecuteProcAsync("SP_APP_MSME_INSERT_TECHNOLOGY_UPGRADATION", new
                 {
                     RefId = DateTime.Now.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture),
@@ -264,7 +282,8 @@ public sealed class MsmeTechnologyUpgradationController(
         SchemeUnit Unit, string? Certification, string? CertId, DateOnly? MinDate, string? Refusal,
         IReadOnlyList<IDictionary<string, object?>> Technologies,
         IReadOnlyList<IDictionary<string, object?>> SubmittedRows,
-        IReadOnlyList<IDictionary<string, object?>> Photos);
+        IReadOnlyList<IDictionary<string, object?>> Photos,
+        Incentives.SchemeGrade? Grade = null);
 
     /// <summary>
     /// The unit and, when it may apply, the recommended technologies (SP_TECHNOLOGY_UPGRADATION_GET_LIST for the
@@ -294,12 +313,40 @@ public sealed class MsmeTechnologyUpgradationController(
         if (list[3].FirstOrDefault()?.Text("TechnologyUpgradation") != "1") return Refuse("Data already submitted.");
         if (list[0].Count == 0) return Refuse("No technologies have been recommended for your unit yet.");
 
+        if (await GradeAsync(certification, pay!, unit.EligibleForBenefits, ct) is not { } grade)
+            return Refuse(Incentives.Applicant.ApplicantState.LockedMessage("notGraded", new()));
+
         // The page limited both dates to the days since the certification (first technology's DaysLimit).
         DateOnly? min = SchemeRows.Int(list[0][0], "DaysLimit") is { } days and >= 0
             ? DateOnly.FromDateTime(DateTime.Today.AddDays(-days))
             : null;
-        return new TuState(unit, certification, certId, min, null, list[0], list[1], list[2]);
+        return new TuState(unit, certification, certId, min, null, list[0], list[1], list[2], grade);
     }
+
+    /// <summary>
+    /// 2026-12-29: the unit's share and maximum from the Admin's grading of the Technology Upgradation scheme (the card's), as on the
+    /// direct route; the milestone 3 payment's percentage (its additional 10% for the special categories) no longer counts. By level:
+    /// the handholding's level, else the "Handholding" row. The size is the unit's, else the one it paid milestone 3 as.
+    /// </summary>
+    private async Task<Incentives.SchemeGrade?> GradeAsync(string certification, IDictionary<string, object?> pay, bool benefits, CancellationToken ct)
+    {
+        var code = Incentives.SchemeStore.DirectCodeOf((await schemes.CardSettingsAsync(ct)).GetValueOrDefault(Incentives.SchemeStore.TuCard));
+        var grading = (await schemes.EnsureBuiltInAsync(ct)).FirstOrDefault(d => Incentives.SchemeStore.Same(d.Code, code))?.Grading;
+        if (grading is null)
+        {
+            log.LogError("Technology Upgradation scheme {Code} not found: no share for {ZedId}", code, ZedId);
+            return null;
+        }
+        var facts = await Incentives.SchemeEligibility.FactsAsync(db, ZedId, benefits, log, ct);
+        if (facts.Size is null) facts = facts with { Size = Incentives.SchemeEligibility.Size(pay.Text("EnterpriseTypee")) };
+        return Incentives.SchemeEligibility.Grade(grading, certification, facts)
+            ?? Incentives.SchemeEligibility.Grade(grading, Incentives.SchemeRules.Handholding, facts);
+    }
+
+    private static decimal Share(decimal amount, Incentives.SchemeGrade grade) =>
+        decimal.Round(decimal.Truncate(amount) * grade.SharePercent / 100m, 2);
+
+    private static DbString Ansi(string v) => new() { Value = v, IsAnsi = true, Length = 50 };
 
     /// <summary>
     /// 2026-11-20 (the card's toggle; no double claim): refused while the unit's application of the direct scheme is submitted
@@ -337,13 +384,9 @@ public sealed class MsmeTechnologyUpgradationController(
 
     private static (decimal Total, decimal Eligible) Totals(TuState s)
     {
-        decimal total = 0, eligible = 0;
-        foreach (var row in s.SubmittedRows)
-        {
-            total += SchemeRows.Decimal(row, "AmountPaid") ?? 0;
-            eligible += SchemeRows.Decimal(row, "EligibleAmount") ?? 0;
-        }
-        return (total, Math.Min(eligible, SupportCap));
+        var total = s.SubmittedRows.Sum(row => SchemeRows.Decimal(row, "AmountPaid") ?? 0);
+        // As SP_APP_MSME_INSERT_TECHNOLOGY_UPGRADATION at submit: the share of the total, at most the scheme's maximum.
+        return (total, s.Grade is { } g ? Math.Min(decimal.Round(total * g.SharePercent / 100m, 2), g.MaxAmount) : 0m);
     }
 
     private static TechnologyDto ToDto(TuState s, IDictionary<string, object?> t)
@@ -357,9 +400,12 @@ public sealed class MsmeTechnologyUpgradationController(
             .Select(p => new SchemeDocumentDto(p.Name!, p.Photo.Text("photoType") is { Length: > 0 } ty ? ty : null,
                 p.Photo.Text("timeStamp") is { Length: > 0 } ts ? ts : null, SchemeUploads.IsPdf(p.Name), FileUrl(p.Name!)))
             .ToList();
+        var details = submitted is null ? null : SchemeRows.Pick(submitted, SubmittedColumns);
+        if (details is not null && s.Grade is { } grade && SchemeRows.Decimal(submitted!, "AmountPaid") is { } paid)
+            details["EligibleAmount"] = SchemeInput.Money(Share(paid, grade));
         return new TechnologyDto(code, SchemeRows.Int(t, "SNo"), t.Text("TechnologyName"),
-            t.Text("Description") is { Length: > 0 } d ? d : null, SchemeRows.Decimal(t, "EligibleSubsidyPer"),
-            Submitted(t) && submitted is not null, submitted is null ? null : SchemeRows.Pick(submitted, SubmittedColumns), docs);
+            t.Text("Description") is { Length: > 0 } d ? d : null, s.Grade?.SharePercent,
+            Submitted(t) && submitted is not null, details, docs);
     }
 
     private async Task<string?> RecipientAsync(string certification, CancellationToken ct)

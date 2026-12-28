@@ -11,6 +11,13 @@ Phase 1 = Admin, applicant, desktop verification (web). Phase 2 = onsite verific
 - **TU card toggle** "Needs the consultant's recommendation": On (default) = today's Handholding flow, untouched. Off = the
   direct scheme (`TU_DIRECT`, a framework scheme; grading by enterprise size, cap Rs 3,00,000).
 - **Grading** per level (share % and maximum per level; the claim's level decides) or per enterprise size.
+  Every unit gets exactly that share (2026-12-29): nothing is added for women, SC, ST, North East, ... unless the Admin switches on
+  "Additional share by special category" (`SchemeGrading.CategoryExtraOn`, off by default; percent per category 1-8, the fee's
+  categories). A unit of more than one category gets the highest one, never the sum; a category switched off in Master → Payments
+  adds nothing; at most 100% in all; the maximum stays. Any scheme, by level or by size. New applications only.
+- **TU after the consultant's recommendation** uses the same grading (2026-12-29, migration 0294; before: the handholding milestone 3
+  payment's percentage, at most a fixed Rs 3,00,000). The share and maximum are kept at submit on
+  `ZED_CONSULTANT.dbo.FinancialAssistance.SharePercent / MaxAmount`; NULL = submitted before, it keeps the milestone 3 percentage.
 - **Claim window**: one claim per covered level and certificate; opens at certification; open until availed (paid), an
   upgrade (a higher level certified), or suspension / withdrawal; a re-certification opens it again (new certificate).
   Rejected → the applicant may apply again while the window is open. An application in progress continues after an

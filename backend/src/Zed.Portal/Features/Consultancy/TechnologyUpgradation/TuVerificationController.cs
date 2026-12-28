@@ -20,7 +20,7 @@ namespace Zed.Portal.Features.Consultancy.TechnologyUpgradation;
 /// <summary>
 /// Verification of one unit's technology upgradation (TU) application (Frontend/FinancialAssistance/Verification.cshtml):
 /// the MSME's documents per purchased technology, the DFO's validation of each (with a screenshot), the verified
-/// purchase amounts and the eligible subsidy (TotalPaidAfterQc, EligibleAmount, capped at Rs. 3,00,000 by the
+/// purchase amounts and the eligible subsidy (TotalPaidAfterQc, EligibleAmount: the application's share and maximum, by the
 /// procedures), the DFO's opening meeting, the decisions of the DFO, the CO and the master admin, the payout bank
 /// account, and the TU verification report (legacy SA/TuReportSummary) as a PDF. Port of the consultancy
 /// FinancialAssistanceController.Verification / GetDetails / SaveTimestamp / ValidateEvidence / UpdateTechnology /
@@ -45,7 +45,7 @@ public sealed partial class TuVerificationController(
     ILogger<TuVerificationController> log) : StaffApiController
 {
     public const long MaxScreenshotBytes = FaVerificationController.MaxScreenshotBytes;
-    /// <summary>Highest purchase amount accepted for one technology (the subsidy itself is capped at Rs. 3,00,000).</summary>
+    /// <summary>Highest purchase amount accepted for one technology (the subsidy itself is capped at the application's maximum).</summary>
     public const decimal MaxAmount = 100_000_000m;
     private static readonly FileExtensionContentTypeProvider ContentTypes = new();
 

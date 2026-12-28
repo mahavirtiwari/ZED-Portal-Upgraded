@@ -276,8 +276,8 @@ function Summary({ data, cert, items }: { data: FinancialAssistanceDetailsRespon
           <SummaryRow key={`${x.Id}-${i}`} label={x.TechnologyName ?? ''} value={twoDecimals(x.AmountPaid) ?? ''} />
         ))}
         <SummaryRow label={t('tu.summary.total')} value={twoDecimals(total) ?? ''} bold />
-        {/* The legacy showed a fixed 300000.00 above the maximum, whatever the maximum was. */}
-        <SummaryRow label={t('tu.summary.eligible')} value={eligible <= maxSubsidy ? (twoDecimals(eligible) ?? '') : '300000.00'} bold accent />
+        {/* 2026-12-29: the application's own maximum (the Admin's), not the legacy's fixed 300000.00. */}
+        <SummaryRow label={t('tu.summary.eligible')} value={twoDecimals(Math.min(eligible, maxSubsidy)) ?? ''} bold accent />
       </Card>
     </View>
   );

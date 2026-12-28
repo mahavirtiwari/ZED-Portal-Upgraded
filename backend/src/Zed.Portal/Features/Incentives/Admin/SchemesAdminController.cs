@@ -38,8 +38,9 @@ public sealed class SchemesAdminController(SchemeStore store, ILogger<SchemesAdm
 
     public sealed record LevelOption(string Code, string Name);
 
+    /// <param name="TuSchemeCode">The Technology Upgradation card's scheme: its grading also counts after the consultant's recommendation (2026-12-29).</param>
     public sealed record SchemesResponse(IReadOnlyList<SchemeSummary> Schemes, IReadOnlyList<string> Templates,
-        IReadOnlyList<LevelOption> Levels, IReadOnlyList<string> Sizes);
+        IReadOnlyList<LevelOption> Levels, IReadOnlyList<string> Sizes, string? TuSchemeCode = null);
 
     public sealed record CreateRequest(string? Template, string? Code, string? Name);
 
@@ -70,7 +71,7 @@ public sealed class SchemesAdminController(SchemeStore store, ILogger<SchemesAdm
                 d.Active && SchemeStore.Same(d.Code, directCode) && tu?.Direct != true)).ToList(),
             [.. SchemeTemplates.All.Keys],
             Levels(),
-            SchemeRules.Sizes);
+            SchemeRules.Sizes, directCode);
     }
 
     /// <summary>GET api/staff/settings/schemes/{code} — the full definition.</summary>

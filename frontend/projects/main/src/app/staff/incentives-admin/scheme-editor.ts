@@ -7,10 +7,12 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { TextPipe, t } from '../../content/page-text';
 import { HasUnsavedChanges } from '../unsaved-changes.guard';
 import { SideDrawer } from '../side-drawer';
+import { CATEGORY_ORDER, categoryName } from '../fees/fee-categories';
+import { FeesApi } from '../fees/fees.api';
 import { FieldDialogComponent } from './field-dialog';
 import {
   ActivationMode, CARD_ICONS, DocumentRule, FA_SCHEME_CODE, FormField, FormSection, GradingMode, LevelOption, SCHEME_LIMITS, SchemeDefinition, SchemesAdminApi,
-  VerificationFlow, CheckStage, checkStageLabel, fieldTypeLabel, gradeKeyLabel, keyFrom, rupees,
+  VerificationFlow, CheckStage, checkStageLabel, fieldTypeLabel, gradeKeyLabel, keyFrom, rupees, topCategoryExtra,
 } from './schemes-admin.api';
 
 export type EditorTab = 'card' | 'grading' | 'form' | 'verification';
@@ -34,7 +36,8 @@ export function normalise(d: SchemeDefinition): SchemeDefinition {
     ...d,
     card: { title: '', icon: 'star', ...(d.card as Partial<SchemeDefinition['card']> | undefined) },
     activation: { mode: d.activation?.mode ?? 'Levels', levels: [...(d.activation?.levels ?? [])] },
-    grading: { mode: d.grading?.mode ?? 'Level', rows: (d.grading?.rows ?? []).map((r) => ({ ...r })), sizeAdditional: (d.grading?.sizeAdditional ?? []).map((a) => ({ ...a })) },
+    grading: { mode: d.grading?.mode ?? 'Level', rows: (d.grading?.rows ?? []).map((r) => ({ ...r })), sizeAdditional: (d.grading?.sizeAdditional ?? []).map((a) => ({ ...a })),
+      categoryExtraOn: d.grading?.categoryExtraOn === true, categoryAdditional: (d.grading?.categoryAdditional ?? []).map((a) => ({ ...a })) },
     form: {
       blocks: { disclaimer: true, instructions: true, unitConfirm: true, bankAccount: true, declaration: true, ...(d.form?.blocks as Partial<SchemeDefinition['form']['blocks']> | undefined) },
       sections: (d.form?.sections ?? []).map((s) => ({
@@ -64,6 +67,7 @@ export function normalise(d: SchemeDefinition): SchemeDefinition {
 })
 export class SchemeEditorPage implements HasUnsavedChanges {
   private readonly api = inject(SchemesAdminApi);
+  private readonly fees = inject(FeesApi);
   private readonly code = inject(ActivatedRoute).snapshot.paramMap.get('code') ?? '';
 
   protected readonly icons = CARD_ICONS;
@@ -72,6 +76,8 @@ export class SchemeEditorPage implements HasUnsavedChanges {
   protected readonly def = signal<SchemeDefinition | null>(null);
   protected readonly levels = signal<LevelOption[]>([]);
   protected readonly sizes = signal<string[]>([]);
+  /** The scheme whose grading the Technology Upgradation card uses, also after the consultant's recommendation (2026-12-29). */
+  private readonly tuCode = signal('');
   protected readonly tab = signal<EditorTab>('card');
   protected readonly sectionIndex = signal(0);
   protected readonly fieldEdit = signal<FieldEdit | null>(null);
@@ -106,7 +112,8 @@ export class SchemeEditorPage implements HasUnsavedChanges {
         const extra = (d.grading.sizeAdditional ?? []).some((a) => (a.additionalPercent ?? 0) > 0);
         return t('staff.incentivesAdmin.editor.step.grading', '{rows} rows · {shares}%{extra}', {
           rows: d.grading.rows.length, shares: shares.join(' / '),
-          extra: d.grading.mode === 'Level' && extra ? t('staff.incentivesAdmin.editor.step.gradingExtra', ' + by size') : '',
+          extra: (d.grading.mode === 'Level' && extra ? t('staff.incentivesAdmin.editor.step.gradingExtra', ' + by size') : '')
+            + (topCategoryExtra(d.grading) > 0 ? t('staff.incentivesAdmin.editor.step.gradingCategory', ' + by category') : ''),
         });
       }
       case 'form':
@@ -217,7 +224,55 @@ export class SchemeEditorPage implements HasUnsavedChanges {
     return Math.min(100, (base ?? 0) + extra);
   }
 
-  /** "Try it": a sample claim worked out as the server does (the row of the level or All, the size's share, the row's maximum). */
+  // ----- Grading: the additional share by special category (2026-12-29), off unless the Admin switches it on -----
+
+  protected readonly categories = CATEGORY_ORDER.filter((c) => c > 0);
+  protected readonly categoryLabel = categoryName;
+  /** The categories switched off in Master → Payments: they give no additional share here either. */
+  protected readonly offCategories = signal<number[]>([]);
+  private offLoaded = false;
+
+  protected isTu(d: SchemeDefinition): boolean {
+    return d.code.toUpperCase() === this.tuCode().toUpperCase();
+  }
+
+  protected setCategoryExtra(d: SchemeDefinition, on: boolean): void {
+    d.grading.categoryExtraOn = on;
+    if (on) void this.loadOffCategories();
+  }
+
+  protected categoryShare(d: SchemeDefinition, category: number): number | null {
+    return (d.grading.categoryAdditional ?? []).find((a) => a.category === category)?.additionalPercent ?? null;
+  }
+
+  protected setCategoryShare(d: SchemeDefinition, category: number, value: number | null): void {
+    const rest = (d.grading.categoryAdditional ?? []).filter((a) => a.category !== category);
+    d.grading.categoryAdditional = value == null ? rest : [...rest, { category, additionalPercent: value }].sort((a, b) => a.category - b.category);
+  }
+
+  /** What a unit of the category gets on top: 0 while the switch is off or the category is off in Master → Payments. */
+  protected categoryExtra(d: SchemeDefinition, category: number): number {
+    return d.grading.categoryExtraOn && !this.offCategories().includes(category) ? this.categoryShare(d, category) ?? 0 : 0;
+  }
+
+  /** The first row's share with a category's additional share, at most 100. */
+  protected categoryTotal(d: SchemeDefinition, category: number): number {
+    return Math.min(100, (d.grading.rows[0]?.sharePercent ?? 0) + this.categoryExtra(d, category));
+  }
+
+  private async loadOffCategories(): Promise<void> {
+    if (this.offLoaded) return;
+    this.offLoaded = true;
+    try {
+      this.offCategories.set((await firstValueFrom(this.fees.subsidySwitches())).off.map((o) => o.category));
+    } catch {
+      this.offLoaded = false; // only a hint: the server leaves a switched-off category out itself
+    }
+  }
+
+  protected readonly tryCategory = signal(0);
+
+  /** "Try it": a sample claim worked out as the server does (the row of the level or All, the size's and the category's share, the row's maximum). */
   protected readonly tryKey = signal('');
   protected readonly trySize = signal('');
   protected readonly tryBill = signal<number | null>(null);
@@ -229,7 +284,7 @@ export class SchemeEditorPage implements HasUnsavedChanges {
     const key = d.grading.mode === 'Size' ? size : this.tryKey() || d.grading.rows[0]?.key;
     const row = d.grading.rows.find((r) => r.key === key) ?? d.grading.rows.find((r) => r.key === 'All');
     if (!row) return null;
-    const share = d.grading.mode === 'Size' ? row.sharePercent ?? 0 : this.totalShare(d, row.sharePercent, size);
+    const share = Math.min(100, this.totalShare(d, row.sharePercent, size) + this.categoryExtra(d, this.tryCategory()));
     const pays = Math.min(Math.round(Math.trunc(bill) * share) / 100, row.maxAmount ?? 0);
     return t('staff.incentivesAdmin.editor.try.result', '{share}% of {bill} = {pays}{cap}', {
       share, bill: rupees(bill), pays: rupees(pays),
@@ -502,6 +557,7 @@ export class SchemeEditorPage implements HasUnsavedChanges {
           ...d.grading, rows: d.grading.rows.map((g) => ({ ...g, sharePercent: n(g.sharePercent), maxAmount: n(g.maxAmount) })),
           // 2026-11-24: only by level; an emptied box is no additional share.
           sizeAdditional: d.grading.mode === 'Level' ? (d.grading.sizeAdditional ?? []).filter((a) => a.additionalPercent != null).map((a) => ({ ...a, additionalPercent: n(a.additionalPercent) })) : [],
+          categoryAdditional: (d.grading.categoryAdditional ?? []).filter((a) => a.additionalPercent != null),
         },
         form: {
           ...d.form,
@@ -531,9 +587,11 @@ export class SchemeEditorPage implements HasUnsavedChanges {
       const [meta, d] = await Promise.all([firstValueFrom(this.api.list()), firstValueFrom(this.api.get(this.code))]);
       this.levels.set(meta.levels);
       this.sizes.set(meta.sizes);
+      this.tuCode.set(meta.tuSchemeCode ?? '');
       const def = normalise(d);
       this.def.set(def);
       this.saved = this.snapshot(def);
+      if (def.grading.categoryExtraOn) void this.loadOffCategories();
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {
@@ -603,6 +661,8 @@ export class SchemeEditorPage implements HasUnsavedChanges {
       if (d.grading.rows.some((r) => r.maxAmount == null || r.maxAmount < 0)) out.push(t('staff.incentivesAdmin.editor.issue.max', 'Grading: enter the maximum of each row.'));
       if (d.grading.mode === 'Level' && (d.grading.sizeAdditional ?? []).some((a) => a.additionalPercent != null && (a.additionalPercent < 0 || a.additionalPercent > 100)))
         out.push(t('staff.incentivesAdmin.editor.issue.sizeShare', 'Grading: the additional share by size is 0 to 100 %.'));
+      if ((d.grading.categoryAdditional ?? []).some((a) => a.additionalPercent != null && (a.additionalPercent < 0 || a.additionalPercent > 100)))
+        out.push(t('staff.incentivesAdmin.editor.issue.categoryShare', 'Grading: the additional share by special category is 0 to 100 %.'));
     } else if (tab === 'form') {
       if (!d.form.sections.length) out.push(t('staff.incentivesAdmin.editor.issue.noSection', 'Form: add at least one section.'));
       d.form.sections.forEach((s, i) => {

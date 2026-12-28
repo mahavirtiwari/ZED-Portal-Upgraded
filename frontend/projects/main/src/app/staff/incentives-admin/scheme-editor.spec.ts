@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { SchemeEditorPage } from './scheme-editor';
-import { SchemeDefinition } from './schemes-admin.api';
+import { SchemeDefinition, gradingSummary } from './schemes-admin.api';
 import { formatBound, parseBound } from './field-dialog';
 
 describe('SchemeEditorPage', () => {
@@ -254,6 +254,65 @@ describe('SchemeEditorPage', () => {
     (el.querySelector('[data-grading="Size"]') as HTMLButtonElement).click();
     await settle();
     expect(el.querySelector('#se-size-extra')).toBeNull();
+  });
+
+  // 2026-12-29 (the user's rule 5): 75% is 75% for everyone; the extra by special category is a switch, off by default.
+  it('keeps the additional share by special category off until the Admin switches it on', async () => {
+    await tab('grading');
+    expect((el.querySelector('#se-category-on') as HTMLInputElement).checked).toBe(false);
+    expect(el.querySelector('#se-category-extra')!.textContent).toContain('exactly the share set in this step');
+    expect(el.querySelector('#se-category-extra table')).toBeNull();
+    expect(el.querySelector('#se-try-category')).toBeNull();
+    expect(el.querySelector('#se-tu-note')).toBeNull();
+
+    (el.querySelector('#se-category-on') as HTMLInputElement).click();
+    await settle();
+    http.expectOne('/api/staff/fees/subsidy-switches').flush({ ready: true, off: [{ category: 8, reason: 'x', by: null, on: null }] });
+    await settle();
+    expect(el.querySelectorAll('#se-category-extra tbody tr').length).toBe(8);
+    type('#se-category-2', '10');
+    type('#se-category-8', '20');
+    await settle();
+    expect(el.querySelector('tr[data-category="2"] .sg-total')!.textContent).toContain('85%');
+    expect(el.querySelector('tr[data-category="1"] .sg-total')!.textContent).toContain('75%');
+    // Switched off in Master → Payments: nothing added, and the row says so.
+    expect(el.querySelector('tr[data-category="8"] .sg-total')!.textContent).toContain('75%');
+    expect(el.querySelector('tr[data-category="8"] .sg-off')!.textContent).toContain('Master → Payments');
+    expect(el.querySelector('[data-tab="grading"]')!.textContent).toContain('by category');
+
+    type('#se-try-bill', '40000');
+    await settle();
+    expect(el.querySelector('#se-try-out')!.textContent).toContain('75% of ₹40,000 = ₹30,000');
+    const select = el.querySelector('#se-try-category') as HTMLSelectElement;
+    select.selectedIndex = [...select.options].findIndex((o) => o.textContent!.includes('Woman-owned'));
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    expect(el.querySelector('#se-try-out')!.textContent).toContain('85% of ₹40,000 = ₹34,000');
+
+    type('#se-category-1', '120');
+    await settle();
+    (el.querySelector('#se-save') as HTMLButtonElement).click();
+    await settle();
+    expect(el.textContent).toContain('special category is 0 to 100');
+    type('#se-category-1', '');
+    await settle();
+    (el.querySelector('#se-save') as HTMLButtonElement).click();
+    await settle();
+    const put = http.expectOne((r) => r.method === 'PUT');
+    expect(put.request.body.grading.categoryExtraOn).toBe(true);
+    expect(put.request.body.grading.categoryAdditional).toEqual([{ category: 2, additionalPercent: 10 }, { category: 8, additionalPercent: 20 }]);
+    put.flush({ message: 'Scheme saved.' });
+    await settle();
+    // By enterprise size it is offered too.
+    (el.querySelector('[data-grading="Size"]') as HTMLButtonElement).click();
+    await settle();
+    expect(el.querySelector('#se-category-extra')).not.toBeNull();
+  });
+
+  it('sums up the additional share by special category only while it is on', () => {
+    const grading = { mode: 'Size' as const, rows: [{ key: 'Micro', sharePercent: 75, maxAmount: 300000 }], categoryAdditional: [{ category: 2, additionalPercent: 10 }] };
+    expect(gradingSummary(grading, [])).toEqual(['Micro: 75% up to ₹3,00,000']);
+    expect(gradingSummary({ ...grading, categoryExtraOn: true }, [])[1]).toBe('+ up to 10% for special categories');
   });
 
   it('reads and writes the date limits', () => {

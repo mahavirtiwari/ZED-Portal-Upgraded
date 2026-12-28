@@ -18,8 +18,10 @@ public static class CardAmounts
     {
         var rows = (grading?.Rows ?? []).Where(r => r.SharePercent > 0 || r.MaxAmount > 0).ToList();
         if (rows.Count == 0) return null;
-        var extra = grading!.Mode == SchemeRules.ByLevel ? (grading.SizeAdditional ?? []).Select(a => a.AdditionalPercent).DefaultIfEmpty(0).Max() : 0;
-        var shares = rows.Select(r => Math.Min(100, r.SharePercent + extra)).Distinct().ToList();
+        // 2026-12-29: every share a unit can get (an extra for one size or one special category is not everyone's share: "Up to").
+        var sizes = grading!.Mode == SchemeRules.ByLevel ? SchemeRules.Sizes.Select(z => SchemeEligibility.AdditionalShare(grading, z)).ToList() : [0m];
+        List<decimal> categories = [0m, .. grading.CategoryExtraOn ? (grading.CategoryAdditional ?? []).Select(c => c.AdditionalPercent) : []];
+        var shares = rows.SelectMany(r => sizes.SelectMany(z => categories.Select(c => Math.Min(100, r.SharePercent + z + c)))).Distinct().ToList();
         var caps = rows.Select(r => r.MaxAmount).Distinct().ToList();
         var share = Pct(shares.Max());
         var cap = caps.Max() > 0 ? $" (max. {LevelTextValues.Rupees(caps.Max())})" : "";
