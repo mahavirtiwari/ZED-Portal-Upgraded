@@ -12,8 +12,9 @@ namespace Zed.Portal.Features.Incentives;
 /// Testing; text lengths 200 / 200 / 50 / 2000 / 50 (FA) and 500 / 500 / 200 / 50 (TU); dates from 01-01-1990 (FA) or from the
 /// certification (TU) to today; validity 1–100 years; amounts above 0 (two decimals) up to 10 crore; payment Offline / Online;
 /// up to 3 files per document; FA: the copy of the certificate and of the invoice required, the CA certificate optional, at
-/// least 2 files among the invoice and the CA certificate (as the live form: two invoice copies also do); the invoice number
-/// cannot be used again (the FA procedure refused the same certificate and invoice); TU: the picture and the invoice required,
+/// least 2 files among the invoice and the CA certificate (as the live form: two invoice copies also do); the same
+/// certificate number and invoice number cannot be claimed twice (as the FA procedure; 2026-11-20 to 2026-12-29 the invoice number
+/// alone was refused); TU: the picture and the invoice required,
 /// the CA certificate optional; the bank account and the cancelled cheque (up to 3 files) of the standard bank block.
 /// </para>
 /// </summary>
@@ -27,9 +28,9 @@ public static class SchemeTemplates
     /// <summary>
     /// The templates' version. A built-in scheme stored with a lower <see cref="SchemeDefinition.TemplateVersion"/> is brought up
     /// to date by <see cref="Upgrade"/> (2: legacy categories, 3 files per document, unique invoice number, amounts from 0.01,
-    /// the scheme's own texts).
+    /// the scheme's own texts; 3: whole-number marks; 4: the FA invoice number is refused only with the same certificate number).
     /// </summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     private static readonly IReadOnlyList<string> PaymentModes = ["Offline", "Online"];
 
@@ -48,8 +49,8 @@ public static class SchemeTemplates
     private static FormField Doc(string key, string label, bool required, bool checks = true) =>
         new() { Key = key, Label = label, Type = "document", Required = required, MaxFiles = SchemeRules.MaxFilesPerField, AssessorChecks = checks };
 
-    private static FormField Text(string key, string label, int max, bool required = true, bool checks = false, bool unique = false) =>
-        new() { Key = key, Label = label, Type = "text", MaxLength = max, Required = required, AssessorChecks = checks, Unique = unique };
+    private static FormField Text(string key, string label, int max, bool required = true, bool checks = false, string? uniqueWith = null) =>
+        new() { Key = key, Label = label, Type = "text", MaxLength = max, Required = required, AssessorChecks = checks, Unique = uniqueWith is not null, UniqueWith = uniqueWith };
 
     public static SchemeDefinition FinancialAssistance(string code = "FA_LIKE") => new()
     {
@@ -89,7 +90,7 @@ public static class SchemeTemplates
                     [
                         new() { Key = "certificate_name_copy", Label = "Name of Certificate", Type = "copy", CopyOf = "certificate.certificate_name", Required = false },
                         new() { Key = "supplier_copy", Label = "Agency/Supplier", Type = "copy", CopyOf = "certificate.agency", Required = false },
-                        Text("invoice_no", "Invoice/Bill No.", 50, checks: true, unique: true),
+                        Text("invoice_no", "Invoice/Bill No.", 50, checks: true, uniqueWith: "certificate.certificate_no"),
                         new() { Key = "invoice_date", Label = "Invoice/Bill Date", Type = "date", DateMin = "date:1990-01-01", DateMax = "today", AssessorChecks = true },
                         new() { Key = "amount_paid", Label = "Amount Paid", Type = "amount", Min = MinAmount, Max = SchemeRules.AmountCeiling, IsClaim = true, AssessorChecks = true },
                         new() { Key = "payment_mode", Label = "Mode of Payment", Type = "choice", Options = PaymentModes },
@@ -162,19 +163,25 @@ public static class SchemeTemplates
     /// the template's unique marks added, the template's smallest amount where the field still had the old one (1). The FA
     /// document rule's old message is replaced; the disclaimer, instructions and declaration are filled from the template when
     /// the scheme has none. A scheme already at the version (or not built-in) is returned as it is.
+    /// <para>
+    /// Version 4 (2026-12-29) only adds the template's <see cref="FormField.UniqueWith"/>: what versions 2 and 3 brought is not
+    /// applied again to a scheme that already had it, so an Admin's later change (fewer files, a tick removed) stays.
+    /// </para>
     /// </summary>
     public static SchemeDefinition Upgrade(SchemeDefinition stored)
     {
         if (stored.TemplateVersion >= Version || BuiltInTemplate(stored.Code) is not { } template) return stored;
+        var early = stored.TemplateVersion < 3;
         var sections = stored.Form.Sections.Select(s =>
         {
             var ts = template.Form.Sections.FirstOrDefault(x => x.Key == s.Key);
             if (ts is null) return s;
             return s with
             {
-                Fields = s.Fields.Select(f => ts.Fields.FirstOrDefault(x => x.Key == f.Key && x.Type == f.Type) is { } tf ? Fix(f, tf) : f).ToList(),
+                Fields = s.Fields.Select(f => ts.Fields.FirstOrDefault(x => x.Key == f.Key && x.Type == f.Type) is { } tf ? Pair(early ? Fix(f, tf) : f, tf) : f).ToList(),
             };
         }).ToList();
+        if (!early) return stored with { TemplateVersion = Version, Form = stored.Form with { Sections = sections } };
         var rules = stored.Form.Rules.Select(r => r.Message == FaRuleMessageV1 ? r with { Message = FaRuleMessage } : r).ToList();
         return stored with
         {
@@ -184,6 +191,8 @@ public static class SchemeTemplates
             Declaration = string.IsNullOrWhiteSpace(stored.Declaration) ? template.Declaration : stored.Declaration,
             Form = stored.Form with { Sections = sections, Rules = rules },
         };
+
+        static FormField Pair(FormField f, FormField t) => t.UniqueWith is null || f.UniqueWith is not null ? f : f with { UniqueWith = t.UniqueWith };
 
         static FormField Fix(FormField f, FormField t) => f with
         {

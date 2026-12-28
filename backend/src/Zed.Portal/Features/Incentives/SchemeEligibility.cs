@@ -79,14 +79,14 @@ public static class SchemeEligibility
         "WHERE F.Category IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.AssessmentFee O WHERE O.SpecialCategory = F.Category AND O.SubsidyOff = 1)) AS Categories " +
         "FROM dbo.Msme M WHERE M.ZedId = @ZedId;";
 
-    /// <summary>The unit's Financial Assistance applications before the framework (not rejected), with the invoice numbers used.</summary>
+    /// <summary>The unit's Financial Assistance applications before the framework (not rejected), with the certificate and invoice numbers used.</summary>
     internal const string LegacyFaSql =
-        "SELECT Id, CertificationType AS Level, VerificationStatus, CreatedDate AS CreatedOn, InvoiceNo FROM dbo.FinancialAssistance " +
+        "SELECT Id, CertificationType AS Level, VerificationStatus, CreatedDate AS CreatedOn, InvoiceNo, CertficateNumber AS CertificateNo FROM dbo.FinancialAssistance " +
         "WHERE ZedId = @ZedId AND SchemeCode IS NULL AND ISNULL(VerificationStatus, 1) <> 5;";
 
     /// <summary>The unit's consultant-recommended Technology Upgradation applications (ZED_CONSULTANT; not rejected; drafts included).</summary>
     internal const string LegacyTuSql =
-        "SELECT Id, CertificationType AS Level, VerificationStatus, CreatedDate AS CreatedOn, CAST(NULL AS varchar(50)) AS InvoiceNo " +
+        "SELECT Id, CertificationType AS Level, VerificationStatus, CreatedDate AS CreatedOn, CAST(NULL AS varchar(50)) AS InvoiceNo, CAST(NULL AS varchar(50)) AS CertificateNo " +
         "FROM ZED_CONSULTANT.dbo.FinancialAssistance WHERE ZedId = @ZedId AND ISNULL(VerificationStatus, 0) <> 5 AND ISNULL(TechUpgradeStatus, 0) <> 7;";
 
     public sealed record CertifiedRow(string? Certification, string? CertNo, DateTime? CertifiedOn, string? Phase);
@@ -94,15 +94,15 @@ public static class SchemeEligibility
     public sealed record UnitRow(string? EnterpriseType, string? TwoDigitActivity, DateTime? RegisteredOn, string? Categories = null);
 
     /// <summary>A legacy application row (<see cref="LegacyFaSql"/> / <see cref="LegacyTuSql"/>).</summary>
-    public sealed record LegacyRow(int Id, string? Level, int? VerificationStatus, DateTime? CreatedOn, string? InvoiceNo);
+    public sealed record LegacyRow(int Id, string? Level, int? VerificationStatus, DateTime? CreatedOn, string? InvoiceNo, string? CertificateNo);
 
     /// <summary>A legacy FA / TU application of the unit (not rejected): its level, when it was made, paid or in progress.</summary>
-    public sealed record LegacyClaim(int Id, string? Level, DateTime? CreatedOn, bool Paid, string? InvoiceNo = null)
+    public sealed record LegacyClaim(int Id, string? Level, DateTime? CreatedOn, bool Paid, string? InvoiceNo = null, string? CertificateNo = null)
     {
         public bool InProgress => !Paid;
 
         public static LegacyClaim Of(LegacyRow r) =>
-            new(r.Id, LevelRegistry.Canonical(r.Level) ?? r.Level?.Trim(), r.CreatedOn, r.VerificationStatus == 6, r.InvoiceNo?.Trim());
+            new(r.Id, LevelRegistry.Canonical(r.Level) ?? r.Level?.Trim(), r.CreatedOn, r.VerificationStatus == 6, r.InvoiceNo?.Trim(), r.CertificateNo?.Trim());
     }
 
     /// <summary>Which legacy flow a scheme replaces (its legacy applications count in its claim window).</summary>

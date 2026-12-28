@@ -161,8 +161,8 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
 
     private SchemeDefinition Stored(string code) => SchemeRules.Parse((string)_schemes.Single(s => (string?)s["SchemeCode"] == code)["SchemeJson"]!)!;
 
-    private static object LegacyRow(int id, string level, int? status, DateTime created, string? invoice = null) =>
-        new { Id = id, Level = level, VerificationStatus = status, CreatedOn = (DateTime?)created, InvoiceNo = invoice };
+    private static object LegacyRow(int id, string level, int? status, DateTime created, string? invoice = null, string? certificate = null) =>
+        new { Id = id, Level = level, VerificationStatus = status, CreatedOn = (DateTime?)created, InvoiceNo = invoice, CertificateNo = certificate };
 
     private void Certified(string level, string no, DateTime on, string? phase = null) =>
         _certs.Add(new { Certification = level, CertNo = no, CertifiedOn = on, Phase = phase });
@@ -370,7 +370,7 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
     {
         FaCard();
         Certified("Bronze", "B-1", new DateTime(2026, 1, 10));
-        _legacyFa.Add(LegacyRow(9, "Bronze", 6, new DateTime(2026, 2, 1), "INV-OLD"));
+        _legacyFa.Add(LegacyRow(9, "Bronze", 6, new DateTime(2026, 2, 1), "INV-OLD", "QMS-OLD"));
         var client = await SignInAsync();
         async Task<string?> StateAsync() => (await Json(await client.GetAsync("/api/msme/incentive-schemes"))).GetProperty("fa").GetProperty("scheme").GetProperty("state").GetString();
         Assert.Equal("availed", await StateAsync());
@@ -385,8 +385,9 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         _archived.Add(new { Certification = "Bronze", CertNo = "B-1", CertifiedOn = (DateTime?)new DateTime(2026, 1, 10), Phase = "EXPIRED" });
         Assert.Equal("open", await StateAsync());
 
-        // The legacy invoice number cannot be claimed again (unique field).
+        // The legacy certificate and invoice numbers cannot be claimed together again (2026-12-29: the invoice alone can).
         await Json(await client.PostAsync("/api/msme/incentive-schemes/FA/draft", null));
+        await SaveCertificateAsync(client, "qms-old");
         var invoices = new[] { await UploadAsync(client, "expenditure", 0, "invoice_copy", code: "FA"), await UploadAsync(client, "expenditure", 0, "invoice_copy", code: "FA") };
         var values = new Dictionary<string, string?>
         {
@@ -394,7 +395,10 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         };
         var r = await client.PutAsJsonAsync("/api/msme/incentive-schemes/FA/sections/expenditure", new { values });
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-        Assert.Contains("earlier Financial Assistance application", await r.ProblemTitle());
+        Assert.Contains("earlier Financial Assistance application no. 9", await r.ProblemTitle());
+        await SaveCertificateAsync(client, "QMS-NEW");
+        await Json(await client.PutAsJsonAsync("/api/msme/incentive-schemes/FA/sections/expenditure", new { values }));
+        await SaveCertificateAsync(client, "QMS-OLD");
         // Another value is accepted; two invoice copies satisfy the "at least 2 files" rule without the optional CA certificate.
         values["invoice_no"] = "INV-NEW";
         await Json(await client.PutAsJsonAsync("/api/msme/incentive-schemes/FA/sections/expenditure", new { values }));
@@ -439,7 +443,7 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         Certified("Silver", "S-1", DateTime.Today.AddDays(-10));
         // A paid framework claim of an earlier certificate used INV-9.
         var paid = App(50, "Paid", "Bronze", "B-0", SchemeTemplates.FaCode);
-        paid["FormAnswers"] = new FormAnswers { Sections = new() { ["expenditure"] = [new FormItem { Values = new() { ["invoice_no"] = "INV-9" } }] } }.Serialize();
+        paid["FormAnswers"] = FaAnswers("QMS-9", "INV-9");
         _apps.Add(paid);
         var client = await SignInAsync();
         await Json(await client.PostAsync("/api/msme/incentive-schemes/FA/draft", null));
@@ -450,6 +454,7 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
             ["invoice_no"] = "INV-1", ["invoice_date"] = Day(-3), ["amount_paid"] = "40000", ["payment_mode"] = "Online", ["invoice_copy"] = Files([.. files]),
         };
         var url = "/api/msme/incentive-schemes/FA/sections/expenditure";
+        await SaveCertificateAsync(client, "QMS-9");
         Assert.Equal("\"Copy of Invoice\": up to 3 file(s).", await (await client.PutAsJsonAsync(url, new { values })).ProblemTitle());
         values["invoice_copy"] = Files([.. files.Take(3)]);
         values["invoice_no"] = "inv-9";
@@ -458,6 +463,113 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         var page = await Json(await client.PutAsJsonAsync(url, new { values }));
         Assert.Equal(3, JsonSerializer.Deserialize<string[]>(page.GetProperty("application").GetProperty("answers").GetProperty("sections")
             .GetProperty("expenditure")[0].GetProperty("values").GetProperty("invoice_copy").GetString()!)!.Length);
+    }
+
+    // ----- 2026-12-29 (old-versus-new rule 12): the certificate number and the bill number together -----
+
+    private static string FaAnswers(string certificate, string invoice) => new FormAnswers
+    {
+        Sections = new()
+        {
+            ["certificate"] = [new FormItem { Values = new() { ["certificate_no"] = certificate } }],
+            ["expenditure"] = [new FormItem { Values = new() { ["invoice_no"] = invoice } }],
+        },
+    }.Serialize();
+
+    private async Task SaveCertificateAsync(HttpClient client, string number, bool upload = true) =>
+        await Json(await client.PutAsJsonAsync("/api/msme/incentive-schemes/FA/sections/certificate", new { values = await CertificateAsync(client, number, upload) }));
+
+    private async Task<Dictionary<string, string?>> CertificateAsync(HttpClient client, string number, bool upload) => new()
+    {
+        ["category"] = "Quality", ["certificate_name"] = "ISO 9001", ["agency"] = "Bureau", ["certificate_no"] = number, ["issued_on"] = Day(-5), ["validity"] = "3",
+        ["certificate_copy"] = upload ? Files(await UploadAsync(client, "certificate", 0, "certificate_copy", code: "FA")) : null,
+    };
+
+    [Fact]
+    public async Task The_same_certificate_and_bill_are_refused_until_the_earlier_claim_is_rejected()
+    {
+        FaCard();
+        Certified("Silver", "S-1", DateTime.Today.AddDays(-10));
+        var earlier = App(50, "Paid", "Bronze", "B-0", SchemeTemplates.FaCode);
+        earlier["FormAnswers"] = FaAnswers("QMS-9", "INV-9");
+        _apps.Add(earlier);
+        // A draft never submitted is not a claim: its pair is free.
+        var draft = App(51, "Draft", "Bronze", "B-0", SchemeTemplates.FaCode);
+        draft["FormAnswers"] = FaAnswers("QMS-1", "INV-9");
+        _apps.Add(draft);
+
+        var client = await SignInAsync();
+        const string fa = "/api/msme/incentive-schemes/FA";
+        await Json(await client.PostAsync(fa + "/draft", null));
+        await SaveCertificateAsync(client, "QMS-1");
+        var values = new Dictionary<string, string?>
+        {
+            ["invoice_no"] = " inv-9 ", ["invoice_date"] = Day(-3), ["amount_paid"] = "40000", ["payment_mode"] = "Online",
+            ["invoice_copy"] = Files(await UploadAsync(client, "expenditure", 0, "invoice_copy", code: "FA"), await UploadAsync(client, "expenditure", 0, "invoice_copy", code: "FA")),
+        };
+        // The same bill for another certificate is saved; the certificate then changed to the claimed one is refused at the submission.
+        await Json(await client.PutAsJsonAsync(fa + "/sections/expenditure", new { values }));
+        await SaveCertificateAsync(client, "qms-9");
+        var body = await SubmitBodyAsync(client, "FA");
+        var r = await client.PostAsJsonAsync(fa + "/submit", body);
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal("\"Certificate Number\" qms-9 and \"Invoice/Bill No.\" inv-9 were already used together in your application no. 50. The same two cannot be claimed twice.", await r.ProblemTitle());
+        Assert.Empty(_submits);
+
+        // Rejected: the same pair may be claimed again.
+        earlier["SchemeStatus"] = "Rejected";
+        earlier["VerificationStatus"] = 5;
+        Assert.Equal("Submitted", (await Json(await client.PostAsJsonAsync(fa + "/submit", body))).GetProperty("application").GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task A_correction_never_meets_itself_and_cannot_turn_into_a_claimed_pair()
+    {
+        FaCard();
+        Certified("Silver", "S-1", DateTime.Today.AddDays(-10));
+        var earlier = App(50, "Paid", "Bronze", "B-0", SchemeTemplates.FaCode);
+        earlier["FormAnswers"] = FaAnswers("QMS-9", "INV-1");
+        _apps.Add(earlier);
+        var client = await SignInAsync();
+        const string fa = "/api/msme/incentive-schemes/FA";
+        await Json(await client.PostAsync(fa + "/draft", null));
+        await SaveCertificateAsync(client, "QMS-1");
+        var values = new Dictionary<string, string?>
+        {
+            ["invoice_no"] = "INV-1", ["invoice_date"] = Day(-3), ["amount_paid"] = "40000", ["payment_mode"] = "Online",
+            ["invoice_copy"] = Files(await UploadAsync(client, "expenditure", 0, "invoice_copy", code: "FA"), await UploadAsync(client, "expenditure", 0, "invoice_copy", code: "FA")),
+        };
+        await Json(await client.PutAsJsonAsync(fa + "/sections/expenditure", new { values }));
+        await Json(await client.PostAsJsonAsync(fa + "/submit", await SubmitBodyAsync(client, "FA")));
+
+        var app = _apps.Single(a => (int)a["Id"]! != 50);
+        void Ask(string path)
+        {
+            app["SchemeStatus"] = "Correction";
+            app["CorrectionRound"] = 1;
+            app["CorrectionDueOn"] = DateTime.Today.AddDays(5);
+            app["FormChecks"] = FieldCheck.Serialize(new() { [path] = new("No", "Please check.", 1, "DA1", DateTime.Today) });
+        }
+
+        // The certificate number corrected to one already claimed with this bill: refused when the corrections are sent.
+        Ask("certificate/0/certificate_no");
+        await SaveCertificateAsync(client, "QMS-9", upload: false);
+        var r = await client.PostAsJsonAsync(fa + "/correction", new { });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("application no. 50", await r.ProblemTitle());
+        Assert.Empty(_corrections);
+        // Its own numbers again: accepted.
+        await SaveCertificateAsync(client, "QMS-1", upload: false);
+        await Json(await client.PostAsJsonAsync(fa + "/correction", new { }));
+        Assert.Single(_corrections);
+
+        // Only the amount is asked for: a pair the unit cannot change does not stop the corrections.
+        earlier["FormAnswers"] = FaAnswers("QMS-1", "INV-1");
+        Ask("expenditure/0/amount_paid");
+        values["amount_paid"] = "39000";
+        await Json(await client.PutAsJsonAsync(fa + "/sections/expenditure", new { values }));
+        await Json(await client.PostAsJsonAsync(fa + "/correction", new { }));
+        Assert.Equal(2, _corrections.Count);
     }
 
     [Fact]
@@ -657,9 +769,9 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
     }
 
-    private async Task<SubmitBody> SubmitBodyAsync(HttpClient client) => new(
+    private async Task<SubmitBody> SubmitBodyAsync(HttpClient client, string code = Code) => new(
         new { accountNo = "123456789012", confirmAccountNo = "123456789012", ifscCode = "sbin0001234", branchAddress = "MG Road", bankName = "SBI" },
-        [await UploadAsync(client, "_bank", 0, "cheque")], true, true);
+        [await UploadAsync(client, "_bank", 0, "cheque", code: code)], true, true);
 
     [Fact]
     public async Task Submit_computes_the_claim_and_the_eligible_amount_records_the_documents_and_calls_the_workflow()

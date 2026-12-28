@@ -60,7 +60,9 @@ export function formatBound(b: Bound): string | null {
                   <label><input type="checkbox" id="fd-claim" [(ngModel)]="f.isClaim" /> {{ 'Claim amount (adds up to the claim)' | t: 'staff.incentivesAdmin.field.claim' }}</label>
                 }
                 @if (canBeUnique()) {
-                  <label><input type="checkbox" id="fd-unique" [(ngModel)]="f.unique" /> {{ 'Unique: the value cannot be used again in another application of the unit (e.g. an invoice number)' | t: 'staff.incentivesAdmin.field.unique' }}</label>
+                  <label><input type="checkbox" id="fd-unique" [(ngModel)]="f.unique" />
+                    @if (uniqueWith()) { {{ 'Unique together with "{label}": refused only when both were used in an earlier claim of the unit' | t: 'staff.incentivesAdmin.field.uniqueWith' : { label: uniqueWith() } }} }
+                    @else { {{ 'Unique: the value cannot be used again in another application of the unit (e.g. an invoice number)' | t: 'staff.incentivesAdmin.field.unique' }} }</label>
                 }
               </div>
               @if (f.assessorChecks && onsiteFlow()) {
@@ -165,6 +167,8 @@ export class FieldDialogComponent implements OnInit {
   /** The other fields' keys of the section. */
   readonly takenKeys = input<string[]>([]);
   readonly copyChoices = input<{ value: string; label: string }[]>([]);
+  /** 2026-12-29: the label of the field this one is unique with (FormField.uniqueWith), empty when none. */
+  readonly uniqueWith = input('');
   /** Phase 2: the scheme's flow is Desktop + Onsite (then "Checked at" is asked). */
   readonly onsiteFlow = input(false);
   readonly saved = output<FormField>();
@@ -244,6 +248,7 @@ export class FieldDialogComponent implements OnInit {
       isClaim: f.type === 'amount' && f.isClaim,
       // 2026-11-20 (no duplicate claims): text, number, amount and date fields only.
       unique: UNIQUE_TYPES.includes(f.type) && !!f.unique,
+      uniqueWith: UNIQUE_TYPES.includes(f.type) ? (f.uniqueWith ?? null) : null,
       wholeNumber: f.type === 'number' && !!f.wholeNumber,
       maxFiles: isFile ? (f.maxFiles ?? 1) : null,
       // 5 MB (the most) is the default and not stored.

@@ -186,7 +186,10 @@ agencies separate too, FA moves to the framework, FA card offers all levels).
 **Applicant form and validations ("the current validations")**
 - Units blocked for financial assistance (`IsEligibleForFinancial = 0`) cannot apply to any scheme (`financialBlocked`).
 - `FormField.Unique`: a value may not repeat across the unit's other non-rejected applications of the scheme (FA `invoice_no`,
-  also against legacy FA invoices).
+  also against legacy FA claims).
+- `FormField.UniqueWith` (2026-12-29, template version 4): refused only when that field's value is the same too. FA `invoice_no` is
+  unique with `certificate.certificate_no`: one bill for two certificates and several bills for one certificate are accepted; the same
+  pair is refused within one claim, against the unit's submitted claims that are not rejected, and when a correction is sent.
 - 3 files per document (`MaxFilesPerField`); FA categories Quality / Product / Testing as legacy; the CA certificate stays optional.
 - Per-scheme **Disclaimer / Instructions / Declaration** (scheme editor; empty = the global Texts).
 - Grading must cover every activation level (or "All"), by size Micro / Small / Medium; no grade = no submission.

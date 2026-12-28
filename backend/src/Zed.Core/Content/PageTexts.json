@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14051,
+  "count": 14053,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -89389,6 +89389,20 @@
       ]
     },
     {
+      "key": "staff.incentivesAdmin.editor.fields.uniqueWith",
+      "standard": "Unique with {label}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [
+        "label"
+      ],
+      "files": [
+        "staff/incentives-admin/scheme-editor.html"
+      ]
+    },
+    {
       "key": "staff.incentivesAdmin.editor.fields.wholeNumber",
       "standard": "Whole numbers",
       "kind": "text",
@@ -91729,6 +91743,20 @@
       "page": "incentivesAdmin",
       "pageName": "Incentives admin",
       "placeholders": [],
+      "files": [
+        "staff/incentives-admin/field-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.field.uniqueWith",
+      "standard": "Unique together with \"{label}\": refused only when both were used in an earlier claim of the unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [
+        "label"
+      ],
       "files": [
         "staff/incentives-admin/field-dialog.ts"
       ]

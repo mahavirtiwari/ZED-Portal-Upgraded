@@ -183,6 +183,12 @@ public sealed record FormField
     /// are not rejected (e.g. an invoice number). Text, number, amount or date fields only.
     /// </summary>
     public bool Unique { get; init; }
+    /// <summary>
+    /// 2026-12-29 (the user, old-versus-new rule 12): with <see cref="Unique"/>, the value is refused only when this field's value
+    /// is the same too: a field of the same item, or "section.field" of the entry the item belongs to (as <see cref="CopyOf"/>).
+    /// Financial Assistance: the bill number with its certificate number. Empty (or a field the form no longer has): the value alone.
+    /// </summary>
+    public string? UniqueWith { get; init; }
     /// <summary>2026-11-20 (as the legacy forms, e.g. FA "Validity (years)" 1–100): a number field takes whole numbers only.</summary>
     public bool WholeNumber { get; init; }
 }

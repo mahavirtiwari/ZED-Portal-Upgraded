@@ -283,7 +283,7 @@ public sealed class SchemeApplicantService(
             if (index == list.Count) list.Add(item!); else list[index] = item!;
             answers.Sections[s.Key] = list;
             ApplicantForm.Relink(c.Def.Form, answers, s.Key, before, item!);
-            if (UniqueProblem(UniqueValues(c.Def.Form, answers, s.Key, index), Taken(c, app)) is { } used) return Fail(used);
+            if (DuplicateProblem(c, app, answers, s.Key, index) is { } used) return Fail(used);
             await SaveAnswersAsync(c, app, answers, ct);
             (c, error) = await LoadAsync(zedId, code, ct);
             return c is null ? error!.Value : await PageOfAsync(c, ct);
@@ -416,7 +416,7 @@ public sealed class SchemeApplicantService(
 
             var (clean, problem) = Check(c.Def.Form, answers, ctx);
             if (problem is not null) return Fail(problem);
-            if (UniqueProblem(UniqueValues(c.Def.Form, clean!), Taken(c, app)) is { } used) return Fail(used);
+            if (DuplicateProblem(c, app, clean!) is { } used) return Fail(used);
             // The state refuses a window without a grade (notGraded); checked again so a claim is never stored at Rs. 0.
             if (w.Grade is null) return Fail(ApplicantState.LockedMessage("notGraded", c.Def.Activation));
             var claim = clean!.Claim(c.Def.Form);
@@ -479,6 +479,8 @@ public sealed class SchemeApplicantService(
 
             var (clean, problem) = Check(c.Def.Form, answers, ctx, correction: true);
             if (problem is not null) return Fail(problem);
+            // 2026-12-29: a corrected certificate number can make a pair already claimed (its section's save does not look at the bills).
+            if (DuplicateProblem(c, app, clean!, pairsOnly: true) is { } used) return Fail(used);
             // 2026-12-13 (code review): a corrected amount changes the stored claim and eligible amounts too, as at the submission
             // (the grade stored then); the dashboards, the mails and the page read them.
             var claim = clean!.Claim(c.Def.Form);
@@ -530,17 +532,30 @@ public sealed class SchemeApplicantService(
     }
 
     /// <summary>
+    /// A unique value of the answers (of one item, or of all) already used in the unit's other applications, or a certificate and
+    /// bill given twice in this one. In a correction round a pair the unit cannot change is not asked again.
+    /// </summary>
+    private static string? DuplicateProblem(Ctx c, Row app, FormAnswers answers, string? section = null, int? index = null, bool pairsOnly = false)
+    {
+        var form = c.Def.Form;
+        var pairs = app.Status != SchemeApplications.Correction || PairMayChange(form, NotValidPaths(app));
+        var mine = UniqueValues(form, answers, section, index).Where(u => u.With is null ? !pairsOnly : pairs).ToList();
+        return UniqueProblem(mine, Taken(c, app)) ?? (pairs ? RepeatedPair(form, answers, section) : null);
+    }
+
+    /// <summary>
     /// The values of the scheme's unique fields already used: in the unit's other applications of the scheme that are not
-    /// rejected, and (Financial Assistance) the invoice numbers of its applications made before the framework.
+    /// rejected, and (Financial Assistance) the certificate and invoice numbers of its applications made before the framework.
+    /// A certificate and bill of a draft never submitted were not claimed, so they are not counted (2026-12-29).
     /// </summary>
     private static IEnumerable<TakenValue> Taken(Ctx c, Row app)
     {
         foreach (var other in c.Apps.Where(a => a.Id != app.Id && a.Status != SchemeApplications.Rejected))
-            foreach (var (f, v) in UniqueValues(c.Def.Form, other.Answers))
-                yield return new TakenValue(f.Key, v, $"your application no. {other.Id}");
+            foreach (var u in UniqueValues(c.Def.Form, other.Answers).Where(u => u.With is null || other.Status != SchemeApplications.Draft))
+                yield return new TakenValue(u.Field.Key, u.Value, $"your application no. {other.Id}", u.WithValue);
         if (c.Legacy == LegacyKind.FinancialAssistance)
             foreach (var l in c.Facts.LegacyFa.Where(l => !string.IsNullOrWhiteSpace(l.InvoiceNo)))
-                yield return new TakenValue(LegacyInvoiceField, l.InvoiceNo!, "your earlier Financial Assistance application");
+                yield return new TakenValue(LegacyInvoiceField, l.InvoiceNo!, $"your earlier Financial Assistance application no. {l.Id}", l.CertificateNo);
     }
 
     /// <summary>The application the applicant may change now (the draft of the open window, or one in an open correction round).</summary>

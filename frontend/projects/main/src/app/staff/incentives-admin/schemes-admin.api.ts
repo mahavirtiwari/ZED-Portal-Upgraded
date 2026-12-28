@@ -57,6 +57,8 @@ export interface FormField {
   checkStage?: CheckStage | null;
   /** 2026-11-20: the value cannot repeat across the unit's other applications of the scheme (text, number, amount, date). */
   unique?: boolean;
+  /** 2026-12-29: refused only when this field's value is the same too ("section.field", as copyOf); FA: the bill with its certificate number. */
+  uniqueWith?: string | null;
   /** Whole numbers only (number fields; SchemeDefinition FormField.WholeNumber). */
   wholeNumber?: boolean;
 }

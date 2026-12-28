@@ -22,6 +22,18 @@ public sealed class RowMappingDbTests
         [.. (await db.QuerySqlAsync<IdRow>("SELECT TOP (20) ZedId FROM dbo.MsmeCertifications WHERE CHARINDEX('_', ZedId) = 0 ORDER BY Id DESC;"))
             .Select(r => r.ZedId!.Trim())];
 
+    /// <summary>2026-12-29: the claims made before the framework, now with the certificate number (Financial Assistance and Technology Upgradation).</summary>
+    [Fact]
+    public async Task The_earlier_claims_of_a_unit_read()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs || Db() is not { } db) return;
+        var prefix = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs).InitialCatalog.Replace("ZEDCS_V2_LIVE", "");
+        var args = new { ZedId = "ZEDNONE" };
+        await db.QuerySqlAsync<Zed.Portal.Features.Incentives.SchemeEligibility.LegacyRow>(Zed.Portal.Features.Incentives.SchemeEligibility.LegacyFaSql, args);
+        await db.QuerySqlAsync<Zed.Portal.Features.Incentives.SchemeEligibility.LegacyRow>(
+            ZedDatabaseNames.Map(Zed.Portal.Features.Incentives.SchemeEligibility.LegacyTuSql, prefix), args);
+    }
+
     /// <summary>2026-12-24 (agency audit): the Rejected list's reasons read on main and on Surveillance.</summary>
     [Fact]
     public async Task The_rejection_reasons_of_a_list_read()

@@ -326,14 +326,31 @@ public static class ApplicantForm
         return (new FormAnswers { Sections = result }, null);
     }
 
-    /// <summary>A value already used: the field key, the value and where ("application no. 12").</summary>
-    public sealed record TakenValue(string FieldKey, string Value, string Where);
+    /// <summary>A value already used: the field key, the value, where ("application no. 12") and the value of the field it is unique with.</summary>
+    public sealed record TakenValue(string FieldKey, string Value, string Where, string? WithValue = null);
+
+    /// <summary>
+    /// A unique field's value in the answers; <paramref name="With"/> / <paramref name="WithValue"/>: the field it is unique with
+    /// (<see cref="FormField.UniqueWith"/>, null: the value alone) and that field's value for the same item.
+    /// </summary>
+    public sealed record UniqueValue(FormField Field, string Value, FormField? With = null, string? WithValue = null);
+
+    private static bool SameValue(string? a, string? b) => string.Equals(a?.Trim() ?? "", b?.Trim() ?? "", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The section and field a field is unique with, or null (none, or no longer in the form).</summary>
+    private static (FormSection Section, FormField Field)? PartnerOf(SchemeForm form, FormSection s, FormField f)
+    {
+        if (!f.Unique || f.UniqueWith?.Trim() is not { Length: > 0 } source) return null;
+        var dot = source.IndexOf('.');
+        var section = dot < 0 ? s : form.Sections.FirstOrDefault(x => x.Key == source[..dot]);
+        return section?.Fields.FirstOrDefault(x => x.Key == source[(dot + 1)..] && x != f) is { } partner ? (section, partner) : null;
+    }
 
     /// <summary>
     /// The values of the unique fields (<see cref="FormField.Unique"/>) in the answers: of every counted item (a plain section's
     /// item, an "Add more" section's saved items), or of one item only (<paramref name="section"/> / <paramref name="index"/>).
     /// </summary>
-    public static IEnumerable<(FormField Field, string Value)> UniqueValues(SchemeForm form, FormAnswers answers, string? section = null, int? index = null)
+    public static IEnumerable<UniqueValue> UniqueValues(SchemeForm form, FormAnswers answers, string? section = null, int? index = null)
     {
         foreach (var s in form.Sections.Where(s => section is null || s.Key == section))
         {
@@ -343,20 +360,73 @@ public static class ApplicantForm
             {
                 if (index is { } only ? i != only : s.Repeating && !items[i].Saved) continue;
                 foreach (var f in unique)
-                    if (items[i].Values.GetValueOrDefault(f.Key)?.Trim() is { Length: > 0 } v) yield return (f, v);
+                {
+                    if (items[i].Values.GetValueOrDefault(f.Key)?.Trim() is not { Length: > 0 } v) continue;
+                    if (PartnerOf(form, s, f) is not { } with)
+                    {
+                        yield return new UniqueValue(f, v);
+                        continue;
+                    }
+                    var entry = with.Section.Key == s.Key ? items[i] : SourceItem(form, s, with.Section.Key, items[i], answers);
+                    yield return new UniqueValue(f, v, with.Field, entry?.Values.GetValueOrDefault(with.Field.Key)?.Trim());
+                }
             }
         }
     }
 
-    /// <summary>The first unique value of <paramref name="mine"/> already used elsewhere (same field key, any case), or null.</summary>
-    public static string? UniqueProblem(IEnumerable<(FormField Field, string Value)> mine, IEnumerable<TakenValue> taken)
+    /// <summary>
+    /// The first unique value of <paramref name="mine"/> already used elsewhere (same field key, any case), or null. A field unique
+    /// with another one (<see cref="FormField.UniqueWith"/>) is refused only when both values are the same.
+    /// </summary>
+    public static string? UniqueProblem(IEnumerable<UniqueValue> mine, IEnumerable<TakenValue> taken)
     {
         var list = taken.ToList();
-        foreach (var (f, v) in mine)
-            if (list.FirstOrDefault(t => t.FieldKey == f.Key && string.Equals(t.Value.Trim(), v, StringComparison.OrdinalIgnoreCase)) is { } used)
-                return $"\"{f.Label}\" {v} was already used in {used.Where}. The same value cannot be claimed twice.";
+        foreach (var m in mine)
+            if (list.FirstOrDefault(t => t.FieldKey == m.Field.Key && SameValue(t.Value, m.Value) && (m.With is null || SameValue(t.WithValue, m.WithValue))) is { } used)
+                return string.IsNullOrEmpty(m.WithValue)
+                    ? $"\"{m.Field.Label}\" {m.Value} was already used in {used.Where}. The same value cannot be claimed twice."
+                    : $"{Together(m)} were already used together in {used.Where}. The same two cannot be claimed twice.";
         return null;
     }
+
+    private static string Together(UniqueValue m) => $"\"{m.With!.Label}\" {m.WithValue} and \"{m.Field.Label}\" {m.Value}";
+
+    /// <summary>
+    /// 2026-12-29: the same two values (certificate number and bill number) given twice in one application, or null. Several saved
+    /// entries may share the name an item chooses its entry by (two certificates "ISO 9001"); the item then does not tell which one
+    /// it is for, so as many repeats as such entries with different numbers are accepted.
+    /// </summary>
+    public static string? RepeatedPair(SchemeForm form, FormAnswers answers, string? section = null)
+    {
+        foreach (var s in form.Sections.Where(s => s.Repeating && (section is null || s.Key == section)))
+            foreach (var g in UniqueValues(form, answers, s.Key).Where(u => u.With is not null && !string.IsNullOrEmpty(u.WithValue))
+                         .GroupBy(u => (u.Field.Key, u.Value.ToUpperInvariant(), u.WithValue!.ToUpperInvariant())))
+            {
+                var m = g.First();
+                if (g.Count() > Math.Max(1, NamesakesOf(form, s, m, answers))) return $"{Together(m)} are given twice in this application. Please enter them once.";
+            }
+        return null;
+    }
+
+    /// <summary>How many different values of the partner field the entries have that carry the same link name as <paramref name="m"/>'s entry.</summary>
+    private static int NamesakesOf(SchemeForm form, FormSection s, UniqueValue m, FormAnswers answers)
+    {
+        if (PartnerOf(form, s, m.Field) is not { } with || with.Section.Key == s.Key || !answers.Sections.TryGetValue(with.Section.Key, out var entries)
+            || LinkField(s, with.Section.Key) is not { } link) return 1;
+        var name = link.CopyOf!.Trim()[(with.Section.Key.Length + 1)..];
+        var mine = entries.FirstOrDefault(e => SameValue(e.Values.GetValueOrDefault(with.Field.Key), m.WithValue));
+        return mine is null ? 1 : entries.Where(e => SameValue(e.Values.GetValueOrDefault(name), mine.Values.GetValueOrDefault(name)))
+            .Select(e => e.Values.GetValueOrDefault(with.Field.Key)?.Trim().ToUpperInvariant() ?? "").Distinct().Count();
+    }
+
+    /// <summary>
+    /// Whether a correction round lets the unit change a value that is unique with another one, or that other value
+    /// (<paramref name="notValid"/>: the check paths found not valid). When not, the pair was accepted at the submission and is not asked again.
+    /// </summary>
+    public static bool PairMayChange(SchemeForm form, IReadOnlyCollection<string> notValid) =>
+        form.Sections.Any(s => s.Fields.Any(f => PartnerOf(form, s, f) is { } with
+            && notValid.Any(p => p.StartsWith(s.Key + "/", StringComparison.Ordinal) && p.EndsWith("/" + f.Key, StringComparison.Ordinal)
+                || p.StartsWith(with.Section.Key + "/", StringComparison.Ordinal) && p.EndsWith("/" + with.Field.Key, StringComparison.Ordinal))));
 
     /// <summary>Every stored document of the answers with its place: (path "{section}/{item}/{field}", file name, field label).</summary>
     public static IEnumerable<(string Path, string File, string Label)> Documents(SchemeForm form, FormAnswers answers)

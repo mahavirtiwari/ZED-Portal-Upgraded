@@ -67,6 +67,18 @@ describe('FieldDialogComponent: unique', () => {
     expect(saved).toHaveBeenCalledWith(expect.objectContaining({ key: 'invoice_no', unique: true }));
   });
 
+  it('2026-12-29: says which field the value is unique with, and keeps it', async () => {
+    const fixture = await render({ key: 'invoice_no', label: 'Invoice/Bill No.', type: 'text', required: true, assessorChecks: false, options: [], isClaim: false, unique: true, uniqueWith: 'certificate.certificate_no' });
+    fixture.componentRef.setInput('uniqueWith', 'Certificate Number');
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#fd-unique')!.closest('label')!.textContent).toContain('Unique together with "Certificate Number"');
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+    (el.querySelector('#fd-ok') as HTMLButtonElement).click();
+    expect(saved).toHaveBeenCalledWith(expect.objectContaining({ unique: true, uniqueWith: 'certificate.certificate_no' }));
+  });
+
   it('has no tick for a document, and never stores one', async () => {
     const fixture = await render({ key: 'invoice_copy', label: 'Copy of Invoice', type: 'document', required: true, assessorChecks: false, options: [], isClaim: false, maxFiles: 3, unique: true });
     const el = fixture.nativeElement as HTMLElement;

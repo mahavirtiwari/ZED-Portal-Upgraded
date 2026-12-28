@@ -1,4 +1,6 @@
 ﻿using Zed.Portal.Features.Incentives;
+using Zed.Portal.Features.Incentives.Applicant;
+using static Zed.Portal.Features.Incentives.Applicant.ApplicantForm;
 using static Zed.Portal.Features.Incentives.SchemeEligibility;
 
 namespace Zed.Main.Api.Tests;
@@ -298,8 +300,9 @@ public sealed class SchemeCoreTests
         // The CA certificate stays optional: two invoice copies satisfy the "at least 2" rule.
         Assert.False(fa.Form.Sections[1].Fields.Single(f => f.Key == "ca_certificate").Required);
         Assert.Equal(["ca_certificate", "invoice_copy"], fa.Form.Rules.Single().Fields);
-        // The invoice number cannot be claimed twice; amounts start above 0.
-        Assert.True(fa.Form.Sections[1].Fields.Single(f => f.Key == "invoice_no").Unique);
+        // The invoice number cannot be claimed twice for the same certificate number (2026-12-29); amounts start above 0.
+        var invoice = fa.Form.Sections[1].Fields.Single(f => f.Key == "invoice_no");
+        Assert.Equal((true, "certificate.certificate_no"), (invoice.Unique, invoice.UniqueWith));
         Assert.Equal(0.01m, fa.Form.Sections[1].Fields.Single(f => f.Key == "amount_paid").Min);
         // Each template has its own applicant texts.
         Assert.Contains("Financial Assistance", fa.Disclaimer);
@@ -340,12 +343,93 @@ public sealed class SchemeCoreTests
         Assert.Contains("can be unique", SchemeRules.Problem(badUnique, Levels));
 
         var answers = new FormAnswers { Sections = new() { ["expenditure"] = [new FormItem { Values = new() { ["invoice_no"] = " INV-7 " } }] } };
+        // The Admin's own tick (no second field): the value alone.
+        fa = fa with { Form = fa.Form with { Sections = [fa.Form.Sections[0], s with { Fields = s.Fields.Select(f => f with { UniqueWith = null }).ToList() }] } };
         var mine = Zed.Portal.Features.Incentives.Applicant.ApplicantForm.UniqueValues(fa.Form, answers).ToList();
         Assert.Equal("INV-7", Assert.Single(mine).Value);
         var problem = Zed.Portal.Features.Incentives.Applicant.ApplicantForm.UniqueProblem(mine,
             [new("invoice_no", "inv-7", "your application no. 12")]);
         Assert.Contains("application no. 12", problem);
         Assert.Null(Zed.Portal.Features.Incentives.Applicant.ApplicantForm.UniqueProblem(mine, [new("certificate_no", "INV-7", "x")]));
+    }
+
+    // ----- 2026-12-29 (old-versus-new rule 12): refused only when the certificate number and the bill number are both the same -----
+
+    private static FormAnswers Claim(string[][] certificates, params string?[][] bills) => new()
+    {
+        Sections = new()
+        {
+            ["certificate"] = certificates.Select(c => new FormItem { Saved = true, Values = new() { ["certificate_name"] = c[0], ["certificate_no"] = c[1] } }).ToList(),
+            ["expenditure"] = bills.Select(b => new FormItem { Saved = true, Values = new() { ["certificate_name_copy"] = b[0], ["invoice_no"] = b[1] } }).ToList(),
+        },
+    };
+
+    private static SchemeForm SeveralCertificates()
+    {
+        var form = SchemeTemplates.FinancialAssistance().Form;
+        return form with { Sections = form.Sections.Select(s => s with { Repeating = true, MinItems = 1, MaxItems = 5 }).ToList() };
+    }
+
+    [Fact]
+    public void A_bill_is_refused_only_with_the_certificate_number_it_was_claimed_for()
+    {
+        var form = SchemeTemplates.FinancialAssistance().Form;
+        string? Problem(string cert, string bill, params TakenValue[] taken) =>
+            ApplicantForm.UniqueProblem(ApplicantForm.UniqueValues(form, Claim([["ISO", cert]], ["ISO", bill])), taken);
+        TakenValue used = new("invoice_no", "INV-7", "your application no. 12", "QMS-1");
+
+        // Any case, outer spaces ignored; the message names both numbers and the application.
+        Assert.Equal("\"Certificate Number\" qms-1 and \"Invoice/Bill No.\" inv-7 were already used together in your application no. 12. The same two cannot be claimed twice.",
+            Problem(" qms-1 ", " inv-7", used));
+        Assert.Null(Problem("QMS-2", "INV-7", used));   // the same bill for another certificate
+        Assert.Null(Problem("QMS-1", "INV-8", used));   // another bill for the same certificate
+        Assert.Null(Problem("QMS-1", "INV-7", used with { WithValue = null }));   // an earlier claim without a certificate number
+
+        // A form that no longer has the certificate number: the bill alone, as the plain tick.
+        var without = form with { Sections = [form.Sections[0] with { Fields = form.Sections[0].Fields.Where(f => f.Key != "certificate_no").ToList() }, form.Sections[1]] };
+        Assert.Contains("already used in your application no. 12",
+            ApplicantForm.UniqueProblem(ApplicantForm.UniqueValues(without, Claim([["ISO", "QMS-9"]], ["ISO", "INV-7"])), [used]));
+    }
+
+    [Fact]
+    public void In_one_claim_each_bill_is_compared_with_the_certificate_it_was_entered_for()
+    {
+        var form = SeveralCertificates();
+        string[][] two = [["ISO 9001", "QMS-1"], ["ISO 14001", "EMS-1"]];
+        Assert.Equal([("INV-1", "QMS-1"), ("INV-1", "EMS-1")],
+            ApplicantForm.UniqueValues(form, Claim(two, ["ISO 9001", "INV-1"], ["ISO 14001", "INV-1"])).Select(u => (u.Value, u.WithValue!)));
+
+        // One bill for two certificates, and several bills for one certificate.
+        Assert.Null(ApplicantForm.RepeatedPair(form, Claim(two, ["ISO 9001", "INV-1"], ["ISO 14001", "INV-1"], ["ISO 9001", "INV-2"])));
+        Assert.Contains("are given twice in this application", ApplicantForm.RepeatedPair(form, Claim(two, ["ISO 9001", "INV-1"], ["ISO 9001", " inv-1 "])));
+        // The certificate entered twice with the same number.
+        Assert.Contains("QMS-1", ApplicantForm.RepeatedPair(form, Claim([["ISO 9001", "QMS-1"], ["ISO", "qms-1"]], ["ISO 9001", "INV-1"], ["ISO", "INV-1"])));
+        // Two certificates of the same name: the bill does not tell which one it is for, so one bill for each is accepted, a third is not.
+        string[][] namesakes = [["ISO 9001", "QMS-1"], ["ISO 9001", "QMS-2"]];
+        Assert.Null(ApplicantForm.RepeatedPair(form, Claim(namesakes, ["ISO 9001", "INV-1"], ["ISO 9001", "INV-1"])));
+        Assert.NotNull(ApplicantForm.RepeatedPair(form, Claim(namesakes, ["ISO 9001", "INV-1"], ["ISO 9001", "INV-1"], ["ISO 9001", "INV-1"])));
+    }
+
+    [Fact]
+    public void Version_4_brings_the_pair_and_keeps_what_the_admin_changed_since()
+    {
+        var fa = SchemeTemplates.FinancialAssistance(SchemeTemplates.FaCode);
+        // Stored at version 3: the bill alone; the Admin lowered the files, took the whole-number mark off and emptied the disclaimer.
+        var v3 = fa with
+        {
+            TemplateVersion = 3, Disclaimer = null,
+            Form = fa.Form with { Sections = fa.Form.Sections.Select(s => s with { Fields = s.Fields.Select(f => f with { UniqueWith = null, WholeNumber = false, MaxFiles = f.Type == "document" ? 1 : f.MaxFiles }).ToList() }).ToList() },
+        };
+        var up = SchemeTemplates.Upgrade(v3);
+        var fields = up.Form.Sections.SelectMany(s => s.Fields).ToList();
+        Assert.Equal((4, true, "certificate.certificate_no"), (up.TemplateVersion, fields.Single(f => f.Key == "invoice_no").Unique, fields.Single(f => f.Key == "invoice_no").UniqueWith));
+        Assert.All(fields.Where(f => f.Type == "document"), f => Assert.Equal(1, f.MaxFiles));
+        Assert.False(fields.Single(f => f.Key == "validity").WholeNumber);
+        Assert.Null(up.Disclaimer);
+        // A tick the Admin removed stays removed; the stored form keeps the pair through its JSON.
+        var off = SchemeTemplates.Upgrade(v3 with { Form = v3.Form with { Sections = v3.Form.Sections.Select(s => s with { Fields = s.Fields.Select(f => f with { Unique = false }).ToList() }).ToList() } });
+        Assert.Empty(ApplicantForm.UniqueValues(off.Form, Claim([["ISO", "QMS-1"]], ["ISO", "INV-7"])));
+        Assert.Equal("certificate.certificate_no", SchemeRules.Parse(SchemeRules.Serialize(up))!.Form.Sections[1].Fields.Single(f => f.Key == "invoice_no").UniqueWith);
     }
 
     [Fact]
@@ -429,6 +513,7 @@ public sealed class SchemeCoreTests
         Assert.Equal(["Quality", "Product", "Testing", "Calibration"], fields.Single(f => f.Key == "category").Options);
         Assert.All(fields.Where(f => f.Type == "document"), f => Assert.Equal(3, f.MaxFiles));
         Assert.True(fields.Single(f => f.Key == "invoice_no").Unique);
+        Assert.Equal("certificate.certificate_no", fields.Single(f => f.Key == "invoice_no").UniqueWith);
         Assert.Equal(0.01m, fields.Single(f => f.Key == "amount_paid").Min);
         Assert.DoesNotContain("(at least 2 files).", up.Form.Rules[0].Message);
         // Kept: the Admin's name, label, grading and instructions; filled: the missing texts.

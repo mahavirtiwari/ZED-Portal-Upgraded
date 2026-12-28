@@ -468,7 +468,10 @@ export class SchemeEditorPage implements HasUnsavedChanges {
     if (e.isNew) this.fresh.add(f);
     const old = e.index >= 0 ? e.section.fields[e.index] : null;
     e.section.fields = e.index < 0 ? [...e.section.fields, f] : e.section.fields.map((x, n) => (n === e.index ? f : x));
-    if (old && old.key !== f.key) this.renameInRules(d, old.key, f.key);
+    if (old && old.key !== f.key) {
+      this.renameInRules(d, old.key, f.key);
+      this.renameInUniqueWith(d, e.section, old.key, f.key);
+    }
     if (old && (old.type === 'document' || old.type === 'photo') && f.type !== 'document' && f.type !== 'photo') this.dropFromRules(d, new Set([f.key]));
     this.fieldEdit.set(null);
   }
@@ -508,6 +511,21 @@ export class SchemeEditorPage implements HasUnsavedChanges {
 
   private dropFromRules(d: SchemeDefinition, keys: Set<string>): void {
     for (const r of d.form.rules) r.fields = r.fields.filter((k) => !keys.has(k));
+  }
+
+  /** 2026-12-29: the label of the field a unique field is unique with (its own section's, or "section.field"), empty when none. */
+  protected uniqueWith(d: SchemeDefinition, s: FormSection, f: FormField): string {
+    const [first, second] = (f.uniqueWith ?? '').split('.');
+    const section = second ? d.form.sections.find((x) => x.key === first) : s;
+    return section?.fields.find((x) => x.key === (second || first))?.label ?? '';
+  }
+
+  private renameInUniqueWith(d: SchemeDefinition, s: FormSection, from: string, to: string): void {
+    for (const x of d.form.sections)
+      for (const f of x.fields) {
+        if (f.uniqueWith === `${s.key}.${from}`) f.uniqueWith = `${s.key}.${to}`;
+        else if (x === s && f.uniqueWith === from) f.uniqueWith = to;
+      }
   }
 
   private renameInRules(d: SchemeDefinition, from: string, to: string): void {
