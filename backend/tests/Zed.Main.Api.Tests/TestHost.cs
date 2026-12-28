@@ -190,7 +190,22 @@ public sealed class FakeSql : ISqlExecutor
         // their agencies no PO, so the test database has the Admin's rule off. PoRequiredTests turns it on (removes these rows).
         [Zed.Portal.Features.Staff.Expenditure.ExpenditureCountRules.MainSql] = PoRuleOff,
         [Zed.Portal.Features.Staff.Expenditure.ExpenditureCountRules.FromConsultancySql] = PoRuleOff,
+        // 2026-12-29: every unit registered a month ago, its joining reward not used (the reward ends 1 year after registration).
+        [Zed.Core.Payments.JoiningRewardSwitch.UnitSql] = _ => [RewardUnit(Zed.Core.Payments.JoiningRewardSwitch.Today.AddMonths(-1))],
     };
+
+    /// <summary>The unit's row of the joining reward's 1 year (JoiningRewardSwitch.UnitSql): registered late on that day.</summary>
+    public static object RewardUnit(DateOnly? registered, bool used = false) =>
+        new { RegisteredOn = registered?.ToDateTime(new TimeOnly(23, 30)), Used = used ? 1 : 0 };
+
+    /// <summary>The rows of a portal's joining reward rule in dbo.V4Settings; a null value has no row.</summary>
+    public static IEnumerable<object> RewardRule(string? enabled = null, DateOnly? from = null, DateOnly? to = null) =>
+        new (string Key, string? Value)[]
+        {
+            (Zed.Core.Payments.JoiningRewardSwitch.EnabledKey, enabled),
+            (Zed.Core.Payments.JoiningRewardSwitch.FromKey, from?.ToString("yyyy-MM-dd")),
+            (Zed.Core.Payments.JoiningRewardSwitch.ToKey, to?.ToString("yyyy-MM-dd")),
+        }.Where(r => r.Value is not null).Select(r => (object)new { SettingKey = r.Key, SettingValue = r.Value }).ToList();
 
     /// <summary>The settings read: "false" for the two purchase order rules (off), nothing for any other setting.</summary>
     public static IEnumerable<object> PoRuleOff(object? args) =>

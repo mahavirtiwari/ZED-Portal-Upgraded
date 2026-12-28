@@ -358,7 +358,7 @@ public sealed partial class ConsultancyMobilePaymentController(
         var sets = await db.QueryProcMultipleAsync("SP_CONSULTANCY_MSME_GET_PAYMENT_DETAILS", new { ZedId = zedId, Certification = level }, ct);
         if (sets.Count < FeeSetNames.Length) return LegacyContent(LegacyResults.DataSetJson(NoFees, FeeSetNames));
         // 2026-12-03: the Consultancy portal's joining reward switch (as the certification fee list).
-        var rewardOn = await ConsultancyFees.RewardOnAsync(db, HttpContext.RequestServices, log, ct);
+        var rewardOn = (await ConsultancyFees.RewardAsync(db, HttpContext.RequestServices, log, zedId, ct)).Available;
         return LegacyContent(LegacyResults.DataSetJson(MobilePaymentController.WithRewardSwitch(sets, rewardOn), MobilePaymentController.FeeListNames));
     }
 
@@ -388,7 +388,7 @@ public sealed partial class ConsultancyMobilePaymentController(
 
         var fees = await ConsultancyFees.LoadAsync(db, zedId, level, ct);
         var useReward = IsYes(model.UseCoupon);
-        if (useReward && !await ConsultancyFees.RewardOnAsync(db, HttpContext.RequestServices, log, ct)) return (null, JoiningRewardSwitch.OffMessage);
+        if (useReward && (await ConsultancyFees.RewardAsync(db, HttpContext.RequestServices, log, zedId, ct)).Refusal is { } rewardRefused) return (null, rewardRefused);
         if (useReward && !fees.RewardAvailable) return (null, "The joining reward is not available.");
         var fee = useReward ? fees.WithReward : fees.WithoutReward;
         if (fee is null) return (null, "Fee details are not available for this milestone.");

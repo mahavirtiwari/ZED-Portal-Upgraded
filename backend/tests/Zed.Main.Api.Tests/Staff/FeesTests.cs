@@ -570,13 +570,14 @@ public sealed class FeesTests : IDisposable
         Assert.Equal("0", FakeSql.Arg(saved.Args, "SettingValue"));
         Assert.Equal("ADMIN1", FakeSql.Arg(saved.Args, "UpdatedBy"));
 
-        _host.Sql.Queries[JoiningRewardSwitchController.ReadSql] = _ => [new { SettingValue = "0", UpdatedBy = "ADMIN1", UpdatedOn = new DateTime(2026, 12, 3, 9, 30, 0) }];
+        _host.Sql.Queries[JoiningRewardSwitchController.ReadSql] = _ => [new { SettingKey = Zed.Core.Payments.JoiningRewardSwitch.EnabledKey, SettingValue = "0", UpdatedBy = "ADMIN1", UpdatedOn = new DateTime(2026, 12, 3, 9, 30, 0) }];
         json = await admin.GetFromJsonAsync<JsonElement>("/api/staff/fees/joining-reward");
         Assert.False(json.GetProperty("enabled").GetBoolean());
         Assert.Equal("ADMIN1", json.GetProperty("updatedBy").GetString());
 
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/staff/fees/joining-reward", new { enabled = true })).StatusCode);
         Assert.Equal("1", FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name.StartsWith("MERGE dbo.V4Settings", StringComparison.Ordinal)).Args, "SettingValue"));
+        Assert.Equal("off", json.GetProperty("status").GetString());
         // The fee master's own routes are not taken for an enterprise type.
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MASTER_GET_ASSESSMENT_FEE" && FakeSql.Arg(c.Args, "MsmeType") == "joining-reward");
     }

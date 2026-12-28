@@ -143,9 +143,16 @@ export interface OffCategory {
   on: string | null;
 }
 
-/** The portal's joining reward switch (2026-12-03): on unless the Admin switched it off; who changed it last and when (UTC). */
+/**
+ * The portal's joining reward switch (2026-12-03): on unless the Admin switched it off; who changed it last and when (UTC).
+ * 2026-12-29: its effective dates (yyyy-MM-dd, both days kept, null: no limit) and what they mean today.
+ */
 export interface JoiningRewardSwitch {
   enabled: boolean;
+  from: string | null;
+  to: string | null;
+  /** on: applies today; off: switched off; future: on, starts later; ended: on, the last day is over. */
+  status: 'on' | 'off' | 'future' | 'ended';
   updatedBy: string | null;
   updatedOn: string | null;
 }
@@ -266,6 +273,11 @@ export class FeesApi {
   /** Switches the portal's joining reward on or off. */
   switchJoiningReward(enabled: boolean): Observable<MessageResponse> {
     return this.http.put<MessageResponse>('/api/staff/fees/joining-reward', { enabled });
+  }
+
+  /** Saves the joining reward's effective dates (yyyy-MM-dd; null: no limit). */
+  saveJoiningRewardDates(from: string | null, to: string | null): Observable<MessageResponse> {
+    return this.http.put<MessageResponse>('/api/staff/fees/joining-reward/dates', { from, to });
   }
 
   /** The state subsidies (2026-12-24): one setting for the three portals, whichever is chosen. */

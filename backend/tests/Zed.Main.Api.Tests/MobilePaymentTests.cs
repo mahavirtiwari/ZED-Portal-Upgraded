@@ -455,7 +455,7 @@ public sealed class MobilePaymentTests : IDisposable
     public async Task A_switched_off_joining_reward_is_left_out_of_the_fee_lists_and_refused()
     {
         _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => [new { SettingKey = JoiningRewardSwitch.EnabledKey, SettingValue = "0" }];
-        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(Zed.Core.Http.PortalSystem.Surveillance)] = _ => ["0"];
+        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(Zed.Core.Http.PortalSystem.Surveillance)] = _ => FakeSql.RewardRule("0");
 
         var list = await Json(await Client().PostAsync("/Msme/GetPaymentDetailsByType",
             new FormUrlEncodedContent(new Dictionary<string, string> { ["certification"] = "Bronze", ["zedId"] = Me })));
@@ -473,6 +473,28 @@ public sealed class MobilePaymentTests : IDisposable
         Assert.Equal(JoiningRewardSwitch.OffMessage, token.GetProperty("errorMessage").GetString());
         Assert.False(Called("SP_MSME_ZERO_PAYMENT_DETAILS"));
         Assert.False(Called("SP_SURVEILLANCE_MSME_PAYMENT_BASIC_DETAILS"));
+    }
+
+    /// <summary>2026-12-29: 1 year after registration (the anniversary is the last day) the app has no reward and its order is refused.</summary>
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(-1, false)]
+    public async Task The_app_has_the_joining_reward_only_within_1_year_of_registration(int anniversaryInDays, bool offered)
+    {
+        _host.Sql.Queries[JoiningRewardSwitch.UnitSql] = _ => [FakeSql.RewardUnit(JoiningRewardSwitch.Today.AddDays(anniversaryInDays).AddYears(-1))];
+        foreach (var path in new[] { "/Msme/GetPaymentDetailsByType", "/SurveillancePay/GetSurveillancePaymentDetailsByType" })
+        {
+            var list = await Json(await Client().PostAsync(path,
+                new FormUrlEncodedContent(new Dictionary<string, string> { ["certification"] = "Bronze", ["zedId"] = Me })));
+            Assert.Equal(offered, list.GetProperty("WithCoupon").GetArrayLength() > 0);
+            Assert.Equal(offered ? 1 : 0, list.GetProperty("JoiningReward")[0].GetProperty("Enabled").GetInt32());
+        }
+        var zero = await Json(await Client().PostAsync("/Pay/SubmitZeroPaymentDetails", new FormUrlEncodedContent(Request(useCoupon: "Yes", paymentRefId: "11", amount: "0.00"))));
+        Assert.Equal(offered, Called("SP_MSME_ZERO_PAYMENT_DETAILS"));
+        if (offered) return;
+        Assert.Equal(("0", JoiningRewardSwitch.TimeOverMessage), (zero.GetProperty("status").GetString(), zero.GetProperty("errorMessage").GetString()));
+        var token = await Json(await Client().PostAsync("/SurveillancePay/GetToken", new FormUrlEncodedContent(Request(useCoupon: "Yes", paymentRefId: "21"))));
+        Assert.Equal(JoiningRewardSwitch.TimeOverMessage, token.GetProperty("errorMessage").GetString());
     }
 
     [Fact]

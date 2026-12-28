@@ -438,6 +438,11 @@ export type MsmeStatus = BaseServiceResponse & {
   dateOfAvail?: string | null;
   joiningRewardAmount?: string | null;
   isCouponUsed?: boolean | null;
+  /**
+   * 2026-12-29: the joining reward card of My Incentives: false when it is off, or 1 year from the unit's registration is over
+   * and it was not used. Left out by older servers (shown as before).
+   */
+  joiningRewardOn?: boolean | null;
 };
 
 /** A V4 level in the status (MsmeStatus.levels): its details with the level's code, name and assessment mode. */
@@ -562,6 +567,7 @@ export function updateCertificationDetails(local: MsmeStatus, server: MsmeStatus
   local.dateOfAvail = server.dateOfAvail;
   local.joiningRewardAmount = server.joiningRewardAmount;
   local.isCouponUsed = server.isCouponUsed;
+  local.joiningRewardOn = server.joiningRewardOn;
 }
 
 /**

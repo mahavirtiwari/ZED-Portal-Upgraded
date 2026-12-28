@@ -268,7 +268,7 @@ public sealed partial class IncentiveMasterController(
         if (req.Active && string.Equals(key, MsmeDashboardController.JoiningRewardCard, StringComparison.OrdinalIgnoreCase)
             && !await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct))
             return new MessageResponse("Card saved, but MSMEs do not see it yet: the card shows only while the joining reward is switched on " +
-                "(Admin → Master → Payments), and it is off now.");
+                "(Admin → Master → Payments), and it is off, or outside its dates, today.");
         return new MessageResponse(req.Active ? "Card saved. MSMEs see it on their dashboard." : "Card saved. It is hidden from the MSME dashboard.");
     }
 

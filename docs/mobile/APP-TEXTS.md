@@ -37,7 +37,7 @@ switched off; docs/mobile/MSME-APP.md).
 | `app.msme.certification.payment.disclaimer` | Certification payment: disclaimer | DNT:265–272 `disclaimer_paragraph` + `disclaimer_points`; `PaymentDisclaimerFragment` | | Main, Surveillance |
 | `app.msme.certification.payment.instructions` | Certification payment: instructions | DNT:274–280 `payment_instructions`; `PaymentInstructionsFragment` | | Main, Surveillance |
 | `app.msme.payment.joiningReward.note` | Payment: joining reward note | DNT:168 `applicable_only_on_one_certification…`; `fragment_payment_details.xml` | | Main, Surveillance |
-| `app.msme.payment.joiningReward.bronzeNote` | Payment: balance joining reward note (Bronze) | DNT:169–171 `reward_additional_hint`; shown for a Bronze payment only (`PaymentDetailsFragment.kt:254`) | | Main, Surveillance |
+| `app.msme.payment.joiningReward.bronzeNote` | Payment: joining reward note (Bronze; until 2026-12-29 the balance of Rs. 2000) | DNT:169–171 `reward_additional_hint`; shown for a Bronze payment only (`PaymentDetailsFragment.kt:254`) | | Main, Surveillance |
 | `app.msme.payment.success` | Payment: success message | DNT:288 `payment_success_message` (the app replaced `__`); `PaymentResultFragment.kt:73` | `{{Certification}}` (Bronze, Silver, Gold) | Main, Surveillance |
 | `app.msme.payment.failure` | Payment: failure message | DNT:289 `payment_failure_message`; `PaymentResultFragment.kt:87` | | Main, Surveillance |
 | `app.msme.schemes.fa.disclaimer` | Financial Assistance: disclaimer | DNT:300–316 `fin_disclaimer_points`; `FinAssistanceDisclaimerFragment` | | Main |

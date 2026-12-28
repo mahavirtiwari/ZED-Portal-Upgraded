@@ -19,7 +19,7 @@ public static partial class ContentCatalogue
               <li>The applicant has read and understood the requirements of the Certification Level for which the payment is being made and take full responsibility for any non-conformities that may occur during the Certification process.</li>
               <li>The amount once remitted is non-refundable, non-adjustable &amp; non-transferable irrespective of the outcome of the Certification process.</li>
               <li>Submission of relevant documents/evidences/responses in a timely manner is essential and non-conformance to timelines may result in forfeiture of any amount paid.</li>
-              <li>The “Joining Reward” ({{RewardAmount}}) will be unlocked only once and can be applied for any Certification Level. Once availed, the Joining Reward cannot be reverted, reinstated or reused in any manner.</li>
+              <li>The “Joining Reward” ({{RewardAmount}}) will be unlocked only once and can be applied for any Certification Level, within 1 year from the date of registration. Once availed, the Joining Reward cannot be reverted, reinstated or reused in any manner.</li>
               <li>The final payment being made is only the “beneficiary contribution”; the subsidies applicable for this Certification Level is pre-applied.</li>
               <li>Mere submission of relevant payment does not guarantee a Certification. The Certification will only be accorded after completion of due process and closure of all non-conformities, if any, within the stipulated time.</li>
             </ol>
@@ -36,10 +36,11 @@ public static partial class ContentCatalogue
             </ol>
             """),
         App("app.msme.payment.joiningReward.note", "Payment: joining reward note", MsmeApp, MainAndSurveillance,
-            "*Applicable only on one certification (either Bronze or Silver or Gold)"),
-        // Shown by the app for a Bronze payment only.
+            "*Applicable only on one certification (either Bronze or Silver or Gold), within 1 year from the date of registration"),
+        // Shown by the app for a Bronze payment only. 2026-12-29: it promised Rs. 2000/- of the reward for the surveillance after 18
+        // months; the reward is for 1 year from registration only, and is marked used by this payment.
         App("app.msme.payment.joiningReward.bronzeNote", "Payment: balance joining reward note (Bronze)", MsmeApp, MainAndSurveillance,
-            "*The balance joining reward i. e. Rs. 2000/- will be adjusted towards \"Surveillance Assessment\" after 18 months of the certification. The validity of availing the balance joining reward i.e. Rs. 2000/- (cost of surveillance assessment of Bronze) will be till the surveillance is done."),
+            "*The joining reward is used once, on this payment. No balance is kept for the Surveillance Assessment."),
         App("app.msme.payment.success", "Payment: success message", MsmeApp, MainAndSurveillance, """
             <p>Your payment towards ZED Certification is successful.</p>
             <p>You can now start "{{Certification}} Certification" from your Dashboard</p>
@@ -129,7 +130,7 @@ public static partial class ContentCatalogue
         App("app.msme.registration.success", "Registration: success", MsmeApp, Main, """
             <p>Congratulations! You can now avail:</p>
             <ul>
-              <li>Joining reward ({{RewardAmount}}) for ZED Certification</li>
+              <li>Joining reward ({{RewardAmount}}) for ZED Certification, within 1 year from the date of registration</li>
             </ul>
             <p>What next?</p>
             <ul>
@@ -170,9 +171,9 @@ public static partial class ContentCatalogue
         App("app.msme.dashboard.info.myCertifications", "Dashboard: My Certifications information", MsmeApp, Main,
             "<p>Please read the complete instructions and requirements before applying for any Certification Level. These are available under \"My Documents\".</p>"),
         App("app.msme.dashboard.info.myIncentives", "Dashboard: My Incentives information", MsmeApp, Main,
-            "<p>The Joining Reward incentive is available to any applicant which has taken the ZED Pledge. All other incentives &amp; benefits will be activated after attaining the respective Certification Level (Bronze, Silver or Gold). Complete list is available under \"My Documents\".</p>"),
+            "<p>The Joining Reward incentive is available to any applicant which has taken the ZED Pledge, within 1 year from the date of registration. All other incentives &amp; benefits will be activated after attaining the respective Certification Level (Bronze, Silver or Gold). Complete list is available under \"My Documents\".</p>"),
         App("app.msme.incentives.joiningReward.availInfo", "My Incentives: how to avail the joining reward", MsmeApp, Main,
-            "<p>Kindly apply for any of the ZED Certification levels (Bronze, Silver, Gold) to avail Joining Reward</p>"),
+            "<p>Kindly apply for any of the ZED Certification levels (Bronze, Silver, Gold) within 1 year from the date of registration to avail Joining Reward</p>"),
 
         // MSME app: the assessment
         // Not shown by the Bronze surveillance build (its step is switched off there).

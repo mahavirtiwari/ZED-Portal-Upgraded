@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14033,
+  "count": 14043,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -78252,6 +78252,108 @@
       ]
     },
     {
+      "key": "staff.feeStructure.reward.dateOrderError",
+      "standard": "The end date cannot be before the start date.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.datesButton",
+      "standard": "Save Dates",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.datesHint",
+      "standard": "Both days are included. Leave a date blank for no limit. The dates apply only while the joining reward is on.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.endedChip",
+      "standard": "On, but ended",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.endedNote",
+      "standard": "Switched on for {portal}, but it ended on {date}: units no longer see the joining reward and cannot apply it. Payments already made keep their reward.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "portal",
+        "date"
+      ],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.from.label",
+      "standard": "Effective from (optional)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.futureChip",
+      "standard": "On, starts later",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.futureNote",
+      "standard": "Switched on for {portal}, but it starts on {date}. Until then units do not see the joining reward and cannot apply it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "portal",
+        "date"
+      ],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
       "key": "staff.feeStructure.reward.offButton",
       "standard": "Switch Off",
       "kind": "button",
@@ -78331,6 +78433,30 @@
       "key": "staff.feeStructure.reward.title",
       "standard": "Joining reward",
       "kind": "heading",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.to.label",
+      "standard": "Effective to (optional)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.yearNote",
+      "standard": "In every case, a unit can use it only within 1 year from its date of registration. This limit is fixed and cannot be changed here.",
+      "kind": "note",
       "portal": "staff",
       "page": "feeStructure",
       "pageName": "Fee structure",

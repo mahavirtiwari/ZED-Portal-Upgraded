@@ -289,6 +289,20 @@ public sealed class MsmeAppAccountTests : MsmeAppTestBase
         Assert.Equal(1, e.GetProperty("financialAssistanceStatus").GetInt32());
     }
 
+    /// <summary>2026-12-29: the app's Joining Reward card: within 1 year of registration (the anniversary is the last day), or used.</summary>
+    [Theory]
+    [InlineData(0, 0, true)]
+    [InlineData(-1, 0, false)]
+    [InlineData(-1, 1, true)]
+    public async Task GetMsmeStatus_says_whether_the_joining_reward_is_for_the_unit(int anniversaryInDays, int used, bool on)
+    {
+        Host.Sql.Procs["SP_APP_MSME_STATUS"] = _ => FakeSql.Sets([new Dictionary<string, object?> { ["BronzeStatus"] = 0 }]);
+        var registered = Zed.Core.Payments.JoiningRewardSwitch.Today.AddDays(anniversaryInDays).AddYears(-1).ToDateTime(new TimeOnly(23, 30));
+        Host.Sql.Queries[Zed.Core.Payments.JoiningRewardSwitch.UnitSql] = _ => [new { RegisteredOn = registered, Used = used }];
+        var e = await Post("/Msme/GetMsmeStatus", Json($$"""{"userName":"{{ZedId}}","version":"1.0.0"}"""));
+        Assert.Equal(on, e.GetProperty("joiningRewardOn").GetBoolean());
+    }
+
     [Theory]
     // A Bronze with a visit (2026-11-15): Silver's scale (2 desktop, 3 visit, 4 certified), Silver's remote status, mode Site.
     [InlineData(2, 4, "Onsite Assessment", false, 2, "0", "Site")]

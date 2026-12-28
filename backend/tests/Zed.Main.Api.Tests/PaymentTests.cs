@@ -469,7 +469,7 @@ public sealed class PaymentTests : IDisposable
         var switches = await client.GetFromJsonAsync<JsonElement>("/api/msme/payments/joining-reward");
         Assert.Equal((false, true, true), (switches.GetProperty("certification").GetBoolean(), switches.GetProperty("surveillance").GetBoolean(),
             switches.GetProperty("handholding").GetBoolean()));
-        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(global::Zed.Core.Http.PortalSystem.Consultancy)] = _ => ["0"];
+        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(global::Zed.Core.Http.PortalSystem.Consultancy)] = _ => FakeSql.RewardRule("0");
         Assert.False((await client.GetFromJsonAsync<JsonElement>("/api/msme/payments/joining-reward")).GetProperty("handholding").GetBoolean());
 
         // Switched on again ("1"): offered as before.
@@ -479,10 +479,74 @@ public sealed class PaymentTests : IDisposable
         Assert.True(json.GetProperty("joiningRewardOn").GetBoolean());
     }
 
-    /// <summary>The stored switch (main's dbo.V4Settings), with the settings cache emptied.</summary>
-    private async Task SwitchRewardAsync(string value)
+    /// <summary>2026-12-29: on, but only on the Admin's days (both kept); days are counted from today.</summary>
+    [Theory]
+    [InlineData(0, 0, true)]         // from today to today
+    [InlineData(-5, null, true)]
+    [InlineData(null, 5, true)]
+    [InlineData(1, null, false)]     // starts tomorrow
+    [InlineData(null, -1, false)]    // ended yesterday
+    public async Task The_joining_reward_applies_only_on_the_admins_dates(int? from, int? to, bool offered)
     {
-        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => [new { SettingKey = JoiningRewardSwitch.EnabledKey, SettingValue = value }];
+        var client = await SignedInAsync();
+        DateOnly? Day(int? days) => days is { } d ? JoiningRewardSwitch.Today.AddDays(d) : null;
+        await SwitchRewardAsync("1", Day(from), Day(to));
+        await RewardIsAsync(client, offered, JoiningRewardSwitch.OffMessage);
+
+        // Inside the dates but switched off: never.
+        await SwitchRewardAsync("0", Day(from), Day(to));
+        await RewardIsAsync(client, false, JoiningRewardSwitch.OffMessage);
+    }
+
+    /// <summary>
+    /// 2026-12-29: whatever the Admin sets, only within 1 year from the unit's registration (the first anniversary is the last day),
+    /// checked on the page and again at the payment, so a page left open is refused.
+    /// </summary>
+    [Theory]
+    [InlineData(1, true)]      // the anniversary is tomorrow
+    [InlineData(0, true)]      // today
+    [InlineData(-1, false)]    // was yesterday
+    public async Task The_joining_reward_ends_1_year_after_registration(int anniversaryInDays, bool offered)
+    {
+        var client = await SignedInAsync();
+        await SwitchRewardAsync("1", from: null, to: JoiningRewardSwitch.Today.AddYears(5));
+        _host.Sql.Queries[JoiningRewardSwitch.UnitSql] = _ => [FakeSql.RewardUnit(JoiningRewardSwitch.Today.AddDays(anniversaryInDays).AddYears(-1))];
+        await RewardIsAsync(client, offered, JoiningRewardSwitch.TimeOverMessage);
+        Assert.Equal(Me, FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name == JoiningRewardSwitch.UnitSql).Args, "ZedId"));
+        var notes = await client.GetFromJsonAsync<JsonElement>("/api/msme/payments/joining-reward");
+        Assert.All(["certification", "surveillance", "handholding"], n => Assert.Equal(offered, notes.GetProperty(n).GetBoolean()));
+    }
+
+    [Fact]
+    public async Task A_unit_without_a_registration_date_has_no_joining_reward()
+    {
+        var client = await SignedInAsync();
+        _host.Sql.Queries[JoiningRewardSwitch.UnitSql] = _ => [FakeSql.RewardUnit(null)];
+        await RewardIsAsync(client, false, JoiningRewardSwitch.TimeOverMessage);
+    }
+
+    /// <summary>The page offers the reward and the payment takes it, or neither does; without it the payment always goes ahead.</summary>
+    private async Task RewardIsAsync(HttpClient client, bool offered, string refusal)
+    {
+        _host.Sql.Calls.Clear();
+        var json = await client.GetFromJsonAsync<JsonElement>("/api/msme/payments/bronze/options");
+        Assert.Equal(offered, json.GetProperty("rewardAvailable").GetBoolean());
+        Assert.Equal(offered, json.GetProperty("joiningRewardOn").GetBoolean());
+        Assert.Equal(offered ? JsonValueKind.Object : JsonValueKind.Null, json.GetProperty("withReward").ValueKind);
+        var r = await client.PostAsJsonAsync("/api/msme/payments/Bronze/checkout", Choices(reward: true));
+        if (offered) Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        else
+        {
+            Assert.Equal(refusal, await r.ProblemTitle());
+            Assert.DoesNotContain(_host.Sql.Calls, c => c.Name is "SP_MSME_ZERO_PAYMENT_DETAILS" or "SP_MSME_PAYMENT_BASIC_DETAILS");
+            Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/msme/payments/Bronze/checkout", Choices())).StatusCode);
+        }
+    }
+
+    /// <summary>The stored switch (main's dbo.V4Settings), with the settings cache emptied.</summary>
+    private async Task SwitchRewardAsync(string value, DateOnly? from = null, DateOnly? to = null)
+    {
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => FakeSql.RewardRule(value, from, to);
         await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Zed.Core.Data.IPortalSettings>(_host.Services)
             .SetAsync("Test.Unused", null, "TEST");
     }

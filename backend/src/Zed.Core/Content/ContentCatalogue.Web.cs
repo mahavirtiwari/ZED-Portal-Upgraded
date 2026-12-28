@@ -34,7 +34,7 @@ public static partial class ContentCatalogue
             """),
         Web("msme.certification.payment.disclaimer.firstCertification", "Certification payment: disclaimer, points of a first certification", CertificationPayment, Main, """
             <ol start="5">
-              <li>The “Joining Reward” ({{RewardAmount}}) will be unlocked only once and can be applied for any Certification Level. Once availed, the Joining Reward cannot be reverted, reinstated or reused in any manner.</li>
+              <li>The “Joining Reward” ({{RewardAmount}}) will be unlocked only once and can be applied for any Certification Level, within 1 year from the date of registration. Once availed, the Joining Reward cannot be reverted, reinstated or reused in any manner.</li>
               <li>The final payment being made is only the “beneficiary contribution”; the subsidies applicable for this Certification Level is pre-applied.</li>
             </ol>
             """, "RewardAmount"),
@@ -56,8 +56,7 @@ public static partial class ContentCatalogue
             </ol>
             """),
         Web("msme.payment.joiningReward.note", "Certification payment: joining reward note", CertificationPayment, Main, """
-            <p>*Applicable only on one certification (either Bronze or Silver or Gold).</p>
-            <p>** In case of Bronze certification, the balance joining reward i.e. Rs. 2000/- will be adjusted towards "Surveillance Assessment" after 18 months of the certification. The validity of availing the balance joining reward i.e. Rs. 2000/- (cost of surveillance assessment of Bronze) will be till the surveillance is done.</p>
+            <p>*Applicable only on one certification (either Bronze or Silver or Gold), within 1 year from the date of registration.</p>
             """),
 
         // msme/payment/surveillance-payment
@@ -82,7 +81,7 @@ public static partial class ContentCatalogue
             </ol>
             """),
         Web("msme.surveillance.payment.joiningReward.note", "Surveillance payment: joining reward note", SurveillancePayment, Main,
-            "*Applicable only on one certification (either Bronze or Silver or Gold)."),
+            "*Applicable only on one certification (either Bronze or Silver or Gold), within 1 year from the date of registration."),
 
         // msme/payment/consultancy-payment and msme/handholding
         Web("msme.handholding.payment.disclaimer", "Handholding payment: disclaimer", Handholding, Main, """
@@ -105,7 +104,7 @@ public static partial class ContentCatalogue
             </ol>
             """),
         Web("msme.handholding.payment.joiningReward.note", "Handholding payment: joining reward note", Handholding, Main,
-            "*Applicable only on one certification (either Bronze or Silver or Gold)."),
+            "*Applicable only on one certification (either Bronze or Silver or Gold), within 1 year from the date of registration."),
         Web("msme.handholding.steps.1", "Handholding steps: 1", Handholding, Main, """
             <h4>Milestone 1: Baseline Diagnostic Study and Handholding Action Plan</h4>
             <p>Provides a clear understanding of where the MSME stands and a time-bound improvement plan identifying the steps, tools and resources required to achieve the desired objectives.</p>
@@ -199,7 +198,7 @@ public static partial class ContentCatalogue
         Web("msme.login.hero.benefit1.title", "Login: left side, benefit 1 title", Registration, Main, "Up to 80% subsidy"),
         Web("msme.login.hero.benefit1.text", "Login: left side, benefit 1 text", Registration, Main, "On certification cost: micro 80%, small 60%, medium 50%"),
         Web("msme.login.hero.benefit2.title", "Login: left side, benefit 2 title", Registration, Main, "Joining reward"),
-        Web("msme.login.hero.benefit2.text", "Login: left side, benefit 2 text", Registration, Main, "Once, on any certification level"),
+        Web("msme.login.hero.benefit2.text", "Login: left side, benefit 2 text", Registration, Main, "Once, within 1 year of registration"),
         Web("msme.login.hero.benefit3.title", "Login: left side, benefit 3 title", Registration, Main, "Handholding"),
         Web("msme.login.hero.benefit3.text", "Login: left side, benefit 3 text", Registration, Main, "Expert support to reach the next level"),
         Web("msme.login.hero.benefit4.title", "Login: left side, benefit 4 title", Registration, Main, "Incentives"),
@@ -249,7 +248,7 @@ public static partial class ContentCatalogue
         Web("msme.registration.success", "Registration: success", Registration, Main, """
             <strong>Congratulations! You can now avail:</strong>
             <ul>
-              <li>Joining reward ({{RewardAmount}}) for ZED Certification.</li>
+              <li>Joining reward ({{RewardAmount}}) for ZED Certification, within 1 year from the date of registration.</li>
             </ul>
             <strong>What next?</strong>
             <ul>
@@ -294,12 +293,12 @@ public static partial class ContentCatalogue
             """),
         Web("msme.dashboard.info.myIncentives", "Dashboard: My Incentives information", Dashboard, Main, """
             <ul>
-              <li><p>The Joining Reward incentive is available to any applicant which has taken the ZED Pledge. All other incentives &amp; benefits will be activated after attaining the respective Certification Level (Bronze, Silver or Gold). Complete list is available under "My Documents".</p></li>
+              <li><p>The Joining Reward incentive is available to any applicant which has taken the ZED Pledge, within 1 year from the date of registration. All other incentives &amp; benefits will be activated after attaining the respective Certification Level (Bronze, Silver or Gold). Complete list is available under "My Documents".</p></li>
             </ul>
             """),
         Web("msme.dashboard.joiningReward.availInfo", "Dashboard: how to avail the joining reward", Dashboard, Main, """
             <ul>
-              <li><p>Kindly apply for any of the ZED Certification levels (Bronze, Silver, Gold) to avail Joining Reward</p></li>
+              <li><p>Kindly apply for any of the ZED Certification levels (Bronze, Silver, Gold) within 1 year from the date of registration to avail Joining Reward</p></li>
             </ul>
             """),
         Web("msme.dashboard.certificationSteps.1", "Dashboard: certification steps, 1", Dashboard, Main, """

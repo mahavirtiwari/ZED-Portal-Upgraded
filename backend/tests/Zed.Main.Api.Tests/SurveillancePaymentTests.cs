@@ -296,7 +296,7 @@ public sealed class SurveillancePaymentTests : IDisposable
     public async Task A_switched_off_joining_reward_is_not_offered_and_cannot_be_applied()
     {
         var client = await SignedInAsync();
-        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(global::Zed.Core.Http.PortalSystem.Surveillance)] = _ => ["0"];
+        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(global::Zed.Core.Http.PortalSystem.Surveillance)] = _ => FakeSql.RewardRule("0");
 
         var json = await client.GetFromJsonAsync<JsonElement>($"{Api}/bronze/options");
         Assert.False(json.GetProperty("rewardAvailable").GetBoolean());
@@ -306,12 +306,20 @@ public sealed class SurveillancePaymentTests : IDisposable
         var r = await client.PostAsJsonAsync($"{Api}/Bronze/checkout", Choices(reward: true));
         Assert.Equal(JoiningRewardSwitch.OffMessage, await r.ProblemTitle());
         Assert.False(Called("SP_SURVEILLANCE_MSME_ZERO_PAYMENT_DETAILS"));
-        Assert.Contains(_host.Sql.Calls, c => c.Name.Contains("ZED_SURVEILLANCE.dbo.V4Settings", StringComparison.Ordinal)
-                                              && FakeSql.Arg(c.Args, "SettingKey") == JoiningRewardSwitch.EnabledKey);
+        Assert.Contains(_host.Sql.Calls, c => c.Name.Contains("ZED_SURVEILLANCE.dbo.V4Settings", StringComparison.Ordinal));
 
         // On again: offered.
-        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(global::Zed.Core.Http.PortalSystem.Surveillance)] = _ => ["1"];
+        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(global::Zed.Core.Http.PortalSystem.Surveillance)] = _ => FakeSql.RewardRule("1");
         Assert.True((await client.GetFromJsonAsync<JsonElement>($"{Api}/bronze/options")).GetProperty("rewardAvailable").GetBoolean());
+
+        // 2026-12-29: on, but the Admin's end date was yesterday; or the unit's 1 year from registration is over.
+        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(global::Zed.Core.Http.PortalSystem.Surveillance)] = _ => FakeSql.RewardRule("1", to: JoiningRewardSwitch.Today.AddDays(-1));
+        Assert.Equal(JoiningRewardSwitch.OffMessage, await (await client.PostAsJsonAsync($"{Api}/Bronze/checkout", Choices(reward: true))).ProblemTitle());
+        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(global::Zed.Core.Http.PortalSystem.Surveillance)] = _ => FakeSql.RewardRule("1");
+        _host.Sql.Queries[JoiningRewardSwitch.UnitSql] = _ => [FakeSql.RewardUnit(JoiningRewardSwitch.Today.AddYears(-1).AddDays(-1))];
+        Assert.False((await client.GetFromJsonAsync<JsonElement>($"{Api}/bronze/options")).GetProperty("rewardAvailable").GetBoolean());
+        Assert.Equal(JoiningRewardSwitch.TimeOverMessage, await (await client.PostAsJsonAsync($"{Api}/Bronze/checkout", Choices(reward: true))).ProblemTitle());
+        Assert.False(Called("SP_SURVEILLANCE_MSME_ZERO_PAYMENT_DETAILS"));
     }
 
     [Fact]

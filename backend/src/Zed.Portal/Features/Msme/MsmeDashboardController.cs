@@ -73,8 +73,9 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
         public string? UnitCategory { get; init; }
 
         /// <summary>
-        /// 2026-12-03: false while the Admin has switched the ZED Certification joining reward off (Master → Payments): the apply
-        /// flow then leaves out its key point (the payment step gets no reward row from the server).
+        /// 2026-12-03: false while the Admin has switched the ZED Certification joining reward off (Master → Payments; 2026-12-29:
+        /// or today is outside its dates), or the unit's 1 year from registration is over and it has not used the reward: the
+        /// "My Incentives" card is then hidden (the payment step gets no reward row from the server).
         /// </summary>
         public bool JoiningRewardOn { get; init; } = true;
 
@@ -159,7 +160,7 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
         {
             Levels = levels, CertifiedOn = certifiedOn, ValidTill = await ValidTillAsync(certifiedOn, ct), DesktopPath = await DesktopPathAsync(ct),
             UnitCategory = await Staff.Users.UserSectorActivity.UnitCategoryAsync(db, ZedId, log, ct),
-            JoiningRewardOn = await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct),
+            JoiningRewardOn = (await RewardAsync(ct)).CardShown,
             OpenNc = await OpenNcAsync(ct),
             CertifiedAt = await CertifiedAtAsync(ct),
             HeldAt = await HeldAtAsync(ct),
@@ -448,11 +449,15 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
     public async Task<IncentiveCardsResponse> Incentives(CancellationToken ct)
     {
         var all = WithJoiningRewardSwitch(await Zed.Portal.Features.Incentives.CardAmounts.ApplyAsync(await IncentiveCardsAsync(db, log, ct), db, settings, log, ct),
-            await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct));
+            (await RewardAsync(ct)).CardShown);
         // 2026-11-16 (the user): an incentive for Manufacturing or Services only is not shown to an MSME of the other activity.
         var activity = await ActivityAsync(db, ZedId, log, ct);
         return all with { Incentives = all.Incentives.Where(c => IncentiveMasterController.AppliesToActivity(c.ApplicableActivity, activity)).ToList() };
     }
+
+    /// <summary>The certification's joining reward for this unit today (the Admin's switch and dates, 1 year from registration).</summary>
+    private Task<Zed.Core.Payments.JoiningRewardState> RewardAsync(CancellationToken ct) =>
+        Zed.Core.Payments.JoiningRewardSwitch.ForUnitAsync(Zed.Core.Http.PortalSystem.Main, db, settings, log, ZedId, ct);
 
     public sealed record ActivityRow(string? MajorActivityName);
 

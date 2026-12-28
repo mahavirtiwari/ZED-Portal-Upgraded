@@ -124,7 +124,7 @@ entries are **off** in the repository except Certificate_Expiry and AutoMail_Rec
 | Bronze_Surveillance_Job | 02:00 | Surveillance.SP_JOB_FOR_INSERT_BRONZE_SURVEILLANCE_DATA > Main.SP_JOB_TO_SEND_APPLY_FOR_BRONZE_SURVEILLANCE_MAIL > \_REM1 > \_REM2. **Replaced by the V4 "Level surveillance schedule" (0037): do not enable.** |
 | Certificate_Expiry (**on** in the repository since 2026-12-18; must run in production) | 02:15 | Main.SP_JOB_TO_UPDATE_3YEARS_COMPLETED_TO_EXPIRED: EXPIRED by date when the level's validity is over, and clears EXPIRED flags of an older rule (migration 0230). Every update keeps the server's settings and warns when either of these two is off there |
 | DailyRunWebSiteCounts | every 15 min, 06:00–22:00 | Main.SP_DAILY_RUN_WEB_SITE_COUNTS |
-| Deactivating Joining Reward | 00:00 | Main.SP_MSME_DEACTIVATE_JOINING_REWARD (2 retries, 30 min) |
+| Deactivating Joining Reward | 00:00 | Main.SP_MSME_DEACTIVATE_JOINING_REWARD (2 retries, 30 min). **Not needed since 2026-12-29: the portal checks the 1 year from registration itself, at every offer and payment. Keep it off.** |
 | LatestCertificationUpdate | 23:00 | Main.SP_JOB_FOR_UPDATE_LATEST_CERTIFICATION |
 | Silver_Gold_Second_Surveillance_Data_job | 03:30 | Main.SP_JOB_TO_SEND_APPLY_FOR_SECOND_SURVEILLANCE_MAIL > \_REM1 > \_REM2. **Replaced by the V4 "Level surveillance schedule" (0037): do not enable.** |
 | Silver_Gold_Surveillance_Data_job | 00:30 | Surveillance.SP_JOB_FOR_INSERT_SURVEILLANCE_DATA > Main.SP_JOB_TO_SEND_APPLY_FOR_SURVEILLANCE_MAIL > \_REM1 > \_REM2. **Replaced by the V4 "Level surveillance schedule" (0037): do not enable.** |

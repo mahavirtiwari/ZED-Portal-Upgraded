@@ -134,6 +134,24 @@ public sealed class MsmeDashboardTests : IDisposable
         Assert.Empty(Zed.Portal.Features.Msme.MsmeDashboardController.WithJoiningRewardSwitch(new([], []), rewardOn: true).BuiltIn);
     }
 
+    /// <summary>2026-12-29: 1 year after registration the unit no longer sees the reward; one that used it keeps its card.</summary>
+    [Theory]
+    [InlineData(0, false, true)]
+    [InlineData(-1, false, false)]
+    [InlineData(-1, true, true)]
+    public async Task The_joining_reward_card_follows_the_units_1_year(int anniversaryInDays, bool used, bool shown)
+    {
+        _host.Sql.Queries[Zed.Core.Payments.JoiningRewardSwitch.UnitSql] = _ =>
+            [FakeSql.RewardUnit(Zed.Core.Payments.JoiningRewardSwitch.Today.AddDays(anniversaryInDays).AddYears(-1), used)];
+        _host.Sql.Queries[Zed.Portal.Features.Msme.MsmeDashboardController.BuiltInCardsSql] = _ =>
+            [new { Card = "JOINING_REWARD", Title = "Joining Reward", Highlight = "Rs. 10,000/-", Details = "D", Active = true }];
+        _host.Sql.Queries[Zed.Portal.Features.Msme.MsmeDashboardController.IncentiveCardsSql] = _ => [];
+        var client = await SignedInAsync();
+        Assert.Equal(shown, (await client.GetFromJsonAsync<JsonElement>("/api/msme/dashboard")).GetProperty("joiningRewardOn").GetBoolean());
+        var cards = await client.GetFromJsonAsync<JsonElement>("/api/msme/dashboard/incentives");
+        Assert.Equal(shown, Assert.Single(cards.GetProperty("builtIn").EnumerateArray()).GetProperty("active").GetBoolean());
+    }
+
     /// <summary>The names of a SELECT's columns (the alias, else the column), in order.</summary>
     private static List<string> SelectedColumns(string sql)
     {

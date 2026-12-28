@@ -46,7 +46,7 @@ public sealed class MsmePaymentController(
         bool RewardAvailable,
         string? UdyamPan)
     {
-        /// <summary>2026-12-03: false while the Admin has switched the joining reward off (the pages then leave out its notes).</summary>
+        /// <summary>False while the joining reward is not for this unit: switched off or outside its dates (Admin), or 1 year after its registration.</summary>
         public bool JoiningRewardOn { get; init; } = true;
 
         /// <summary>2026-12-23: the state the unit's GSTIN has to start with; null when the unit's state is not known.</summary>
@@ -74,8 +74,9 @@ public sealed class MsmePaymentController(
 
         var (withReward, withoutReward, rewardAvailable, udyamPan) = await LoadOptions(cert, ct);
         if (withoutReward is null) return this.Problem400("Fee details are not available for this certification.");
-        // Admin → Master → Payments: the joining reward switched off for ZED Certification: no with-reward row is offered.
-        var rewardOn = await RewardOnAsync(ct);
+        // Admin → Master → Payments: the joining reward switched off (or outside its dates) for ZED Certification, or the unit's
+        // 1 year from registration over (2026-12-29): no with-reward row is offered.
+        var rewardOn = (await RewardAsync(ct)).Available;
         if (!rewardOn) withReward = null;
         return new OptionsResponse(cert, withReward is null ? null : Pick(withReward), Pick(withoutReward), rewardAvailable && withReward is not null, udyamPan)
         {
@@ -86,7 +87,7 @@ public sealed class MsmePaymentController(
 
     // ----- joining reward switches -----
 
-    /// <summary>The Admin's joining reward switches (Master → Payments) of the three payments, for the pages' notes about it.</summary>
+    /// <summary>Whether the unit may use the joining reward on each of the three payments today, for the pages' notes about it.</summary>
     public sealed record JoiningRewardResponse(bool Certification, bool Surveillance, bool Handholding);
 
     /// <summary>2026-12-03: whether each payment offers the joining reward (<see cref="JoiningRewardSwitch"/>).</summary>
@@ -94,10 +95,12 @@ public sealed class MsmePaymentController(
     public async Task<JoiningRewardResponse> JoiningReward(CancellationToken ct)
     {
         var settings = HttpContext.RequestServices.GetRequiredService<IPortalSettings>();
+        async Task<bool> Available(Zed.Core.Http.PortalSystem portal) =>
+            (await JoiningRewardSwitch.ForUnitAsync(portal, db, settings, log, ZedId, ct)).Available;
         return new JoiningRewardResponse(
-            await JoiningRewardSwitch.IsOnAsync(settings, ct),
-            await JoiningRewardSwitch.IsOnForAsync(Zed.Core.Http.PortalSystem.Surveillance, db, settings, log, ct),
-            await JoiningRewardSwitch.IsOnForAsync(Zed.Core.Http.PortalSystem.Consultancy, db, settings, log, ct));
+            await Available(Zed.Core.Http.PortalSystem.Main),
+            await Available(Zed.Core.Http.PortalSystem.Surveillance),
+            await Available(Zed.Core.Http.PortalSystem.Consultancy));
     }
 
     // ----- GSTIN and PAN -----
@@ -199,7 +202,7 @@ public sealed class MsmePaymentController(
 
         // Fee row and amount, from the database only
         var (withReward, withoutReward, rewardAvailable, udyamPan) = await LoadOptions(cert, ct);
-        if (req.UseReward && !await RewardOnAsync(ct)) return this.Problem400(JoiningRewardSwitch.OffMessage);
+        if (req.UseReward && (await RewardAsync(ct)).Refusal is { } rewardRefused) return this.Problem400(rewardRefused);
         if (req.UseReward && (!rewardAvailable || withReward is null)) return this.Problem400("The joining reward is not available.");
         var fee = req.UseReward ? withReward : withoutReward;
         if (fee is null) return this.Problem400("Fee details are not available for this certification.");
@@ -290,9 +293,9 @@ public sealed class MsmePaymentController(
 
     private string GstinKey(string gstin) => $"gstin-ok:{ZedId}:{gstin}";
 
-    /// <summary>The ZED Certification portal's joining reward switch (<see cref="JoiningRewardSwitch"/>).</summary>
-    private Task<bool> RewardOnAsync(CancellationToken ct) =>
-        JoiningRewardSwitch.IsOnAsync(HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), ct);
+    /// <summary>The ZED Certification portal's joining reward switch and the unit's 1 year from registration (<see cref="JoiningRewardSwitch"/>).</summary>
+    private Task<JoiningRewardState> RewardAsync(CancellationToken ct) =>
+        JoiningRewardSwitch.ForUnitAsync(Zed.Core.Http.PortalSystem.Main, db, HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), log, ZedId, ct);
 
     private async Task<(FeeOption? WithReward, FeeOption? WithoutReward, bool RewardAvailable, string? UdyamPan)> LoadOptions(string cert, CancellationToken ct)
     {

@@ -13,6 +13,7 @@ import {
   type FinancialAssistance,
 } from '../src/financialAssistance';
 import { SCREENS } from '../App';
+import { updateCertificationDetails } from '../src/models';
 import { FakeServer, makeApp } from './helpers/harness';
 import { memoryDb } from './helpers/sqljs';
 import { legacyPhoto, writeLegacyLoginRow, writeLegacyPhotoRows, ZED_ID } from './helpers/legacyFixture';
@@ -142,6 +143,20 @@ describe('My Incentives (MyIncentivesFragment)', () => {
     expect(pressable(r, 'incentive-graded-0').props.disabled).toBe(false);
     await act(async () => pressable(r, 'incentive-financial-assistance').props.onPress());
     expect(r.root.findAll(n => n.props.testID === 'fa-page-0' && typeof n.type === 'string')).toHaveLength(1);
+  });
+});
+
+describe('2026-12-29: the joining reward only within 1 year of registration', () => {
+  it('the card is gone once the server says it does not apply, and stays with an older server', async () => {
+    const app = await signedInApp();
+    const status = app.user!.MsmeDetails!.msmeStatus!;
+    const card = () => render(app, 'Incentives').root.findAll(n => n.props.testID === 'incentive-joining-reward').length;
+    expect(status.joiningRewardOn).toBeUndefined();
+    expect(card()).toBeGreaterThan(0);
+    updateCertificationDetails(status, { ...status, joiningRewardOn: false });
+    expect(card()).toBe(0);
+    updateCertificationDetails(status, { ...status, joiningRewardOn: true });
+    expect(card()).toBeGreaterThan(0);
   });
 });
 

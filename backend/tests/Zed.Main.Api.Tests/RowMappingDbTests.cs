@@ -1191,19 +1191,22 @@ public sealed class RowMappingDbTests
     public async Task The_joining_reward_switch_rows_map()
     {
         if (Db() is not { } db) return;
-        var args = new { SettingKey = Zed.Core.Payments.JoiningRewardSwitch.EnabledKey };
-        await db.QuerySqlAsync<Zed.Portal.Features.Staff.Fees.JoiningRewardSwitchController.SettingRow>(Zed.Portal.Features.Staff.Fees.JoiningRewardSwitchController.ReadSql, args);
         var saved = await db.QuerySqlAsync<Zed.Portal.Features.Staff.Fees.JoiningRewardSwitchController.SettingRow>(
-            "SET NOCOUNT ON; BEGIN TRAN; INSERT INTO dbo.V4Settings (SettingKey, SettingValue, UpdatedBy) VALUES (@SettingKey, N'0', 'TEST'); " +
-            Zed.Portal.Features.Staff.Fees.JoiningRewardSwitchController.ReadSql + " ROLLBACK;", new { SettingKey = "Test.JoiningReward" });
-        Assert.Equal(("0", "TEST"), (Assert.Single(saved).SettingValue, saved[0].UpdatedBy));
+            "SET NOCOUNT ON; BEGIN TRAN; DELETE FROM dbo.V4Settings WHERE SettingKey = @SettingKey; INSERT INTO dbo.V4Settings (SettingKey, SettingValue, UpdatedBy) VALUES (@SettingKey, N'2026-12-29', 'TEST'); " +
+            Zed.Portal.Features.Staff.Fees.JoiningRewardSwitchController.ReadSql + " ROLLBACK;", new { SettingKey = Zed.Core.Payments.JoiningRewardSwitch.FromKey });
+        Assert.Equal("TEST", Assert.Single(saved, r => r is { SettingKey: Zed.Core.Payments.JoiningRewardSwitch.FromKey, SettingValue: "2026-12-29" }).UpdatedBy);
         var catalog = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ZED_TEST_SQL")).InitialCatalog;
         var prefix = catalog.EndsWith("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase) ? catalog[..^"ZEDCS_V2_LIVE".Length] : "";
         foreach (var portal in new[] { Zed.Core.Http.PortalSystem.Consultancy, Zed.Core.Http.PortalSystem.Surveillance })
         {
             var database = Zed.Core.Payments.JoiningRewardSwitch.DatabaseOf(portal);
-            await db.QuerySqlAsync<string>(Zed.Core.Payments.JoiningRewardSwitch.OtherSql(portal).Replace(database + ".", prefix + database + ".", StringComparison.Ordinal), args);
+            await db.QuerySqlAsync<Zed.Core.Data.PortalSettings.SettingRow>(Zed.Core.Payments.JoiningRewardSwitch.OtherSql(portal).Replace(database + ".", prefix + database + ".", StringComparison.Ordinal));
         }
+        // 2026-12-29: the unit's registration date (one row of nulls for an unknown ZED ID).
+        var unitSql = Zed.Core.Payments.JoiningRewardSwitch.UnitSql.Replace("ZEDCS_V2_LIVE.", prefix + "ZEDCS_V2_LIVE.", StringComparison.Ordinal);
+        Assert.Null(Assert.Single(await db.QuerySqlAsync<Zed.Core.Payments.JoiningRewardSwitch.UnitRow>(unitSql, new { ZedId = "NO-SUCH-ID" })).RegisteredOn);
+        foreach (var id in await db.QuerySqlAsync<string>("SELECT TOP (5) ZedId FROM dbo.Msme WHERE ZedId IS NOT NULL AND CreatedDate IS NOT NULL ORDER BY CreatedDate DESC;"))
+            Assert.NotNull(Assert.Single(await db.QuerySqlAsync<Zed.Core.Payments.JoiningRewardSwitch.UnitRow>(unitSql, new { ZedId = id })).RegisteredOn);
     }
 
     /// <summary>2026-12-02: the Allot list's site-stage rows (rejected, or waiting at the agency for the site assessor; ZEDM000005).</summary>

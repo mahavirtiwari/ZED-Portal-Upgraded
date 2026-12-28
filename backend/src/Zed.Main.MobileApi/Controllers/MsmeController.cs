@@ -145,7 +145,7 @@ public sealed partial class MsmeController(
         {
             await BronzeVisitAppStatus.ApplyAsync(db, zedId, loginStatus, withRemote: false, log, ct);
             await CaseFlowAppStatus.ApplyAsync(db, zedId, loginStatus, log, ct);   // 2026-12-18: each card lists its case's steps
-            await ApplyUsedRewardAsync(db, zedId, loginStatus, log, ct);
+            await ApplyRewardAsync(db, HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), zedId, loginStatus, log, ct);
         }
 
         await devices.RememberAsync(MobileApps.Msme, zedId.Length > 0 ? zedId : userName, request.deviceInfo, ClientIp, request.version, ct);
@@ -187,14 +187,16 @@ public sealed partial class MsmeController(
     /// <summary>
     /// 2026-12-18 (Admin review N14): the login and status procedures answer a fixed joiningRewardAmount of 10000; the app shows
     /// the reward the unit really got (the Coupon of the payment it used the reward on), none when it has not used it.
+    /// 2026-12-29: and whether the reward's card is for the unit (JoiningRewardSwitch: the Admin's rule, 1 year from registration).
     /// </summary>
-    internal static async Task ApplyUsedRewardAsync(ISqlExecutor db, string? zedId, MsmeStatus status, ILogger log, CancellationToken ct)
+    internal static async Task ApplyRewardAsync(ISqlExecutor db, IPortalSettings settings, string? zedId, MsmeStatus status, ILogger log, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(zedId)) return;
         try
         {
             var used = (await db.QuerySqlAsync<decimal?>(UsedRewardSql, new { ZedId = zedId }, ct)).FirstOrDefault();
             status.joiningRewardAmount = used is > 0 ? used.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : null;
+            status.joiningRewardOn = (await Zed.Core.Payments.JoiningRewardSwitch.ForUnitAsync(PortalSystem.Main, db, settings, log, zedId.Trim(), ct)).CardShown;
         }
         catch (System.Data.Common.DbException ex)
         {

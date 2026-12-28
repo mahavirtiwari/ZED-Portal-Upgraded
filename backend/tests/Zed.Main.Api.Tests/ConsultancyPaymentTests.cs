@@ -722,22 +722,35 @@ public sealed class ConsultancyPaymentTests : IDisposable
     /// 2026-12-03: the Consultancy portal's joining reward switch (ZED_CONSULTANT's dbo.V4Settings) off: the page is told, a reward
     /// is refused on the web and in the app, and the app's fee list has no WithCoupon row and JoiningReward Enabled 0.
     /// </summary>
-    [Fact]
-    public async Task A_switched_off_joining_reward_is_refused_on_the_web_and_in_the_app()
+    [Theory]
+    [InlineData("off")]
+    [InlineData("ended")]      // 2026-12-29: the Admin's end date was yesterday
+    [InlineData("future")]     // it starts tomorrow
+    [InlineData("year over")]  // on, but the unit registered more than 1 year ago
+    public async Task A_joining_reward_that_does_not_apply_is_refused_on_the_web_and_in_the_app(string why)
     {
-        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(global::Zed.Core.Http.PortalSystem.Consultancy)] = _ => ["0"];
+        var today = JoiningRewardSwitch.Today;
+        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(global::Zed.Core.Http.PortalSystem.Consultancy)] = _ => why switch
+        {
+            "off" => FakeSql.RewardRule("0"),
+            "ended" => FakeSql.RewardRule("1", to: today.AddDays(-1)),
+            "future" => FakeSql.RewardRule("1", from: today.AddDays(1)),
+            _ => FakeSql.RewardRule("1", today.AddDays(-1), today.AddYears(1)),
+        };
+        if (why == "year over") _host.Sql.Queries[JoiningRewardSwitch.UnitSql] = _ => [FakeSql.RewardUnit(today.AddYears(-1).AddDays(-1))];
+        var refusal = why == "year over" ? JoiningRewardSwitch.TimeOverMessage : JoiningRewardSwitch.OffMessage;
         var client = await SignedInAsync();
 
         var options = await client.GetFromJsonAsync<JsonElement>($"{Api}/Silver/options");
         Assert.False(options.GetProperty("joiningRewardOn").GetBoolean());
         Assert.False(options.GetProperty("rewardAvailable").GetBoolean());
         var r = await client.PostAsJsonAsync($"{Api}/Silver/checkout", Choices(reward: true));
-        Assert.Equal(JoiningRewardSwitch.OffMessage, await r.ProblemTitle());
+        Assert.Equal(refusal, await r.ProblemTitle());
 
         var request = AppRequest(amount: "23600.00");
         request["UseCoupon"] = "Yes";
         var app = await Json(await App().CreateClient().PostAsync("/ConsultancyPay/GetToken", new FormUrlEncodedContent(request)));
-        Assert.Equal(("0", JoiningRewardSwitch.OffMessage), (app.GetProperty("status").GetString(), app.GetProperty("errorMessage").GetString()));
+        Assert.Equal(("0", refusal), (app.GetProperty("status").GetString(), app.GetProperty("errorMessage").GetString()));
         Assert.False(Called("SP_CONSULTANCY_MSME_PAYMENT_BASIC_DETAILS"));
 
         var list = await Json(await App().CreateClient().PostAsync("/Msme/GetConsultancyPaymentDetailsByType",

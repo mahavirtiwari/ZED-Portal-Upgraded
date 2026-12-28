@@ -52,7 +52,8 @@ public sealed partial class MobilePaymentController(
     internal static readonly string[] FeeListNames = [.. FeeSetNames, "JoiningReward"];
 
     /// <summary>
-    /// The fee lists as the app gets them: while the Admin has switched the joining reward off, WithCoupon is empty, so an app
+    /// The fee lists as the app gets them: while the joining reward is not for the unit (switched off or outside its dates by the
+    /// Admin, or 1 year after the unit's registration), WithCoupon is empty, so an app
     /// already installed shows no Joining Reward box (it needs a WithCoupon row), and JoiningReward says Enabled 0.
     /// </summary>
     internal static ResultSets WithRewardSwitch(ResultSets sets, bool rewardOn) =>
@@ -304,15 +305,16 @@ public sealed partial class MobilePaymentController(
         if (!m.Surveillance && await Certifications.ClosedByCertificateAsync(db, zedId, cert, ct) is not null)
             return LegacyContent(LegacyResults.DataSetJson(NoFees, FeeSetNames));
         var sets = await db.QueryProcMultipleAsync(m.FeeProc, new { ZedId = zedId, Certification = cert }, ct);
-        return LegacyContent(LegacyResults.DataSetJson(WithRewardSwitch(sets, await RewardOnAsync(m, ct)), FeeListNames));
+        return LegacyContent(LegacyResults.DataSetJson(WithRewardSwitch(sets, (await RewardAsync(m, zedId, ct)).Available), FeeListNames));
     }
 
     // ----- shared checks -----
 
-    /// <summary>The joining reward switch of the module's portal: ZED Certification, or Surveillance (<see cref="JoiningRewardSwitch"/>).</summary>
-    private Task<bool> RewardOnAsync(MobileModule m, CancellationToken ct) =>
-        JoiningRewardSwitch.IsOnForAsync(m.Surveillance ? PortalSystem.Surveillance : PortalSystem.Main, db,
-            HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), log, ct);
+    /// <summary>The joining reward switch of the module's portal (ZED Certification, or Surveillance) and the unit's 1 year from
+    /// registration (<see cref="JoiningRewardSwitch"/>).</summary>
+    private Task<JoiningRewardState> RewardAsync(MobileModule m, string zedId, CancellationToken ct) =>
+        JoiningRewardSwitch.ForUnitAsync(m.Surveillance ? PortalSystem.Surveillance : PortalSystem.Main, db,
+            HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), log, zedId, ct);
 
     /// <summary>
     /// The unit, level and choices from the request, and the fee row chosen here (with or without the
@@ -361,7 +363,7 @@ public sealed partial class MobilePaymentController(
         var withoutReward = sets[1].FirstOrDefault() is { } b ? new FeeOption(b) : null;
         var rewardAvailable = sets[2].FirstOrDefault()?.Text("IsCouponUsed") is "0" or "";
         var useReward = IsYes(model.UseCoupon);
-        if (useReward && !await RewardOnAsync(m, ct)) return (null, JoiningRewardSwitch.OffMessage);
+        if (useReward && (await RewardAsync(m, zedId, ct)).Refusal is { } rewardRefused) return (null, rewardRefused);
         if (useReward && (!rewardAvailable || withReward is null)) return (null, "The joining reward is not available.");
         var fee = useReward ? withReward : withoutReward;
         if (fee is null) return (null, "Fee details are not available for this certification.");

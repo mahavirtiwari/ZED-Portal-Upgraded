@@ -76,7 +76,7 @@ public sealed partial class MsmeRegistrationTests
     /// switched the reward off. It gives the Admin's amount for the unit's size, and says nothing while the switch is off or no fee has one.
     /// </summary>
     [Theory]
-    [InlineData("1", 8000, "Joining reward of Rs. 8,000/- for ZED Certification.")]
+    [InlineData("1", 8000, "Joining reward of Rs. 8,000/- for ZED Certification, within 1 year from the date of registration.")]
     [InlineData("0", 8000, null)]
     [InlineData("1", null, null)]
     public async Task The_registration_mail_follows_the_admins_joining_reward(string stored, int? amount, string? line)

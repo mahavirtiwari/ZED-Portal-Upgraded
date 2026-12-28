@@ -21,13 +21,15 @@ namespace Zed.Portal.Features.Msme;
 /// is Desktop only (Certification Levels), else empty. <c>VisitNote</c>: which levels have a remote or onsite assessment.</item>
 /// <item><c>RewardAmount</c>: the joining reward: what the unit got when it used it, else the largest reward set for the enabled
 /// levels (Master → Payments, Coupon); "Rs. 5,000/-", "Nil" when every row's reward is 0 (production since 2026-12), or
-/// <see cref="RewardUnknown"/> when no row is set or the reward is off.</item>
+/// <see cref="RewardUnknown"/> when no row is set or the reward is off, <see cref="RewardTimeOver"/> when the unit's 1 year is over.</item>
 /// </list>
 /// </summary>
 public static class LevelTextValues
 {
     /// <summary>An amount that cannot be told here (no fee row, no reward set, the reward switched off).</summary>
     public const string RewardUnknown = "as shown at payment";
+    /// <summary>2026-12-29: the reward for a unit that did not use it within 1 year of its registration.</summary>
+    public const string RewardTimeOver = "not applicable now, as 1 year from your registration is over";
     public const string Nil = "Nil";
 
     /// <summary>The values: <paramref name="Common"/> for every text, <paramref name="Levels"/> per level code.</summary>
@@ -153,6 +155,10 @@ public static class LevelTextValues
                 r => r.FirstOrDefault()?.Amount) is > 0 and var used)
             return Rupees(used);
         if (!await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct)) return RewardUnknown;
+        if (zedId is not null && await TryAsync(log, "registration date", () => db.QuerySqlAsync<Zed.Core.Payments.JoiningRewardSwitch.UnitRow>(
+                Zed.Core.Payments.JoiningRewardSwitch.UnitSql, new { ZedId = zedId }, ct), r => r.FirstOrDefault()) is { } registered
+            && !Zed.Core.Payments.JoiningRewardSwitch.InTime(registered.RegisteredOn, Zed.Core.Payments.JoiningRewardSwitch.Today))
+            return RewardTimeOver;
         var type = string.IsNullOrWhiteSpace(enterpriseType) ? null : enterpriseType.Trim();
         var max = await TryAsync(log, "reward", () => db.QuerySqlAsync<AmountRow>(RewardSql, new { EnterpriseType = type }, ct), r => r.FirstOrDefault()?.Amount);
         return max is { } amount ? Rupees(amount) : RewardUnknown;

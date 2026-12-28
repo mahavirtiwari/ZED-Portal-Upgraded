@@ -319,6 +319,15 @@ input[type='file'].form-control::file-selector-button { margin: 0 12px 0 0; marg
 .jr-switch .jr-changed { margin: 4px 0 0; font-size: 12px; color: #5f6f70; overflow-wrap: anywhere; }
 .jr-switch .jr-row > .btn { flex: 0 0 auto; white-space: normal; }
 .jr-switch .jr-alert { margin: 10px 0 0; }
+// 2026-12-29: on, but it starts later (amber); the fixed 1 year line; the effective dates in one row, one below the other on phones.
+.jr-switch.is-later { border-color: #b7791f; }
+.jr-switch .jr-state.is-later { background: #fdf0d5; color: #7a4a05; }
+.jr-switch .jr-year { margin-top: 4px; font-weight: 600; }
+.jr-switch .jr-dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #dfe8e8; }
+.jr-switch .jr-date { flex: 0 1 200px; min-width: 170px; }
+.jr-switch .jr-date .form-label { margin-bottom: 4px; font-size: 13px; }
+.jr-switch .jr-hint { flex: 1 1 100%; margin: 0; font-size: 12px; color: #5f6f70; }
+@media (max-width: 575.98px) { .jr-switch .jr-date { flex: 1 1 100%; } }
 // While it is off, the level cards' "Joining reward ₹ x" chips are greyed and struck through (the rows stay as set, for when it
 // is switched on again); no change to the fee cards' own markup.
 zed-staff-fee-structure:has(.jr-switch.is-off) .lv-reward { background: #eef1f1; color: #7a8889; text-decoration: line-through; }

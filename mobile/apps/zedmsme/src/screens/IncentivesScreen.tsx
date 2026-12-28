@@ -199,7 +199,8 @@ export function IncentivesScreen() {
             </Text>
           ) : null}
           {/* MSME KAWACH was removed (2026-11-06). */}
-          {reward.visible ? (
+          {/* 2026-12-29: and only within 1 year of the unit's registration (or used). */}
+          {reward.visible && status?.joiningRewardOn !== false ? (
             <Incentive
               title={reward.title}
               highlight={reward.highlight}

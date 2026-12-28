@@ -93,6 +93,13 @@ public sealed class MsmeStatus : ServiceResponse
     public string? dateOfAvail { get; set; }
     public string? joiningRewardAmount { get; set; }
     public bool isCouponUsed { get; set; }
+
+    /// <summary>
+    /// 2026-12-29: false while the certification's joining reward is not for the unit (switched off or outside its dates by the
+    /// Admin, or not used within 1 year of its registration): the app hides its "My Incentives" card. Left out when not known.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? joiningRewardOn { get; set; }
 }
 
 public class CertificationDetails

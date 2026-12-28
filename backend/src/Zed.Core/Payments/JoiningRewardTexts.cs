@@ -25,7 +25,9 @@ public static partial class JoiningRewardTexts
         if (Offers.Contains(text.Key)) return text with { Enabled = false };
         var html = RewardItem().Replace(text.Html, "");
         if (html.Length != text.Html.Length) html = EmptyList().Replace(html, "");
-        html = html.Replace("The Joining Reward incentive is available to any applicant which has taken the ZED Pledge. All other incentives", "All incentives", StringComparison.Ordinal);
+        // The second is the wording before 2026-12-29 (an Admin text saved from it).
+        html = html.Replace("The Joining Reward incentive is available to any applicant which has taken the ZED Pledge, within 1 year from the date of registration. All other incentives", "All incentives", StringComparison.Ordinal)
+            .Replace("The Joining Reward incentive is available to any applicant which has taken the ZED Pledge. All other incentives", "All incentives", StringComparison.Ordinal);
         return html.Length == text.Html.Length ? text : text with { Html = html };
     }
 }
