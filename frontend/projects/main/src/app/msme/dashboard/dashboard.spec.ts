@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { setPageTexts } from '../../content/page-text';
+import { BenefitPayment, Benefits } from '../benefits/benefits.api';
 import { DashboardPage } from './dashboard';
 
 const schemeTile = (code: string, state = 'open', more: object = {}) => ({
@@ -18,10 +19,16 @@ const FA_OPEN = { scheme: schemeTile('FA', 'open'), legacy: false };
 /** GET api/msme/incentive-schemes without Admin schemes (the TU card keeps its own rule; the FA card opens its scheme). */
 const NO_SCHEMES = { schemes: [], tu: { direct: false, scheme: null, legacy: false }, fa: FA_OPEN };
 
+const paid = (key: string, code: string, scheme: string, level: string | null, amount: number | null, more: Partial<BenefitPayment> = {}): BenefitPayment =>
+  ({ key, code, scheme, level, category: 'Quality', paidOn: '2025-03-04', reference: `UTR-${key}`, amount, approved: null, ...more });
+
 describe('DashboardPage', () => {
   let fixture: ComponentFixture<DashboardPage>;
   let http: HttpTestingController;
   let el: HTMLElement;
+  /** GET api/msme/benefits. */
+  let benefits: Benefits = { payments: [], running: [], rewards: [] };
+  afterEach(() => { benefits = { payments: [], running: [], rewards: [] }; });
   /** The levels the server charges in full, without subsidy (level-fee-details' fullFee). */
   let fullFee: string[] = [];
   beforeEach(() => { fullFee = []; });
@@ -52,6 +59,7 @@ describe('DashboardPage', () => {
     for (const r of http.match('/api/public/levels')) r.flush(levels);
     for (const r of http.match('/api/msme/dashboard/level-fee-details')) r.flush({ fees: levelFees, fullFee });
     for (const r of http.match('/api/msme/incentive-schemes')) r.flush(schemes);
+    for (const r of http.match('/api/msme/benefits')) r.flush(benefits);
     await settle();
   }
 
@@ -594,6 +602,61 @@ describe('DashboardPage', () => {
     expect(el.querySelector('.uc-facts .uc-level')!.textContent!.trim()).toBe('Gold');
     expect(el.querySelector('.uc-facts')!.textContent).toContain('17 May 2029');
     expect(titles()).toContain('Renew your Gold certificate by 17 May 2029');
+  });
+
+  // 2026-12-29 (old-versus-new rules, row 10): every payment at every level, never only the latest.
+  it('lists every benefit received by level in a pop-up, with the claims in progress and the joining reward apart', async () => {
+    benefits = {
+      payments: [
+        paid('1', 'FA', 'Financial Assistance', 'Bronze', 45000),
+        paid('2', 'FA', 'Financial Assistance', 'Silver', 50000),
+        paid('3', 'TU_DIRECT', 'Technology Upgradation', 'Silver', 268750.5, { approved: 300000, category: 'LED lighting, Solar rooftop' }),
+        paid('4', 'FA', 'Financial Assistance', 'ZEDX', null, { category: null, paidOn: null, reference: null }),
+      ],
+      running: [{ key: '9', code: 'TU_DIRECT', scheme: 'Technology Upgradation', level: 'Gold', status: 'verification', appliedOn: '2026-12-09', amount: 120000 }],
+      rewards: [{ level: 'Bronze', amount: 10000, usedOn: '2024-01-05', fee: 'certification' }],
+    };
+    await render({ BronzeStatus: 6 }, { IsBronzePaymentDone: 1 });
+    const button = el.querySelector('#benefitsReceived') as HTMLButtonElement;
+    expect(button.textContent!.replace(/\s+/g, ' ').trim()).toBe('Benefits received (4)');
+    button.click();
+    await settle();
+    const pop = el.querySelector('.modal-content') as HTMLElement;
+    const text = (e: Element | null) => e!.textContent!.replace(/[\s\u00a0]+/g, ' ').trim();
+    expect(text(pop.querySelector('.bn-total'))).toContain('₹ 3,63,750.50');
+    expect(text(pop.querySelector('.bn-total'))).toContain('4 payments');
+    expect([...pop.querySelectorAll('.bn-level')].map((g) => g.getAttribute('data-level'))).toEqual(['Bronze', 'Silver', 'ZEDX']);
+    const silver = pop.querySelector('[data-level="Silver"]')!;
+    expect(text(silver.querySelector('header'))).toContain('2 payments · ₹ 3,18,750.50');
+    const tu = silver.querySelectorAll('.bn-pay')[1];
+    for (const v of ['Technology Upgradation', '₹ 2,68,750.50', 'Approved ₹ 3,00,000', 'LED lighting, Solar rooftop', '4 Mar 2025', 'UTR-3']) expect(text(tu)).toContain(v);
+    expect(text(silver.querySelectorAll('.bn-pay')[0])).not.toContain('Approved');
+    // The old portal did not record the facts of this one.
+    expect(text(pop.querySelector('[data-level="ZEDX"]')).match(/Not recorded/g)!.length).toBe(4);
+    expect(text(pop.querySelector('.bn-without'))).toBe('No benefit received at: Gold');
+    const rows = [...pop.querySelectorAll('.bn-row')].map(text);
+    expect(rows.length).toBe(2);
+    for (const v of ['Gold', 'Applied on 9 Dec 2026', 'Under verification', 'Eligible amount ₹ 1,20,000']) expect(rows[0]).toContain(v);
+    for (const v of ['Joining Reward', 'Certification fee, 5 Jan 2024', '₹ 10,000', 'Not a bank payment']) expect(rows[1]).toContain(v);
+  });
+
+  it('says when no benefit was received yet, and offers to try again when the list cannot be read', async () => {
+    await render({});
+    const button = el.querySelector('#benefitsReceived') as HTMLButtonElement;
+    expect(button.textContent!.trim()).toBe('Benefits received');
+    button.click();
+    await settle();
+    expect(el.querySelector('.modal-content')!.textContent).toContain('No benefit received yet');
+    const page = fixture.componentInstance as unknown as { benefits: { set(v: null): void }; loadBenefits(): Promise<void> };
+    page.benefits.set(null);
+    const again = page.loadBenefits();
+    http.expectOne('/api/msme/benefits').flush({ title: 'The list could not be read.' }, { status: 500, statusText: 'Error' });
+    await again;
+    await settle();
+    (el.querySelector('.modal-content .alert button') as HTMLButtonElement).click();
+    http.expectOne('/api/msme/benefits').flush({ payments: [], running: [], rewards: [] });
+    await settle();
+    expect(el.querySelector('.modal-content')!.textContent).toContain('No benefit received yet');
   });
 
   it('offers Bronze re-certification to every unit it is enabled for', async () => {

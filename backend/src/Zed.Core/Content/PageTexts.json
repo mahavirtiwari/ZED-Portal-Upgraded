@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14058,
+  "count": 14079,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -11613,6 +11613,388 @@
       ]
     },
     {
+      "key": "msme.dashboard.benefits.appliedOn",
+      "standard": "Applied on {date}",
+      "kind": "note",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.approved",
+      "standard": "Approved {amount}",
+      "kind": "note",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.category",
+      "standard": "Category",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.certificationFee",
+      "standard": "Certification fee",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.date",
+      "standard": "Date of payment",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.eligible",
+      "standard": "Eligible amount {amount}",
+      "kind": "note",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.handholding",
+      "standard": "After handholding",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.handholdingFee",
+      "standard": "Handholding fee",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.missing",
+      "standard": "Not recorded",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.noneText",
+      "standard": "When a benefit is paid to your bank account, its date, amount and payment reference will show here.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.noneTitle",
+      "standard": "No benefit received yet",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.notBank",
+      "standard": "Not a bank payment",
+      "kind": "note",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.other",
+      "standard": "Other benefits",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.payment",
+      "standard": "1 payment",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.payments",
+      "standard": "{n} payments",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.reference",
+      "standard": "Reference no. (UTR)",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.registration",
+      "standard": "After registration",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.reward",
+      "standard": "Joining Reward",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.rewardTitle",
+      "standard": "Taken off your fee",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.runningTitle",
+      "standard": "In progress, not paid yet",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.status.approved",
+      "standard": "Approved, payment awaited",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.status.correction",
+      "standard": "Correction needed",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.status.onHold",
+      "standard": "On hold",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.status.paymentRejected",
+      "standard": "Payment rejected",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.status.qc",
+      "standard": "Quality check",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.status.submitted",
+      "standard": "Submitted",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.status.verification",
+      "standard": "Under verification",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.surveillanceFee",
+      "standard": "Surveillance fee",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.title",
+      "standard": "Benefits received",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/dashboard.html"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.total",
+      "standard": "Total received in your bank account",
+      "kind": "note",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.benefits.without",
+      "standard": "No benefit received at: {levels}",
+      "kind": "note",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "levels"
+      ],
+      "files": [
+        "msme/benefits/benefits.ts"
+      ]
+    },
+    {
       "key": "msme.dashboard.certifications.infoButton",
       "standard": "About certifications",
       "kind": "button",
@@ -12962,18 +13344,6 @@
       ]
     },
     {
-      "key": "msme.dashboard.popup.amountLabel",
-      "standard": "Amount",
-      "kind": "label",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
       "key": "msme.dashboard.popup.applicableLabel",
       "standard": "Applicable for",
       "kind": "label",
@@ -13036,32 +13406,8 @@
       ]
     },
     {
-      "key": "msme.dashboard.popup.availingDateLabel",
-      "standard": "Date of availing",
-      "kind": "label",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
       "key": "msme.dashboard.popup.benefitLabel",
       "standard": "Benefit",
-      "kind": "label",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
-      "key": "msme.dashboard.popup.categoryLabel",
-      "standard": "Certification category",
       "kind": "label",
       "portal": "msme",
       "page": "dashboard",
@@ -13156,30 +13502,6 @@
       ]
     },
     {
-      "key": "msme.dashboard.popup.faNote",
-      "standard": "For system certification, product certification or product testing.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
-      "key": "msme.dashboard.popup.faTitle",
-      "standard": "Financial Assistance",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
       "key": "msme.dashboard.popup.incentivesTitle",
       "standard": "My Incentives",
       "kind": "heading",
@@ -13195,18 +13517,6 @@
       "key": "msme.dashboard.popup.joiningTitle",
       "standard": "Joining Reward",
       "kind": "heading",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
-      "key": "msme.dashboard.popup.levelLabel",
-      "standard": "Level of certification",
-      "kind": "label",
       "portal": "msme",
       "page": "dashboard",
       "pageName": "Dashboard",
@@ -13257,18 +13567,6 @@
       ]
     },
     {
-      "key": "msme.dashboard.popup.referenceLabel",
-      "standard": "Reference no.",
-      "kind": "label",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
       "key": "msme.dashboard.popup.rewardAmountLabel",
       "standard": "Reward amount",
       "kind": "label",
@@ -13284,54 +13582,6 @@
       "key": "msme.dashboard.popup.schemeButton",
       "standard": "Apply on the scheme portal",
       "kind": "button",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
-      "key": "msme.dashboard.popup.technologiesLabel",
-      "standard": "Recommended technologies",
-      "kind": "label",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
-      "key": "msme.dashboard.popup.tuNote",
-      "standard": "For moving towards Zero Effect Solutions.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
-      "key": "msme.dashboard.popup.tuSupportLabel",
-      "standard": "Support",
-      "kind": "label",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
-      "key": "msme.dashboard.popup.tuTitle",
-      "standard": "Technology Upgradation",
-      "kind": "heading",
       "portal": "msme",
       "page": "dashboard",
       "pageName": "Dashboard",
@@ -20912,6 +21162,18 @@
       "key": "msme.incentiveScheme.onHold",
       "standard": "The application is on hold.",
       "kind": "text",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.paid.title",
+      "standard": "Payments received",
+      "kind": "heading",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",

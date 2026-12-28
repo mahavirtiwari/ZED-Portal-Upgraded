@@ -104,9 +104,13 @@
                 <h2 id="myIncTitle">{{ 'My Incentives' | t: 'msme.dashboard.incentives.title' }}</h2>
                 <p>{{ 'Benefits unlocked by your certification level. Apply to avail them.' | t: 'msme.dashboard.incentives.sub' }}</p>
               </div>
-              <button type="button" class="band-link" [attr.aria-label]="'About incentives' | t: 'msme.dashboard.incentives.infoAria'" (click)="open({ kind: 'info', topic: 'MyIncentives' })">
-                <zed-dash-icon name="info" [size]="15" /><span>{{ 'How incentives work' | t: 'msme.dashboard.incentives.infoButton' }}</span>
-              </button>
+              <!-- 2026-12-29 (old-versus-new rules, row 10): every benefit paid, at every level, in a pop-up. -->
+              <div class="band-acts">
+                <button type="button" class="band-link" [attr.aria-label]="'About incentives' | t: 'msme.dashboard.incentives.infoAria'" (click)="open({ kind: 'info', topic: 'MyIncentives' })">
+                  <zed-dash-icon name="info" [size]="15" /><span>{{ 'How incentives work' | t: 'msme.dashboard.incentives.infoButton' }}</span>
+                </button>
+                <button type="button" class="band-btn" id="benefitsReceived" (click)="open({ kind: 'benefits' })">{{ 'Benefits received' | t: 'msme.dashboard.benefits.title' }}@if (benefits()?.payments?.length; as n) { ({{ n }}) }</button>
+              </div>
             </div>
             <div class="band-body">
               <div class="inc-grid">
@@ -134,7 +138,7 @@
   <!-- 2026-11-15 (design approved), head white since 2026-12-10 like every applicant pop-up: the title (with "Availed" once availed), the amount in large type, the facts as
        tiles or rows, and a Close button. -->
   <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="dashPopTitle" (click)="modal.set(null)">
-    <div class="modal-dialog modal-md modal-popup modal-certification-info dash-pop" (click)="$event.stopPropagation()">
+    <div class="modal-dialog modal-md modal-popup modal-certification-info dash-pop" [class.is-wide]="m.kind === 'benefits'" (click)="$event.stopPropagation()">
       <div class="modal-content">
         <div class="modal-header dp-head">
           <h3 class="dp-title" id="dashPopTitle">
@@ -142,8 +146,7 @@
               @case ('apply-info') { {{ '{level} Certification' | t: 'msme.dashboard.popup.levelTitle' : { level: levelName(m.level) } }} }
               @case ('info') { {{ infoTitle(m.topic) }} }
               @case ('joining') { {{ 'Joining Reward' | t: 'msme.dashboard.popup.joiningTitle' }} }
-              @case ('fa') { {{ 'Financial Assistance' | t: 'msme.dashboard.popup.faTitle' }} }
-              @case ('tu') { {{ 'Technology Upgradation' | t: 'msme.dashboard.popup.tuTitle' }} }
+              @case ('benefits') { {{ 'Benefits received' | t: 'msme.dashboard.benefits.title' }} }
               @case ('incentive') { {{ m.card.title }} }
             }
             @if (availed(m.kind)) { <span class="dp-chip">{{ 'Availed' | t: 'msme.dashboard.popup.availedChip' }}</span> }
@@ -197,35 +200,13 @@
                 <div class="dp-text"><zed-text key="msme.dashboard.joiningReward.availInfo" [values]="textValues.common()" /></div>
               }
             }
-            @case ('fa') {
-              @if (is(cert(), 'FinancialAssistanceStatus', 0)) {
-                <div class="dp-amount"><span class="dp-icon" aria-hidden="true">₹</span><div><small>{{ 'Amount' | t: 'msme.dashboard.popup.amountLabel' }}</small><b>{{ rupees(cert()['FaAmount']) }}</b></div></div>
-                <dl class="dp-rows">
-                  <div><dt>{{ 'Level of certification' | t: 'msme.dashboard.popup.levelLabel' }}</dt><dd>{{ cert()['LevelOfCertificationForFa'] }}</dd></div>
-                  <div><dt>{{ 'Date of avail' | t: 'msme.dashboard.popup.availDateLabel' }}</dt><dd>{{ cert()['DateOfFaAvail'] }}</dd></div>
-                  <div><dt>{{ 'Reference no.' | t: 'msme.dashboard.popup.referenceLabel' }}</dt><dd>{{ cert()['FaReferenceNo'] }}</dd></div>
-                  <div><dt>{{ 'Certification category' | t: 'msme.dashboard.popup.categoryLabel' }}</dt><dd>{{ cert()['FaCertificationCategory'] }}</dd></div>
-                </dl>
+            @case ('benefits') {
+              @if (benefits(); as b) {
+                <zed-benefits [data]="b" [levels]="levels()" />
+              } @else if (benefitsError()) {
+                <div class="alert alert-danger mb-0" role="alert">{{ benefitsError() }} <button type="button" class="btn btn-link" (click)="loadBenefits()">{{ 'Try again' | t: 'msme.dashboard.error.retryButton' }}</button></div>
               } @else {
-                @if (card('FINANCIAL_ASSISTANCE')?.highlight; as h) { <div class="dp-amount"><span class="dp-icon" aria-hidden="true">₹</span><div><small>{{ 'Benefit' | t: 'msme.dashboard.popup.benefitLabel' }}</small><b>{{ h }}</b></div></div> }
-                <p class="dp-note">{{ 'For system certification, product certification or product testing.' | t: 'msme.dashboard.popup.faNote' }}</p>
-              }
-            }
-            @case ('tu') {
-              @if (is(cert(), 'TechnologyUpgradationStatus', 0)) {
-                <div class="dp-amount"><span class="dp-icon" aria-hidden="true">₹</span><div><small>{{ 'Amount' | t: 'msme.dashboard.popup.amountLabel' }}</small><b>{{ rupees(cert()['TuAmount']) }}</b></div></div>
-                <dl class="dp-rows">
-                  <div><dt>{{ 'Level of certification' | t: 'msme.dashboard.popup.levelLabel' }}</dt><dd>{{ cert()['LevelOfCertificationForTu'] }}</dd></div>
-                  <div><dt>{{ 'Date of availing' | t: 'msme.dashboard.popup.availingDateLabel' }}</dt><dd>{{ cert()['DateOfTuAvail'] }}</dd></div>
-                  <div><dt>{{ 'Reference no.' | t: 'msme.dashboard.popup.referenceLabel' }}</dt><dd>{{ cert()['TuReferenceNo'] }}</dd></div>
-                </dl>
-                @if (technologies().length) {
-                  <p class="dp-sub">{{ 'Recommended technologies' | t: 'msme.dashboard.popup.technologiesLabel' }}</p>
-                  <ul class="dp-list">@for (t of technologies(); track $index) { <li>{{ t }}</li> }</ul>
-                }
-              } @else {
-                @if (card('TECHNOLOGY_UPGRADATION')?.highlight; as h) { <div class="dp-amount"><span class="dp-icon" aria-hidden="true">₹</span><div><small>{{ 'Support' | t: 'msme.dashboard.popup.tuSupportLabel' }}</small><b>{{ h }}</b></div></div> }
-                <p class="dp-note">{{ 'For moving towards Zero Effect Solutions.' | t: 'msme.dashboard.popup.tuNote' }}</p>
+                <p class="dp-note text-center" role="status">{{ 'Please wait ...' | t: 'msme.dashboard.loading' }}</p>
               }
             }
           }

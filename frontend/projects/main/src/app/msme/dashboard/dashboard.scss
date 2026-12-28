@@ -86,6 +86,9 @@
 .band-cert .band-head { background: linear-gradient(90deg, #8fdc9a, #58bd6c); }
 .band-inc .band-head { background: linear-gradient(90deg, var(--zt-mid), var(--zt-mid2)); }
 .band-link { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+.band-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.band-btn { min-height: 38px; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--zt-dark); color: #fff; font-size: 13.5px; font-weight: 700; }
+.band-btn:hover, .band-btn:focus-visible { background: var(--zt-deep); }
 .band-body { padding: 24px; background: #f8fbfa; border: 1px solid #dde7e8; border-top: 0; border-radius: 0 0 14px 14px; }
 .level-grid { display: grid; grid-template-columns: repeat(var(--levels, 3), minmax(0, 1fr)); gap: 20px; }
 .inc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }

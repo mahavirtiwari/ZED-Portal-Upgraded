@@ -171,6 +171,11 @@ td .row-actions .btn:not(.btn-link):disabled, td.text-center > .btn:not(.btn-lin
 // ---- MSME dashboard information pop-ups (2026-11-15, design approved; msme/dashboard) ----------------------------------
 // Here, not in the component, for the component style budget; every class is the pop-up's own (dash-pop, dp-*).
 .modal .modal-dialog.dash-pop { max-width: 520px; }
+// 2026-12-29: "Benefits received" (msme/benefits), wide; its head and Close stay in sight while the list scrolls.
+.modal .modal-dialog.dash-pop.is-wide { max-width: min(860px, calc(100vw - 16px)); }
+.dash-pop.is-wide .modal-content { max-height: calc(100vh - 56px); }
+.dash-pop.is-wide .dp-body { overflow-y: auto; }
+@media (max-width: 575.98px) { .dash-pop.is-wide .dp-foot .btn { width: 100%; margin: 0; } }
 .dash-pop .modal-content { border: 0; border-radius: 16px; overflow: hidden; }
 // 2026-12-10 (the owner: 'redesign the dashboard pop-ups the same way'): the white head of every applicant pop-up
 // (styles/_msme-skin.scss) instead of the dark title bar; the title and the Availed chip in it.

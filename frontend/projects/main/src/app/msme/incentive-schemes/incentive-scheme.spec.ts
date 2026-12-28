@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { BenefitPayment } from '../benefits/benefits.api';
 import { IncentiveSchemePage } from './incentive-scheme';
 import { SchemeApplication, SchemePage } from './incentive-schemes.api';
 import { claimOf, dateBound, eligibleOf } from './incentive-schemes.api';
@@ -74,12 +75,17 @@ describe('IncentiveSchemePage', () => {
     fixture.detectChanges();
   }
 
+  /** GET api/msme/benefits: the unit's payments (of every scheme). */
+  let payments: BenefitPayment[] = [];
+  afterEach(() => { payments = []; });
+
   async function open(reply: SchemePage) {
     fixture = TestBed.createComponent(IncentiveSchemePage);
     http = TestBed.inject(HttpTestingController);
     el = fixture.nativeElement;
     await settle();
     http.expectOne(URL).flush(reply);
+    http.expectOne('/api/msme/benefits').flush({ payments, running: [], rewards: [] });
     await settle();
   }
 
@@ -272,6 +278,25 @@ describe('IncentiveSchemePage', () => {
     await settle();
     http.expectOne({ method: 'POST', url: `${URL}/correction` }).flush(page({ status: 'Verifying' }, { state: 'progress', canApply: false }));
     await settle();
+  });
+
+  // 2026-12-29 (old-versus-new rules, row 10): the scheme's payments at every level, also while a new claim is made.
+  it('shows what the scheme paid at each level, not the other schemes', async () => {
+    const pay = (key: string, code: string, level: string): BenefitPayment =>
+      ({ key, code, scheme: code, level, category: 'Solar rooftop', paidOn: '2026-11-20', reference: `UTR-${key}`, amount: 31000, approved: 250000 });
+    payments = [pay('1', 'tu_direct', 'Bronze'), pay('2', 'TU_DIRECT', 'Silver'), pay('3', 'FA', 'Silver')];
+    await open(page({ status: 'Paid' }, { state: 'availed', canApply: false }));
+    const text = el.querySelector('#isPaid')!.textContent!;
+    for (const v of ['2 payments', 'UTR-1', 'UTR-2', '20\u00a0Nov\u00a02026', 'Approved ₹\u00a02,50,000']) expect(text).toContain(v);
+    expect(text).not.toContain('UTR-3');
+    expect(text).not.toContain('No benefit received at');
+    fixture.destroy();
+    await open(page());
+    expect(el.querySelector('#isPaid')).not.toBeNull();
+    fixture.destroy();
+    payments = [];
+    await open(page());
+    expect(el.querySelector('#isPaid')).toBeNull();
   });
 
   it('after a rejection shows the reason and applies again', async () => {

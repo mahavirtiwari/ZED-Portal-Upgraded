@@ -693,8 +693,9 @@ public sealed class SchemeApplicantService(
             Date(a.SubmittedOn), Date(a.DecidedOn), Reason(a), ApplicantState.HoldMessage(hold), account, hold);
     }
 
+    /// <summary>What the history shows: the amount really paid once paid (2026-12-29), else the approved, eligible or claimed one.</summary>
     private static decimal? Amount(Row a) =>
-        a.ApprovedAmount ?? a.ApproverAmount ?? (decimal.TryParse(a.EligibleAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out var e) ? e : a.ClaimAmount);
+        a.Status == SchemeApplications.Paid && a.ApproverAmount is > 0 ? a.ApproverAmount : a.ApprovedAmount ?? a.ApproverAmount ?? (decimal.TryParse(a.EligibleAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out var e) ? e : a.ClaimAmount);
 
     private static string? Reason(Row a) => a.Status == SchemeApplications.Rejected
         ? (string.IsNullOrWhiteSpace(a.ReasonForRejection) ? a.ReasonForRejectionAgency : a.ReasonForRejection)?.Trim()

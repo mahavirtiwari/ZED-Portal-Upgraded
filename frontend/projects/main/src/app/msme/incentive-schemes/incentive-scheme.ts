@@ -6,6 +6,8 @@ import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { ContentTextComponent } from '../../content/content-text';
 import { TextPipe, t } from '../../content/page-text';
+import { BenefitsView } from '../benefits/benefits';
+import { Benefits, BenefitsApi } from '../benefits/benefits.api';
 import { AlertDialog, AlertMessage, errorAlert } from '../shared/alert-dialog';
 import { Crumb, PageHead } from '../shared/page-head';
 import { StepTracker, TrackerStep } from '../shared/step-tracker';
@@ -64,7 +66,7 @@ const STATUS_INDEX: Record<string, number> = {
  */
 @Component({
   selector: 'zed-msme-incentive-scheme',
-  imports: [NgTemplateOutlet, RouterLink, PageHead, StepTracker, AlertDialog, ContentTextComponent, TextPipe, SchemeFieldComponent],
+  imports: [NgTemplateOutlet, RouterLink, PageHead, StepTracker, AlertDialog, ContentTextComponent, TextPipe, SchemeFieldComponent, BenefitsView],
   templateUrl: './incentive-scheme.html',
   // 2026-12-16 (FA flow review): own styles (the old FA page's files no longer shared).
   styleUrls: ['./incentive-scheme.scss', './incentive-scheme-form.scss', './incentive-scheme-review.scss'],
@@ -212,8 +214,23 @@ export class IncentiveSchemePage {
     void this.load();
   }
 
+  /** 2026-12-29: the payments of this scheme, at every level (null: none, or not read). */
+  protected readonly paid = signal<Benefits | null>(null);
+  private readonly benefits = inject(BenefitsApi);
+
+  private async loadPaid(): Promise<void> {
+    try {
+      const all = await firstValueFrom(this.benefits.all());
+      const payments = all.payments.filter((p) => p.code.toLowerCase() === this.code.toLowerCase());
+      this.paid.set(payments.length ? { payments, running: [], rewards: [] } : null);
+    } catch {
+      this.paid.set(null);
+    }
+  }
+
   protected async load(): Promise<void> {
     this.loading.set(true);
+    void this.loadPaid();
     try {
       this.apply(await firstValueFrom(this.api.page(this.code)));
       if (!this.placed) {

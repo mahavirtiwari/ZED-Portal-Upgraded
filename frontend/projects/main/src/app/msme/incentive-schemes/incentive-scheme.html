@@ -11,6 +11,7 @@
     @switch (mode()) {
       @case ('closed') {
         <div class="fa-message" role="status" id="isMessage">{{ lockedText() }}</div>
+        <ng-container [ngTemplateOutlet]="paidTpl" />
         @if (app(); as a) {
           <section class="fa-card">
             <header class="fa-card-head"><h3>{{ 'Your application' | t: 'msme.incentiveScheme.application.title' }}</h3><span class="fa-chip">{{ statusLabel(a.status) }}</span></header>
@@ -226,6 +227,7 @@
           }
           <div class="fa-grid">
             <div class="fa-main">
+              <ng-container [ngTemplateOutlet]="paidTpl" />
               <section class="fa-card" id="isStatus">
                 <header class="fa-card-head"><h3>{{ 'Application no. {id}' | t: 'msme.incentiveScheme.application.number' : { id: a.id } }}</h3><span class="fa-chip">{{ statusLabel(a.status) }}</span></header>
                 <div class="fa-card-body is-answers"><ng-container [ngTemplateOutlet]="answersTpl" /></div>
@@ -302,6 +304,8 @@
         }
       }
     }
+    <!-- A new claim, or one sent back or rejected: what was paid before is below it. -->
+    @if (mode() === 'form' || mode() === 'correction' || mode() === 'rejected') { <ng-container [ngTemplateOutlet]="paidTpl" /> }
 
     <!-- A scheme's plain-text clauses as a numbered list (the text before the first clause as the lead line). -->
     <ng-template #clausesTpl let-c>
@@ -515,6 +519,16 @@
     </ng-template>
 
     <!-- Earlier applications of the scheme. -->
+    <!-- 2026-12-29 (old-versus-new rules, row 10): what the scheme really paid, at every level, with the date and the reference. -->
+    <ng-template #paidTpl>
+      @if (paid(); as b) {
+        <section class="fa-card" id="isPaid">
+          <header class="fa-card-head"><h3>{{ 'Payments received' | t: 'msme.incentiveScheme.paid.title' }}</h3></header>
+          <div class="fa-card-body"><zed-benefits [data]="b" [paymentsOnly]="true" /></div>
+        </section>
+      }
+    </ng-template>
+
     <ng-template #historyTpl>
       @if (p.history.length) {
         <section class="fa-card" id="isHistory">

@@ -9,6 +9,8 @@ import { ContentService, ContentTextComponent } from '../../content/content-text
 import { TextValuesService } from '../../content/text-values';
 import { TextPipe, t } from '../../content/page-text';
 import { PaymentBilling } from '../payment/payment-step';
+import { BenefitsView } from '../benefits/benefits';
+import { Benefits, BenefitsApi } from '../benefits/benefits.api';
 import { ApplyFlow, ApplyLevelVm, ApplyStep } from './apply-flow';
 import { allLevels, isLegacyLevel, levelCodes, levelLogo, levelName } from '../shared/levels';
 import { PageHead } from '../shared/page-head';
@@ -87,7 +89,7 @@ interface PublicLevel {
 type InfoTopic = Level | 'My' | 'MyIncentives';
 /** The stakeholders' incentive lists (/incentives?it=…). */
 type Stakeholder = 'Common' | 'States' | 'Financial' | 'Other';
-type Modal = { kind: 'apply-info'; level: Level } | { kind: 'info'; topic: InfoTopic } | { kind: 'joining' } | { kind: 'fa' } | { kind: 'tu' }
+type Modal = { kind: 'apply-info'; level: Level } | { kind: 'info'; topic: InfoTopic } | { kind: 'joining' } | { kind: 'benefits' }
   | { kind: 'incentive'; card: IncentiveCard };
 
 /** A card of "Your next steps": a link, "View incentives" (scroll) or APPLY of the recommended level. */
@@ -190,7 +192,7 @@ const DESKTOP_STEPS: StepRule[] = [
  */
 @Component({
   selector: 'zed-msme-dashboard',
-  imports: [RouterLink, ApplyFlow, ContentTextComponent, PageHead, LevelCard, IncentiveTile, DashExtras, DashIcon, TextPipe],
+  imports: [RouterLink, ApplyFlow, ContentTextComponent, PageHead, LevelCard, IncentiveTile, DashExtras, DashIcon, TextPipe, BenefitsView],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -283,6 +285,11 @@ export class DashboardPage {
   /** 2026-11-20 (incentive schemes): the Admin's schemes, the Technology Upgradation card's direct scheme, the FA card's levels. */
   protected readonly schemes = signal<SchemesDashboard | null>(null);
 
+  /** 2026-12-29 (old-versus-new rules, row 10): every benefit received, for the "Benefits received" pop-up; null until read. */
+  protected readonly benefits = signal<Benefits | null>(null);
+  protected readonly benefitsError = signal('');
+  private readonly benefitsApi = inject(BenefitsApi);
+
   /** True once any level is certified; unlocks most incentives. */
   /** 2026-12-18 (Admin review, F15): every level the Admin has, added ones included. */
   protected readonly anyCertified = computed(() => levelCodes().some((l) => this.certified(l)));
@@ -370,9 +377,19 @@ export class DashboardPage {
       .filter(Boolean).join(or ? ` ${t('msme.dashboard.or', 'or')} ` : ', ');
   }
 
+  protected async loadBenefits(): Promise<void> {
+    this.benefitsError.set('');
+    try {
+      this.benefits.set(await firstValueFrom(this.benefitsApi.all()));
+    } catch (err) {
+      this.benefitsError.set(apiErrorMessage(err));
+    }
+  }
+
   protected async load(): Promise<void> {
     this.loading.set(true);
     this.error.set('');
+    void this.loadBenefits();
     try {
       this.data.set(await firstValueFrom(this.http.get<DashboardData>('/api/msme/dashboard')));
       this.refreshedAt.set(new Date());
@@ -393,12 +410,9 @@ export class DashboardPage {
     return typeof v === 'number' ? v : Number(v ?? 0) || 0;
   }
 
-  /** 2026-11-15: the pop-up's "Availed" chip: the joining reward used, financial assistance or TU availed. */
+  /** 2026-11-15: the pop-up's "Availed" chip: the joining reward used. */
   protected availed(kind: string): boolean {
-    if (kind === 'joining') return this.is(this.msme(), 'IsCouponUsed', 1);
-    if (kind === 'fa') return this.faApplied();
-    if (kind === 'tu') return this.is(this.cert(), 'TechnologyUpgradationStatus', 0);
-    return false;
+    return kind === 'joining' && this.is(this.msme(), 'IsCouponUsed', 1);
   }
 
   /** An amount as ₹ 10,000 (Indian grouping); a text that is not a number stays as it is. */
@@ -696,7 +710,7 @@ export class DashboardPage {
       } else {
         // The scheme is not there (switched off, or the list could not be read): an application made before can still be seen.
         const availed = (!blocked || !!inactive) && certified && this.faApplied();
-        tiles.push(availed ? { ...base('fa', 'rupee', fa), state: 'availed', action: { label: details }, modal: { kind: 'fa' } }
+        tiles.push(availed ? { ...base('fa', 'rupee', fa), state: 'availed', action: { label: details }, modal: { kind: 'benefits' } }
           : { ...base('fa', 'rupee', fa), state: 'locked', action: null, note: inactive ?? (blocked || certified ? notEligible : notCertified) });
       }
     }
@@ -724,7 +738,7 @@ export class DashboardPage {
       const open = inactive ? availed || (this.is(this.cert(), 'TechnologyUpgradationStatus', 1) && !!direct?.legacy)
         : (availed || this.is(this.cert(), 'TechnologyUpgradationStatus', 1)) && benefits;
       tiles.push(!open ? { ...base('tu', 'zap', tu), state: 'locked', action: null, note: inactive ?? notEligible }
-        : availed ? { ...base('tu', 'zap', tu), state: 'availed', action: { label: details }, modal: { kind: 'tu' } }
+        : availed ? { ...base('tu', 'zap', tu), state: 'availed', action: { label: details }, modal: { kind: 'benefits' } }
           : { ...base('tu', 'zap', tu), state: 'open', action: { label: avail, link: '/msme/technology-upgradation' } });
     }
     for (const s of this.schemes()?.schemes ?? []) {
@@ -1003,13 +1017,6 @@ export class DashboardPage {
     const q: Record<string, string> = { it: type, ct: String(this.msme()['LatestCertification'] ?? '') };
     if (type === 'States') q['id'] = String(this.msme()['StateId'] ?? '');
     return q;
-  }
-
-  protected technologies(): string[] {
-    return String(this.cert()['TuCertificationCategory'] ?? '')
-      .split(',')
-      .map((t) => t.trim())
-      .filter(Boolean);
   }
 
   // ----- actions -----
