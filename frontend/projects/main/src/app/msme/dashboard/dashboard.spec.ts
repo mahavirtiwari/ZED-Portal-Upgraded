@@ -328,6 +328,9 @@ describe('DashboardPage', () => {
       { ReCertificationLevel: 'Bronze' }, {}, undefined, NO_SCHEMES, { certifiedAt: 'Silver' });
     expect(card('bronze').querySelector('.lv-lock-note')!.textContent!.trim()).toBe('Not available: your unit is certified at Silver.');
     expect(card('bronze').textContent).not.toContain('Re-certification');
+    // 2026-12-29 (only the current certificate is available): details stay, no Certificate button.
+    expect(card('bronze').querySelector('.lv-actions')!.textContent!.trim()).toBe('View details');
+    expect(card('silver').querySelector('.lv-actions')!.textContent).toContain('Certificate');
     expect(card('gold').classList).not.toContain('plant-activity-disabled');
   });
 

@@ -322,12 +322,13 @@ export class CertificationDetailsPage {
 
     const certified = has('GetCertified');
     if (this.kind() === 'bronze' || this.kind() === 'silverGold') {
-      list.push({ icon: 'certificate', label: t('msme.certification.action.certificate', 'Download certificate (PDF)'), enabled: certified, href: this.certificateUrl(), download: true,
+      // 2026-12-29 (the user: "whatever the current certificate, it will be available only"): not offered once a higher level replaced it.
+      if (!this.replaced()) list.push({ icon: 'certificate', label: t('msme.certification.action.certificate', 'Download certificate (PDF)'), enabled: certified, href: this.certificateUrl(), download: true,
         short: t('msme.certification.certificateButton', 'Download certificate') });
       list.push({ icon: 'report', label: t('msme.certification.action.assessmentReport', 'View assessment report'), enabled: certified, href: this.reportUrl(), newTab: true });
       list.push({ icon: 'incentives', label: t('msme.certification.action.incentives', 'View my incentives'), enabled: certified, href: this.incentiveUrl() });
     } else if (this.kind() === 'surveillance') {
-      list.push({ icon: 'certificate', label: t('msme.certification.action.surveillanceCertificate', 'Download surveillance certificate (PDF)'), enabled: certified,
+      if (!this.replaced()) list.push({ icon: 'certificate', label: t('msme.certification.action.surveillanceCertificate', 'Download surveillance certificate (PDF)'), enabled: certified,
         href: this.certificateUrl(), download: true, short: t('msme.certification.surveillanceCertificateButton', 'Download surveillance certificate') });
       list.push({ icon: 'report', label: t('msme.certification.action.surveillanceReport', 'View surveillance report'), enabled: certified, href: this.reportUrl(), newTab: true });
       list.push({ icon: 'incentives', label: t('msme.certification.action.incentives', 'View my incentives'), enabled: true, href: this.incentiveUrl() });
@@ -374,6 +375,13 @@ export class CertificationDetailsPage {
   }
 
   // ----- helpers -----
+
+  /** This page's certificate is not the unit's current one: a higher level, or (a surveillance's) a renewal, came after it. */
+  private replaced(): boolean {
+    const current = this.data()?.current;
+    if (!current) return false;
+    return current.level.toLowerCase() !== this.level().toLowerCase() || (this.kind() === 'surveillance' && !current.surveillance);
+  }
 
   /** Truthy like an AngularJS ng-show expression. */
   private has(field: string): boolean {

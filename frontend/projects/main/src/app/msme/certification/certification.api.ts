@@ -25,6 +25,11 @@ export interface CertificationData {
    * null before certification, for a milestone or a surveillance. Missing from an older server.
    */
   certified?: { certifiedOn: string | null; validTill: string | null; status: string | null } | null;
+  /**
+   * 2026-12-29 (the user: only the current certificate is available): the unit's current certificate: its level, and whether
+   * a surveillance issued it; null when never certified. Missing from an older server.
+   */
+  current?: { level: string; surveillance: boolean } | null;
 }
 
 /** A level's code: Bronze, Silver, Gold, ZEDX (ZED-X) or a level the Admin added (2026-11-08), which works as ZED-X does. */

@@ -138,11 +138,11 @@ describe('DocumentsPage', () => {
     expect(el.querySelector('.dempty')!.textContent).toContain('No documents match');
   });
 
-  it('marks a lower certificate as upgraded and opens a renewed level\'s report from its kept record', async () => {
+  it('lists the current certificate only, every level\'s report, and a renewed level\'s report from its kept record (2026-12-29)', async () => {
     http.expectOne('/api/msme/documents').flush({
       Guidelines: [],
       Unit: [{ ZedId: 'ZEDMSME000001', PledgeOn: null }],
-      Certificates: [{ Pledge: null, Bronze: null, Silver: '/api/msme/files/Certificates/SA/ZEDMSME000001/Silver.pdf', Gold: '/api/msme/files/Certificates/SA/ZEDMSME000001/Gold.pdf' }],
+      Certificates: [{ Pledge: null, Bronze: null, Silver: null, Gold: '/api/msme/files/Certificates/SA/ZEDMSME000001/Gold.pdf' }],
       Invoices: [],
       Certified: [
         { Level: 'Silver', CertifiedOn: '2026-11-17', ValidTill: '2029-11-16', RecordId: 'ZEDMSME000001', Phase: 'UPGRADED' },
@@ -151,10 +151,10 @@ describe('DocumentsPage', () => {
     } satisfies MyDocuments);
     await settle();
 
-    expect(titles()).toEqual(['Pledge Certificate', 'Gold Certificate', 'Gold Assessment Report', 'Silver Certificate', 'Silver Assessment Report']);
+    expect(titles()).toEqual(['Pledge Certificate', 'Gold Certificate', 'Gold Assessment Report', 'Silver Assessment Report']);
     expect(rows().find((r) => r.text === 'Gold Assessment Report')?.href).toBe('/msme/report/assessment/Gold?record=ZEDMSME000001_R_44');
     expect(rows().find((r) => r.text === 'Silver Assessment Report')?.href).toBe('/msme/report/assessment/Silver');
-    expect(el.textContent).toContain('Upgraded to Gold');
+    expect(el.textContent).not.toContain('Upgraded');
   });
 
   it('shows the server\'s status: WITHDRAWN, SUSPENDED and EXPIRED badges instead of VALID (2026-12-18, Admin review V1)', async () => {
@@ -213,10 +213,10 @@ describe('DocumentsPage', () => {
     expect(locked()!.textContent).toContain('ZED-X');
   });
 
-  it('marks a lower certificate UPGRADED once ZED-X is held, keeps its card and report, and offers no lower level (2026-12-17)', async () => {
+  it('keeps only a lower level\'s report once ZED-X is held, and offers no lower level (2026-12-29)', async () => {
     http.expectOne('/api/msme/documents').flush({
       Guidelines: [],
-      Certificates: [{ Pledge: null, Bronze: '/api/msme/files/Certifications/DA/ZEDM000006/Bronze.pdf', Silver: null, Gold: null, ZEDX: '/api/msme/files/Certificates/SA/ZEDM000006/ZEDX.pdf' }],
+      Certificates: [{ Pledge: null, Bronze: null, Silver: null, Gold: null, ZEDX: '/api/msme/files/Certificates/SA/ZEDM000006/ZEDX.pdf' }],
       Invoices: [],
       Certified: [
         { Level: 'Bronze', CertifiedOn: '2026-11-17', ValidTill: '2999-11-17' },
@@ -225,12 +225,10 @@ describe('DocumentsPage', () => {
     } satisfies MyDocuments);
     await settle();
 
-    expect(titles()).toEqual(['Pledge Certificate', 'Bronze Certificate', 'Bronze Assessment Report', 'ZED-X Certificate', 'ZED-X Assessment Report']);
+    expect(titles()).toEqual(['Pledge Certificate', 'ZED-X Certificate', 'ZED-X Assessment Report', 'Bronze Assessment Report']);
     const cards = [...el.querySelectorAll('.dcard.doc-row')];
-    expect(cards[1].querySelector('.dmeta')!.textContent!.trim()).toBe('Upgraded to ZED-X on 17 Dec 2026');
-    expect(cards[1].querySelector('.dupg')!.textContent!.trim()).toBe('Upgraded');
-    expect(cards.map((c) => !!c.querySelector('.dvalid:not(.dupg)'))).toEqual([false, false, false, true, false]);
-    expect(cards[1].querySelector('a')!.getAttribute('href')).toContain('Bronze.pdf');
+    expect(cards.map((c) => !!c.querySelector('.dvalid'))).toEqual([false, true, false, false]);
+    expect(cards[3].querySelector('a')!.getAttribute('href')).toBe('/msme/report/assessment/Bronze');
     expect(locked()).toBeNull();
   });
 

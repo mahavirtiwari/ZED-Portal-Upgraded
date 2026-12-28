@@ -646,7 +646,7 @@ export class DashboardPage {
         const cls = this.stepClass(level, r);
         return { label: this.stepLabel(r.label), cls, nc: cls === 'current' ? this.openNc(level) : null };
       }), fill: this.fill(level),
-      paid: this.paid(level), certified: this.certified(level),
+      paid: this.paid(level), certified: this.certified(level), replaced: this.certified(level) && !!this.certifiedAbove(level),
       surveillance: this.surveillanceVisible(level) ? { paid: this.surveillancePaid(level) } : null,
       reCertification: this.reCertificationVisible(level),
       rejected: this.lastRejected(level),

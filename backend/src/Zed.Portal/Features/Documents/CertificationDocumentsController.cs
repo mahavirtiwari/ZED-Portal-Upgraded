@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Zed.Core.Assessment;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Security;
@@ -35,12 +36,21 @@ public sealed class MsmeCertificationDocumentsController(
     /// newly drawn one when the record is certified but the file is missing (as RegenerateCertificate did).
     /// {Level}Surveillance: the certificate the surveillance host stored, or drawn from ZED_SURVEILLANCE when the
     /// surveillance record is certified and the file is missing.
+    /// 2026-12-29 (the user: "whatever the current certificate, it will be available only"): only the unit's current certificate
+    /// (<see cref="CurrentCertificates"/>); a lower level's, or one a renewal or a surveillance replaced, is not served any more.
+    /// A level's address gives its current certificate, the surveillance's when that is the newest.
     /// </summary>
     [HttpGet("{certification}/certificate")]
     public async Task<IActionResult> Certificate(string certification, CancellationToken ct)
     {
         var renderer = new DocumentRenderer(env, portal, log);
-        if (DocumentLevels.SurveillanceLevel(certification) is { } surveillanceLevel)
+        var askedSurveillance = DocumentLevels.SurveillanceLevel(certification);
+        if ((askedSurveillance ?? DocumentLevels.Level(certification)) is not { } asked) return this.Problem400("Invalid certification.");
+        var current = await CurrentCertificates.FindAsync(db, ZedId, log, ct);
+        if (current is not null && (!string.Equals(current.Level, asked, StringComparison.OrdinalIgnoreCase) || (askedSurveillance is not null && !current.Surveillance)))
+            return Problem(title: "This certificate was replaced by a newer one. Your current certificate is in My Documents.", statusCode: StatusCodes.Status404NotFound);
+
+        if ((askedSurveillance ?? (current is { Surveillance: true } ? asked : null)) is { } surveillanceLevel)
         {
             // 2026-12-18 (Admin review): the stored certificate is in its round's route folder (desktop / visit, not the level's
             // name): the certified round's, else whichever was stored (the visit's first).
@@ -54,9 +64,11 @@ public sealed class MsmeCertificationDocumentsController(
             return await CertificationDownloads.PdfAsync(this, () => renderer.IssueSurveillanceCertificateAsync(surveillanceDb, ZedId, surveillanceLevel, ct));
         }
 
-        if (DocumentLevels.Level(certification) is not { } lvl) return this.Problem400("Invalid certification.");
-        var record = await AssessmentRecords.CertificationAsync(db, ZedId, lvl, ct);
-        return await CertificationDownloads.CertificateAsync(this, renderer.Storage, documents, record, ZedId, lvl, ct);
+        // While the level is renewed its certificate is the record kept aside: its stored file (a new one is drawn for the live record only).
+        if (current is not null && !string.Equals(current.RecordId, ZedId, StringComparison.OrdinalIgnoreCase))
+            return renderer.Storage.Find(current.Path(ZedId)) is { } kept ? DocumentResults.PhysicalFile(this, kept) : NotFound();
+        var record = await AssessmentRecords.CertificationAsync(db, ZedId, asked, ct);
+        return await CertificationDownloads.CertificateAsync(this, renderer.Storage, documents, record, ZedId, asked, ct);
     }
 
     /// <summary>

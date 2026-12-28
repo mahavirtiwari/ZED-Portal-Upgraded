@@ -36,8 +36,6 @@
               <span class="dvalid dsus">{{ 'Suspended' | t: 'msme.documents.card.suspendedLabel' }}</span>
             } @else if (c.ended === 'expired') {
               <span class="dvalid dend">{{ 'Expired' | t: 'msme.documents.card.expiredLabel' }}</span>
-            } @else if (c.upgraded) {
-              <span class="dvalid dupg">{{ 'Upgraded' | t: 'msme.documents.card.upgradedLabel' }}</span>
             }
             <div class="dbody">
               <span class="dicon" aria-hidden="true">

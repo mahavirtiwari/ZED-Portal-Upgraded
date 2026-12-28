@@ -290,6 +290,20 @@ describe('CertificationDetailsPage', () => {
     expect(el.querySelector('.cd-app')).toBeNull();
   });
 
+  it('does not offer a certificate a newer one replaced (2026-12-29)', async () => {
+    const certified = { GetCertified: 'Certified' };
+    await open('Bronze', { ...details('Bronze', certified, { BronzeStatus: 6 }), current: { level: 'Silver', surveillance: false } });
+    expect(action('Download certificate (PDF)')).toBeFalsy();
+    expect(link('View assessment report')).not.toBeNull();
+  });
+
+  it('does not offer a surveillance certificate once the level was renewed (2026-12-29)', async () => {
+    await open('BronzeSurveillance', { ...details('BronzeSurveillance', { GetCertified: 'Certified' }, { SurveCertPath: 'Surveillance/Certificates' }),
+      current: { level: 'Bronze', surveillance: false } });
+    expect(action('Download surveillance certificate (PDF)')).toBeFalsy();
+    expect(link('View surveillance report')).not.toBeNull();
+  });
+
   it('never links a surveillance certificate the surveillance system has not stored', async () => {
     await open('GoldSurveillance', details('GoldSurveillance', { GetCertified: 'Certified' }, { SurveCertPath: '../../etc' }));
     expect(action('Download surveillance certificate (PDF)')!.classList).toContain('qa-off');

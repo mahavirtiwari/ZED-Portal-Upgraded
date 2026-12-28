@@ -31,6 +31,8 @@ export interface LevelCardVm {
   fill: number;
   paid: boolean;
   certified: boolean;
+  /** 2026-12-29: certified, but a higher level's certificate replaced it (no Certificate button). */
+  replaced?: boolean;
   /** The SURVEILLANCE line once a round is open; paid: its fee is paid. */
   surveillance: { paid: boolean } | null;
   reCertification: boolean;
@@ -84,10 +86,10 @@ export interface LevelCardVm {
         <div class="lv-actions">
           @if (v.paid) {
             <a class="btn btn-outline-primary" [routerLink]="['/msme/certification', v.code]">{{ 'View details' | t: 'msme.dashboard.levelCard.detailsButton' }}</a>
-            <a class="btn btn-primary" [routerLink]="['/msme/certification', v.code]" [attr.aria-label]="'Continue {level}' | t: 'msme.dashboard.levelCard.continueAria' : { level: v.name }">
+            @if (!v.replaced) { <a class="btn btn-primary" [routerLink]="['/msme/certification', v.code]" [attr.aria-label]="'Continue {level}' | t: 'msme.dashboard.levelCard.continueAria' : { level: v.name }">
               @if (v.certified) { <zed-dash-icon name="download" [size]="15" /> {{ 'Certificate' | t: 'msme.dashboard.levelCard.certificateButton' }} }
               @else { {{ 'Continue' | t: 'msme.dashboard.levelCard.continueButton' }} <zed-dash-icon name="arrow" [size]="15" /> }
-            </a>
+            </a> }
           } @else {
             <button type="button" class="btn btn-outline-primary" (click)="details.emit()">{{ 'View details' | t: 'msme.dashboard.levelCard.detailsButton' }}</button>
             <button type="button" class="btn btn-primary apply-btn" (click)="apply.emit()">{{ 'Apply' | t: 'msme.dashboard.levelCard.applyButton' }} <zed-dash-icon name="arrow" [size]="15" /></button>

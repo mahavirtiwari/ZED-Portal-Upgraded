@@ -460,7 +460,7 @@ public sealed class RowMappingDbTests
         foreach (var zedId in (await SomeZedIdsAsync(db)).Take(5).Append("ZEDMSME998351"))
         {
             await db.QuerySqlAsync<Zed.Portal.Features.Msme.MsmeDocumentDates.CertifiedRow>(Zed.Portal.Features.Msme.MsmeDocumentDates.CertifiedSql, new { ZedId = zedId });
-            await db.QuerySqlAsync<Zed.Portal.Features.Msme.MsmeMyDocuments.V4Certificate>(Zed.Portal.Features.Msme.MsmeMyDocuments.RenewedCertificatesSql, new { ZedId = zedId });
+            await Zed.Core.Assessment.CurrentCertificates.FindAsync(db, zedId, null, default);
             await db.QuerySqlAsync<Zed.Portal.Features.Incentives.SchemeEligibility.CertifiedRow>(Zed.Portal.Features.Incentives.SchemeEligibility.CertifiedSql, new { ZedId = zedId });
             foreach (var level in new[] { "Bronze", "Silver", "Gold", "ZEDX" })
                 await db.QuerySqlAsync<int>(Zed.Portal.Features.Payments.Certifications.RenewalOpenSql, new { ZedId = zedId, Level = level });
@@ -471,8 +471,9 @@ public sealed class RowMappingDbTests
         {
             var dates = await db.QuerySqlAsync<Zed.Portal.Features.Msme.MsmeDocumentDates.CertifiedRow>(Zed.Portal.Features.Msme.MsmeDocumentDates.CertifiedSql, new { ZedId = "ZEDMSME998351" });
             Assert.Contains(dates, d => d.Certification == "Gold" && kept.Contains(d.RecordId));
-            Assert.Contains(await db.QuerySqlAsync<Zed.Portal.Features.Msme.MsmeMyDocuments.V4Certificate>(Zed.Portal.Features.Msme.MsmeMyDocuments.RenewedCertificatesSql,
-                new { ZedId = "ZEDMSME998351" }), c => c.Certification == "Gold");
+            // 2026-12-29: while Gold is renewed its kept certificate is the current one, not the older Silver.
+            var current = await Zed.Core.Assessment.CurrentCertificates.FindAsync(db, "ZEDMSME998351", null, default);
+            Assert.Equal(("Gold", kept[0]), (current?.Level, current?.RecordId));
             Assert.Contains(await db.QuerySqlAsync<Zed.Portal.Features.Incentives.SchemeEligibility.CertifiedRow>(Zed.Portal.Features.Incentives.SchemeEligibility.CertifiedSql,
                 new { ZedId = "ZEDMSME998351" }), c => c.Certification == "Gold");
             Assert.Equal("Gold", await Zed.Portal.Features.Payments.Certifications.HighestCertificateAsync(db, "ZEDMSME998351", default));

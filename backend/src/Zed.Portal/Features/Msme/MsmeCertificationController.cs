@@ -68,7 +68,14 @@ public sealed class MsmeCertificationController(ISqlExecutor db, ILogger<MsmeCer
         Dictionary<string, object?> Status,
         LevelValidity? Validity = null,
         string? Flow = null,
-        CertifiedDates? Certified = null);
+        CertifiedDates? Certified = null,
+        CurrentCertificate? Current = null);
+
+    /// <summary>
+    /// 2026-12-29 (the user: only the current certificate is available): the unit's current certificate
+    /// (<see cref="Zed.Core.Assessment.CurrentCertificates"/>), so a page whose certificate was replaced does not offer it.
+    /// </summary>
+    public sealed record CurrentCertificate(string Level, bool Surveillance);
 
     /// <summary>
     /// 2026-12-18 (Admin review V6): the certified record's own dates, as the certificate, My Documents and QR verify give them
@@ -104,7 +111,14 @@ public sealed class MsmeCertificationController(ISqlExecutor db, ILogger<MsmeCer
             status,
             await ValidityAsync(type, ct),
             await FlowAsync(type, ct),
-            await CertifiedAsync(type, ct));
+            await CertifiedAsync(type, ct),
+            await CurrentAsync(type, ct));
+    }
+
+    private async Task<CurrentCertificate?> CurrentAsync(string type, CancellationToken ct)
+    {
+        if (System.Text.RegularExpressions.Regex.IsMatch(type, @"Milestone\d$")) return null;
+        return await Zed.Core.Assessment.CurrentCertificates.FindAsync(db, ZedId, log, ct) is { } c ? new CurrentCertificate(c.Level, c.Surveillance) : null;
     }
 
     /// <summary>The level's certified dates (a level only; null when not certified, for a milestone or a surveillance).</summary>

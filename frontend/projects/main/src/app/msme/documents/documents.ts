@@ -22,9 +22,7 @@ interface CertificateItem {
   meta: string;
   /** 2026-11-18: a certificate within its validity (the green VALID badge). */
   valid?: boolean;
-  /** 2026-12-17: a lower level's certificate once a higher level is certified (the grey UPGRADED badge, never VALID). */
-  upgraded?: boolean;
-  /** 2026-12-18 (Admin review V1): an expired, suspended or withdrawn certificate (its badge instead of VALID or UPGRADED). */
+  /** 2026-12-18 (Admin review V1): an expired, suspended or withdrawn certificate (its badge instead of VALID). */
   ended?: 'expired' | 'suspended' | 'withdrawn';
   tone: Tone;
 }
@@ -88,7 +86,10 @@ export class DocumentsPage {
   protected readonly guidelines = computed(() => (this.docs()?.Guidelines ?? []).filter((g) => !!g.VideoUrl || !!g.DocumentPath));
   protected readonly invoices = computed(() => this.docs()?.Invoices ?? []);
 
-  /** Pledge always; every Bronze/Silver/Gold held, a lower one marked upgraded; ZED-X. (MSME KAWACH's WASH and webinar certificates were removed.) */
+  /**
+   * Pledge always; 2026-12-29 (the user: "whatever the current certificate, it will be available only. Old one will be disappear"):
+   * the current certificate only (the server lists no other), and the assessment report of every level certified.
+   */
   protected readonly certificates = computed<CertificateItem[]>(() => {
     const d = this.docs();
     const c = d?.Certificates?.[0];
@@ -111,8 +112,6 @@ export class DocumentsPage {
     });
     if (!c) return [...items, ...rejected];
     const today = todayIso();
-    // 2026-12-17 (the user's rule): once a higher level is certified, no lower level's certificate is active. Its card,
-    // report and file stay (every certificate held is listed); it shows UPGRADED and "Upgraded to <level>" instead of VALID.
     const held: [string, string][] = [];
     if (c.Gold) held.push(['Gold', c.Gold]);
     if (c.Silver) held.push(['Silver', c.Silver]);
@@ -122,28 +121,21 @@ export class DocumentsPage {
     for (const [code, url] of Object.entries(c)) {
       if (url && typeof url === 'string' && url.includes('/') && !['Pledge', 'Bronze', 'Silver', 'Gold'].includes(code)) held.push([code, url]);
     }
-    const top = held.reduce<string | null>((a, [code]) => (levelOrder(code) ?? -1) > (a ? levelOrder(a) ?? -1 : -1) ? code : a, null);
-    const add = (code: string, url: string) => {
+    const add = (code: string, url: string | null) => {
       const tone = this.tone(code);
       const label = documentLevelName(code);
       const dates: CertifiedLevel | undefined = (d?.Certified ?? []).find((x) => x.Level?.toLowerCase() === code.toLowerCase());
       const validTill = shortDate(dates?.ValidTill);
       const certified = shortDate(dates?.CertifiedOn);
-      const order = levelOrder(code);
-      const upgraded = !!top && top !== code && order !== null && order < (levelOrder(top) ?? -1);
       // 2026-12-18 (Admin review V1): the server's status (the validity rule: the date, and the phase for suspended / withdrawn);
       // an older server sends none (no badge past ValidTill, as before).
       const status = (dates?.Status ?? '').toUpperCase();
       const ended: CertificateItem['ended'] = status === 'WITHDRAWN' ? 'withdrawn' : status === 'SUSPENDED' ? 'suspended'
         : status === 'EXPIRED' ? 'expired' : undefined;
-      const upOn = upgraded ? shortDate((d?.Certified ?? []).find((x) => x.Level?.toLowerCase() === top!.toLowerCase())?.CertifiedOn) : '';
-      const meta = upgraded
-        ? upOn ? t('msme.documents.card.upgradedOnNote', 'Upgraded to {level} on {date}', { level: documentLevelName(top!), date: upOn })
-          : t('msme.documents.card.upgradedNote', 'Upgraded to {level}', { level: documentLevelName(top!) })
-        : isZedIdLevel(code) && unit?.ZedId ? unit.ZedId : validTill ? t('msme.documents.card.validTillNote', 'Valid till {date}', { date: validTill }) : '';
-      items.push({ label: t('msme.documents.card.certificateTitle', '{level} Certificate', { level: label }), url,
+      const meta = isZedIdLevel(code) && unit?.ZedId ? unit.ZedId : validTill ? t('msme.documents.card.validTillNote', 'Valid till {date}', { date: validTill }) : '';
+      if (url) items.push({ label: t('msme.documents.card.certificateTitle', '{level} Certificate', { level: label }), url,
         detail: t('msme.documents.card.certificateNote', 'ZED certification certificate'), meta,
-        valid: !upgraded && !ended && !!validTill && dates!.ValidTill >= today, upgraded: upgraded && !ended, ended, tone });
+        valid: !ended && !!validTill && dates!.ValidTill >= today, ended, tone });
       // 2026-12-17 (renewal): the copy kept while the level is renewed has its report under its own record.
       const record = dates?.RecordId && unit?.ZedId && dates.RecordId.toLowerCase() !== unit.ZedId.toLowerCase() ? dates.RecordId : undefined;
       items.push({
@@ -153,6 +145,9 @@ export class DocumentsPage {
       });
     };
     for (const [code, url] of held) add(code, url);
+    // The levels whose certificate was replaced: their report only, the highest first.
+    const reports = (d?.Certified ?? []).filter((x) => !!x.Level && !held.some(([code]) => code.toLowerCase() === x.Level.toLowerCase()));
+    for (const x of reports.sort((a, b) => (levelOrder(b.Level) ?? -1) - (levelOrder(a.Level) ?? -1))) add(x.Level, null);
     return [...items, ...rejected];
   });
 

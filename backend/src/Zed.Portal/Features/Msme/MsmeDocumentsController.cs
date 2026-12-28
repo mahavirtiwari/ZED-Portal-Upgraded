@@ -40,7 +40,6 @@ public sealed class MsmeDocumentsController(
             sets = MsmeMyDocuments.PledgeOnly(ZedId);
         }
         await MsmeMyDocuments.AddV4LevelsAsync(db, sets, ZedId, ct);
-        await MsmeMyDocuments.AddRenewedLevelsAsync(db, sets, ZedId, ct);
         var result = MsmeMyDocuments.ToClient(MsmeGuidelines.ForMsme(sets, await access.AllAsync(ct)), ZedId,
             path => MsmeFilePaths.Find(root, path) is not null);
 
@@ -248,7 +247,11 @@ public static class MsmeMyDocuments
     /// <param name="AtDesktop">Certified at the desktop (status 6; 2026-11-15: by the record, whatever the level's flow is now).</param>
     public sealed record V4Certificate(string Certification, bool? AtDesktop = null);
 
-    /// <summary>Adds a column per V4 level (ZEDX, ...) to the certificates row (null when not certified), as the procedure's Gold column.</summary>
+    /// <summary>
+    /// Adds a column per V4 level (ZEDX, ...) to the certificates row (null when not certified), as the procedure's Gold column, then
+    /// leaves the unit's current certificate only (2026-12-29, <see cref="Zed.Core.Assessment.CurrentCertificates"/>: the newest of its
+    /// highest level, also while that level is renewed).
+    /// </summary>
     public static async Task AddV4LevelsAsync(ISqlExecutor db, ResultSets sets, string zedId, CancellationToken ct)
     {
         if (sets[1].FirstOrDefault() is not { } row) return;
@@ -264,40 +267,7 @@ public static class MsmeMyDocuments
         foreach (var level in Zed.Core.Data.LevelRegistry.V4Codes)
             row[level] = certified.FirstOrDefault(c => string.Equals(c.Certification?.Trim(), level, StringComparison.OrdinalIgnoreCase)) is { } c
                 ? Documents.DocumentLevels.CertificatePath(zedId, level, c.AtDesktop) : null;
-        await Zed.Core.Assessment.SurveillanceCertificates.ApplyAsync(db, zedId, row, null, ct);
-    }
-
-    /// <summary>
-    /// 2026-12-17 (renewal): the levels whose certificate is the copy kept while they are renewed ("{ZedId}_R_{Id}"; the unit has
-    /// no certified row of the level of its own), at the level's own path (the file is not moved): the procedure lists the
-    /// unit's own rows only.
-    /// </summary>
-    internal const string RenewedCertificatesSql = """
-        SELECT C.Certification, CAST(CASE WHEN C.CertificationStatus = 6 THEN 1 ELSE 0 END AS bit) AS AtDesktop
-        FROM dbo.MsmeCertifications C
-        WHERE C.ZedId LIKE @ZedId + '[_]R[_]%'
-          AND (C.CertificationStatus = 16 OR (C.CertificationStatus = 6 AND (C.DaCertificateNo IS NOT NULL OR ISNULL(C.CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED'))))
-          AND NOT EXISTS (SELECT 1 FROM dbo.MsmeCertifications O WHERE O.ZedId = @ZedId AND O.Certification = C.Certification
-                          AND (O.CertificationStatus = 16 OR (O.CertificationStatus = 6 AND (O.DaCertificateNo IS NOT NULL OR ISNULL(O.CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED')))))
-        ORDER BY C.Id;
-        """;
-
-    /// <summary>Fills the certificate column of each level held only by its renewal copy (<see cref="RenewedCertificatesSql"/>).</summary>
-    public static async Task AddRenewedLevelsAsync(ISqlExecutor db, ResultSets sets, string zedId, CancellationToken ct)
-    {
-        if (sets[1].FirstOrDefault() is not { } row) return;
-        IReadOnlyList<V4Certificate> renewed;
-        try
-        {
-            renewed = await db.QuerySqlAsync<V4Certificate>(RenewedCertificatesSql, new { ZedId = zedId }, ct);
-        }
-        catch (System.Data.Common.DbException)
-        {
-            return;
-        }
-        foreach (var r in renewed)
-            if (Zed.Core.Data.LevelRegistry.Canonical(r.Certification?.Trim()) is { } level && string.IsNullOrWhiteSpace(row.Text(level)))
-                row[level] = Documents.DocumentLevels.CertificatePath(zedId, level, r.AtDesktop);
+        await Zed.Core.Assessment.CurrentCertificates.ApplyAsync(db, zedId, row, null, ct);
     }
 
     /// <summary>The files the procedure lists for this ZED ID that pass the path checks (pass sets already through <see cref="MsmeGuidelines.ForMsme"/>).</summary>
