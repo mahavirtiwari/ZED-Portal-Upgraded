@@ -698,7 +698,7 @@ export class IncentiveSchemePage {
     const p = this.page();
     if (!p) return '';
     if (p.state === 'availed') return t('msme.incentiveScheme.availed', 'You have availed this scheme for your current certification.');
-    return lockedNote(p.note, p.scheme.activationLevels) ?? p.message ?? '';
+    return lockedNote(p.note, p.scheme.activationLevels, p.certificateLevel) ?? p.message ?? '';
   }
 
   protected date(iso: string | null | undefined): string {

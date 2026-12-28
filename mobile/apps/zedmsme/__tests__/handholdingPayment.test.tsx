@@ -154,6 +154,16 @@ describe('Handholding Support in the app', () => {
     expect(s.requests.some(q => q.url.includes('Msme/AppReportLink?certification=Gold&milestone=2&round=1'))).toBe(true);
   });
 
+  it('2026-12-29: a level closed by the certificate shows the reason the portal sends', async () => {
+    const reason = 'Your Bronze certificate is suspended. Handholding support opens again once the certificate is active.';
+    const r = render(await signedInApp(server([
+      { ...SILVER_DUE, canPay: false, phase: 'Locked', enabled: false, lockCode: 'closed', lockReason: reason, lockWith: 'Bronze', certifiedLevel: 'Bronze' },
+    ])));
+    await settle();
+    expect(texts(r)).toEqual(expect.arrayContaining([reason]));
+    expect(has(r, 'handholding-Silver-apply')).toBe(false);
+  });
+
   it('no level open: a message instead of an empty page', async () => {
     const r = render(await signedInApp(server([])));
     await settle();

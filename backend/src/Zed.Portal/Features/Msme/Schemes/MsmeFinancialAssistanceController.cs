@@ -7,6 +7,7 @@ using Zed.Core.Data;
 using Zed.Core.Email;
 using Zed.Core.Http;
 using Zed.Core.Security;
+using Zed.Portal.Features.Documents;
 using Zed.Portal.Features.Staff.Schemes;
 using Zed.Portal.Templates;
 
@@ -273,7 +274,12 @@ public sealed class MsmeFinancialAssistanceController(
         var unit = await SchemeUnit.LoadAsync(db, ZedId, ct);
         if (unit is null) return null;
         if (!unit.EligibleForFinancial || !unit.EligibleForBenefits)
-            return (unit, null, "You are not eligible for benefits. Please contact ZED team.");
+        {
+            // 2026-12-29: the certificate's jobs clear these flags too; then the certificate is the reason to tell.
+            var certificate = await CurrentCertificate.ReadAsync(db, ZedId, ct);
+            return (unit, null, CurrentCertificate.Refusal(certificate?.Level, certificate?.Status, "Financial Assistance")
+                ?? "You are not eligible for benefits. Please contact ZED team.");
+        }
         return (unit, null, NewApplicationsMessage);
     }
 

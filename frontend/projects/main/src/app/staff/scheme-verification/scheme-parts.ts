@@ -40,7 +40,7 @@ export interface CheckEdit {
         }
       </dl>
       @if (a.holdReason && a.status === 'OnHold') { <div class="alert alert-warning mb-2" role="status">{{ 'On hold: {reason}' | t: 'staff.schemeVerification.detail.hold' : { reason: a.holdReason } }}</div> }
-      @else if (a.holdReason) { <div class="alert alert-info mb-2" role="status">{{ 'Resumed by the Master Admin. It was on hold: {reason}' | t: 'staff.schemeVerification.detail.resumed' : { reason: resumedText(a.holdReason) } }}</div> }
+      @else if (a.holdReason) { <div class="alert alert-info mb-2" role="status">{{ 'Resumed. It was on hold: {reason}' | t: 'staff.schemeVerification.detail.resumed' : { reason: resumedText(a.holdReason) } }}</div> }
       @if (a.reasonForRejection) { <div class="alert alert-danger mb-2" role="status">{{ 'Reason for rejection: {reason}' | t: 'staff.schemeVerification.detail.rejected' : { reason: a.reasonForRejection } }}</div> }
       @if (a.agencyRemarks) { <div class="alert alert-info mb-2" role="status">{{ a.agencyRemarks }}</div> }
       <div class="ss-totals" role="list">

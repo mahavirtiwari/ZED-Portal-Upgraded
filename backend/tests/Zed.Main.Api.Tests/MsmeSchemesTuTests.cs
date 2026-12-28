@@ -179,6 +179,56 @@ public sealed class MsmeSchemesTuTests : IDisposable
             MsmeSchemesTestSupport.Upload("Copy of Invoice", MsmeSchemesTestSupport.Pdf))).StatusCode);
     }
 
+    private void Certificate(string level, string status) =>
+        _host.Sql.Queries[Zed.Portal.Features.Documents.CurrentCertificate.Sql] = _ => [new { Level = level, Status = status }];
+
+    /// <summary>2026-12-29 (the user: "If it is suspended or withdrawn, he cannot take any benefits ... if the applicant ... applied for any
+    /// incentives, after that the certificate is suspended or withdrawn, do not stop the process").</summary>
+    [Theory]
+    [InlineData("SUSPENDED", 1, "Your Silver certificate is suspended. Technology Upgradation opens again once the certificate is active.")]
+    [InlineData("WITHDRAWN", 0, "Your Silver certificate has been withdrawn. Technology Upgradation opens again once your unit is certified again.")]
+    [InlineData("EXPIRED", 0, "Your Silver certificate has expired. Technology Upgradation opens again once your unit is certified again.")]
+    public async Task A_new_application_needs_an_active_certificate_and_a_started_one_goes_on(string status, int benefits, string message)
+    {
+        // The jobs that withdraw and expire a certificate clear IsEligibleForBenefits: it does not stop what was started.
+        _benefits = benefits;
+        Certificate("Silver", status);
+        var client = await SignIn();
+        var j = await client.GetFromJsonAsync<JsonElement>("/api/msme/schemes/tu");
+        Assert.Equal((false, message), (j.GetProperty("canApply").GetBoolean(), j.GetProperty("message").GetString()));
+        Assert.Equal(0, j.GetProperty("technologies").GetArrayLength());
+        var refused = await client.PostAsJsonAsync("/api/msme/schemes/tu/technologies/T1", new { });
+        Assert.Equal((HttpStatusCode.BadRequest, message), (refused.StatusCode, await refused.ProblemTitle()));
+        // An application of another level (or one paid) is not this one.
+        _host.Sql.Queries[Zed.Portal.Features.Incentives.SchemeEligibility.LegacyTuSql] = _ => [new { Id = 5, Level = "Gold", VerificationStatus = (int?)null }, new { Id = 6, Level = "Silver", VerificationStatus = (int?)6 }];
+        Assert.Equal(message, (await client.GetFromJsonAsync<JsonElement>("/api/msme/schemes/tu")).GetProperty("message").GetString());
+
+        // The saved application (a draft) goes on: technologies, then the submission.
+        _host.Sql.Queries[Zed.Portal.Features.Incentives.SchemeEligibility.LegacyTuSql] = _ => [new { Id = 7, Level = "Silver", VerificationStatus = (int?)null }];
+        j = await client.GetFromJsonAsync<JsonElement>("/api/msme/schemes/tu");
+        Assert.True(j.GetProperty("canApply").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/msme/schemes/tu/technologies/T1", await TechnologyAsync(client))).StatusCode);
+        // Submitted: as before.
+        _tuFlag = 0;
+        Assert.Equal("Data already submitted.", (await client.GetFromJsonAsync<JsonElement>("/api/msme/schemes/tu")).GetProperty("message").GetString());
+    }
+
+    /// <summary>Row 6: "in case of renewal, all the benefits will also be applicable after getting the certificate renewed".</summary>
+    [Fact]
+    public async Task A_renewed_certificate_opens_it_again()
+    {
+        Certificate("Silver", "EXPIRED");
+        var client = await SignIn();
+        Assert.False((await client.GetFromJsonAsync<JsonElement>("/api/msme/schemes/tu")).GetProperty("canApply").GetBoolean());
+        Certificate("Silver", "ACTIVE");
+        Assert.True((await client.GetFromJsonAsync<JsonElement>("/api/msme/schemes/tu")).GetProperty("canApply").GetBoolean());
+        // The ZED team's own block (an active certificate, the flag at 0) keeps its effect, also on a saved application.
+        _benefits = 0;
+        _host.Sql.Queries[Zed.Portal.Features.Incentives.SchemeEligibility.LegacyTuSql] = _ => [new { Id = 7, Level = "Silver", VerificationStatus = (int?)null }];
+        Assert.Equal("You are not eligible for benefits. Please contact ZED team.",
+            (await client.GetFromJsonAsync<JsonElement>("/api/msme/schemes/tu")).GetProperty("message").GetString());
+    }
+
     [Fact]
     public async Task Technology_details_use_server_values_for_certification_and_amount()
     {

@@ -106,6 +106,13 @@ export class HandholdingPage {
         return t('msme.handholding.levelCard.locked.zedx', 'Opens when your unit is ZED Gold certified.');
       case 'closed':
         return t('msme.handholding.levelCard.locked.closed', 'This level is not open for applications at present.');
+      // 2026-12-29 (the user: "For uptake of handholding, existing certificate active must be there").
+      case 'suspended':
+        return t('msme.handholding.levelCard.locked.suspended', 'Your {level} certificate is suspended. Handholding opens again once the certificate is active.', { level: name(state.lockWith) });
+      case 'withdrawn':
+        return t('msme.handholding.levelCard.locked.withdrawn', 'Your {level} certificate has been withdrawn. Handholding opens again once your unit is certified again.', { level: name(state.lockWith) });
+      case 'expired':
+        return t('msme.handholding.levelCard.locked.expired', 'Your {level} certificate has expired. Handholding opens again once your unit is certified again.', { level: name(state.lockWith) });
       case 'busy':
         return t('msme.handholding.levelCard.locked.busy', 'Opens when your {level} handholding is complete.', { level: name(state.lockWith) });
       case 'taken':

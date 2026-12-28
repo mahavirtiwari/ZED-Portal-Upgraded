@@ -214,6 +214,15 @@ describe('HandholdingPage', () => {
     expect(card('Gold')!.classList).toContain('is-active');
   });
 
+  it('2026-12-29: says that the certificate is suspended, withdrawn or expired; a started level goes on', async () => {
+    const closed = (code: string) => level('Gold', { enabled: false, canPay: false, lockCode: code, lockWith: 'Bronze' });
+    await open(summary({ EnableSilver: 1, EnableGold: 0, CertifiedLevel: 'Bronze', SilverStatus: 4, SilverStatusOfNc: 1, SilverStatusOfNc1: 1, MilestoneCompletionStatus1: 100 },
+      [level('Silver', { milestonesStarted: 1, nextMilestone: 2 }), closed('suspended'), level('ZEDX', { enabled: false, canPay: false, lockCode: 'expired', lockWith: 'Bronze' })]));
+    expect(card('Silver')!.classList).not.toContain('is-locked');
+    expect(card('Gold')!.querySelector('[data-locked]')!.textContent).toContain('Your Bronze certificate is suspended. Handholding opens again once the certificate is active.');
+    expect(card('ZEDX')!.querySelector('[data-locked]')!.textContent).toContain('Your Bronze certificate has expired. Handholding opens again once your unit is certified again.');
+  });
+
   it('2026-12-16: a ZED-X-certified unit sees every level disabled, no milestones or cost', async () => {
     await open(summary({ EnableSilver: 0, EnableGold: 0, EnableZEDX: 0, CertifiedLevel: 'ZEDX' },
       [level('Silver', { enabled: false, canPay: false, lockCode: 'certified' }), level('Gold', { enabled: false, canPay: false, lockCode: 'certified' }), level('ZEDX', { enabled: false, canPay: false, lockCode: 'certified' })]));

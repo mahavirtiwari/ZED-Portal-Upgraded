@@ -192,7 +192,8 @@ internal sealed class SchemeNotifier(
         }, ct);
     }, c.Id);
 
-    /// <summary>To the unit and the ZED team inbox: the application is on hold (certificate suspended or withdrawn).</summary>
+    /// <summary>To the unit and the ZED team inbox: the application is on hold. 2026-12-29: not sent now (only a suspended or
+    /// withdrawn certificate put one on hold, and it no longer does); kept with its two templates.</summary>
     public async Task OnHoldAsync(SchemeCase c, CancellationToken ct)
     {
         await SafeAsync(async () =>

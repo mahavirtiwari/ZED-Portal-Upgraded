@@ -21,7 +21,8 @@ Phase 1 = Admin, applicant, desktop verification (web). Phase 2 = onsite verific
 - **Claim window**: one claim per covered level and certificate; opens at certification; open until availed (paid), an
   upgrade (a higher level certified), or suspension / withdrawal; a re-certification opens it again (new certificate).
   Rejected → the applicant may apply again while the window is open. An application in progress continues after an
-  upgrade. Suspension / withdrawal → the application goes **on hold**; the Master Admin resumes or rejects it.
+  upgrade. Suspension, withdrawal or expiry does not stop it either (2026-12-29; before, it went **on hold**); nothing new can be
+  started until the unit's current certificate is active.
 - **Verification like the assessment**: round robin to a desktop agency (agencies ticked for the scheme, by the unit's
   states and sectors; reject with a reason → automatic re-allotment by reason, as `AgencyRejections`) → the agency names an
   assessor ticked for the scheme → the assessor accepts (or returns it) → desktop checks: each field/document Valid / Not

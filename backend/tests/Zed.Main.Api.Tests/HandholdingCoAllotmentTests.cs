@@ -418,6 +418,21 @@ public sealed class HandholdingCoAllotmentTests : IDisposable
         Assert.Equal(["zedId"], bound!.UserFields);
     }
 
+    /// <summary>2026-12-29: a level closed by the certificate: the sentence for the app, and "closed" for the installed ones.</summary>
+    [Fact]
+    public async Task The_app_reads_why_the_certificate_closes_handholding()
+    {
+        _host.Sql.Procs["SP_CONSULTANCY_APP_MSME_STATUS"] = _ => FakeSql.Sets([HandholdingTests.Status()]);
+        _host.Sql.Queries[Zed.Portal.Features.Msme.Handholding.HandholdingEligibility.ExtraSql] = _ =>
+            [new { CertifiedLevel = "Bronze", ZEDXStatusOfNc = 0, ZEDXPayments = 0, CurrentLevel = "Bronze", CurrentStatus = "WITHDRAWN" }];
+        var r = await Json(await (await AppClientAsync()).PostAsync("/ConsultancyPay/GetHandholdingStatus",
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["zedId"] = Me, ["deviceInfo.deviceId"] = "device-1" })));
+        var silver = r.GetProperty("levels").EnumerateArray().Single(l => l.GetProperty("certification").GetString() == "Silver");
+        Assert.False(silver.GetProperty("canPay").GetBoolean());
+        Assert.Equal("closed", silver.GetProperty("lockCode").GetString());
+        Assert.Equal("Your Bronze certificate has been withdrawn. Handholding support opens again once your unit is certified again.", silver.GetProperty("lockReason").GetString());
+    }
+
     /// <summary>2026-11-21: the app's handholding screen asks which levels are open and which milestone can be paid.</summary>
     [Fact]
     public async Task The_app_reads_the_handholding_levels_and_the_milestone_due()

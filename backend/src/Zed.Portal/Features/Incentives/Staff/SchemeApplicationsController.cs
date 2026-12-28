@@ -10,8 +10,8 @@ namespace Zed.Portal.Features.Incentives.Staff;
 /// <summary>
 /// The Master Admin's "Scheme Applications" (2026-11-20, approved): every submitted scheme application with filters (scheme, status,
 /// state, submitted from / to) and the counts per status; the detail; allot / re-allot to an eligible agency (ticked for the
-/// scheme and the unit's state and district: the desktop verification agencies); resume or reject an application on hold (its certificate
-/// was suspended or withdrawn; an approved, unpaid one resumes as Approved).
+/// scheme and the unit's state and district: the desktop verification agencies); resume or reject an application on hold (an
+/// approved, unpaid one resumes as Approved). 2026-12-29: a suspended or withdrawn certificate no longer puts one on hold.
 /// </summary>
 [Route("api/staff/scheme-applications")]
 [StaffRoles(UserRole.MasterAdmin)]
@@ -129,33 +129,7 @@ public sealed class SchemeApplicationsController(
         {
             if (await Find(id, ct) is not { } c) return NotFound();
             if (c.Status != OnHold) return this.Problem400("This application is not on hold.");
-            var next = SchemeSweep.ResumeStatus(c.HoldReason);
-            // Back to the agency stage it was at; a missing agency or assessor means an earlier stage.
-            if (next is WithAgency && c.Agency is null) next = Submitted;
-            if (next is WithAssessor or Verifying or Correction && c.Assessor is null) next = c.Agency is null ? Submitted : WithAgency;
-            // Phase 2: the onsite stage resumes at its own steps (no onsite agency → OnsiteAllot, no onsite assessor → OnsiteWithAgency).
-            if (next is OnsiteWithAgency && c.OnsiteAgency is null) next = SchemeApplications.OnsiteAllot;
-            if (next is OnsiteWithAssessor or OnsiteVisit && c.OnsiteAssessor is null) next = c.OnsiteAgency is null ? SchemeApplications.OnsiteAllot : OnsiteWithAgency;
-            // An approved (unpaid) application resumes as Approved, so NEFT lists it again; without its amount it goes back to the QC.
-            if (next == Approved && c.ApprovedAmount is null) next = Qc;
-            if (next == Qc && (c.OnsiteAgency is null ? c.Assessor is null : c.OnsiteAssessor is null))
-                next = c.OnsiteAgency is not null ? OnsiteWithAgency : c.Agency is null ? Submitted : WithAgency;
-            if (next == Correction)
-            {
-                var days = (await store.FindAsync(c.Code, ct))?.Verification.CorrectionDays ?? 30;
-                c.CorrectionDueOn = DateTime.Today.AddDays(days);
-            }
-            var reason = c.HoldReason;
-            c.Status = next;
-            // Kept as "Resumed: …" so the sweep does not hold it again for the same certificate state (the Master Admin decided).
-            c.HoldReason = reason is { Length: > 0 } ? (SchemeSweep.ResumedPrefix + reason)[..Math.Min(500, SchemeSweep.ResumedPrefix.Length + reason.Length)] : null;
-            if (!await SchemeCases.SaveAsync(db, c, ct)) return Changed();
-            await SchemeCases.HistoryAsync(db, log, c, $"Scheme application resumed ({next}) by {ActorId}; it was on hold: {reason}", ct);
-            await Notifier.ResumedAsync(c, SchemeNotifier.StageWords(next), ct);
-            if (next == Submitted && await Allotment.AutoAllotOnAsync(c.Code, ct))
-                await Allotment.AllotLockedAsync((await SchemeCases.LoadAsync(db, id, ct))!, ct);
-            if (next == SchemeApplications.OnsiteAllot && await SchemeCases.LoadAsync(db, id, ct) is { } back)
-                await OnsiteAllotment.AllotLockedAsync(back, ct);
+            if (!await SchemeServices.Get<SchemeSweep>(HttpContext.RequestServices).ResumeLockedAsync(c, ActorId, ct)) return Changed();
             return new MessageResponse("Application resumed.");
         }
     }

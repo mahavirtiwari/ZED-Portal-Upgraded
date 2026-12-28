@@ -10,11 +10,20 @@ namespace Zed.Portal.Features.Incentives;
 /// re-certification (a new certificate of the level) opens the same level again. "After registration": one claim. "After
 /// handholding": one claim per completed handholding (milestone 3 accepted). A rejected application may be followed by a new
 /// one while the window is open; an application in progress continues whatever happens to the window (an upgrade does not
-/// stop it; a suspension or withdrawal puts it on hold, <see cref="SchemeApplications"/>).
+/// stop it; 2026-12-29: nor does a suspension or withdrawal, which put it on hold before).
+/// <para>
+/// 2026-12-29 (the user: "existing certificate active must be there. If it is suspended or withdrawn, he cannot take any benefits
+/// of the scheme, either handholding, financial assistance, technology upgradation, stock market"): no window of any scheme opens
+/// while the unit's current certificate (<see cref="UnitFacts.Current"/>) is suspended, withdrawn or expired, "after
+/// registration" and "after handholding" schemes included. A unit never certified keeps its registration schemes. "In case of
+/// renewal, all the benefits will also be applicable after getting the certificate renewed": the renewed certificate is a new window.
+/// </para>
 /// <para>
 /// 2026-11-20 (the legacy validations carried over): a unit the ZED team blocked for financial assistance
 /// (MsmeBasicInformation.IsEligibleForFinancial = 0) cannot claim any scheme, as one without benefits; when the unit's highest
-/// certificate is suspended or withdrawn the window stays closed even if a lower certificate is still active.
+/// certificate is suspended or withdrawn the window stays closed even if a lower certificate is still active. 2026-12-29: the
+/// suspension, withdrawal and expiry jobs clear the same two flags; while the current certificate is not active that is the
+/// reason given, otherwise the flags are the ZED team's block.
 /// </para>
 /// <para>
 /// Re-certification (verified 2026-11-20 on SP_RESET_FOR_RE_CERTIFICATION / SP_ADD_CERTIFICATION_ID and the certificate
@@ -37,21 +46,21 @@ public static class SchemeEligibility
     public static readonly IReadOnlySet<string> InactivePhases = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         { "EXPIRED", "WITHDRAWN", "SUSPENDED", "PENDING", "REJECTED" };
 
-    /// <summary>The phases that hold an application in progress (the Master Admin then resumes or rejects it).</summary>
-    public static readonly IReadOnlySet<string> HoldPhases = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "WITHDRAWN", "SUSPENDED" };
-
     /// <remarks>
     /// 2026-12-17 (renewal): while a level is renewed its certificate is kept as "{ZedId}_R_{Id}" and still stands (until it
     /// expires or the renewal certifies), so that copy counts when the unit has no certified row of the level of its own.
     /// </remarks>
     /// <remarks>2026-12-18 (Admin review V1): Phase is the status by the one validity rule (<see cref="Documents.CertificateValidity"/>,
     /// dbo.FN_V4_CERTIFICATE_STATUS): EXPIRED by the level's validity and the date, not by a flag left by the old 3-year job.</remarks>
+    /// <remarks>2026-12-29: every certified record (<see cref="Documents.CurrentCertificate"/>), one without a certificate number
+    /// too: it can be the current certificate, but opens no window (<see cref="FactsAsync"/>).</remarks>
     internal const string CertifiedSql =
         "SELECT C.Certification, CAST(CASE WHEN C.CertificationStatus = 16 THEN C.SaCertificateNo ELSE C.DaCertificateNo END AS varchar(100)) AS CertNo, " +
         "C.CertificationStatusDate AS CertifiedOn, " + Documents.CertificateValidity.StatusSql + " AS Phase FROM dbo.MsmeCertifications C " +
         "WHERE (C.ZedId = @ZedId OR (C.ZedId LIKE @ZedId + '[_]R[_]%' AND NOT EXISTS (SELECT 1 FROM dbo.MsmeCertifications O WHERE O.ZedId = @ZedId " +
-        "AND O.Certification = C.Certification AND ((O.CertificationStatus = 6 AND O.DaCertificateNo IS NOT NULL) OR (O.CertificationStatus = 16 AND O.SaCertificateNo IS NOT NULL))))) " +
-        "AND ((C.CertificationStatus = 6 AND C.DaCertificateNo IS NOT NULL) OR (C.CertificationStatus = 16 AND C.SaCertificateNo IS NOT NULL));";
+        "AND O.Certification = C.Certification AND (O.CertificationStatus = 16 OR (O.CertificationStatus = 6 AND (O.DaCertificateNo IS NOT NULL " +
+        "OR ISNULL(O.CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED'))))))) " +
+        "AND " + Documents.CurrentCertificate.CertifiedRecordSql + ";";
 
     /// <summary>The unit's earlier certificates, kept under "{ZedId}_R_{Id}" at a re-certification (SP_RESET_FOR_RE_CERTIFICATION).</summary>
     internal const string ArchivedSql =
@@ -135,19 +144,14 @@ public static class SchemeEligibility
         public Certificate? Highest => Certificates.OrderByDescending(c => c.Rank).ThenByDescending(c => c.CertifiedOn).FirstOrDefault();
 
         /// <summary>
-        /// A suspended or withdrawn certificate above the highest active one (2026-11-20: then no window opens, even though a
-        /// lower certificate is still active), or null.
+        /// 2026-12-29: the unit's current certificate, whatever its status: the highest level ever certified (by the levels' order),
+        /// its latest record; null when never certified. The same rule as <see cref="Documents.CurrentCertificate.Sql"/>.
         /// </summary>
-        public CertifiedRow? HeldAbove
-        {
-            get
-            {
-                var top = Highest is { } h ? Rank(h.Level) : -1;
-                return AllCertified
-                    .Where(c => HoldPhases.Contains(c.Phase?.Trim() ?? "") && LevelRegistry.Canonical(c.Certification) is not null && Rank(c.Certification) > top)
-                    .OrderByDescending(c => Rank(c.Certification)).FirstOrDefault();
-            }
-        }
+        public CertifiedRow? Current => AllCertified.Where(c => LevelRegistry.Canonical(c.Certification) is not null)
+            .OrderByDescending(c => Rank(c.Certification)).ThenByDescending(c => c.CertifiedOn).FirstOrDefault();
+
+        /// <summary>2026-12-29: why the current certificate lets nothing new start (<see cref="CertificateNote"/>), or null while it is active.</summary>
+        public string? CertificateLock => Current is { } c && Documents.CurrentCertificate.IsInactive(c.Phase) ? CertificateNote(c.Phase) : null;
 
         public IReadOnlyList<LegacyClaim> Legacy(LegacyKind kind) => kind switch
         {
@@ -229,11 +233,14 @@ public static class SchemeEligibility
     /// <summary>
     /// The claim the unit may make under the activation (a scheme's, or a built-in card's ActivatesAfter), or null with the
     /// reason it cannot (<paramref name="locked"/>: "notEligible" (no benefits), "financialBlocked" (IsEligibleForFinancial = 0),
-    /// "notCertified", "suspended" (the highest certificate is suspended / withdrawn), "levelNotCovered", "handholding").
+    /// "notCertified", "levelNotCovered", "handholding").
     /// </summary>
+    /// <remarks>2026-12-29: first "certificateSuspended", "certificateWithdrawn" or "certificateExpired", for every activation (the
+    /// jobs that suspend, withdraw or expire a certificate clear the two flags too, so the certificate is the reason given).</remarks>
     public static ClaimWindow? Window(SchemeActivation activation, SchemeGrading? grading, UnitFacts unit, out string? locked)
     {
-        locked = null;
+        locked = unit.CertificateLock;
+        if (locked is not null) return null;
         if (!unit.Benefits) { locked = "notEligible"; return null; }
         if (!unit.Financial) { locked = "financialBlocked"; return null; }
         switch (activation.Mode)
@@ -244,9 +251,7 @@ public static class SchemeEligibility
                 if (string.IsNullOrWhiteSpace(unit.Handholding?.Ref)) { locked = "handholding"; return null; }
                 return new ClaimWindow(SchemeRules.Handholding, unit.Handholding!.Ref!, unit.Handholding.CompletedOn, Grade(grading, SchemeRules.Handholding, unit));
             default:
-                // The highest certificate decides: a lower level's window closes once a higher level is certified, and stays
-                // closed while that higher certificate is suspended or withdrawn.
-                if (unit.HeldAbove is not null) { locked = "suspended"; return null; }
+                // The highest certificate decides: a lower level's window closes once a higher level is certified.
                 var top = unit.Highest;
                 if (top is null) { locked = "notCertified"; return null; }
                 if (!activation.Levels.Contains(top.Level, StringComparer.OrdinalIgnoreCase)) { locked = "levelNotCovered"; return null; }
@@ -310,6 +315,16 @@ public static class SchemeEligibility
         var levels = values.Select(LevelRegistry.Canonical).Where(l => l is not null).Select(l => l!).ToList();
         return new() { Mode = SchemeRules.Levels, Levels = levels.Count > 0 ? levels : defaultLevels };
     }
+
+    public const string CertificateSuspended = "certificateSuspended", CertificateWithdrawn = "certificateWithdrawn", CertificateExpired = "certificateExpired";
+
+    /// <summary>The reason key of an inactive certificate's status (the ZED MSME app shows the server's sentence for these).</summary>
+    public static string CertificateNote(string? status) => status?.Trim().ToUpperInvariant() switch
+    {
+        Documents.CertificateValidity.Withdrawn => CertificateWithdrawn,
+        Documents.CertificateValidity.Expired => CertificateExpired,
+        _ => CertificateSuspended,
+    };
 
     private static Dapper.DbString Ansi(string v) => new() { Value = v, IsAnsi = true, Length = 50 };
 }

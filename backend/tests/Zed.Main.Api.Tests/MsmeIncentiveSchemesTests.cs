@@ -296,11 +296,13 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
             fa.GetProperty("legacy").GetBoolean()));
         Assert.Equal(["Bronze", "Gold"], fa.GetProperty("scheme").GetProperty("activationLevels").EnumerateArray().Select(e => e.GetString()));
 
-        // 2026-11-20: a suspended Silver certificate (higher than the active Bronze) closes the windows.
+        // 2026-11-20: a suspended Silver certificate (higher than the active Bronze) closes the windows (2026-12-29: with its reason).
         Certified("Silver", "S-1", new DateTime(2026, 11, 10), "SUSPENDED");
         json = await Json(await (await SignInAsync()).GetAsync("/api/msme/incentive-schemes"));
-        Assert.Equal(("locked", "suspended"), (json.GetProperty("tu").GetProperty("scheme").GetProperty("state").GetString(),
+        Assert.Equal(("locked", "certificateSuspended"), (json.GetProperty("tu").GetProperty("scheme").GetProperty("state").GetString(),
             json.GetProperty("tu").GetProperty("scheme").GetProperty("note").GetString()));
+        Assert.Equal(("Silver", "Your Silver certificate is suspended. The scheme opens again once the certificate is active."),
+            (json.GetProperty("tu").GetProperty("scheme").GetProperty("certificateLevel").GetString(), json.GetProperty("tu").GetProperty("scheme").GetProperty("message").GetString()));
         _certs.RemoveAt(1);
 
         // Benefits withdrawn: locked with the reason.
@@ -585,6 +587,71 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         Assert.Equal(ApplicantState.LockedMessage("financialBlocked", new()), await r.ProblemTitle());
     }
 
+    /// <summary>
+    /// 2026-12-29 (the user, rows 4 and 6): Financial Assistance, Technology Upgradation (direct) and a registration scheme are
+    /// refused at the page, the draft and the submission while the certificate is not active, also when its job has cleared the
+    /// flags; certified again (a renewal), all open again.
+    /// </summary>
+    [Theory]
+    [InlineData("SUSPENDED", "Your Bronze certificate is suspended. The scheme opens again once the certificate is active.")]
+    [InlineData("WITHDRAWN", "Your Bronze certificate has been withdrawn. The scheme opens again once your unit is certified again.")]
+    [InlineData("EXPIRED", "Your Bronze certificate has expired. The scheme opens again once your unit is certified again.")]
+    public async Task No_scheme_starts_until_the_certificate_is_active_again(string status, string message)
+    {
+        DirectTu();
+        AddScheme(SchemeTemplates.FinancialAssistance(SchemeTemplates.FaCode));
+        AddScheme(SchemeTemplates.TechnologyUpgradation() with { Code = "STOCK_MARKET", Activation = new() { Mode = SchemeRules.Registration } });
+        _certs.Clear();
+        // Never certified: only the registration scheme is open.
+        var client = await SignInAsync();
+        async Task<string?> StateOf(string code) => (await Json(await client.GetAsync($"/api/msme/incentive-schemes/{code}"))).GetProperty("state").GetString();
+        Assert.Equal(("open", "locked"), (await StateOf("STOCK_MARKET"), await StateOf(Code)));
+
+        Certified("Bronze", "B-1", DateTime.Today.AddYears(-3), status);
+        foreach (var flag in new[] { 1, 0 })
+        {
+            (_benefits, _financial) = (flag, flag);
+            foreach (var code in new[] { Code, SchemeTemplates.FaCode, "STOCK_MARKET" })
+            {
+                var page = await Json(await client.GetAsync($"/api/msme/incentive-schemes/{code}"));
+                Assert.Equal(("locked", false, message), (page.GetProperty("state").GetString(), page.GetProperty("canApply").GetBoolean(), page.GetProperty("message").GetString()));
+                var r = await client.PostAsync($"/api/msme/incentive-schemes/{code}/draft", null);
+                Assert.Equal((HttpStatusCode.BadRequest, message), (r.StatusCode, await r.ProblemTitle()));
+            }
+        }
+        Assert.Empty(_apps);
+
+        // Certified again: a new certificate, everything opens on it (the certifying procedure gives the flags back).
+        (_benefits, _financial) = (1, 1);
+        _certs.Clear();
+        Certified("Bronze", "B-2", DateTime.Today.AddDays(-1), "ACTIVE");
+        _archived.Add(new { Certification = "Bronze", CertNo = "B-1", CertifiedOn = DateTime.Today.AddYears(-3), Phase = "EXPIRED" });
+        _legacyFa.Add(LegacyRow(3, "Bronze", 6, DateTime.Today.AddYears(-2)));
+        foreach (var code in new[] { Code, SchemeTemplates.FaCode, "STOCK_MARKET" }) Assert.Equal("open", await StateOf(code));
+    }
+
+    /// <summary>A draft was never submitted: it waits, and is not lost, until the certificate is active again.</summary>
+    [Fact]
+    public async Task A_draft_cannot_be_submitted_while_the_certificate_is_suspended()
+    {
+        DirectTu();
+        var client = await SignInAsync();
+        await Json(await client.PostAsync($"/api/msme/incentive-schemes/{Code}/draft", null));
+        await Json(await client.PutAsJsonAsync($"/api/msme/incentive-schemes/{Code}/sections/technologies/items/0", await TechnologyAsync(client, 0, amount: 100000)));
+        var body = await SubmitBodyAsync(client);
+        var active = _certs.ToList();
+        _certs.Clear();
+        Certified("Bronze", "B-1", DateTime.Today.AddDays(-10), "SUSPENDED");
+        var r = await client.PostAsJsonAsync($"/api/msme/incentive-schemes/{Code}/submit", body);
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("Your Bronze certificate is suspended.", await r.ProblemTitle());
+        Assert.Empty(_submits);
+        _certs.Clear();
+        _certs.AddRange(active);
+        await Json(await client.PostAsJsonAsync($"/api/msme/incentive-schemes/{Code}/submit", body));
+        Assert.Single(_submits);
+    }
+
     [Fact]
     public async Task A_window_without_a_grade_cannot_be_applied_for()
     {
@@ -846,8 +913,13 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         Assert.Equal(body.Cheque[0], app.GetProperty("answers").GetProperty("sections").GetProperty("_bank")[0].GetProperty("values").GetProperty("cheque").GetString()!.Trim('[', ']', '"'));
     }
 
-    [Fact]
-    public async Task During_a_correction_only_the_answers_found_not_valid_change_until_the_due_date()
+    /// <summary>2026-12-29: with "SUSPENDED" / "WITHDRAWN" / "EXPIRED" the certificate ends after the submission and its job clears both flags: the correction goes on.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("SUSPENDED")]
+    [InlineData("WITHDRAWN")]
+    [InlineData("EXPIRED")]
+    public async Task During_a_correction_only_the_answers_found_not_valid_change_until_the_due_date(string? endedAs)
     {
         DirectTu();
         var client = await SignInAsync();
@@ -857,6 +929,12 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         await Json(await client.PostAsJsonAsync($"/api/msme/incentive-schemes/{Code}/submit", await SubmitBodyAsync(client)));
 
         var app = _apps[0];
+        if (endedAs is not null)
+        {
+            _certs.Clear();
+            Certified("Bronze", "B-1", DateTime.Today.AddDays(-10), endedAs);
+            (_benefits, _financial) = (0, 0);
+        }
         app["SchemeStatus"] = "Correction";
         app["CorrectionRound"] = 1;
         app["CorrectionDueOn"] = DateTime.Today.AddDays(5);

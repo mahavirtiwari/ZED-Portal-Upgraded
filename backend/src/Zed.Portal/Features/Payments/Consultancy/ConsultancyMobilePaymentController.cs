@@ -213,7 +213,10 @@ public sealed partial class ConsultancyMobilePaymentController(
                 awaitingAcceptance = s.AwaitingAcceptance,
                 enabled = s.Enabled,
                 phase = s.Phase,
-                lockCode = s.LockCode,
+                // 2026-12-29: the apps installed before do not know the certificate codes and would say "Opens when your unit is ZED
+                // Bronze certified."; "closed" is worded neutrally there, and lockReason says why ("Your Silver certificate is suspended. ...").
+                lockCode = HandholdingEligibility.LockCodes.OfCertificate(s.LockCode) ? HandholdingEligibility.LockCodes.Closed : s.LockCode,
+                lockReason = s.LockReason,
                 lockWith = s.LockWith is { } w ? HandholdingEligibility.Display(w) : null,
                 lockOpensAt = s.LockOpensAt,
                 certifiedLevel = row?.TryGetValue("CertifiedLevel", out var c) == true ? c as string : null,

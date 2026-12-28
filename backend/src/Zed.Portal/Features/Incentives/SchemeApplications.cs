@@ -9,8 +9,8 @@ namespace Zed.Portal.Features.Incentives;
 /// (2026-11-20, approved): <see cref="Draft"/> → <see cref="Submitted"/> (waiting for an agency) → <see cref="WithAgency"/> →
 /// <see cref="WithAssessor"/> → <see cref="Verifying"/> ⇄ <see cref="Correction"/> (rounds) → <see cref="Qc"/> (agency) →
 /// <see cref="Approved"/> (NEFT lists it: VerificationStatus 4) → <see cref="Paid"/> (the NEFT page sets VerificationStatus 6);
-/// <see cref="Rejected"/> (the applicant may apply again while the window is open); <see cref="OnHold"/> (the certificate was
-/// suspended or withdrawn: the Master Admin resumes or rejects).
+/// <see cref="Rejected"/> (the applicant may apply again while the window is open); <see cref="OnHold"/> (the
+/// Master Admin resumes or rejects; since 2026-12-29 a suspended or withdrawn certificate no longer puts an application on hold).
 /// </summary>
 public static class SchemeApplications
 {

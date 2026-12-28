@@ -20,8 +20,8 @@ public static class ApplicantState
     public const string OnHold = "onhold";
 
     /// <param name="State">locked, open, progress, onhold or availed.</param>
-    /// <param name="Note">Why it is locked (notEligible, financialBlocked, notCertified, suspended, levelNotCovered, handholding,
-    /// notGraded, legacyInProgress, closed), else null.</param>
+    /// <param name="Note">Why it is locked (certificateSuspended, certificateWithdrawn, certificateExpired, notEligible,
+    /// financialBlocked, notCertified, levelNotCovered, handholding, notGraded, legacyInProgress, closed), else null.</param>
     /// <param name="Application">The application the state is about: in progress, the draft, or the paid one.</param>
     public sealed record Standing(string State, string? Note, SchemeApplications.Row? Application, ClaimWindow? Window, SchemeApplications.Row? Draft);
 
@@ -57,11 +57,13 @@ public static class ApplicantState
     private static bool Same(string? a, string? b) => string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The applicant's message for a locked scheme (the page shows the Texts wording of the reason key when there is one).</summary>
-    public static string LockedMessage(string? note, SchemeActivation activation) => note switch
+    /// <remarks>2026-12-29: the unit's current certificate, for "Your Silver certificate is suspended. ...".</remarks>
+    public static string LockedMessage(string? note, SchemeActivation activation, CertifiedRow? certificate = null) => note switch
     {
+        CertificateSuspended or CertificateWithdrawn or CertificateExpired
+            when Documents.CurrentCertificate.Refusal(certificate?.Certification, certificate?.Phase, "The scheme") is { } refusal => refusal,
         "notEligible" => "You are not eligible for benefits. Please contact ZED team.",
         "financialBlocked" => "Financial assistance is not available for your unit. Please contact ZED team.",
-        "suspended" => "Your highest certificate is suspended or withdrawn. The scheme opens again once it is active.",
         "handholding" => "This scheme opens once your Handholding support is completed.",
         "levelNotCovered" => $"This scheme is for units certified at {Levels(activation)}.",
         "notGraded" => "This scheme is not yet set up for your unit's certification or size. Please contact ZED team.",

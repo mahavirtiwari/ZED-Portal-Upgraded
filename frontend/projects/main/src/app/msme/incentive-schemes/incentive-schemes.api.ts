@@ -21,7 +21,7 @@ export interface SchemeTile {
   details: string | null;
   icon: string;
   state: SchemeState;
-  /** Why it is locked: notEligible, financialBlocked, notCertified, suspended, levelNotCovered, handholding, notGraded, legacyInProgress, closed. */
+  /** Why it is locked: certificateSuspended / Withdrawn / Expired, notEligible, financialBlocked, notCertified, levelNotCovered, handholding, notGraded, legacyInProgress, closed. */
   note: string | null;
   /** The server's sentence for a locked scheme (the standard wording of the note). */
   message: string | null;
@@ -31,6 +31,8 @@ export interface SchemeTile {
   grade: SchemeGrade | null;
   activationMode: string;
   activationLevels: string[];
+  /** 2026-12-29: the level of the unit's current certificate, for the reasons that name it (missing: older server). */
+  certificateLevel?: string | null;
 }
 
 /** GET api/msme/incentive-schemes. */
@@ -178,6 +180,8 @@ export interface SchemePage {
   application: SchemeApplication | null;
   picks: Record<string, PickEntry[]>;
   history: { id: number; date: string | null; status: string; level: string | null; amount: number | null; reason: string | null }[];
+  /** 2026-12-29: the level of the unit's current certificate (see SchemeTile). */
+  certificateLevel?: string | null;
 }
 
 export interface SchemeUpload {
@@ -316,8 +320,22 @@ export function holdText(kind: string | null | undefined): string {
   }
 }
 
+/**
+ * 2026-12-29 (the user: "If it is suspended or withdrawn, he cannot take any benefits of the scheme"; expired alike): why nothing
+ * new can be started while the unit's current certificate has this status; null while it is active.
+ */
+export function certificateNote(status: string | null | undefined, level: string | null | undefined): string | null {
+  const name = levelName(level ?? '');
+  switch (status?.trim().toUpperCase()) {
+    case 'SUSPENDED': return t('msme.incentiveScheme.locked.certificateSuspended', 'Your {level} certificate is suspended. This opens again once the certificate is active.', { level: name });
+    case 'WITHDRAWN': return t('msme.incentiveScheme.locked.certificateWithdrawn', 'Your {level} certificate has been withdrawn. This opens again once your unit is certified again.', { level: name });
+    case 'EXPIRED': return t('msme.incentiveScheme.locked.certificateExpired', 'Your {level} certificate has expired. This opens again once your unit is certified again.', { level: name });
+    default: return null;
+  }
+}
+
 /** Why a scheme is locked, in the Admin's wording (the reason keys of the API). */
-export function lockedNote(note: string | null | undefined, levels: string[]): string | null {
+export function lockedNote(note: string | null | undefined, levels: string[], certificateLevel?: string | null): string | null {
   const names = levels.map(levelName).join(', ');
   switch (note) {
     case 'notEligible': return t('msme.incentiveScheme.locked.notEligible', 'You are not eligible for benefits. Please contact ZED team.');
@@ -326,7 +344,9 @@ export function lockedNote(note: string | null | undefined, levels: string[]): s
     case 'levelNotCovered': return t('msme.incentiveScheme.locked.levelNotCovered', 'For units certified at {levels}', { levels: names });
     case 'handholding': return t('msme.incentiveScheme.locked.handholding', 'Opens once your Handholding support is completed');
     case 'financialBlocked': return t('msme.incentiveScheme.locked.financialBlocked', 'Financial assistance is not available for your unit. Please contact ZED team.');
-    case 'suspended': return t('msme.incentiveScheme.locked.suspended', 'Your highest certificate is suspended or withdrawn. The scheme opens again once it is active.');
+    case 'certificateSuspended': return certificateLevel ? certificateNote('SUSPENDED', certificateLevel) : null;
+    case 'certificateWithdrawn': return certificateLevel ? certificateNote('WITHDRAWN', certificateLevel) : null;
+    case 'certificateExpired': return certificateLevel ? certificateNote('EXPIRED', certificateLevel) : null;
     case 'notGraded': return t('msme.incentiveScheme.locked.notGraded', 'This scheme is not yet set up for your unit\'s certification or size. Please contact ZED team.');
     case 'legacyInProgress': return t('msme.incentiveScheme.locked.legacyInProgress', 'Your earlier application for this benefit is still in progress. It continues on its own page.');
     case 'closed': return t('msme.incentiveScheme.locked.closed', 'This scheme is not taking new applications now.');

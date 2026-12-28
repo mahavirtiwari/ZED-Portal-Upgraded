@@ -25,6 +25,8 @@ namespace Zed.Portal.Features.Msme.Handholding;
 /// Silver or Gold, and once it has taken either (finished or not) nothing more opens until a new certificate: Silver
 /// handholding done, still Bronze, Gold stays closed; Silver certified, Gold opens unless Gold was already taken. No
 /// level is ever taken twice.
+/// 2026-12-29 (the user: "For uptake of handholding, existing certificate active must be there"): a new level opens only while
+/// the unit's current certificate (<see cref="Documents.CurrentCertificate"/>) is active; a level already started goes on.
 /// <see cref="Apply"/> sets <c>Enable{Level}</c> by it; ZED-X's own columns (the legacy procedure knows Silver and Gold
 /// only) come from <see cref="ExtraSql"/>.
 /// </para>
@@ -70,42 +72,38 @@ public static class HandholdingEligibility
 
     /// <summary>
     /// The unit's latest certified main level (Bronze / Silver / Gold / ZEDX, the highest certified by the 0079 rule; 2026-12-18
-    /// (Admin review, F12): highest by the Admin's level order, an EXPIRED or WITHDRAWN certificate not counted) and
+    /// (Admin review, F12): highest by the Admin's level order; 2026-12-29: the highest ever certified, the copy kept while it is
+    /// renewed included), the current certificate's level and status (<see cref="Documents.CurrentCertificate"/>) and
     /// ZED-X handholding's columns as the legacy procedure names Silver's and Gold's: milestones started, each milestone's
     /// CertificationStatus, the stepper values, the payment marks. Main database; ZED_CONSULTANT as the procedure reads it.
     /// </summary>
     public const string ExtraSql = """
         SELECT
-          (SELECT TOP (1) C.Certification FROM dbo.MsmeCertifications C
-            WHERE C.ZedId = @ZedId AND C.Certification IN ('Bronze', 'Silver', 'Gold', 'ZEDX')
-              AND (C.CertificationStatus = 16 OR (C.CertificationStatus = 6 AND (C.DaCertificateNo IS NOT NULL OR C.CertificationPhase IS NOT NULL)))
-              AND ISNULL(C.CertificationPhase, '') NOT IN ('EXPIRED', 'WITHDRAWN')
-            ORDER BY ISNULL((SELECT TOP (1) S.OrderNo FROM dbo.SectionTypes S WHERE S.SectionType = C.Certification AND S.IsCertificationLevel = 1),
-              CASE C.Certification WHEN 'ZEDX' THEN 40 WHEN 'Gold' THEN 30 WHEN 'Silver' THEN 20 ELSE 10 END) DESC, C.Id DESC) AS CertifiedLevel,
+          L.CertifiedLevel,
           ISNULL((SELECT MAX(H.NcCount) FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification = 'ZEDX'), 0) AS ZEDXStatusOfNc,
           (SELECT TOP (1) H.CertificationStatus FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification = 'ZEDX' AND H.NcCount = 1 ORDER BY H.Id DESC) AS ZEDX1,
           (SELECT TOP (1) H.CertificationStatus FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification = 'ZEDX' AND H.NcCount = 2 ORDER BY H.Id DESC) AS ZEDX2,
           (SELECT TOP (1) H.CertificationStatus FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification = 'ZEDX' AND H.NcCount = 3 ORDER BY H.Id DESC) AS ZEDX3,
           (SELECT COUNT(*) FROM ZED_CONSULTANT.dbo.MsmePaymentInfo P WHERE P.ZedId = @ZedId AND P.Certification = 'ZEDX') AS ZEDXPayments,
-          (SELECT TOP (1) C.CertificationStatusDate FROM dbo.MsmeCertifications C
-            WHERE C.ZedId = @ZedId AND C.Certification IN ('Bronze', 'Silver', 'Gold', 'ZEDX')
-              AND (C.CertificationStatus = 16 OR (C.CertificationStatus = 6 AND (C.DaCertificateNo IS NOT NULL OR C.CertificationPhase IS NOT NULL)))
-              AND ISNULL(C.CertificationPhase, '') NOT IN ('EXPIRED', 'WITHDRAWN')
-            ORDER BY ISNULL((SELECT TOP (1) S.OrderNo FROM dbo.SectionTypes S WHERE S.SectionType = C.Certification AND S.IsCertificationLevel = 1),
-              CASE C.Certification WHEN 'ZEDX' THEN 40 WHEN 'Gold' THEN 30 WHEN 'Silver' THEN 20 ELSE 10 END) DESC, C.Id DESC) AS CertifiedOn,
+          L.CertifiedOn,
           (SELECT TOP (1) H.CertificationStatusDate FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification = 'Silver' AND H.NcCount = 3 AND H.CertificationStatus = 100 ORDER BY H.Id DESC) AS SilverFinishedOn,
           (SELECT TOP (1) H.CertificationStatusDate FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification = 'Gold' AND H.NcCount = 3 AND H.CertificationStatus = 100 ORDER BY H.Id DESC) AS GoldFinishedOn,
           (SELECT TOP (1) H.CertificationStatusDate FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification = 'ZEDX' AND H.NcCount = 3 AND H.CertificationStatus = 100 ORDER BY H.Id DESC) AS ZEDXFinishedOn,
           (SELECT COUNT(DISTINCT H.Certification) FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification LIKE 'Silver[R][0-9]%') AS SilverRounds,
           (SELECT COUNT(DISTINCT H.Certification) FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification LIKE 'Gold[R][0-9]%') AS GoldRounds,
-          (SELECT COUNT(DISTINCT H.Certification) FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification LIKE 'ZEDX[R][0-9]%') AS ZEDXRounds;
-        """;
+          (SELECT COUNT(DISTINCT H.Certification) FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification LIKE 'ZEDX[R][0-9]%') AS ZEDXRounds,
+          K.Level AS CurrentLevel, K.Status AS CurrentStatus
+        FROM (SELECT 1 AS One) X
+        OUTER APPLY (SELECT TOP (1) C.Certification AS CertifiedLevel, C.CertificationStatusDate AS CertifiedOn FROM dbo.MsmeCertifications C
+        """ + " WHERE " + Documents.CurrentCertificate.OfUnitSql + " AND C.Certification IN ('Bronze', 'Silver', 'Gold', 'ZEDX') AND " +
+        Documents.CurrentCertificate.CertifiedRecordSql + " ORDER BY " + Documents.CurrentCertificate.OrderSql + ") L\nOUTER APPLY (" +
+        Documents.CurrentCertificate.Sql + ") K;";
 
     /// <summary>One row of <see cref="ExtraSql"/>. 2026-12-17: when the certificate and each level's handholding were finished
-    /// (the M3 acceptance) and how many earlier rounds of each level are kept (<see cref="HandholdingRounds"/>).</summary>
+    /// (the M3 acceptance) and how many earlier rounds of each level are kept (<see cref="HandholdingRounds"/>). 2026-12-29: the current certificate's level and status.</summary>
     public sealed record Extra(string? CertifiedLevel, int ZEDXStatusOfNc, int? ZEDX1, int? ZEDX2, int? ZEDX3, int ZEDXPayments,
         DateTime? CertifiedOn = null, DateTime? SilverFinishedOn = null, DateTime? GoldFinishedOn = null, DateTime? ZEDXFinishedOn = null,
-        int SilverRounds = 0, int GoldRounds = 0, int ZEDXRounds = 0)
+        int SilverRounds = 0, int GoldRounds = 0, int ZEDXRounds = 0, string? CurrentLevel = null, string? CurrentStatus = null)
     {
         public DateTime? FinishedOn(string level) => level switch { "Silver" => SilverFinishedOn, "Gold" => GoldFinishedOn, _ => ZEDXFinishedOn };
 
@@ -120,11 +118,17 @@ public static class HandholdingEligibility
     /// <item><c>taken</c>: one handholding per certified level, <c>With</c> is taken at this level; <c>OpensAt</c> the
     /// certificate at which this level opens again (none: never);</item>
     /// <item><c>busy</c>: <c>With</c> handholding is still running;</item>
-    /// <item><c>closed</c>: 2026-12-18 (Admin review, F12), the Admin has disabled the level.</item>
+    /// <item><c>closed</c>: 2026-12-18 (Admin review, F12), the Admin has disabled the level;</item>
+    /// <item><c>suspended</c>, <c>withdrawn</c>, <c>expired</c>: 2026-12-29, the unit's current certificate (<c>With</c>) is not
+    /// active, so no handholding can be started.</item>
     /// </list></summary>
     public static class LockCodes
     {
-        public const string Bronze = "bronze", Certified = "certified", ZedX = "zedx", Taken = "taken", Busy = "busy", Closed = "closed";
+        public const string Bronze = "bronze", Certified = "certified", ZedX = "zedx", Taken = "taken", Busy = "busy", Closed = "closed",
+            Suspended = "suspended", Withdrawn = "withdrawn", Expired = "expired";
+
+        /// <summary>Closed because of the unit's certificate (the ZED MSME app of before 2026-12-29 does not know these).</summary>
+        public static bool OfCertificate(string? code) => code is Suspended or Withdrawn or Expired;
     }
 
     /// <remarks>2026-12-18 (Admin review, F12): the Admin's level order (Administration → Certification Levels).</remarks>
@@ -136,6 +140,7 @@ public static class HandholdingEligibility
     /// the rule (see the class). Without <paramref name="extra"/> (not readable) the procedure's Silver and Gold stay and
     /// ZED-X is closed. Returns a copy; null stays null.
     /// </summary>
+    /// <remarks>2026-12-29: a new level also needs the current certificate active (see the class).</remarks>
     public static Dictionary<string, object?>? Apply(IDictionary<string, object?>? status, Extra? extra)
     {
         if (status is null) return null;
@@ -172,9 +177,13 @@ public static class HandholdingEligibility
         // certificate makes it due.
         var busy = Levels.FirstOrDefault(InProgress);
         var taken = options.FirstOrDefault(TakenNow);
+        // 2026-12-29 (the user: "existing certificate active must be there"): nothing new while the current certificate is
+        // suspended, withdrawn or expired; a level in progress stays open ("do not stop the process").
+        var inactive = Documents.CurrentCertificate.IsInactive(extra.CurrentStatus) ? extra.CurrentStatus!.Trim().ToLowerInvariant() : null;
         foreach (var level in Levels)
         {
-            var offered = options.Contains(level) && busy is null && taken is null;
+            var due = options.Contains(level) && busy is null && taken is null;
+            var offered = due && inactive is null;
             row["Enable" + level] = offered || InProgress(level) ? 1 : 0;
             // Offered again after a round finished before this certificate: that round is kept aside (HandholdingRounds) first.
             row[level + "NewRound"] = offered && Started(level) ? 1 : 0;
@@ -183,8 +192,10 @@ public static class HandholdingEligibility
             if (!offered && !Started(level))
             {
                 if (Rank(certified) == 0) code = LockCodes.Bronze;
-                else if (Rank(certified) >= Rank(level)) code = LockCodes.Certified;
+                // The level the unit was certified at (or below) is not needed, unless that certificate has ended.
+                else if (Rank(certified) >= Rank(level) && inactive is null or LockCodes.Suspended) code = LockCodes.Certified;
                 else if (LevelRegistry.Find(level)?.IsEnabled == false) code = LockCodes.Closed;
+                else if (Rank(certified) >= Rank(level)) (code, with) = (inactive, extra.CurrentLevel?.Trim());
                 else if (!options.Contains(level)) code = LockCodes.ZedX;
                 else if (taken is not null)
                 {
@@ -193,11 +204,15 @@ public static class HandholdingEligibility
                     opensAt = new[] { "Silver", "Gold" }.FirstOrDefault(c => Rank(c) > Rank(certified) && OptionsAt(c).Contains(level));
                 }
                 else if (busy is not null) (code, with) = (LockCodes.Busy, busy);
+                else if (inactive is not null) (code, with) = (inactive, extra.CurrentLevel?.Trim());
                 else code = LockCodes.Bronze;
             }
             row[level + "LockCode"] = code;
             row[level + "LockWith"] = with;
             row[level + "LockOpensAt"] = opensAt;
+            // Also for a level finished at an earlier certificate that would open again now.
+            row[level + "LockReason"] = inactive is not null && (due || LockCodes.OfCertificate(code))
+                ? Documents.CurrentCertificate.Refusal(extra.CurrentLevel, extra.CurrentStatus, "Handholding support") : null;
         }
         row["CertifiedLevel"] = certified;
         return row;
@@ -251,16 +266,23 @@ public static class HandholdingEligibility
         var status = (await db.QueryProcMultipleAsync("SP_CONSULTANCY_APP_MSME_STATUS", new { ZedId = zedId, CertificationType = (string?)null }, ct))[0].FirstOrDefault();
         if (status is null) return null;
         Extra? extra = null;
+        var unreadable = false;
         try
         {
             extra = (await db.QuerySqlAsync<Extra>(ExtraSql, new { ZedId = zedId }, ct)).FirstOrDefault();
         }
         catch (System.Data.Common.DbException ex)
         {
-            log.LogWarning(ex, "Handholding levels could not be read for {ZedId}; ZED-X is closed", zedId);
+            log.LogWarning(ex, "Handholding levels could not be read for {ZedId}; no new level can be started", zedId);
+            unreadable = true;
         }
         // A round that could not be kept aside stays as it was: its three paid milestones refuse a new payment (Evaluate).
-        return Apply(status, extra);
+        var row = Apply(status, extra);
+        // 2026-12-29: the certificate could not be checked, so nothing new is started (a level in progress goes on).
+        if (unreadable)
+            foreach (var level in Levels.Where(l => Int(row, l + "StatusOfNc") == 0))
+                (row!["Enable" + level], row[level + "LockCode"]) = (0, LockCodes.Closed);
+        return row;
     }
 
     public static int Int(IDictionary<string, object?>? row, string column) =>
@@ -274,7 +296,7 @@ public static class HandholdingEligibility
         var next = started + 1;
 
         string? refusal = null;
-        if (status is null || !enabled) refusal = "Handholding Support is not available for this level.";
+        if (status is null || !enabled) refusal = Text("LockReason") ?? "Handholding Support is not available for this level.";
         else if (next > Milestones) refusal = "All milestones of Handholding Support for this level have been paid.";
         else if (next > 1 && Int(status, CompletionColumn(level, next - 1)) != Accepted)
             refusal = $"Milestone {next - 1} must be completed and accepted before Milestone {next} can be paid.";
@@ -283,7 +305,7 @@ public static class HandholdingEligibility
         var done = started >= Milestones && Int(status, CompletionColumn(level, Milestones)) == Accepted;
         var phase = started == 0 ? (enabled ? "NotStarted" : "Locked") : done ? "Completed" : "InProgress";
         return new LevelState(level, enabled, started, Math.Min(next, Milestones), refusal is null, refusal, awaiting == 0 ? null : awaiting,
-            phase, Text("LockCode"), Text("LockWith"), Text("LockOpensAt"), Int(status, level + "EarlierRounds"));
+            phase, Text("LockCode"), Text("LockWith"), Text("LockOpensAt"), Int(status, level + "EarlierRounds"), Text("LockReason"));
     }
 
     /// <param name="NextMilestone">Milestone the next payment is for (1–3).</param>
@@ -294,7 +316,9 @@ public static class HandholdingEligibility
     /// <param name="LockCode">Why a locked card is closed (<see cref="LockCodes"/>), with <paramref name="LockWith"/> (the level
     /// taken or running) and <paramref name="LockOpensAt"/> (the certificate at which it opens again).</param>
     /// <param name="EarlierRounds">Earlier finished rounds of the level kept with their reports (<see cref="HandholdingRounds"/>).</param>
+    /// <param name="LockReason">2026-12-29: the sentence for a level closed by the unit's certificate ("Your Silver certificate is suspended. ...").</param>
     public sealed record LevelState(
         string Certification, bool Enabled, int MilestonesStarted, int NextMilestone, bool CanPay, string? Refusal, int? AwaitingAcceptance,
-        string Phase = "Locked", string? LockCode = null, string? LockWith = null, string? LockOpensAt = null, int EarlierRounds = 0);
+        string Phase = "Locked", string? LockCode = null, string? LockWith = null, string? LockOpensAt = null, int EarlierRounds = 0,
+        string? LockReason = null);
 }

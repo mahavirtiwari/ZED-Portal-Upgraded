@@ -204,6 +204,45 @@ public sealed class ConsultancyPaymentTests : IDisposable
         Assert.False(Called("SP_CONSULTANCY_MSME_ZERO_PAYMENT_DETAILS"));
     }
 
+    private void Certificate(string level, string status) =>
+        _host.Sql.Queries[Zed.Portal.Features.Msme.Handholding.HandholdingEligibility.ExtraSql] = _ =>
+            [new { CertifiedLevel = level, ZEDXStatusOfNc = 0, ZEDXPayments = 0, CurrentLevel = level, CurrentStatus = status }];
+
+    /// <summary>2026-12-29 (the user: "For uptake of handholding, existing certificate active must be there"): web and app refuse milestone 1.</summary>
+    [Theory]
+    [InlineData("SUSPENDED", "Your Bronze certificate is suspended. Handholding support opens again once the certificate is active.")]
+    [InlineData("WITHDRAWN", "Your Bronze certificate has been withdrawn. Handholding support opens again once your unit is certified again.")]
+    [InlineData("EXPIRED", "Your Bronze certificate has expired. Handholding support opens again once your unit is certified again.")]
+    public async Task A_new_handholding_is_refused_while_the_certificate_is_not_active(string status, string message)
+    {
+        _status = HandholdingTests.Status();
+        Certificate("Bronze", status);
+        var client = await SignedInAsync();
+        var json = await client.GetFromJsonAsync<JsonElement>($"{Api}/Silver/status");
+        Assert.Equal((false, message), (json.GetProperty("canPay").GetBoolean(), json.GetProperty("refusal").GetString()));
+        var r = await client.PostAsJsonAsync($"{Api}/Silver/checkout", Choices(milestone: 1));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(message, await r.ProblemTitle());
+        Assert.False(Called("SP_CONSULTANCY_MSME_PAYMENT_BASIC_DETAILS"));
+        Assert.False(Called("SP_CONSULTANCY_MSME_ZERO_PAYMENT_DETAILS"));
+    }
+
+    /// <summary>"if the applicant started the handholding ..., after that the certificate is suspended or withdrawn, do not stop the process".</summary>
+    [Theory]
+    [InlineData("SUSPENDED")]
+    [InlineData("WITHDRAWN")]
+    [InlineData("EXPIRED")]
+    public async Task Milestone_2_of_a_started_handholding_is_paid_with_the_same_subsidy_after_the_certificate_ends(string status)
+    {
+        Certificate("Bronze", status);
+        var client = await SignedInAsync();
+        var options = await client.GetAsync($"{Api}/Silver/options");
+        Assert.Equal(HttpStatusCode.OK, options.StatusCode);
+        Assert.Contains("(80%)", await options.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"{Api}/Silver/checkout", Choices())).StatusCode);
+        Assert.True(Called("SP_CONSULTANCY_MSME_PAYMENT_BASIC_DETAILS"));
+    }
+
     [Fact]
     public async Task Fee_procedure_returning_nothing_while_a_milestone_is_in_progress_is_refused()
     {
@@ -769,6 +808,20 @@ public sealed class ConsultancyPaymentTests : IDisposable
         var bronze = await Json(await App().CreateClient().PostAsync("/ConsultancyPay/GetToken", new FormUrlEncodedContent(AppRequest(level: "Bronze"))));
         Assert.Equal("Invalid details.", bronze.GetProperty("errorMessage").GetString());
         Assert.False(Called("SP_CONSULTANCY_MSME_PAYMENT_BASIC_DETAILS"));
+    }
+
+    /// <summary>2026-12-29: the app's payment too: nothing new while the certificate is not active, a started handholding goes on.</summary>
+    [Fact]
+    public async Task App_GetToken_needs_an_active_certificate_for_a_new_handholding_only()
+    {
+        Certificate("Bronze", "SUSPENDED");
+        var goesOn = await Json(await App().CreateClient().PostAsync("/ConsultancyPay/GetToken", new FormUrlEncodedContent(AppRequest(amount: "23600.00"))));
+        Assert.Equal("1", goesOn.GetProperty("status").GetString());
+        var paid = _host.Sql.Calls.Count(c => c.Name == "SP_CONSULTANCY_MSME_PAYMENT_BASIC_DETAILS");
+        _status = HandholdingTests.Status();
+        var refused = await Json(await App().CreateClient().PostAsync("/ConsultancyPay/GetToken", new FormUrlEncodedContent(AppRequest(amount: "23600.00"))));
+        Assert.Equal("Your Bronze certificate is suspended. Handholding support opens again once the certificate is active.", refused.GetProperty("errorMessage").GetString());
+        Assert.Equal(paid, _host.Sql.Calls.Count(c => c.Name == "SP_CONSULTANCY_MSME_PAYMENT_BASIC_DETAILS"));
     }
 
     [Fact]

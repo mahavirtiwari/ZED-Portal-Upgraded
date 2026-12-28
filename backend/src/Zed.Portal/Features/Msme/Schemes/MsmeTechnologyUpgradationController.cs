@@ -7,6 +7,7 @@ using Zed.Core.Data;
 using Zed.Core.Email;
 using Zed.Core.Http;
 using Zed.Core.Security;
+using Zed.Portal.Features.Documents;
 using Zed.Portal.Features.Staff.Schemes;
 using Zed.Portal.Templates;
 
@@ -295,7 +296,14 @@ public sealed class MsmeTechnologyUpgradationController(
         if (unit is null) return null;
         TuState Refuse(string message) => new(unit, null, null, null, message, [], [], []);
 
-        if (!unit.EligibleForBenefits) return Refuse("You are not eligible for benefits. Please contact ZED team.");
+        // 2026-12-29 (the user): nothing new while the current certificate is suspended, withdrawn or expired; an application (a
+        // draft too) that exists goes on. The certificate's jobs also clear IsEligibleForBenefits, so then the flag decides nothing;
+        // with an active certificate a flag at 0 is the ZED team's own block.
+        var certificate = await CurrentCertificate.ReadAsync(db, ZedId, ct);
+        var refusal = CurrentCertificate.Refusal(certificate?.Level, certificate?.Status, "Technology Upgradation");
+        var started = refusal is null || unit.TuFlag == "0" ? new HashSet<string>() : await StartedLevelsAsync(ct);
+        if (refusal is null && !unit.EligibleForBenefits) return Refuse("You are not eligible for benefits. Please contact ZED team.");
+        if (refusal is not null && unit.TuFlag != "0" && started.Count == 0) return Refuse(refusal);
         if (await DirectRefusalAsync(ct) is { } direct) return Refuse(direct);
         if (unit.TuFlag != "1") return Refuse(unit.TuFlag == "0"
             ? "Data already submitted."
@@ -307,6 +315,8 @@ public sealed class MsmeTechnologyUpgradationController(
         var certId = pay?.Text("CertId");
         if (certification is null || !int.TryParse(certId, NumberStyles.None, CultureInfo.InvariantCulture, out _))
             return Refuse("No technologies have been recommended for your unit yet.");
+        // The application that exists is of another level: this one would be new.
+        if (refusal is not null && !started.Contains(certification)) return Refuse(refusal);
 
         var list = await db.QueryProcMultipleAsync("SP_TECHNOLOGY_UPGRADATION_GET_LIST",
             new { ZedId, Certification = certification, CertId = certId, UserId = ZedId, RoleId }, ct);
@@ -379,6 +389,12 @@ public sealed class MsmeTechnologyUpgradationController(
             return NewApplicationsMessage;
         }
     }
+
+    /// <summary>The levels whose application here is in progress (ZED_CONSULTANT.dbo.FinancialAssistance: a draft too; not rejected, not paid).</summary>
+    private async Task<IReadOnlySet<string>> StartedLevelsAsync(CancellationToken ct) =>
+        (await db.QuerySqlAsync<Incentives.SchemeEligibility.LegacyRow>(Incentives.SchemeEligibility.LegacyTuSql,
+            new { ZedId = new DbString { Value = ZedId, IsAnsi = true, Length = 50 } }, ct))
+        .Where(r => r.VerificationStatus != 6).Select(r => FaApplications.Canonical(r.Level)).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static bool Submitted(IDictionary<string, object?> tech) => tech.Text("Submitted") is "1" or "True" or "true";
 

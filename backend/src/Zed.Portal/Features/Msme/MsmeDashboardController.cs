@@ -110,6 +110,14 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
         /// (<see cref="Payments.Certifications.HighestHeldAsync"/>; not a rejected case). The levels below it stay closed.
         /// </summary>
         public string? HeldAt { get; init; }
+
+        /// <summary>
+        /// 2026-12-29 (the user: "If it is suspended or withdrawn, he cannot take any benefits of the scheme"): the unit's current
+        /// certificate, the one that decides whether a benefit can be started (<see cref="Documents.CurrentCertificate"/>): its
+        /// level and status (ACTIVE, SUSPENDED, WITHDRAWN, EXPIRED). Null when the unit was never certified or it cannot be read
+        /// (the benefit's own page and submission still refuse).
+        /// </summary>
+        public Documents.CurrentCertificate.Row? Certificate { get; init; }
     }
 
     /// <param name="Record">The rejected record's ZED ID (the report page's ?record=).</param>
@@ -164,6 +172,7 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
             OpenNc = await OpenNcAsync(ct),
             CertifiedAt = await CertifiedAtAsync(ct),
             HeldAt = await HeldAtAsync(ct),
+            Certificate = await CertificateAsync(ct),
             PartialRejection = await PartialRejectionAsync(ct),
             LastRejected = await LastRejectedAsync(ct),
         };
@@ -224,6 +233,19 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
         catch (DbException ex)
         {
             log.LogWarning(ex, "Certificates of {ZedId} not readable", ZedId);
+            return null;
+        }
+    }
+
+    private async Task<Documents.CurrentCertificate.Row?> CertificateAsync(CancellationToken ct)
+    {
+        try
+        {
+            return await Documents.CurrentCertificate.ReadAsync(db, ZedId, ct);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Current certificate of {ZedId} not readable", ZedId);
             return null;
         }
     }

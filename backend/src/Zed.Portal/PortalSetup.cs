@@ -109,7 +109,7 @@ public static class PortalSetup
         services.AddScoped<Features.Incentives.Staff.SchemeNotifier>();
         // 2026-11-20 (incentive schemes, phase 2): the onsite round robin by state and district.
         services.AddScoped<Features.Incentives.Onsite.OnsiteAllotment>();
-        // Corrections past their due date and applications whose certificate was suspended / withdrawn (main only).
+        // Corrections past their due date; applications held for a suspended / withdrawn certificate go on (main only).
         if (system == PortalSystem.Main) services.AddHostedService<Features.Incentives.Staff.SchemeSweepService>();
         // 2026-12-03 (Feedback module): signed answer links, the module's mails, and the main-only sweep of step events.
         services.AddSingleton<Features.Feedback.FeedbackLinks>();

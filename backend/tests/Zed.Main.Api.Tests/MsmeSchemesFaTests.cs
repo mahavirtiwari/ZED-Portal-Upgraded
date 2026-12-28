@@ -197,6 +197,10 @@ public sealed class MsmeSchemesFaTests : IDisposable
         var j = await client.GetFromJsonAsync<JsonElement>("/api/msme/schemes/fa");
         Assert.False(j.GetProperty("canApply").GetBoolean());
         Assert.Equal("You are not eligible for benefits. Please contact ZED team.", j.GetProperty("message").GetString());
+        // 2026-12-29: cleared by the certificate's jobs, the certificate is the reason.
+        _host.Sql.Queries[Zed.Portal.Features.Documents.CurrentCertificate.Sql] = _ => [new { Level = "Silver", Status = "WITHDRAWN" }];
+        j = await client.GetFromJsonAsync<JsonElement>("/api/msme/schemes/fa");
+        Assert.Equal("Your Silver certificate has been withdrawn. Financial Assistance opens again once your unit is certified again.", j.GetProperty("message").GetString());
 
         // 2026-11-20: whatever the old flags (submitted, certified or not), new applications go through the card.
         foreach (var (status, current) in new[] { (1, "Silver"), (0, "Silver"), (1, (string?)null) })

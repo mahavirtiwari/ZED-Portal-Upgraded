@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14053,
+  "count": 14058,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -18625,6 +18625,34 @@
       ]
     },
     {
+      "key": "msme.handholding.levelCard.locked.expired",
+      "standard": "Your {level} certificate has expired. Handholding opens again once your unit is certified again.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/handholding/handholding.ts"
+      ]
+    },
+    {
+      "key": "msme.handholding.levelCard.locked.suspended",
+      "standard": "Your {level} certificate is suspended. Handholding opens again once the certificate is active.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/handholding/handholding.ts"
+      ]
+    },
+    {
       "key": "msme.handholding.levelCard.locked.taken",
       "standard": "Handholding is taken once at each certification level: {taken} handholding is taken at {certified} level.",
       "kind": "text",
@@ -18651,6 +18679,20 @@
         "certified",
         "level",
         "opensAt"
+      ],
+      "files": [
+        "msme/handholding/handholding.ts"
+      ]
+    },
+    {
+      "key": "msme.handholding.levelCard.locked.withdrawn",
+      "standard": "Your {level} certificate has been withdrawn. Handholding opens again once your unit is certified again.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [
+        "level"
       ],
       "files": [
         "msme/handholding/handholding.ts"
@@ -20701,6 +20743,48 @@
       ]
     },
     {
+      "key": "msme.incentiveScheme.locked.certificateExpired",
+      "standard": "Your {level} certificate has expired. This opens again once your unit is certified again.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/incentive-schemes/incentive-schemes.api.ts"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.locked.certificateSuspended",
+      "standard": "Your {level} certificate is suspended. This opens again once the certificate is active.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/incentive-schemes/incentive-schemes.api.ts"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.locked.certificateWithdrawn",
+      "standard": "Your {level} certificate has been withdrawn. This opens again once your unit is certified again.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/incentive-schemes/incentive-schemes.api.ts"
+      ]
+    },
+    {
       "key": "msme.incentiveScheme.locked.closed",
       "standard": "This scheme is not taking new applications now.",
       "kind": "text",
@@ -20803,18 +20887,6 @@
     {
       "key": "msme.incentiveScheme.locked.notGraded",
       "standard": "This scheme is not yet set up for your unit's certification or size. Please contact ZED team.",
-      "kind": "text",
-      "portal": "msme",
-      "page": "incentiveScheme",
-      "pageName": "Incentive scheme",
-      "placeholders": [],
-      "files": [
-        "msme/incentive-schemes/incentive-schemes.api.ts"
-      ]
-    },
-    {
-      "key": "msme.incentiveScheme.locked.suspended",
-      "standard": "Your highest certificate is suspended or withdrawn. The scheme opens again once it is active.",
       "kind": "text",
       "portal": "msme",
       "page": "incentiveScheme",
@@ -148325,7 +148397,7 @@
     },
     {
       "key": "staff.schemeVerification.detail.resumed",
-      "standard": "Resumed by the Master Admin. It was on hold: {reason}",
+      "standard": "Resumed. It was on hold: {reason}",
       "kind": "text",
       "portal": "staff",
       "page": "schemeVerification",

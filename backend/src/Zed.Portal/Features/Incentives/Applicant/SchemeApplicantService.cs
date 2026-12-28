@@ -108,8 +108,10 @@ public sealed class SchemeApplicantService(
     /// <summary>A dashboard tile of a scheme.</summary>
     /// <param name="State">locked, open, progress, onhold or availed.</param>
     /// <param name="Note">Why it is locked (a reason key: notEligible, notCertified, levelNotCovered, handholding).</param>
+    /// <param name="CertificateLevel">2026-12-29: the level of the unit's current certificate, for the reasons that name it.</param>
     public sealed record SchemeTileDto(string Code, string Title, string? Highlight, string? Details, string Icon, string State, string? Note,
-        string? Message, int? ApplicationId, string? Status, string? Level, GradeDto? Grade, string ActivationMode, IReadOnlyList<string> ActivationLevels);
+        string? Message, int? ApplicationId, string? Status, string? Level, GradeDto? Grade, string ActivationMode, IReadOnlyList<string> ActivationLevels,
+        string? CertificateLevel = null);
 
     /// <param name="Direct">The card opens the direct scheme (no consultant's recommendation needed).</param>
     /// <param name="Scheme">The direct scheme's tile: while the card is direct, or (the card back on the recommendation) while the
@@ -144,7 +146,8 @@ public sealed class SchemeApplicantService(
     public sealed record HistoryDto(int Id, string? Date, string Status, string? Level, decimal? Amount, string? Reason);
 
     public sealed record PageDto(SchemeDto Scheme, Dictionary<string, object?> Unit, WindowDto? Window, string State, string? Note, bool CanApply,
-        string? Message, ApplicationDto? Application, IReadOnlyDictionary<string, IReadOnlyList<PickEntry>> Picks, IReadOnlyList<HistoryDto> History);
+        string? Message, ApplicationDto? Application, IReadOnlyDictionary<string, IReadOnlyList<PickEntry>> Picks, IReadOnlyList<HistoryDto> History,
+        string? CertificateLevel = null);
 
     public sealed record UploadDto(string FileName, bool IsPdf, string Url);
 
@@ -200,8 +203,9 @@ public sealed class SchemeApplicantService(
         var s = ApplicantState.Of(d, facts, apps, legacy, offered);
         var grade = s.Window?.Grade is { } g ? new GradeDto(g.SharePercent, g.MaxAmount) : null;
         return new SchemeTileDto(d.Code, d.Card.Title, d.Card.Highlight, d.Card.Details, d.Card.Icon, s.State, s.Note,
-            s.State == ApplicantState.Locked ? ApplicantState.LockedMessage(s.Note, d.Activation) : null,
-            s.Application?.Id, s.Application?.Status, s.Application?.SchemeLevel ?? s.Window?.Level, grade, d.Activation.Mode, d.Activation.Levels);
+            s.State == ApplicantState.Locked ? ApplicantState.LockedMessage(s.Note, d.Activation, facts.Current) : null,
+            s.Application?.Id, s.Application?.Status, s.Application?.SchemeLevel ?? s.Window?.Level, grade, d.Activation.Mode, d.Activation.Levels,
+            LevelRegistry.Canonical(facts.Current?.Certification));
     }
 
     // ----- the page -----
@@ -577,7 +581,7 @@ public sealed class SchemeApplicantService(
 
     private static string Refusal(Ctx c) => c.Standing.State switch
     {
-        ApplicantState.Locked => ApplicantState.LockedMessage(c.Standing.Note, c.Def.Activation),
+        ApplicantState.Locked => ApplicantState.LockedMessage(c.Standing.Note, c.Def.Activation, c.Facts.Current),
         ApplicantState.Availed => "You have availed this scheme for your current certification.",
         ApplicantState.Progress or ApplicantState.OnHold => "An application for this scheme is already in progress.",
         _ => "You cannot apply for this scheme now.",
@@ -666,7 +670,7 @@ public sealed class SchemeApplicantService(
         var scheme = new SchemeDto(d.Code, d.Name, d.Card, d.Form.Blocks, d.Form.Sections, d.Form.Rules, d.Grading, d.Activation.Mode, d.Activation.Levels,
             d.Verification.CorrectionRounds, d.Verification.CorrectionDays, Text(d.Disclaimer), Text(d.Instructions), Text(d.Declaration));
         return new PageDto(scheme, c.Unit.Panel(), window, s.State, s.Note, s.State == ApplicantState.Open, message,
-            current is null ? null : ToDto(c, current), picks, history);
+            current is null ? null : ToDto(c, current), picks, history, LevelRegistry.Canonical(c.Facts.Current?.Certification));
     }
 
     private static ApplicationDto ToDto(Ctx c, Row a)

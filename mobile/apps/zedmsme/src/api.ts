@@ -356,6 +356,8 @@ export interface HandholdingLevel {
   phase?: 'NotStarted' | 'InProgress' | 'Completed' | 'Locked' | null;
   /** 2026-12-17: why a level is closed: bronze, certified, zedx, taken (with lockWith, lockOpensAt) or busy (with lockWith). */
   lockCode?: string | null;
+  /** 2026-12-29: the server's sentence when the unit's certificate closes the level ("Your Silver certificate is suspended. ..."). */
+  lockReason?: string | null;
   /** The level taken (taken) or running (busy), as named. */
   lockWith?: string | null;
   /** taken: the certificate at which the level opens again. */

@@ -87,11 +87,12 @@ public sealed partial class HandholdingTests : IDisposable
         return client;
     }
 
-    /// <summary>2026-12-18 (Admin review, F12): an expired or withdrawn certificate opens nothing; the highest by the Admin's order.</summary>
+    /// <summary>2026-12-18 (Admin review, F12): the highest by the Admin's order; 2026-12-29: whatever its status, which is read with it.</summary>
     [Fact]
-    public void The_certified_level_skips_expired_and_withdrawn_and_follows_the_admins_order()
+    public void The_certified_level_follows_the_admins_order_and_its_status_is_read_too()
     {
-        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(HandholdingEligibility.ExtraSql, @"NOT IN \('EXPIRED', 'WITHDRAWN'\)").Count);
+        Assert.Contains(Zed.Portal.Features.Documents.CurrentCertificate.Sql, HandholdingEligibility.ExtraSql);
+        Assert.DoesNotContain("NOT IN ('EXPIRED', 'WITHDRAWN')", HandholdingEligibility.ExtraSql);
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(HandholdingEligibility.ExtraSql, @"S\.OrderNo FROM dbo\.SectionTypes").Count);
         Assert.Equal(["Silver", "Gold"], HandholdingEligibility.OptionsAt("Bronze"));
     }
@@ -248,6 +249,62 @@ public sealed partial class HandholdingTests : IDisposable
         Assert.Equal(("busy", "Silver"), (Text(row, "GoldLockCode"), Text(row, "GoldLockWith")));
         Assert.Equal("Locked", HandholdingEligibility.Evaluate(row, "Gold").Phase);
         Assert.Equal("bronze", Text(Once(null!), "SilverLockCode"));
+    }
+
+    // 2026-12-29 (the user: "For uptake of handholding, existing certificate active must be there ... if the applicant started the
+    // handholding ..., after that the certificate is suspended or withdrawn, do not stop the process"; row 6: expired alike).
+    private static Dictionary<string, object?> With(string certified, string status, string? current = null, int silverStarted = 0, int[]? silver = null,
+        int goldStarted = 0, int[]? gold = null, DateTime? certifiedOn = null, DateTime? silverFinished = null) =>
+        HandholdingEligibility.Apply(Status(enableSilver: 1, enableGold: 1, silverStarted: silverStarted, silverCompletion: silver, goldStarted: goldStarted, goldCompletion: gold),
+            new HandholdingEligibility.Extra(certified, 0, null, null, null, 0, certifiedOn, silverFinished, CurrentLevel: current ?? certified, CurrentStatus: status))!;
+
+    [Theory]
+    [InlineData("SUSPENDED", "suspended", "Your Bronze certificate is suspended. Handholding support opens again once the certificate is active.")]
+    [InlineData("WITHDRAWN", "withdrawn", "Your Bronze certificate has been withdrawn. Handholding support opens again once your unit is certified again.")]
+    [InlineData("EXPIRED", "expired", "Your Bronze certificate has expired. Handholding support opens again once your unit is certified again.")]
+    public void No_handholding_starts_while_the_current_certificate_is_not_active(string status, string code, string reason)
+    {
+        var row = With("Bronze", status);
+        Assert.Equal("", Open(row));
+        Assert.Equal((code, "Bronze"), (Text(row, "SilverLockCode"), Text(row, "SilverLockWith")));
+        var state = HandholdingEligibility.Evaluate(row, "Silver");
+        Assert.Equal((false, reason, reason), (state.CanPay, state.Refusal, state.LockReason));
+        // A Bronze UPGRADED by a Silver that is no longer active opens nothing either (the Silver decides).
+        row = With("Silver", status);
+        Assert.Equal("", Open(row));
+        Assert.Contains("Your Silver certificate", HandholdingEligibility.Evaluate(row, "Gold").Refusal);
+        // Active again, or renewing with a certificate that is still valid: open.
+        Assert.Equal("Gold", Open(With("Silver", "ACTIVE")));
+    }
+
+    [Theory]
+    [InlineData("SUSPENDED")]
+    [InlineData("WITHDRAWN")]
+    [InlineData("EXPIRED")]
+    public void A_started_handholding_goes_on_to_the_end_whatever_happens_to_the_certificate(string status)
+    {
+        // Milestone 1 paid and accepted, then the certificate: milestone 2, then 3, can be paid.
+        var state = HandholdingEligibility.Evaluate(With("Bronze", status, silverStarted: 1, silver: [100, 0, 0]), "Silver");
+        Assert.Equal((true, 2, (string?)null), (state.CanPay, state.NextMilestone, state.Refusal));
+        state = HandholdingEligibility.Evaluate(With("Bronze", status, silverStarted: 2, silver: [100, 100, 0]), "Silver");
+        Assert.Equal((true, 3), (state.CanPay, state.NextMilestone));
+        // The level it did not start stays closed.
+        Assert.False(HandholdingEligibility.Evaluate(With("Bronze", status, silverStarted: 1, silver: [100, 0, 0]), "Gold").CanPay);
+        Assert.Equal("Completed", HandholdingEligibility.Evaluate(With("Bronze", status, silverStarted: 3, silver: [100, 100, 100]), "Silver").Phase);
+    }
+
+    /// <summary>Row 6: "in case of renewal, all the benefits will also be applicable after getting the certificate renewed".</summary>
+    [Fact]
+    public void A_renewed_certificate_opens_a_new_handholding()
+    {
+        DateTime finished = new(2026, 5, 1), renewed = new(2026, 12, 1);
+        // Bronze expired after a finished Silver handholding: closed, with the certificate as the reason.
+        var row = With("Bronze", "EXPIRED", silverStarted: 3, silver: [100, 100, 100], certifiedOn: Bronzed, silverFinished: finished);
+        Assert.Equal("", Open(row));
+        // Renewed: one handholding per certificate, so Silver or Gold again.
+        row = With("Bronze", "ACTIVE", silverStarted: 3, silver: [100, 100, 100], certifiedOn: renewed, silverFinished: finished);
+        Assert.Equal("Silver,Gold", Open(row));
+        Assert.Equal(1, HandholdingEligibility.Int(row, "SilverNewRound"));
     }
 
     [Fact]

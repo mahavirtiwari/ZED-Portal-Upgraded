@@ -460,11 +460,64 @@ public sealed class SchemeCoreTests
             AllCertified = [new("Bronze", "B-1", new DateTime(2026, 1, 1), "ACTIVE"), new("Silver", "S-1", new DateTime(2026, 6, 1), "SUSPENDED")],
         };
         Assert.Null(Window(activation, null, unit, out var locked));
-        Assert.Equal("suspended", locked);
-        // Withdrawn alike; a suspended lower certificate does not close the higher one's window.
-        Assert.Null(Window(activation, null, unit with { AllCertified = [unit.AllCertified[0], unit.AllCertified[1] with { Phase = "WITHDRAWN" }] }, out _));
+        Assert.Equal("certificateSuspended", locked);
+        // Withdrawn and expired alike; a suspended lower certificate does not close the higher one's window.
+        Assert.Null(Window(activation, null, unit with { AllCertified = [unit.AllCertified[0], unit.AllCertified[1] with { Phase = "WITHDRAWN" }] }, out locked));
+        Assert.Equal("certificateWithdrawn", locked);
+        Assert.Null(Window(activation, null, unit with { AllCertified = [unit.AllCertified[0], unit.AllCertified[1] with { Phase = "EXPIRED" }] }, out locked));
+        Assert.Equal("certificateExpired", locked);
         var silver = Unit(Cert("Silver", "S-1", 2)) with { AllCertified = [new("Bronze", "B-1", null, "SUSPENDED"), new("Silver", "S-1", null, "ACTIVE")] };
         Assert.Equal("Silver", Window(activation, null, silver, out _)!.Level);
+    }
+
+    /// <summary>
+    /// 2026-12-29 (the user: "If it is suspended or withdrawn, he cannot take any benefits of the scheme ... whatever benefit in the
+    /// system"; row 6: expired alike): every activation, also while the jobs have cleared the two flags.
+    /// </summary>
+    [Theory]
+    [InlineData("SUSPENDED", "certificateSuspended")]
+    [InlineData("WITHDRAWN", "certificateWithdrawn")]
+    [InlineData("EXPIRED", "certificateExpired")]
+    public void An_inactive_current_certificate_closes_every_kind_of_scheme(string status, string note)
+    {
+        // A lower certificate, UPGRADED by the higher one, does not help.
+        var unit = Unit() with
+        {
+            AllCertified = [new("Bronze", "B-1", new DateTime(2026, 1, 1), "UPGRADED"), new("Silver", "S-1", new DateTime(2026, 6, 1), status)],
+            Handholding = new HandholdingRow("77", new DateTime(2026, 5, 1)),
+        };
+        foreach (var facts in new[] { unit, unit with { Benefits = false, Financial = false } })
+            foreach (var activation in new SchemeActivation[] { new() { Mode = SchemeRules.Levels, Levels = ["Bronze", "Silver"] }, new() { Mode = SchemeRules.Registration }, new() { Mode = SchemeRules.Handholding } })
+            {
+                Assert.Null(Window(activation, null, facts, out var locked));
+                Assert.Equal(note, locked);
+            }
+        // Never certified: a registration scheme stays open.
+        Assert.NotNull(Window(new SchemeActivation { Mode = SchemeRules.Registration }, null, Unit(), out _));
+        // With an active certificate a cleared flag is the ZED team's own block.
+        Assert.Null(Window(new SchemeActivation { Mode = SchemeRules.Registration }, null,
+            Unit(Cert("Silver", "S-1", 2)) with { AllCertified = [new("Silver", "S-1", null, "ACTIVE")], Benefits = false }, out var blocked));
+        Assert.Equal("notEligible", blocked);
+    }
+
+    /// <summary>2026-12-29 (row 6: "in case of renewal, all the benefits will also be applicable after getting the certificate renewed").</summary>
+    [Fact]
+    public void A_renewed_certificate_opens_every_scheme_again()
+    {
+        var levels = new SchemeActivation { Mode = SchemeRules.Levels, Levels = ["Silver"] };
+        // Certified again: the unit's record is the renewed certificate, the old one is kept aside (Archived).
+        var renewed = Unit(Cert("Silver", "S-2", 2, new DateTime(2026, 12, 1))) with
+        {
+            AllCertified = [new("Bronze", "B-1", new DateTime(2023, 1, 1), "UPGRADED"), new("Silver", "S-2", new DateTime(2026, 12, 1), "ACTIVE")],
+            Archived = [new("Silver", "S-1", new DateTime(2023, 6, 1), "EXPIRED")],
+            Handholding = new HandholdingRow("77", new DateTime(2024, 5, 1)),
+        };
+        var window = Window(levels, null, renewed, out var locked);
+        Assert.Equal(("Silver", "S-2", null), (window!.Level, window.CertRef, locked));
+        Assert.NotNull(Window(new SchemeActivation { Mode = SchemeRules.Registration }, null, renewed, out _));
+        Assert.NotNull(Window(new SchemeActivation { Mode = SchemeRules.Handholding }, null, renewed, out _));
+        // A claim made on the earlier certificate does not count for the renewed one.
+        Assert.False(LegacyCounts(new LegacyClaim(1, "Silver", new DateTime(2024, 1, 1), Paid: true), window, renewed));
     }
 
     [Fact]

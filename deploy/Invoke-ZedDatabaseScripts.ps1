@@ -595,6 +595,8 @@ $Migrations = @(
     # 0292 (2026-12-29, the user): the Master Admin resets a site / remote assessment, on Surveillance too; the agency plans it again.
     @{ File = '0292_reset_site_assessment.sql'; Dbs = @($Main, $Surv); Markers = @('COL:dbo.MsmeCertifications.SaResetCount',
        'DEF:dbo.SP_MONITORING_SEND_BACK_TO_AGENCY_FOR_REALLOCATION:V4 0292') }
+    # 0293 (2026-12-29, the user): the benefits come back with a renewed or new certificate, also one certified at the desktop.
+    @{ File = '0293_benefits_with_new_certificate.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_V4_UPGRADE_LOWER_LEVELS:V4 0293', 'EP:dbo.MsmeBasicInformation:V4_0293_BenefitsWithNewCertificate') }
     # 0294 (2026-12-29, the user's rule 5): the recommended Technology Upgradation pays the Admin's share and maximum, kept on the application (0291-0293: other work).
     @{ File = '0294_technology_upgradation_admin_share.sql'; Dbs = @($Cons, $Main);
        DbMarkers = @{ $Cons = @('COL:dbo.FinancialAssistance.SharePercent', 'COL:dbo.FinancialAssistance.MaxAmount', 'DEF:dbo.SP_FINANCIAL_ASSISTANCE_UPDATE_TECHNOLOGY_DATA:V4 0294',

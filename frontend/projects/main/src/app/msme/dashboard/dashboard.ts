@@ -14,7 +14,7 @@ import { allLevels, isLegacyLevel, levelCodes, levelLogo, levelName } from '../s
 import { PageHead } from '../shared/page-head';
 import { DashExtras } from './dash-extras';
 import { DashIcon } from './dash-icon';
-import { SchemeTile, SchemesDashboard, lockedNote } from '../incentive-schemes/incentive-schemes.api';
+import { SchemeTile, SchemesDashboard, certificateNote, lockedNote } from '../incentive-schemes/incentive-schemes.api';
 import { IncentiveTile, IncentiveTileVm } from './incentive-tile';
 import { LevelCard, LevelCardVm, LevelFact } from './level-card';
 
@@ -56,6 +56,11 @@ interface DashboardData {
    * he can"): the highest level the unit was ever certified at, expired or withdrawn too (not a rejected case).
    */
   heldAt?: string | null;
+  /**
+   * 2026-12-29 (the user: "If it is suspended or withdrawn, he cannot take any benefits of the scheme"): the unit's current
+   * certificate, which decides whether a benefit can be started. Null / missing: never certified, or an older server.
+   */
+  certificate?: { level: string | null; status: string | null } | null;
 }
 
 /**
@@ -663,6 +668,10 @@ export class DashboardPage {
     const tiles: (IncentiveTileVm & { modal?: Modal })[] = [];
     const base = (key: string, icon: string, b: BuiltInCard) => ({ key, icon, title: b.title, highlight: b.highlight, details: b.details, note: null });
     const benefits = this.is(this.basic(), 'IsEligibleForBenefits', 1);
+    // 2026-12-29 (the user: "existing certificate active must be there ... if the applicant started ..., do not stop the process"):
+    // nothing new while the current certificate is suspended, withdrawn or expired; what was started keeps its card.
+    const certificate = this.data()?.certificate;
+    const inactive = certificateNote(certificate?.status, certificate?.level);
 
     // 2026-12-18 (user: "I have disabled this joining reward … why you are showing every time?"): the card shows only while both
     // the card (Admin, My Incentives cards) and the reward itself (Master → Payments, ZED Certification) are on.
@@ -686,16 +695,17 @@ export class DashboardPage {
         tiles.push(this.schemeTile('fa', base('fa', 'rupee', fa), s.scheme));
       } else {
         // The scheme is not there (switched off, or the list could not be read): an application made before can still be seen.
-        const availed = !blocked && certified && this.faApplied();
+        const availed = (!blocked || !!inactive) && certified && this.faApplied();
         tiles.push(availed ? { ...base('fa', 'rupee', fa), state: 'availed', action: { label: details }, modal: { kind: 'fa' } }
-          : { ...base('fa', 'rupee', fa), state: 'locked', action: null, note: blocked || certified ? notEligible : notCertified });
+          : { ...base('fa', 'rupee', fa), state: 'locked', action: null, note: inactive ?? (blocked || certified ? notEligible : notCertified) });
       }
     }
     const hh = this.card('HANDHOLDING');
     if (hh) {
-      const open = this.anyCertified() && benefits;
+      const certified = this.anyCertified() || !!certificate;
       const running = this.num('ConsultancyStatus') > 0;
-      tiles.push(!open ? { ...base('hh', 'users', hh), state: 'locked', action: null, note: this.anyCertified() ? notEligible : notCertified }
+      const open = certified && (running ? benefits || !!inactive : benefits && !inactive);
+      tiles.push(!open ? { ...base('hh', 'users', hh), state: 'locked', action: null, note: inactive ?? (certified ? notEligible : notCertified) }
         : { ...base('hh', 'users', hh), state: running ? 'progress' : 'open', action: { label: running ? t('msme.dashboard.incentive.milestonesButton', 'View milestones') : avail, link: '/msme/handholding' } });
     }
     const tu = this.card('TECHNOLOGY_UPGRADATION');
@@ -711,8 +721,9 @@ export class DashboardPage {
       tiles.push({ ...base('tu', 'zap', tu), state: 'locked', action: null, note: notEligible });
     } else if (tu) {
       const availed = this.is(this.cert(), 'TechnologyUpgradationStatus', 0);
-      const open = (availed || this.is(this.cert(), 'TechnologyUpgradationStatus', 1)) && benefits;
-      tiles.push(!open ? { ...base('tu', 'zap', tu), state: 'locked', action: null, note: notEligible }
+      const open = inactive ? availed || (this.is(this.cert(), 'TechnologyUpgradationStatus', 1) && !!direct?.legacy)
+        : (availed || this.is(this.cert(), 'TechnologyUpgradationStatus', 1)) && benefits;
+      tiles.push(!open ? { ...base('tu', 'zap', tu), state: 'locked', action: null, note: inactive ?? notEligible }
         : availed ? { ...base('tu', 'zap', tu), state: 'availed', action: { label: details }, modal: { kind: 'tu' } }
           : { ...base('tu', 'zap', tu), state: 'open', action: { label: avail, link: '/msme/technology-upgradation' } });
     }
@@ -720,20 +731,20 @@ export class DashboardPage {
       tiles.push(this.schemeTile(`scheme-${s.code}`, { key: '', icon: s.icon || 'star', title: s.title, highlight: s.highlight, details: s.details, note: null }, s));
     }
     for (const c of this.incentiveCards()) {
-      const ok = this.eligibleFor(c);
+      const ok = !inactive && this.eligibleFor(c);
       const levels = this.levelsOf(c, true);
       tiles.push({ key: `inc-${c.id}`, icon: 'star', title: c.title, highlight: c.highlight, details: c.details, clamp: true,
         state: ok ? 'open' : 'locked', action: { label: ok ? avail : details },
-        note: ok ? null : levels ? t('msme.dashboard.incentive.forLevels', 'For {levels} certified units', { levels }) : notEligible,
+        note: ok ? null : inactive ? inactive : levels ? t('msme.dashboard.incentive.forLevels', 'For {levels} certified units', { levels }) : notEligible,
         modal: { kind: 'incentive', card: c } });
     }
     const icons: Record<string, string> = { Common: 'building', States: 'pin', Financial: 'bank', Other: 'trend' };
     for (const type of this.incentives) {
-      const ok = this.anyCertified();
+      const ok = !inactive && this.anyCertified();
       const { title, text } = this.stakeholder(type);
       tiles.push({ key: type, icon: icons[type], title, highlight: null, details: text, state: ok ? 'open' : 'locked',
         action: ok ? { label: t('msme.dashboard.incentive.browseButton', 'Browse incentives'), link: '/incentives', query: this.incentiveQuery(type) } : null,
-        note: ok ? null : notCertified });
+        note: ok ? null : inactive ?? notCertified });
     }
     return tiles;
   });
@@ -748,7 +759,7 @@ export class DashboardPage {
           : t('msme.dashboard.incentive.applyButton', 'Apply'), link } };
       case 'locked':
         return { ...tile, state: 'locked', action: null,
-          note: lockedNote(s.note, s.activationLevels) ?? s.message ?? t('msme.dashboard.incentive.notEligible', 'Not yet available for your unit') };
+          note: lockedNote(s.note, s.activationLevels, s.certificateLevel) ?? s.message ?? t('msme.dashboard.incentive.notEligible', 'Not yet available for your unit') };
       default:
         return { ...tile, state: s.state, action: { label: t('msme.dashboard.incentive.viewButton', 'View'), link } };
     }

@@ -27,10 +27,10 @@ export interface LevelState {
   awaitingAcceptance: number | null;
   /** 2026-12-17: NotStarted, InProgress, Completed or Locked. */
   phase?: 'NotStarted' | 'InProgress' | 'Completed' | 'Locked';
-  /** Why a locked card is closed: bronze, certified, zedx, taken, busy or closed (HandholdingEligibility.LockCodes). */
+  /** Why a locked card is closed: bronze, certified, zedx, taken, busy, closed, suspended, withdrawn or expired (HandholdingEligibility.LockCodes). */
   lockCode?: string | null;
-  /** The level taken at this certificate, or still running. */
-  lockWith?: HandholdingLevel | null;
+  /** The level taken at this certificate, or still running; for suspended, withdrawn and expired the certificate's own level (Bronze too). */
+  lockWith?: string | null;
   /** The certificate at which the level opens again. */
   lockOpensAt?: string | null;
   /** Earlier finished rounds of the level, kept with their reports (Gold at Bronze, then again at Silver). */

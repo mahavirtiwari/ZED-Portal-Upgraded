@@ -150,7 +150,7 @@ public static class TatCatalog
         W("OnsiteVisit", "Onsite visit in progress", 90, Site, "VisitStartedOn"),
         W("Qc", "Quality check by the agency", 100, null, "VisitSubmittedOn"),
         W("Approved", "Approved, payment pending", 110, null, "ApprovedOn"),
-        W("OnHold", "On hold (certificate suspended or withdrawn)", 120, null),
+        W("OnHold", "On hold", 120, null),
         W("Paid", "Paid", 130, null, "ApproverDateOfReceiptOfPayment") with { Final = true },
         W("Rejected", "Rejected", 140, null, "RejectedOn") with { Final = true },
     ];

@@ -24,9 +24,7 @@ public sealed class SchemeVerificationTests : IDisposable
     private readonly Dictionary<string, object?> _app;
     private long? _lastRoundRobinAgencyId;
     private readonly List<Dictionary<string, object?>> _overdue = [];
-    private readonly List<Dictionary<string, object?>> _inProgress = [];
-    private readonly List<object> _heldCertificates = [];
-    private readonly List<object> _unitCertificates = [];
+    private readonly List<Dictionary<string, object?>> _onHold = [];
     private bool _autoAllot = true;
     private SchemeGrading _grading = BaseDefinition.Grading;
 
@@ -148,9 +146,7 @@ public sealed class SchemeVerificationTests : IDisposable
             new { Id = 2L, UserId = "DA9", UserName = "Other scheme", SchemeVerification = "OTHER:D", CreatedBy = "AGENCY1" },
         ];
         q[SchemeSweep.OverdueSql] = _ => _overdue;
-        q[SchemeSweep.InProgressSql] = _ => _inProgress;
-        q[SchemeSweep.HeldCertificatesSql] = _ => _heldCertificates;
-        q[SchemeSweep.UnitCertificatesSql] = _ => _unitCertificates;
+        q[SchemeSweep.OnHoldSql] = _ => _onHold;
     }
 
     public void Dispose() => _host.Dispose();
@@ -572,100 +568,93 @@ public sealed class SchemeVerificationTests : IDisposable
 
     // ----- sweep -----
 
+    private async Task<SchemeSweep.Result> SweepAsync()
+    {
+        using var scope = _host.Services.CreateScope();
+        return await SchemeServices.Get<SchemeSweep>(scope.ServiceProvider).RunAsync(CancellationToken.None);
+    }
+
+    /// <summary>The application on hold, as the sweep of before 2026-12-29 stored it (or with another reason).</summary>
+    private void Held(string reason)
+    {
+        _app["SchemeStatus"] = "OnHold";
+        _app["VerificationStatus"] = SchemeApplications.VerificationStatus("OnHold");
+        _app["HoldReason"] = reason;
+        _onHold.Clear();
+        _onHold.Add(new Dictionary<string, object?>(_app));
+    }
+
     [Fact]
-    public async Task Sweep_rejects_a_late_correction_and_holds_an_application_whose_certificate_is_suspended()
+    public async Task Sweep_rejects_a_late_correction()
     {
         At("Correction", "AGENCY1", "DA1", accepted: true);
         _app["CorrectionDueOn"] = DateTime.Today.AddDays(-1);
         _overdue.Add(new Dictionary<string, object?>(_app));
-        using (var scope = _host.Services.CreateScope())
-        {
-            var result = await SchemeServices.Get<SchemeSweep>(scope.ServiceProvider).RunAsync(CancellationToken.None);
-            Assert.Equal(new SchemeSweep.Result(1, 0), result);
-        }
+        Assert.Equal(new SchemeSweep.Result(1, 0), await SweepAsync());
         Assert.Equal(("Rejected", 5, SchemeSweep.LateReason), (Status, (int)_app["VerificationStatus"]!, _app["ReasonForRejection"]));
         Assert.Contains(_host.Email.Sent, m => m.To == "msme@acme.test" && m.HtmlBody.Contains(SchemeSweep.LateReason));
+    }
 
-        _overdue.Clear();
+    /// <summary>2026-12-29 (the user: "after that the certificate is suspended or withdrawn, do not stop the process").</summary>
+    [Fact]
+    public async Task Sweep_reads_no_certificate_and_holds_nothing()
+    {
         At("Verifying", "AGENCY1", "DA1", accepted: true);
-        _inProgress.Add(new Dictionary<string, object?>(_app));
-        _heldCertificates.Add(new { ZedId = Zed, Certification = "Bronze", CertNo = "B-2", Phase = "SUSPENDED" }); // another certificate
-        using (var scope = _host.Services.CreateScope())
-            Assert.Equal(new SchemeSweep.Result(0, 0), await SchemeServices.Get<SchemeSweep>(scope.ServiceProvider).RunAsync(CancellationToken.None));
-        _heldCertificates.Add(new { ZedId = Zed, Certification = "Bronze", CertNo = "B-1", Phase = "SUSPENDED" });
-        using (var scope = _host.Services.CreateScope())
-            Assert.Equal(new SchemeSweep.Result(0, 1), await SchemeServices.Get<SchemeSweep>(scope.ServiceProvider).RunAsync(CancellationToken.None));
-        Assert.Equal(("OnHold", "Certificate B-1 SUSPENDED (was Verifying)"), (Status, _app["HoldReason"]));
-        // The unit and the ZED team inbox are told (their own Incentive mails).
-        var holds = _host.Email.Sent.Where(m => m.Subject.StartsWith("Application on hold")).ToList();
-        Assert.Equal(2, holds.Count);
-        Assert.Contains(holds, m => m.To == "msme@acme.test" && m.HtmlBody.Contains("Certificate B-1 SUSPENDED"));
+        Assert.Equal(new SchemeSweep.Result(0, 0), await SweepAsync());
+        Assert.Equal(("Verifying", 0), (Status, Saves));
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.Contains("CertificationPhase"));
+    }
 
-        // The Master Admin resumes it where it was.
-        var admin = await SignIn("MADMIN");
-        (await admin.PostAsJsonAsync("/api/staff/scheme-applications/900/resume", new { })).EnsureSuccessStatusCode();
-        Assert.Equal("Verifying", Status);
-        Assert.Equal("Resumed: Certificate B-1 SUSPENDED (was Verifying)", _app["HoldReason"]);
-        // The Master Admin decided: the next sweep does not hold it again while the certificate stays suspended.
-        _inProgress.Clear();
-        _inProgress.Add(new Dictionary<string, object?>(_app));
-        using (var scope = _host.Services.CreateScope())
-            Assert.Equal(0, (await SchemeServices.Get<SchemeSweep>(scope.ServiceProvider).RunAsync(CancellationToken.None)).Held);
-        Assert.Equal("Verifying", Status);
-        Assert.Contains(_host.Email.Sent, m => m.To == "msme@acme.test" && m.Subject.StartsWith("Application resumed") && m.HtmlBody.Contains("Desktop verification"));
+    [Theory]
+    [InlineData("SUSPENDED", "Verifying", "Verifying")]
+    [InlineData("WITHDRAWN", "Qc", "Qc")]
+    [InlineData("SUSPENDED", "Correction", "Correction")]
+    [InlineData("WITHDRAWN", "WithAgency", "WithAgency")]
+    [InlineData("WITHDRAWN", "Approved", "Approved")]
+    public async Task Sweep_lets_an_application_held_for_its_certificate_go_on_where_it_was(string phase, string was, string now)
+    {
+        At(was, "AGENCY1", "DA1", accepted: true);
+        _app["ApprovedAmount"] = 45000m;
+        _app["CorrectionDueOn"] = was == "Correction" ? DateTime.Today.AddDays(-40) : null;
+        Held($"Certificate B-1/26 {phase} (was {was})");
+        Assert.Equal(new SchemeSweep.Result(0, 1), await SweepAsync());
+        Assert.Equal((now, SchemeApplications.VerificationStatus(now)), (Status, (int)_app["VerificationStatus"]!));
+        Assert.Equal(("AGENCY1", "DA1"), (_app["CertificationBodyUserId"], _app["FinancialAssessorId"]));
+        Assert.Equal($"Resumed: Certificate B-1/26 {phase} (was {was})", _app["HoldReason"]);
+        // The days on hold are not the unit's: a correction gets its full time again.
+        if (was == "Correction") Assert.True((DateTime)_app["CorrectionDueOn"]! > DateTime.Today);
+        Assert.Contains(History, h => h.StartsWith($"Scheme application resumed ({now}) by the system"));
+        Assert.Contains(_host.Email.Sent, m => m.To == "msme@acme.test" && m.Subject.StartsWith("Application resumed"));
+        // Once only.
+        _onHold.Clear();
+        Assert.Equal(new SchemeSweep.Result(0, 0), await SweepAsync());
+        Assert.Equal(now, Status);
+    }
+
+    [Theory]
+    [InlineData("Bank details under check (was Verifying)")]
+    [InlineData("Certificate copy not readable")]
+    [InlineData("Certificate B-1 under dispute (was Qc)")]
+    public async Task Sweep_leaves_an_application_on_hold_for_another_reason(string reason)
+    {
+        At("Verifying", "AGENCY1", "DA1", accepted: true);
+        Held(reason);
+        Assert.Equal(new SchemeSweep.Result(0, 0), await SweepAsync());
+        Assert.Equal(("OnHold", reason), (Status, _app["HoldReason"]));
+        Assert.False(SchemeSweep.IsCertificateHold(reason));
     }
 
     [Fact]
-    public async Task Sweep_holds_an_approved_unpaid_application_and_resume_returns_it_to_approved()
+    public async Task Master_admin_resumes_an_application_on_hold_where_it_was()
     {
         At("Approved", "AGENCY1", "DA1", accepted: true);
         _app["ApprovedAmount"] = 45000m;
-        _inProgress.Add(new Dictionary<string, object?>(_app));
-        _heldCertificates.Add(new { ZedId = Zed, Certification = "Bronze", CertNo = "B-1", Phase = "WITHDRAWN" });
-        Assert.Contains("'Approved'", SchemeSweep.InProgressSql);
-        using (var scope = _host.Services.CreateScope())
-            Assert.Equal(new SchemeSweep.Result(0, 1), await SchemeServices.Get<SchemeSweep>(scope.ServiceProvider).RunAsync(CancellationToken.None));
-        // On hold: VerificationStatus 2, so the NEFT pages (VerificationStatus 4) no longer list it.
-        Assert.Equal(("OnHold", 2, "Certificate B-1 WITHDRAWN (was Approved)"), (Status, (int)_app["VerificationStatus"]!, _app["HoldReason"]));
-
-        (await (await SignIn("MADMIN")).PostAsJsonAsync("/api/staff/scheme-applications/900/resume", new { })).EnsureSuccessStatusCode();
+        Held("Bank details under check (was Approved)");
+        var admin = await SignIn("MADMIN");
+        (await admin.PostAsJsonAsync("/api/staff/scheme-applications/900/resume", new { })).EnsureSuccessStatusCode();
         Assert.Equal(("Approved", 4, 45000m), (Status, (int)_app["VerificationStatus"]!, (decimal)_app["ApprovedAmount"]!));
-
-        // A paid application (VerificationStatus 6) is never held.
-        _app["VerificationStatus"] = 6;
-        _inProgress.Clear();
-        _inProgress.Add(new Dictionary<string, object?>(_app));
-        using (var scope = _host.Services.CreateScope())
-            Assert.Equal(new SchemeSweep.Result(0, 0), await SchemeServices.Get<SchemeSweep>(scope.ServiceProvider).RunAsync(CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task Sweep_holds_a_registration_scheme_application_when_the_units_highest_certificate_is_suspended()
-    {
-        At("Verifying", "AGENCY1", "DA1", accepted: true);
-        _app["SchemeLevel"] = SchemeRules.Registration;
-        _app["SchemeCertNo"] = Zed;
-        _inProgress.Add(new Dictionary<string, object?>(_app));
-        // A suspended lower certificate does not hold it while the highest (Silver) is valid.
-        _unitCertificates.Add(new { ZedId = Zed, Certification = "Bronze", CertNo = "B-1", Phase = "SUSPENDED", CertifiedOn = new DateTime(2025, 1, 1) });
-        _unitCertificates.Add(new { ZedId = Zed, Certification = "Silver", CertNo = "S-1", Phase = (string?)null, CertifiedOn = new DateTime(2026, 1, 1) });
-        using (var scope = _host.Services.CreateScope())
-            Assert.Equal(new SchemeSweep.Result(0, 0), await SchemeServices.Get<SchemeSweep>(scope.ServiceProvider).RunAsync(CancellationToken.None));
-        Assert.Equal("Verifying", Status);
-
-        // The highest becomes suspended: on hold.
-        _unitCertificates.Clear();
-        _unitCertificates.Add(new { ZedId = Zed, Certification = "Bronze", CertNo = "B-1", Phase = (string?)null, CertifiedOn = new DateTime(2025, 1, 1) });
-        _unitCertificates.Add(new { ZedId = Zed, Certification = "Silver", CertNo = "S-1", Phase = (string?)"SUSPENDED", CertifiedOn = new DateTime(2026, 1, 1) });
-        using (var scope = _host.Services.CreateScope())
-            Assert.Equal(new SchemeSweep.Result(0, 1), await SchemeServices.Get<SchemeSweep>(scope.ServiceProvider).RunAsync(CancellationToken.None));
-        Assert.Equal(("OnHold", "Certificate S-1 SUSPENDED (was Verifying)"), (Status, _app["HoldReason"]));
-        // An expired higher certificate does not count as the highest.
-        Assert.Equal("B-1", SchemeSweep.HighestCertificate(
-        [
-            new SchemeSweep.CertRow { ZedId = Zed, Certification = "Bronze", CertNo = "B-1", Phase = null },
-            new SchemeSweep.CertRow { ZedId = Zed, Certification = "Gold", CertNo = "G-1", Phase = "EXPIRED" },
-        ])?.CertNo);
+        Assert.Contains(History, h => h.StartsWith("Scheme application resumed (Approved) by MADMIN"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/staff/scheme-applications/900/resume", new { })).StatusCode);
     }
 
     [Fact]

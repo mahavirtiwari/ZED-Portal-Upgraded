@@ -70,6 +70,8 @@ export function handholdingNotes(fee: PaymentDetails | null | undefined, level: 
 export function lockReason(level: HandholdingLevel): string {
   const name = level.name;
   const certified = level.certifiedLevel ? levelName(level.certifiedLevel) : '';
+  // 2026-12-29: closed because the certificate is suspended, withdrawn or expired: the server says so.
+  if (level.lockReason) return level.lockReason;
   switch (level.lockCode) {
     case 'certified':
       return `Not needed: your unit is already ${certified || name} certified.`;

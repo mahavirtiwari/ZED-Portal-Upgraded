@@ -787,7 +787,39 @@ describe('DashboardPage', () => {
     fixture.destroy();
     // A locked reason of the framework (the highest certificate suspended) is worded on the card.
     await render({ BronzeStatus: 6 }, {}, 0, undefined, [], { IsEligibleForBenefits: 1 }, {}, undefined,
-      { ...NO_SCHEMES, tu: { direct: true, scheme: schemeTile('TU_DIRECT', 'locked', { note: 'suspended' }), legacy: false } });
-    expect(tu().textContent).toContain('highest certificate is suspended or withdrawn');
+      { ...NO_SCHEMES, tu: { direct: true, scheme: schemeTile('TU_DIRECT', 'locked', { note: 'certificateSuspended', certificateLevel: 'Silver' }), legacy: false } });
+    expect(tu().textContent).toContain('Your Silver certificate is suspended. This opens again once the certificate is active.');
+  });
+
+  // 2026-12-29 (the user: "existing certificate active must be there ... if the applicant started the handholding or applied for any
+  // incentives, after that the certificate is suspended or withdrawn, do not stop the process"; expired alike).
+  const tile = (title: string) => [...el.querySelectorAll('.inc-card')].find((c) => c.querySelector('h4')!.textContent!.trim() === title) as HTMLElement;
+  const chipOf = (title: string) => tile(title).querySelector('.inc-chip')!.textContent!.trim();
+
+  it('locks every benefit with the reason while the current certificate is not active', async () => {
+    for (const [status, words] of [['SUSPENDED', 'Your Silver certificate is suspended.'], ['WITHDRAWN', 'Your Silver certificate has been withdrawn.'], ['EXPIRED', 'Your Silver certificate has expired.']]) {
+      for (const flag of [1, 0]) { // the certificate's jobs clear the flag too
+        await render({ BronzeStatus: 6, SilverStatus: 16, TechnologyUpgradationStatus: 1 }, {}, 0, undefined, [], { IsEligibleForBenefits: flag }, {}, undefined, NO_SCHEMES,
+          { certificate: { level: 'Silver', status } });
+        for (const title of ['Handholding Support', 'Technology Upgradation']) {
+          expect(tile(title).textContent).toContain(words);
+          expect(tile(title).querySelector('.inc-foot a')).toBeNull();
+        }
+        fixture.destroy();
+      }
+    }
+  });
+
+  it('keeps a started handholding and a started application open after the certificate is withdrawn, and opens all again once active', async () => {
+    const withdrawn = { certificate: { level: 'Silver', status: 'WITHDRAWN' } };
+    await render({ BronzeStatus: 6, SilverStatus: 16, TechnologyUpgradationStatus: 1, ConsultancyStatus: 1 }, {}, 0, undefined, [], { IsEligibleForBenefits: 0 }, {}, undefined,
+      { ...NO_SCHEMES, tu: { direct: false, scheme: null, legacy: true } }, withdrawn);
+    expect(chipOf('Handholding Support')).toBe('In progress');
+    expect(tile('Handholding Support').querySelector('.inc-foot a')!.getAttribute('href')).toBe('/msme/handholding');
+    expect(tile('Technology Upgradation').querySelector('.inc-foot a')!.getAttribute('href')).toBe('/msme/technology-upgradation');
+    fixture.destroy();
+    // While renewing, the unit's own record starts again: the certificate still valid keeps handholding open.
+    await render({ BronzeStatus: 1 }, { IsBronzePaymentDone: 1 }, 0, undefined, [], { IsEligibleForBenefits: 1 }, {}, undefined, NO_SCHEMES, { certificate: { level: 'Bronze', status: 'ACTIVE' } });
+    expect(chipOf('Handholding Support')).toBe('Open');
   });
 });
