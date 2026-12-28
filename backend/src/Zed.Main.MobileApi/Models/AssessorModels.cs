@@ -276,6 +276,11 @@ public sealed class AssessmentDetails : ServiceResponse
     public string? certificationType { get; set; }
     public bool isSurveillance { get; set; }
     public int minimumParameters { get; set; }
+    /// <summary>
+    /// 2026-12-29: how often the Master Admin has reset the assessment (MsmeCertifications.SaResetCount), so a phone drops what it
+    /// holds of the earlier visit; null when never. Older apps ignore it.
+    /// </summary>
+    public int? resetCount { get; set; }
     /// <summary>2026-12-02: the case's parameters (not exempted) and their requirements, for the progress before allocation.</summary>
     public int? caseParameters { get; set; }
     public int? caseRequirements { get; set; }
@@ -456,6 +461,9 @@ public sealed class AssessorAllotment
 {
     public string? SiteAssessorId { get; set; }
     public string? CoAssessorId { get; set; }
+
+    /// <summary>How often the Master Admin has reset the site assessment (migration 0292).</summary>
+    public int? Resets { get; set; }
 }
 
 /// <summary>The site assessor app's daily attendance (multipart form: these fields, the selfie as the part <c>files</c>).</summary>

@@ -255,7 +255,7 @@ describe('MonitoringPage', () => {
     expect(el.querySelector('thead')!.textContent).toContain('Assessment dates');
     expect(el.querySelector('thead')!.textContent).not.toContain('NC closure');
     const row = el.querySelector('tbody tr')!;
-    expect(await openMenu(row)).toEqual(['Assessment details', 'View MSME profile', 'Extend NC final closure date', 'Step back to NC1']);
+    expect(await openMenu(row)).toEqual(['Assessment details', 'View MSME profile', 'Extend NC final closure date', 'Step back to NC1', 'Reset assessment']);
     await pick('Extend NC');
     expect(el.querySelector('.modal')!.textContent).toContain('Current NC final closure date: 30 Oct 2026');
     expect(el.querySelector('.modal')!.textContent).toContain('NC round 2');
@@ -344,7 +344,7 @@ describe('MonitoringPage', () => {
   });
 
   // 2026-12-18 (Admin review): Bronze too when its case has a visit (production: every level Desktop+Onsite).
-  it('offers send back to agency on scheduled units only, Bronze with a visit too', async () => {
+  it('offers the reset of the assessment from the allotment to the quality check, Bronze with a visit too', async () => {
     await setup();
     listRequest().flush({ units: [], counts, canManage: true });
     await settle();
@@ -360,10 +360,10 @@ describe('MonitoringPage', () => {
       canManage: true,
     });
     await settle();
-    const rows = el.querySelectorAll('tbody tr');
-    expect(await openMenu(rows[0])).toContain('Send back to agency');
-    expect(await openMenu(rows[1])).not.toContain('Send back to agency');
-    expect(await openMenu(rows[2])).toContain('Send back to agency');
+    const row = (n: number) => [...el.querySelectorAll('tbody tr')].find((r) => r.textContent!.includes(`ZEDMSME00000${n}`))!;
+    expect(await openMenu(row(1))).toContain('Reset assessment');
+    expect(await openMenu(row(2))).toContain('Reset assessment');
+    expect(await openMenu(row(3))).toContain('Reset assessment');
   });
 
   it('option A: the row shows district and state; a click on the row opens the case panel with the contact in full (2026-12-08)', async () => {
@@ -652,7 +652,7 @@ describe('MonitoringPage per system', () => {
     expect((await menu(rows[0])).map((b) => b.textContent!.trim())).toEqual(['View details', 'View MSME profile']);
   });
 
-  it('surveillance: Surveillance No, no send back to the agency', async () => {
+  it('surveillance: Surveillance No, no reset before the agency has allotted (8)', async () => {
     const { el, settle, tile, menu } = await create('surveillance');
     expect(el.textContent).toContain('Surveillance Monitoring');
     list().flush({ units: [], counts, canManage: true });
@@ -668,7 +668,7 @@ describe('MonitoringPage per system', () => {
     const row = el.querySelector('tbody tr')!;
     expect(row.textContent).toContain('2nd Surveillance');
     expect(row.textContent).toContain('Remote');
-    expect((await menu(row)).map((b) => b.textContent!.trim())).not.toContain('Send back to agency');
+    expect((await menu(row)).map((b) => b.textContent!.trim())).not.toContain('Reset assessment');
     expect(el.querySelector('thead')!.textContent).toContain('Surveillance dates');
   });
 

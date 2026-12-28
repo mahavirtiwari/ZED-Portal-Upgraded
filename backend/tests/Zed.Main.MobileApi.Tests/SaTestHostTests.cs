@@ -138,6 +138,9 @@ public sealed class AllotmentSql(FakeSql inner) : ISqlExecutor
     public ConcurrentDictionary<(string ZedId, string Cert), (string? Lead, string? Co)> Allotments { get; } = new();
     public ConcurrentDictionary<string, bool> Failing { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>ZedId to its Master Admin resets (0292).</summary>
+    public ConcurrentDictionary<string, int> Resets { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     public void Allot(string zedId, string cert, string? lead, string? co = null) =>
         Allotments[(zedId.ToUpperInvariant(), cert.ToUpperInvariant())] = (lead, co);
 
@@ -174,6 +177,6 @@ public sealed class AllotmentSql(FakeSql inner) : ISqlExecutor
         if (typeof(T) != typeof(AssessorAllotment) || !sql.Contains("MsmeCertifications", StringComparison.Ordinal)) return rowsOfInner;
         var key = ((FakeSql.Arg(parameters, "ZedId") ?? "").ToUpperInvariant(), (FakeSql.Arg(parameters, "Certification") ?? "").ToUpperInvariant());
         if (!Allotments.TryGetValue(key, out var a)) return [];
-        return (IReadOnlyList<T>)(object)new List<AssessorAllotment> { new() { SiteAssessorId = a.Lead, CoAssessorId = a.Co } };
+        return (IReadOnlyList<T>)(object)new List<AssessorAllotment> { new() { SiteAssessorId = a.Lead, CoAssessorId = a.Co, Resets = Resets.TryGetValue(FakeSql.Arg(parameters, "ZedId") ?? "", out var n) ? n : null } };
     }
 }

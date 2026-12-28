@@ -8,7 +8,7 @@ import type { SaApp } from '../src/app/SaApp';
 import { newAttendance } from '../src/attendance';
 import { openAssessment, signIn } from '../src/flows/login';
 import { queueAttendance, saveCloseMeeting, sendPendingPunches, submitBasicInformation } from '../src/flows/submissions';
-import { COMPLETED, isAnotherCase, newBasicInformation, SUBMITTED, type AssessmentDetails } from '../src/models';
+import { COMPLETED, isAnotherCase, isResetSince, newBasicInformation, SUBMITTED, type AssessmentDetails } from '../src/models';
 import type { AssessmentSummary } from '../src/portfolio';
 import { FakeServer, makeApp, type SentRequest } from './helpers/harness';
 import { allocationAnswer, loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
@@ -40,6 +40,7 @@ const name = (q: SentRequest) => q.url.split('/').pop()!.split('?')[0]!;
 const names = (s: FakeServer) => s.requests.map(name);
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000);
 
+const sendOneSelfie = (app: SaApp) => app.api.submitSelfie({ saId: SA_ID, zedId: ZED_ID, certificationType: 'Silver' } as never);
 const closing = (userType = 1) => ({ saId: SA_ID, zedId: ZED_ID, certificationType: 'Silver', userType });
 const PUNCH_NOT_SENT = 'The assessment is not closed yet, because a punch in Attendance could not be sent.';
 
@@ -289,6 +290,15 @@ describe('another assessment of the same unit on the phone', () => {
     expect(isAnotherCase(d, loginAnswer({ allottedParameters: [], inputParameters: allocationAnswer().inputParameters }))).toBe(false);
   });
 
+  it('2026-12-29: a visit reset by the Master Admin is another case, and only once', () => {
+    const d = loginAnswer();
+    expect(isAnotherCase(d, loginAnswer({ resetCount: null }))).toBe(false);
+    expect(isAnotherCase(d, loginAnswer({ resetCount: 1 }))).toBe(true);
+    expect(isAnotherCase({ ...d, resetCount: 1 }, loginAnswer({ resetCount: 1 }))).toBe(false);
+    expect(isAnotherCase({ ...d, resetCount: 1 }, loginAnswer({ resetCount: 2 }))).toBe(true);
+    expect(isResetSince({ ...d, resetCount: 1 }, loginAnswer())).toBe(false);
+  });
+
   it('all sent: its row is replaced by the one opened', async () => {
     const old = loginAnswer({ isOpenMeetingSubmitted: true });
     old.allottedParameters![0]!.status = SUBMITTED;
@@ -297,6 +307,25 @@ describe('another assessment of the same unit on the phone', () => {
     expect(app.details).toMatchObject({ certificationType: 'Gold', isOpenMeetingSubmitted: false, system: 'main' });
     expect(app.details!.allottedParameters![0]).toMatchObject({ status: 0 });
     expect(app.details!.allottedParameters![0]!.requirements![0]!.id).toBe('14201');
+  });
+
+  it('2026-12-29: after a reset by the Master Admin the earlier visit goes, unsent work too', async () => {
+    const old = loginAnswer({ isOpenMeetingSubmitted: true });
+    old.allottedParameters![0]!.status = COMPLETED;
+    const { app } = await signedIn(old, () => loginAnswer({ resetCount: 1 }));
+    expect(await openAssessment(app, unit(), true)).toMatchObject({ kind: 'open' });
+    expect(app.details).toMatchObject({ resetCount: 1, isOpenMeetingSubmitted: false });
+    expect(app.details!.allottedParameters![0]).toMatchObject({ status: 0 });
+  });
+
+  it('2026-12-29: every call says which visit of the open unit the phone holds', async () => {
+    const { app, server } = await signedIn(loginAnswer({ isOpenMeetingSubmitted: true }), () => loginAnswer({ isOpenMeetingSubmitted: true, resetCount: 1 }));
+    await openAssessment(app, unit(), true);
+    await sendOneSelfie(app);
+    expect(server.last('SubmitSelfie')!.headers!['X-Zed-Visit']).toBe(`${ZED_ID}|1`);
+    app.closeAssessment();
+    await sendOneSelfie(app);
+    expect(server.last('SubmitSelfie')!.headers!['X-Zed-Visit']).toBeUndefined();
   });
 
   it('unsent work: the row stays, the assessor is told, and Clear data then lets the other one open', async () => {

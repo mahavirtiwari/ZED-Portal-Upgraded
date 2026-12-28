@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14040,
+  "count": 14041,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -113934,8 +113934,8 @@
       ]
     },
     {
-      "key": "staff.monitoring.menu.sendBack.label",
-      "standard": "Send back to agency",
+      "key": "staff.monitoring.menu.reset.label",
+      "standard": "Reset assessment",
       "kind": "label",
       "portal": "staff",
       "page": "monitoring",
@@ -114422,6 +114422,42 @@
       ]
     },
     {
+      "key": "staff.monitoring.reset.message",
+      "standard": "The assessment starts again. The agency will allot the assessor and the date again. The answers, photos, meetings and non-conformances of this visit will not be used; they are kept in the records. The payment, the unit’s documents and the desktop verification stay. This cannot be undone.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.reset.submitButton",
+      "standard": "Reset assessment",
+      "kind": "button",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.reset.title",
+      "standard": "Reset assessment",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
       "key": "staff.monitoring.row.actionAria",
       "standard": "{action}: {zedId}",
       "kind": "tooltip",
@@ -114802,30 +114838,6 @@
       "key": "staff.monitoring.search.placeholderWithEmail",
       "standard": "Search ZED ID, unit, e-mail or assessor",
       "kind": "text",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [],
-      "files": [
-        "staff/monitoring/monitoring.html"
-      ]
-    },
-    {
-      "key": "staff.monitoring.sendBack.message",
-      "standard": "Are you sure you want to send it back to the agency for re-allocation?",
-      "kind": "message",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [],
-      "files": [
-        "staff/monitoring/monitoring.html"
-      ]
-    },
-    {
-      "key": "staff.monitoring.sendBack.title",
-      "standard": "Send back to the agency",
-      "kind": "heading",
       "portal": "staff",
       "page": "monitoring",
       "pageName": "Monitoring",

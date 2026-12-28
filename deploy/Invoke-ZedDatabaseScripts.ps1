@@ -592,6 +592,9 @@ $Migrations = @(
     @{ File = '0290_co_assessor_web.sql'; Dbs = @($Main, $Surv); Markers = @('COL:dbo.MsmeCertifications.CoSubmittedRound', 'COL:dbo.MsmeCertifications.CoSubmittedBy',
        'COL:dbo.MsmeCertifications.CoSubmittedOn', 'COL:dbo.MsmeCertifications.CoSubmittedRemarks', 'COL:dbo.MsmeCertifications.CoEditLeaseUserId',
        'COL:dbo.MsmeCertifications.CoEditLeaseToken', 'COL:dbo.MsmeCertifications.CoEditLeaseUntil') }
+    # 0292 (2026-12-29, the user): the Master Admin resets a site / remote assessment, on Surveillance too; the agency plans it again.
+    @{ File = '0292_reset_site_assessment.sql'; Dbs = @($Main, $Surv); Markers = @('COL:dbo.MsmeCertifications.SaResetCount',
+       'DEF:dbo.SP_MONITORING_SEND_BACK_TO_AGENCY_FOR_REALLOCATION:V4 0292') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

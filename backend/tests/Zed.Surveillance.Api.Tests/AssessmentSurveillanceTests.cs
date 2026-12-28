@@ -267,10 +267,11 @@ public sealed class AssessmentSurveillanceTests : IDisposable
     }
 
     [Fact]
-    public async Task Monitoring_hides_re_allot_and_returns_surveillance_columns()
+    public async Task Monitoring_returns_surveillance_columns_and_resets_an_allotted_assessment()
     {
+        var status = 8;
         _s.Sql.Procs["SP_MONITORING_GET_LIST"] = args => FakeSql.Sets(
-            [new { ZedId = Zed, Certification = "Silver", CertificationStatus = 8, SurveillanceNo = "1st Surveillance", SameUdyamAddress = 2,
+            [new { ZedId = Zed, Certification = "Silver", CertificationStatus = status, SurveillanceNo = "1st Surveillance", SameUdyamAddress = 2,
                    DocVerifiAllot = "October 1, 2026" }],
             [new { NotStarted = 1, InProgress = 0, Qc = 0, Nc = 0, Rj = 0 }]);
         OwnAgencies.Are(_s.Sql, "MADMIN", ["ZEDAA0001"], Zed + "|Silver");
@@ -281,8 +282,15 @@ public sealed class AssessmentSurveillanceTests : IDisposable
         Assert.False(row.TryGetProperty("SameUdyamAddress", out _));
 
         var res = await client.PostAsJsonAsync("/api/staff/monitoring/send-back-to-agency", new { zedId = Zed, certification = "Silver" });
-        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+        // 8 on Surveillance: still waiting for the agency's allotment, nothing to reset.
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
         Assert.DoesNotContain(_s.Sql.Calls, c => c.Name == "SP_MONITORING_SEND_BACK_TO_AGENCY_FOR_REALLOCATION");
+
+        // 2026-12-29 (migration 0292): reset once allotted.
+        status = 13;
+        res = await client.PostAsJsonAsync("/api/staff/monitoring/send-back-to-agency", new { zedId = Zed, certification = "Silver" });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Single(_s.Sql.Calls, c => c.Name == "SP_MONITORING_SEND_BACK_TO_AGENCY_FOR_REALLOCATION");
     }
 
     [Fact]

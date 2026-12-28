@@ -2,7 +2,7 @@ import { isNetworkError, plainId, takeAppToken } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
 import { textsOf } from '../content/texts';
 import { PREFS } from '../db/stores';
-import { applyServerAllocation, isAnotherCase, mergeRequirementVideos, normalizeDetails, setAllParametersToCompleted, Status, type AssessmentDetails, type RequirementDetails } from '../models';
+import { applyServerAllocation, isAnotherCase, isResetSince, mergeRequirementVideos, normalizeDetails, setAllParametersToCompleted, Status, type AssessmentDetails, type RequirementDetails } from '../models';
 import type { BronzeCase } from '../bronze/cases';
 import type { AssessmentSummary, SignInResponse } from '../portfolio';
 
@@ -74,7 +74,8 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
     // 2026-12-25: the row of another assessment of the unit (level, system or application) is not taken for this one: replaced
     // when all of it is sent, else kept and the assessor told.
     if (current && isAnotherCase(current, loginResp)) {
-      if (!(await app.removeOtherCase(input.assessorId, input.zedId))) {
+      // 2026-12-29: work left from a visit the Master Admin has reset is not sent any more.
+      if (!(await app.removeOtherCase(input.assessorId, input.zedId, isResetSince(current, loginResp)))) {
         app.closeAssessment();
         return { kind: 'alert', message: texts(app)('login.flow.otherCaseUnsent', { Level: current.certificationType }) };
       }

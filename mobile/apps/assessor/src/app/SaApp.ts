@@ -156,6 +156,9 @@ export class SaApp {
     this.mainApi.retrofit.useSession(this.mainSession);
     this.surveillanceApi.rest.useSession(this.surveillanceSession);
     this.surveillanceApi.retrofit.useSession(this.surveillanceSession);
+    // 2026-12-29: which visit of the open unit the phone holds; the server refuses work from before a Master Admin's reset.
+    const visit = (): Record<string, string> => (this._details && this.zedId ? { 'X-Zed-Visit': `${this.zedId}|${Number(this._details.resetCount ?? 0)}` } : {});
+    for (const http of [this.mainApi.rest, this.mainApi.retrofit, this.surveillanceApi.rest, this.surveillanceApi.retrofit]) http.useHeaders(visit);
     this.bronze = deps.bronze;
     this.schemes = new SchemeVisits({
       cache: this.cache,
@@ -691,11 +694,11 @@ export class SaApp {
    * 2026-12-25: the stored row of another assessment of the same unit (another level or application, or the other system) is
    * removed before the one being opened is stored. False, and the row stays, while it holds work the server does not have.
    */
-  async removeOtherCase(saId: string, zedId: string): Promise<boolean> {
+  async removeOtherCase(saId: string, zedId: string, reset = false): Promise<boolean> {
     const id = saId + zedId;
     await this.saving;
     const c = await loadCaseData(this, saId, zedId, this.userId === id ? this._details : null);
-    if (!holdsUnsentWork(c, textsOf(this.texts))) return this.removeStored(c);
+    if (reset || !holdsUnsentWork(c, textsOf(this.texts))) return this.removeStored(c);
     await this.store.updateDetails(id, d => {
       d.otherCaseWaiting = true;
     });

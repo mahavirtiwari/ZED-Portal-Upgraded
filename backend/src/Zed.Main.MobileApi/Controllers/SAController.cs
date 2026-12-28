@@ -67,7 +67,18 @@ public sealed partial class SAController(
 
     /// <summary>Allotment of a unit's certification; the staff side uses the same columns (AssessmentRecords).</summary>
     internal const string AllotmentSql =
-        "SELECT SiteAssessorId, CoAssessorId FROM MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification";
+        "SELECT SiteAssessorId, CoAssessorId, SaResetCount AS Resets FROM MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification";
+
+    /// <summary>
+    /// 2026-12-29 (migration 0292): sent by the app with every call while a unit is open, "{ZedId}|{resets it knows}". What it still
+    /// holds of a visit from before a Master Admin's reset (an opening meeting or a punch taken offline) is refused, never stored
+    /// in the new visit. Older apps send none.
+    /// </summary>
+    public const string VisitHeader = "X-Zed-Visit";
+
+    public const string WasReset = "This assessment was reset and starts again. Please open the unit again from your list.";
+
+    private bool _wasReset;
 
     /// <summary>Certifications that site assessments are done for; used in upload paths.</summary>
     /// 2026-11-08: every level of Administration → Certification Levels (Zed.Core.Data.LevelRegistry).
@@ -344,6 +355,7 @@ public sealed partial class SAController(
             }, ct)).FirstOrDefault();
             response.caseParameters = totals?.Parameters;
             response.caseRequirements = totals?.Requirements;
+            response.resetCount = totals?.Resets;
         }
         // 2026-12-03 (migration 0126): each parameter's shown-as number, the lists in the order of those numbers.
         if (response.allottedParameters is { Count: > 0 } || response.inputParameters is { Count: > 0 })
@@ -1012,12 +1024,15 @@ public sealed partial class SAController(
         "AND SiteAssessorId IS NOT NULL AND SaCertificateNo IS NULL);\n" +
         "SELECT (SELECT COUNT(*) FROM dbo.MsmeSections S WHERE S.ZedId = @ZedId AND S.SectionType = @Level AND ISNULL(S.IsAssessmentExcempted, '') <> 'Yes') AS Parameters, " +
         "(SELECT COUNT(*) FROM dbo.MsmeRequirements R INNER JOIN dbo.MsmeSections S ON S.ZedId = R.ZedId AND S.SectionType = R.SectionType AND S.SectionCode = R.SectionCode " +
-        "WHERE R.ZedId = @ZedId AND R.SectionType = @Level AND R.NcCount = ISNULL(@Nc, 0) AND ISNULL(S.IsAssessmentExcempted, '') <> 'Yes') AS Requirements;";
+        "WHERE R.ZedId = @ZedId AND R.SectionType = @Level AND R.NcCount = ISNULL(@Nc, 0) AND ISNULL(S.IsAssessmentExcempted, '') <> 'Yes') AS Requirements, " +
+        "(SELECT TOP (1) NULLIF(SaResetCount, 0) FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Level) AS Resets;";
 
     public sealed class CaseTotalsRow
     {
         public int Parameters { get; init; }
         public int Requirements { get; init; }
+        /// <summary>2026-12-29 (0292): resets by the Master Admin; null when never.</summary>
+        public int? Resets { get; init; }
     }
 
     /// <summary>The NIC 2-digit sector's name (dbo.Sectors, the sector master).</summary>
@@ -1374,11 +1389,20 @@ public sealed partial class SAController(
     private async Task<IReadOnlyList<AssessorAllotment>> AllotmentsAsync(string? zedId, string? certification, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(zedId) || string.IsNullOrWhiteSpace(certification)) return [];
-        return await db.QuerySqlAsync<AssessorAllotment>(AllotmentSql, new
+        var rows = await db.QuerySqlAsync<AssessorAllotment>(AllotmentSql, new
         {
             ZedId = new DbString { Value = zedId.Trim(), IsAnsi = true, Length = 50 },
             Certification = new DbString { Value = certification.Trim(), IsAnsi = true, Length = 50 },
         }, ct);
+        _wasReset = IsOfEarlierVisit(Request.Headers[VisitHeader].ToString(), zedId, rows.Max(r => r.Resets) ?? 0);
+        return _wasReset ? [] : rows;
+    }
+
+    /// <summary>Whether the app's <see cref="VisitHeader"/> names this unit with fewer resets than it has had.</summary>
+    internal static bool IsOfEarlierVisit(string? header, string zedId, int resets)
+    {
+        var parts = header?.Split('|') ?? [];
+        return parts.Length == 2 && Same(parts[0], zedId) && int.TryParse(parts[1], out var known) && known < resets;
     }
 
     private async Task<bool> IsAllottedAsync(string? assessorId, string? zedId, string? certification, Role role, CancellationToken ct)
@@ -1414,6 +1438,11 @@ public sealed partial class SAController(
 
     private IActionResult NotAllotted(string action, string? assessorId, string? zedId)
     {
+        if (_wasReset)
+        {
+            log.LogWarning("Refused SA/{Action}: {AssessorId} sent work of {ZedId} from before its reset", action, assessorId, zedId);
+            return Fail(WasReset);
+        }
         log.LogWarning("Refused SA/{Action}: {AssessorId} is not allotted to {ZedId}", action, assessorId, zedId);
         return Fail(NotAllocated + zedId);
     }

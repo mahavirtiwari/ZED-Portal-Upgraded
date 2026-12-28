@@ -32,8 +32,8 @@ namespace Zed.Portal.Features.Staff.Monitoring;
 /// filter (its SP_MONITORING_GET_LIST has no @NcClosingDate); rows add the milestone (NcCount), technical experts and
 /// BDS/HAP dates. Extend, step back and send back are not offered (no NC round; SP_MOVING_ONE_STEP_BACK_OF_NC and
 /// SP_MONITORING_SEND_BACK_TO_AGENCY_FOR_REALLOCATION are missing there).</item>
-/// <item>Surveillance ("Surveillance Monitoring"): rows add SurveillanceNo; send back to the agency (re-allot) is not
-/// offered (its procedure is missing there); step back as on main; extend also on the rejected tab (its page showed
+/// <item>Surveillance ("Surveillance Monitoring"): rows add SurveillanceNo; step back as on main, reset of the assessment too
+/// (2026-12-29, migration 0292); extend also on the rejected tab (its page showed
 /// "Extend NC Final Closure Date" for <c>filter.status==4 || filter.status==7</c>).</item>
 /// </list>
 /// <para>
@@ -311,18 +311,26 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, Zed.C
         return new MessageResponse("Stepped back to the previous NC.");
     }
 
-    /// <summary>Resets a scheduled/started site assessment so the agency can allot it again (not for Bronze).</summary>
+    /// <summary>
+    /// Resets a site / remote assessment so that the agency plans it again. 2026-12-29 (the user, about an assessor who leaves
+    /// before the final submission: "agency will replan the assessment with the new assessment ... Only you provide the option to
+    /// reset the assessment in master admin"): at any time from the allotment to the agency's quality check, non-conformance
+    /// included, on Main and Surveillance. The earlier visit is kept aside under "{ZedId}RESET" (migration 0292), never deleted.
+    /// </summary>
     [HttpPost("send-back-to-agency")]
     [StaffRoles(UserRole.MasterAdmin)]
     public async Task<ActionResult<MessageResponse>> SendBackToAgency(UnitRequest req, CancellationToken ct)
     {
-        // SP_MONITORING_SEND_BACK_TO_AGENCY_FOR_REALLOCATION exists only in the main database.
-        if (host.System != PortalSystem.Main) return NotFound();
+        if (Consultancy) return NotFound(); // the procedure is missing in ZED_CONSULTANT
         if (await CaseSiteLevelAsync(db, req.ZedId, req.Certification, log, ct) is null)   // 2026-11-27: or the case's flow (0117)
             return this.Problem400("Please select valid data.");
-        // The page offered this on "Scheduled but not started" (status 8) and "In progress" (status 9).
-        var (unit, problem) = await FindAsync(req.ZedId, req.Certification, [2, 3], ct,
-            r => Int(r, "CertificationStatus") is 8 or 9);
+        // Not with an approval, a rejection or another reset of the case at the same moment.
+        await using var decision = await db.LockAsync(MonitoringReviewController.DecisionLock, ct);
+        // Not started, in progress, non-conformance and quality check, once an assessor is allotted (main 8, Surveillance 9: its 8
+        // still waits for the agency).
+        var first = host.System == PortalSystem.Surveillance ? 9 : 8;
+        var (unit, problem) = await FindAsync(req.ZedId, req.Certification, [2, 3, NonConformance, 5], ct,
+            r => Int(r, "CertificationStatus") is 8 or 9 or 13 or 14 or 15 && Int(r, "CertificationStatus") >= first);
         if (unit is null) return problem!;
 
         var result = (await db.QueryProcMultipleAsync("SP_MONITORING_SEND_BACK_TO_AGENCY_FOR_REALLOCATION", new
@@ -337,8 +345,8 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, Zed.C
             return this.Problem400("Invalid Details.");
         // 2026-12-01: the procedure writes only BackendChangesHistory.
         await CaseHistory.RecordAsync(db, log, long.MaxValue, unit.Text("ZedId")!, unit.Text("Certification")!, CaseHistory.SentBackToAgency,
-            $"Site assessment sent back to the agency for re-allocation by {MasterAdminWho}; the site assessors were released.", null, ct);
-        return new MessageResponse("Sent back to the agency for re-allocation.");
+            $"Assessment reset by {MasterAdminWho}: back to the agency, which plans it again; the assessors were released.", null, ct);
+        return new MessageResponse("Assessment reset. The agency can plan it again.");
     }
 
     /// <summary>SP_MONITORING_GET_LIST; ZED_CONSULTANT's version has no @NcClosingDate.</summary>

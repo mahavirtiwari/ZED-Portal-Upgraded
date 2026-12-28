@@ -675,13 +675,17 @@ export class MonitoringPage {
     return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
-  /** Main only: the re-allocation procedure is missing in the consultancy and surveillance databases. */
+  /**
+   * 2026-12-29 (the user: "Only you provide the option to reset the assessment in master admin"): from the allotment to the
+   * agency's quality check, non-conformance included; on Main and Surveillance (not Consultancy).
+   */
   protected canSendBack(r: Row): boolean {
-    if (!this.main) return false;
+    if (this.consultancy) return false;
     const cs = this.num(r, 'CertificationStatus');
     // 2026-12-18 (Admin review): a case at 8 / 9 is at its visit whatever its level (Bronze Desktop+Onsite too); the server
     // checks the case's own flow (CaseSiteLevelAsync).
-    return (this.status() === 2 && cs === 8) || (this.status() === 3 && cs === 9);
+    // Surveillance: 8 still waits for the agency's allotment.
+    return [8, 9, 13, 14, 15].includes(cs) && !(this.surveillance && cs === 8);
   }
 
   protected profileLink(r: Row): string {
@@ -708,7 +712,7 @@ export class MonitoringPage {
       const status = this.status();
       if (status === 4 || (this.surveillance && status === 7)) items.push({ key: 'extend', label: t('staff.monitoring.menu.extend.label', 'Extend NC final closure date'), icon: 'history' });
       if (status === 4) items.push({ key: 'stepBack', label: t('staff.monitoring.menu.stepBack.label', 'Step back to NC{round}', { round: this.num(r, 'NcCount') - 1 }), icon: 'refresh', danger: true });
-      if (this.canSendBack(r)) items.push({ key: 'sendBack', label: t('staff.monitoring.menu.sendBack.label', 'Send back to agency'), icon: 'refresh', danger: true });
+      if (this.canSendBack(r)) items.push({ key: 'sendBack', label: t('staff.monitoring.menu.reset.label', 'Reset assessment'), icon: 'refresh', danger: true });
     }
     return items;
   }

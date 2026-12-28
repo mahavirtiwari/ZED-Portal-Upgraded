@@ -219,12 +219,22 @@ public sealed class MonitoringTests : IDisposable
         Assert.Equal("Gold", FakeSql.Arg(call, "CertificationType"));
         var line = Assert.Single(CallsTo(CaseHistory.RecordSql));
         Assert.Equal(CaseHistory.SentBackToAgency, FakeSql.Arg(line, "StatusType"));
-        Assert.StartsWith("Site assessment sent back to the agency for re-allocation by Master Admin ", FakeSql.Arg(line, "Descrip"));
+        Assert.StartsWith("Assessment reset by Master Admin ", FakeSql.Arg(line, "Descrip"));
+    }
+
+    /// <summary>2026-12-29 (the user: "Only you provide the option to reset the assessment in master admin"): in a site NC round too.</summary>
+    [Fact]
+    public async Task Master_admin_resets_an_assessment_in_a_non_conformance_round()
+    {
+        var client = await SignIn("ADMIN1");
+        var r = await client.PostAsJsonAsync("/api/staff/monitoring/send-back-to-agency", new { zedId = "ZEDMSME000001", certification = "Silver" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("ZEDMSME000001", FakeSql.Arg(Assert.Single(CallsTo("SP_MONITORING_SEND_BACK_TO_AGENCY_FOR_REALLOCATION")), "ZedId"));
     }
 
     [Theory]
-    [InlineData("ZEDMSME000005", "Bronze")] // not offered for Bronze
-    [InlineData("ZEDMSME000001", "Silver")] // in NC, not scheduled
+    [InlineData("ZEDMSME000005", "Bronze")] // the desktop review's NC: no visit to reset
+    [InlineData("ZEDMSME000006", "Silver")] // rejected
     public async Task Send_back_is_refused_outside_its_conditions(string zedId, string certification)
     {
         var client = await SignIn("ADMIN1");

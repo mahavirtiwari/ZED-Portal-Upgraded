@@ -1278,4 +1278,21 @@ public sealed class SaWriteTests : IDisposable
         _tour = FullTour().Take(1 + 2 + 3).ToList();
         AssertOk(await _t.Json("/SA/SubmitEndAssessment", new { userType = 1, saId = Lead, zedId = Zed, certificationType = "Bronze", endComment = "x" }));
     }
+
+    /// <summary>2026-12-29 (0292): what a phone still holds of a visit the Master Admin reset is never stored in the new one.</summary>
+    [Theory]
+    [InlineData(Zed + "|0", true)]
+    [InlineData(Zed + "|1", false)]
+    [InlineData("ZEDMSME000002|0", false)]
+    [InlineData(null, false)]
+    public async Task Work_from_before_a_reset_is_refused(string? visit, bool refused)
+    {
+        _t.Sql.Resets[Zed] = 1;
+        _flags["OpenMeetingSubmitted"] = true;
+        if (visit is not null) _t.Client.DefaultRequestHeaders.Add(SAController.VisitHeader, visit);
+        var e = await _t.Json("/SA/SubmitSelfie", new { saId = Lead, zedId = Zed, certificationType = "Silver", selfieImage = Photo("s1", "Selfie") });
+        if (refused) AssertFail(e, SAController.WasReset);
+        else AssertOk(e);
+        Assert.Equal(refused ? 0 : 1, _t.CallsTo("SP_APP_SA_SAVE_PHOTOS").Count());
+    }
 }

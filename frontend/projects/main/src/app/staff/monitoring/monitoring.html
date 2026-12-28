@@ -304,7 +304,7 @@
             @switch (a.kind) {
               @case ('extend') { {{ 'Extend NC final closure date' | t: 'staff.monitoring.extend.title' }} }
               @case ('stepBack') { {{ 'Step back to NC{round}' | t: 'staff.monitoring.stepBack.toTitle' : { round: num(a.unit, 'NcCount') - 1 } }} }
-              @case ('sendBack') { {{ 'Send back to the agency' | t: 'staff.monitoring.sendBack.title' }} }
+              @case ('sendBack') { {{ 'Reset assessment' | t: 'staff.monitoring.reset.title' }} }
             }
           </h5>
           <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.monitoring.action.closeAria'" (click)="close()"></button>
@@ -332,7 +332,7 @@
                   : ('NC round 1 is withdrawn and the case goes back to the assessor, who can raise the non-conformances again.' | t: 'staff.monitoring.stepBack.toAssessor') }}</div>
             }
             @case ('sendBack') {
-              <div class="alert alert-warning mb-0">{{ 'Are you sure you want to send it back to the agency for re-allocation?' | t: 'staff.monitoring.sendBack.message' }}</div>
+              <div class="alert alert-warning mb-0">{{ 'The assessment starts again. The agency will allot the assessor and the date again. The answers, photos, meetings and non-conformances of this visit will not be used; they are kept in the records. The payment, the unit’s documents and the desktop verification stay. This cannot be undone.' | t: 'staff.monitoring.reset.message' }}</div>
             }
           }
           @if (actionError()) {
@@ -345,6 +345,7 @@
             @switch (a.kind) {
               @case ('extend') { {{ 'Extend' | t: 'staff.monitoring.extend.submitButton' }} }
               @case ('stepBack') { {{ 'Step back' | t: 'staff.monitoring.stepBack.submitButton' }} }
+              @case ('sendBack') { {{ 'Reset assessment' | t: 'staff.monitoring.reset.submitButton' }} }
               @default { {{ 'Submit' | t: 'staff.monitoring.action.submitButton' }} }
             }
           </button>

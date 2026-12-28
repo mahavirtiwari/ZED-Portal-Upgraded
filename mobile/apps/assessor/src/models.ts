@@ -291,6 +291,8 @@ export type AssessmentDetails = BaseServiceResponse & {
   /** V4 surveillance deployment only (SA login answers it for Silver/Gold surveillance). */
   isSurveillance?: boolean;
   minimumParameters?: number;
+  /** 2026-12-29: how often the Master Admin has reset the assessment; absent when never (or from an older server). */
+  resetCount?: number | null;
   /** 2026-12-02: the case's parameters (not exempted) and their requirements, for the progress before allocation. */
   caseParameters?: number | null;
   caseRequirements?: number | null;
@@ -391,6 +393,14 @@ export function applyServerAllocation(d: AssessmentDetails, fresh: AssessmentDet
 }
 
 /**
+ * 2026-12-29 (the user: "reset the assessment in master admin", the agency plans it again): the row on the phone is of the visit
+ * before the reset. An older server sends no count.
+ */
+export function isResetSince(d: AssessmentDetails, fresh: AssessmentDetails): boolean {
+  return fresh.resetCount != null && Number(fresh.resetCount) > Number(d.resetCount ?? 0);
+}
+
+/**
  * 2026-12-25: the row on the phone is of another assessment of the unit than the server's answer (the row is kept per assessor and
  * unit): another level, the other system (certification / surveillance), or a new application for the same level (its allocation
  * still to be done, or the same parameters with none of the requirement ids). What the row does not tell counts as the same.
@@ -399,6 +409,7 @@ export function isAnotherCase(d: AssessmentDetails, fresh: AssessmentDetails): b
   const level = (x: AssessmentDetails) => (x.certificationType ?? '').trim().toLowerCase();
   if (level(d) && level(fresh) && level(d) !== level(fresh)) return true;
   if (d.system && fresh.system ? d.system !== fresh.system : !!d.isSurveillance !== !!fresh.isSurveillance) return true;
+  if (isResetSince(d, fresh)) return true;
   if (d.allottedParameters?.length && fresh.allottedParameters == null && fresh.inputParameters?.length) return true;
   const idsByCode = (x: AssessmentDetails) => {
     const out = new Map<string, string[]>();

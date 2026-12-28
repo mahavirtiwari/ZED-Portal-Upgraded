@@ -136,6 +136,7 @@ export class HttpClient {
   private readonly onRequest?: (method: string, url: string) => void;
   private session: AppTokenSource | null = null;
   private renewer: TokenRenewer | null = null;
+  private extraHeaders: (() => Record<string, string>) | null = null;
   /** The renewal asked for one token (shared by the calls refused together; a failed one is not asked again for it). */
   private renewal: { token: string; result: Promise<boolean> } | null = null;
 
@@ -148,6 +149,11 @@ export class HttpClient {
   /** Sends the session's token with every call and reports the server's refusal of it to the session. */
   useSession(session: AppTokenSource | null): void {
     this.session = session;
+  }
+
+  /** 2026-12-29: headers the app adds to every call (ZED SA: the open unit's visit). */
+  useHeaders(headers: (() => Record<string, string>) | null): void {
+    this.extraHeaders = headers;
   }
 
   /**
@@ -252,7 +258,7 @@ export class HttpClient {
     this.onRequest?.(method, url);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
-    const all: Record<string, string> = { Accept: 'application/json', ...headers };
+    const all: Record<string, string> = { Accept: 'application/json', ...this.extraHeaders?.(), ...headers };
     if (token) all[APP_TOKEN_HEADER] = token;
     let res: Response;
     try {
