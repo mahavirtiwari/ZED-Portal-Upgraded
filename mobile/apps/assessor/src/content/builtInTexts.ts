@@ -1699,6 +1699,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.workspace.lock.leadOnly": "Lead Assessor only",
   // Case: workspace: site tour row: note when the unit's level has no site tour sections (Admin → Site Tour Sections, 2026-12-18) (Main)
   "app.assessor.workspace.lock.siteTourNotRequired": "Not required for this level",
+  // Case: workspace: closing meeting: lock note while the co-assessor has not submitted (2026-12-29) (Main)
+  "app.assessor.workspace.lock.waitingForCo": "Waiting for the co-assessor's Final Submit",
   // Case: workspace: lock note (parameters not complete) (Main)
   "app.assessor.workspace.lock.completeParameters": "Locked · complete all parameters",
   // Case: workspace: before the SA date (alert) (Main)
@@ -1723,6 +1725,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.workspace.openMeetingForAssessment": "Please open the meeting to start assessment",
   // Case: workspace: closing meeting with parameters open (alert) (Main)
   "app.assessor.workspace.completeToClose": "Please complete all the parameters to close the meeting",
+  // Case: workspace: closing meeting before the co-assessor's Final Submit (alert, 2026-12-29) (Main)
+  "app.assessor.workspace.coNotSubmitted": "The co-assessor has not submitted yet. You can close the assessment after the co-assessor's Final Submit.",
+  // Case: workspace: closing meeting without internet, two assessors (alert, 2026-12-29) (Main)
+  "app.assessor.workspace.coCheckOffline": "Please connect to the internet. The app must check that the co-assessor has submitted before you close the assessment.",
   // Case: workspace: closing meeting without basic info (alert) (Main)
   "app.assessor.workspace.basicInfoToClose": "Please capture Basic Info to close the meeting",
   // Case: workspace: final submit with parameters open (alert) (Main)

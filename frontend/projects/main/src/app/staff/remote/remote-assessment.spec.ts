@@ -174,7 +174,7 @@ describe('RemoteAssessmentPage', () => {
 
   it('is read-only for the co-assessor', async () => {
     await create(details(false));
-    expect(el.querySelector('.alert-info')!.textContent).toContain('Only the lead assessor');
+    expect(el.querySelector('.alert-info')!.textContent).toContain('not open');
     await openTab('Parameters');
     expect(el.querySelector('.validate-requirement')).toBeNull();
     expect(el.querySelector('.final-submit')).toBeNull();

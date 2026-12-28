@@ -13,10 +13,10 @@
   <button type="button" class="btn btn-primary" (click)="goBack()"><zed-dash-icon name="arrow" [size]="16" class="zc-back" /> {{ 'Back' | t: 'staff.saDetails.backButton' }}</button>
   <button type="button" class="btn btn-primary refresh-link" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.saDetails.refreshButton' }}</button>
   <!-- 2026-12-03 (the product owner: "One page"): the lead assessor's Review NC and Final Submit on the page itself. -->
-  @if (canAssessNc() && tab() !== assessor()!.nc!.round + 7) {
+  @if (mayAssessNc() && tab() !== assessor()!.nc!.round + 7) {
     <button type="button" class="btn btn-primary sa-review-nc" (click)="tab.set(assessor()!.nc!.round + 7)">{{ 'Review NC {round}' | t: 'staff.saDetails.assessor.reviewNcButton' : { round: assessor()!.nc!.round } }}</button>
   }
-  @if (canAssess() || canAssessNc()) {
+  @if (mayAssess() || mayAssessNc()) {
     <button type="button" class="btn btn-dark sa-final-submit" [disabled]="sa()?.busy()" (click)="finalSubmit()">{{ 'Final Submit' | t: 'staff.saDetails.assessor.finalSubmitButton' }}</button>
   }
 </zed-case-header>
@@ -122,9 +122,9 @@
   @if (assessor(); as a) {
     @if (a.nc && !a.nc.submitted) {
       <div class="alert alert-warning sa-assessor-note" role="status">{{ 'NC {round} has been raised to the MSME. Its answers will show on the NC {round} tab once the MSME submits them.' | t: 'staff.remote.ncState.raised.text' : { round: a.nc.round } }}</div>
-    } @else if (!a.permissions.isLeadAssessor) {
-      <div class="alert alert-info sa-assessor-note" role="status">{{ 'Only the lead assessor can change this site assessment; you can view it.' | t: 'staff.saDetails.assessor.notLead.text' }}</div>
     }
+    <!-- 2026-12-29 (the user): two assessors: each reviews the own parameters; the lead final submits after the co-assessor. -->
+    @if (a.coAssessor; as co) { <zed-co-part [part]="co" [lead]="a.permissions.isLeadAssessor" [busy]="!!sa()?.busy()" (reopen)="sa()?.reopenOwnPart()" /> }
   } @else if (remoteCase()) {
     <!-- A remote-mode case keeps its own assessment page. -->
     <div class="alert alert-info" role="status">
@@ -624,6 +624,7 @@
                     </div>
                   }
                   @if (exemptionOf(s); as xp) { <zed-exemption-proof [proof]="xp" [parameter]="t(s, 'SectionName')" /> }
+                  @if (otherAssessor(s); as other) { <p class="zp-muted" data-other-assessor>{{ other }}</p> }
 
                   @for (r of requirementsOf(s, d.requirements); track t(r, 'Id')) {
                     @let rst = pn.requirementStatus(r);
@@ -632,7 +633,7 @@
                         <span class="zp-code">{{ no(s) }}.{{ t(r, 'RequirementCode') }}</span>
                         <span class="zp-req-text">{{ t(r, 'RequirementName') || ('Requirement' | t: 'staff.saDetails.params.req.fallback.label') }}</span>
                         <zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="no(s) + '.' + t(r, 'RequirementCode')" [compact]="true" />
-                        @if (canAssess() && checkpointsOf(r).length) {
+                        @if (assesses(r) && checkpointsOf(r).length) {
                           @let hc = autoOf(r);
                           <span class="zp-chip zp-req-status" [attr.data-v]="hc.status" data-req-status>{{ autoText(hc.status) }}</span>
                         } @else {
@@ -654,11 +655,11 @@
                             @let docs = cpDocs(c, cps, files);
                             <zed-cp-card [cp]="c" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + ($index + 1)"
                               [text]="checkpointText(r, c) || cpFallback($index + 1)" [subs]="subNames(r, c, d.options, d.subOptions)" [site]="!pn.exempted(s)" [desktop]="deskShown(c) || pn.exempted(s)"
-                              [desktopEvidence]="docs" [siteEvidence]="siteCardEvidence(c, docs, pics)" [siteEditable]="canAssess()" [busy]="!!sa()?.busy()" [app]="appAnswer(c)"
+                              [desktopEvidence]="docs" [siteEvidence]="siteCardEvidence(c, docs, pics)" [siteEditable]="assesses(r)" [busy]="!!sa()?.busy()" [app]="appAnswer(c)"
                               (saveSite)="sa()?.answerCheckpoint(r['Id'], c.id, $event)" (open)="openImage($event)" />
                           }
                         } @else {
-                        <ng-container [ngTemplateOutlet]="cpList" [ngTemplateOutletContext]="{ $implicit: r, options: d.options, subOptions: d.subOptions, editable: canAssess() }" />
+                        <ng-container [ngTemplateOutlet]="cpList" [ngTemplateOutletContext]="{ $implicit: r, options: d.options, subOptions: d.subOptions, editable: assesses(r) }" />
 
                         <!-- 2026-11-30 (the owner's option A): the desktop and the site assessment of the requirement side by side, each half
                              with its coloured header, its evidence and its own conformance and remarks. -->
@@ -728,7 +729,7 @@
                               </div>
                               <div class="zp-foot zp-stage-foot">
                                 <div class="zp-conf zp-sa" data-conformance>
-                                  @if (canAssess() && checkpointsOf(r).length) {
+                                  @if (assesses(r) && checkpointsOf(r).length) {
                                     <!-- 2026-12-03 ("One page"): with checkpoints the site conformance follows their answers. -->
                                     @let ac = autoOf(r);
                                     <div class="zp-label">{{ 'Conformance · automatic' | t: 'staff.saDetails.params.stage.site.autoConformance' }}</div>
@@ -738,7 +739,7 @@
                                     <div class="zp-label">{{ 'Conformance' | t: 'staff.saDetails.params.stage.site.conformance' }}</div>
                                     <div class="zp-row">
                                       @if (t(r, 'SaConformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.saDetails.params.notGiven.chip' }}</span> }
-                                      @if (canAssess()) {
+                                      @if (assesses(r)) {
                                         <button type="button" class="btn btn-dark btn-sm zp-btn sa-validate-requirement" [disabled]="sa()?.busy()" (click)="sa()?.openConformance(r)">{{ t(r, 'SaConformance') ? ('Edit' | t: 'staff.saDetails.assessor.editButton') : ('Validate' | t: 'staff.saDetails.assessor.validateButton') }}</button>
                                       }
                                     </div>
@@ -747,7 +748,7 @@
                                 <div class="zp-remarks zp-sa" data-remarks>
                                   <div class="zp-label">{{ 'Site assessor remarks' | t: 'staff.saDetails.params.siteRemarks.label' }} @if (t(r, 'SaUpdatedDate')) { <span class="zp-muted">· {{ t(r, 'SaUpdatedDate') | dates }}</span> }</div>
                                   <div class="zp-row">
-                                    <zed-bullet-remarks [value]="t(r, 'SaAssessorRemarks')" [editable]="canAssess()" [required]="remarksRequired(r)" [busy]="!!sa()?.busy()" (save)="sa()?.saveRemarks(r['Id'], $event)" />
+                                    <zed-bullet-remarks [value]="t(r, 'SaAssessorRemarks')" [editable]="assesses(r)" [required]="remarksRequired(r)" [busy]="!!sa()?.busy()" (save)="sa()?.saveRemarks(r['Id'], $event)" />
                                     @if (review().editRemarks) {
                                       <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm zp-btn" (click)="editRemarks('requirement', r['Id'], t(r, 'SaAssessorRemarks'))" />
                                     }
@@ -781,11 +782,11 @@
             </div>
           }
           <zed-partial-rejection-note [window]="d.partialRejection" />
-          @if (canAssess()) {
+          @if (mayAssess()) {
             @if (gateView(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
           }
           <div class="submit-bar">
-            @if (canAssess()) {
+            @if (mayAssess()) {
               <button type="button" class="btn btn-dark btn-md final-submit" [disabled]="sa()?.busy()" (click)="finalSubmit()">{{ 'Final Submit' | t: 'staff.saDetails.assessor.finalSubmitButton' }}</button>
             }
             @if (review().editRemarks) {
@@ -800,7 +801,9 @@
       @for (nc of ncTabs(); track nc) {
         @if (tab() === nc + 7) {
           @let rd = round(nc);
-          @let liveNc = canAssessNc() && assessor()?.nc?.round === nc;
+          @let liveNc = mayAssessNc() && assessor()?.nc?.round === nc;
+          <!-- 2026-12-29: the round's products and site exterior are the lead assessor's; each parameter its own assessor's. -->
+          @let leadNc = liveNc && canAssessNc();
           <div class="tab-pane fade show active" role="tabpanel">
             <!-- 2026-12-11 (approved NC design): no count cards; the rounds as chips with their state, the round's dates on one line,
                  the round items, then the round's parameters as on the Parameters tab with each checkpoint "Raised" next to the review. -->
@@ -845,7 +848,7 @@
                     @if (ph?.isVerified; as v) { <span class="uv-chip" [class.good]="v === 'Yes'" [class.bad]="v === 'No'">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: v } }}</span> }
                     @else { <span class="zb-muted">{{ 'Not checked' | t: 'staff.saDetails.ncRound.items.notChecked' }}</span> }
                     <p>{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: ph?.assessorRemarks || '—' } }}</p>
-                    @if (liveNc) {
+                    @if (leadNc) {
                       <button type="button" class="btn btn-dark btn-sm sa-nc-validate-exterior" [disabled]="!!sa()?.busy()" (click)="sa()?.openValidate('siteExterior', null, '', ph?.isVerified, ph?.assessorRemarks)">{{ ph?.isVerified ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button>
                     }
                     @if (review().editRemarks && ph?.isVerified) {
@@ -907,7 +910,7 @@
                               @else { <span class="zb-muted">{{ 'Not checked' | t: 'staff.saDetails.ncRound.items.notChecked' }}</span> }
                               <p>{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: p.saAssessorRemarks || '—' } }}</p>
                               @if (p.msmeRemarks) { <p>{{ "Unit's reply: {value}" | t: 'staff.saDetails.ncRound.basic.unitReply' : { value: p.msmeRemarks } }}</p> }
-                              @if (liveNc) {
+                              @if (leadNc) {
                                 <button type="button" class="btn btn-dark btn-sm sa-nc-validate-product" [disabled]="!!sa()?.busy()" (click)="sa()?.openValidate('product', p.id, p.productName ?? '', p.isSaVerified, p.saAssessorRemarks)">{{ p.isSaVerified ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button>
                               }
                               @if (review().editRemarks) {
@@ -1013,7 +1016,7 @@
                                 [siteLabel]="ncReplyLabel()" [siteBadge]="ncBadge(nc)"
                                 [siteEmpty]="waiting ? ('Not submitted yet. The unit replies in the ZED MSME app.' | t: 'staff.saDetails.ncRound.card.notSubmitted') : ''"
                                 [siteNote]="waiting ? ('Opens when the unit submits' | t: 'staff.saDetails.ncRound.card.locked') : ''"
-                                [siteEvidence]="own.evidence" [siteComment]="own.comment" [siteEditable]="liveNc" [siteGate]="liveNc" [busy]="!!sa()?.busy()"
+                                [siteEvidence]="own.evidence" [siteComment]="own.comment" [siteEditable]="liveNc && owns(r)" [siteGate]="liveNc && owns(r)" [busy]="!!sa()?.busy()"
                                 (saveSite)="sa()?.answerCheckpoint(r['Id'], x.c.id, $event)" (open)="openImage($event)" (seen)="ncSeen($event)" />
                             }
                           } @else {
@@ -1031,7 +1034,7 @@
                               <div class="zp-label">{{ 'NC{round} conformance' | t: 'staff.saDetails.ncRound.conformance.label' : { round: nc } }}</div>
                               <div class="zp-row">
                                 @if (t(r, 'SaConformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.saDetails.params.notGiven.chip' }}</span> }
-                                @if (liveNc) {
+                                @if (liveNc && owns(r)) {
                                   <button type="button" class="btn btn-dark btn-sm zp-btn sa-nc-validate-requirement" [disabled]="!!sa()?.busy()" (click)="sa()?.openConformance(r)">{{ t(r, 'SaConformance') ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button>
                                 }
                               </div>

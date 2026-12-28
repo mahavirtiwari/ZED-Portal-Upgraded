@@ -10,6 +10,7 @@ using Zed.Core.Http;
 using Zed.Core.Mobile;
 using Zed.Core.Security;
 using Zed.Main.MobileApi.Models.Assessor;
+using BaseServiceRequest = Zed.Main.MobileApi.Models.BaseServiceRequest;
 using LoginServiceRequest = Zed.Main.MobileApi.Models.LoginServiceRequest;
 
 namespace Zed.Main.MobileApi.Controllers;
@@ -1160,8 +1161,7 @@ public sealed partial class SAController(
         if (st.ClosingMeetingSubmitted) return Fail(Closed + request.zedId);
         if (!st.OpenMeetingSubmitted) return Fail(OpenNotSubmitted + request.zedId);
         if (!st.AllParametersSyncedByLead) return Fail(NotSynced + request.zedId);
-        if (!st.AllParametersSyncedByCo) return Fail(NotSynced + request.zedId);
-        if (!st.FinalSubmissionDone) return Fail("Final submissions not synced yet by Assessors for the ZEDID: " + request.zedId);
+        if (await CoNotSubmittedAsync(st, request.zedId!, request.certificationType!, ct) is { } waits) return Fail(waits);
 
         // V4: every site tour section of the unit has its minimum of photos (the team's, as stored).
         var sections = await UnitSiteTourSectionsAsync(request.zedId!, request.certificationType!, ct);
@@ -1173,6 +1173,40 @@ public sealed partial class SAController(
         return LegacyJson(await RecordChecklistAsync(await SaveMeetingAsync(request, participants, photos, "Close Meeting", request.endComment, ct), request, asked,
             "Lead assessor", ct));
     });
+
+    /// <summary>
+    /// 2026-12-29 (the user: "Lead can close the assessment through mobile app only after the submission of co-assessor. You check
+    /// first."): asked by the lead's app before the closing meeting; <c>ready</c> false with the reason while the co-assessor's
+    /// parameters or Final Submit are missing. SubmitEndAssessment checks the same again.
+    /// </summary>
+    [HttpPost]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
+    public Task<IActionResult> CloseReadiness(BaseServiceRequest request, CancellationToken ct) => Guarded(nameof(CloseReadiness), async () =>
+    {
+        RequireCertification(request.certificationType);
+        if (!await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.Lead, ct))
+            return NotAllotted(nameof(CloseReadiness), request.saId, request.zedId);
+        var waits = await CoNotSubmittedAsync(await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct), request.zedId!, request.certificationType!, ct);
+        return LegacyJson(new CloseReadinessResponse { status = "1", ready = waits is null, reason = waits });
+    });
+
+    public sealed class CloseReadinessResponse : ServiceResponse
+    {
+        public bool ready { get; set; }
+        public string? reason { get; set; }
+    }
+
+    /// <summary>Why the lead cannot close yet: the co-assessor (named) has not sent everything; null when the closing can go ahead.</summary>
+    private async Task<string?> CoNotSubmittedAsync(SaStatus st, string zedId, string certification, CancellationToken ct)
+    {
+        if (st.AllParametersSyncedByCo && st.FinalSubmissionDone) return null;
+        var name = (await MeetingAssessorsAsync(zedId, certification, ct)).FirstOrDefault(a => a.designation == "Assessor")?.name;
+        return CoNotSubmitted(name, st.AllParametersSyncedByCo);
+    }
+
+    internal static string CoNotSubmitted(string? name, bool synced) =>
+        $"The co-assessor{(string.IsNullOrWhiteSpace(name) ? "" : " " + name.Trim())} has not {(synced ? "done the Final Submit" : "synced all the parameters")} in the app yet. " +
+        "You can close the assessment after the co-assessor's Final Submit.";
 
     /// <summary>The ticks of a successful SubmitEndAssessment, recorded with it (stage Onsite).</summary>
     private async Task<ServiceResponse> RecordChecklistAsync(ServiceResponse saved, SubmitAssessmentRequest request, IReadOnlyList<ChecklistItem> asked, string role,

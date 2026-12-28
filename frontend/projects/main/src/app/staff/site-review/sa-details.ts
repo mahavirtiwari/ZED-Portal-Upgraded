@@ -1,3 +1,4 @@
+import { CoPartLine, ownParameter } from '../remote/co-part';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatesPipe, dateText } from '../date-text';
 import { FormChecksPanel } from '../assessment/form-checks';
@@ -105,7 +106,7 @@ function ncBasicFallback(key: string): BasicRow {
  */
 @Component({
   selector: 'zed-staff-sa-details',
-  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard, SentBackNoteComponent, PartialRejectionNote, DatesPipe],
+  imports: [CoPartLine, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard, SentBackNoteComponent, PartialRejectionNote, DatesPipe],
   templateUrl: './sa-details.html',
   styles: [DETAILS_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES, NC_BANNER_STYLES, `.zb-prods th { word-break: normal; overflow-wrap: normal; hyphens: none; } .zb-prods .zb-col-no { width: 44px; } .zb-prods td { font-size: 14px; } .zb-pno { font-weight: 700; color: #1b6b72; } .zb-prods .zb-shot { width: 180px; } .zb-shot { aspect-ratio: auto; overflow: visible; background: none; } .zb-shot img { aspect-ratio: 4 / 3; height: auto; border-radius: 8px; } .zb-geo { position: static; background: none; color: #50636b; padding: 4px 0 0; } .zb-geo.zb-nogeo { background: none; } .zb-geo .zb-far { color: #a15c00; } .zb-file { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 180px; border: 1px solid #dfe7ea; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-weight: 600; color: #1f2d33; text-decoration: none; } .zb-file .pdf-tag { background: #c0392b; color: #fff; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 6px; } .zb-file-gone { border-style: dashed; border-color: #d9b46a; background: #fffaf0; } .zb-gone { display: block; color: #8a5a00; font-size: 12px; font-weight: 600; }`],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
@@ -774,7 +775,7 @@ export class SaDetailsPage {
   /** A file of the NC reply opened on a card: kept at once (the checkpoint opens), recorded for this assessor on the server. */
   protected ncSeen(e: CpEvidence): void {
     const d = this.data();
-    if (!e.view || !d || !this.canAssessNc()) return;
+    if (!e.view || !d || !this.mayAssessNc()) return;
     const key = NcCard.ncViewKey(e.view);
     this.ncSeenHere.update((s) => new Set([...s, key]));
     firstValueFrom(this.remoteApi.ncViewed(d.zedId, d.certification, e.view.kind, e.view.id)).catch((err) => {
@@ -792,9 +793,26 @@ export class SaDetailsPage {
    * read-only (the banner offers "Edit here instead"); an answer changed in another window reloads the page (staff/edit-guard.ts).
    */
   protected readonly editGuard = pageEditGuard(() => void this.reload());
-  protected readonly canAssess = computed(() => !!this.assessor()?.permissions.canAssess && this.editGuard.editing() && !this.assessor()?.nc);
+  protected readonly mayAssess = computed(() => !!this.assessor()?.permissions.canAssess && this.editGuard.editing() && !this.assessor()?.nc);
+  private readonly isLead = computed(() => !!this.assessor()?.permissions.isLeadAssessor);
+  /** The lead's part: basic information, products, site exterior, meetings. 2026-12-29: the co-assessor has the own parameters. */
+  protected readonly canAssess = computed(() => this.mayAssess() && this.isLead());
+  /** The parameter (of a section or requirement row) is this assessor's. */
+  protected owns(row: Row): boolean {
+    return ownParameter(this.isLead(), this.assessor()?.coAssessor, text(row, 'SectionCode'));
+  }
+  protected assesses(r: Row): boolean {
+    return this.mayAssess() && this.owns(r);
+  }
+  /** A parameter of the case's other assessor: whose it is. */
+  protected otherAssessor(s: Row): string {
+    const a = this.assessor();
+    if (!a?.coAssessor || !a.permissions.canAssess || this.owns(s)) return '';
+    return this.isLead() ? t('staff.coPart.section.co', 'Allotted to co-assessor {name}; you can view it.', { name: a.coAssessor.name ?? '' }) : t('staff.coPart.section.lead', 'Allotted to the lead assessor; you can view it.');
+  }
   /** The lead assessor reviews the NC round the unit has answered (status 14). */
-  protected readonly canAssessNc = computed(() => !!this.assessor()?.permissions.canAssess && this.editGuard.editing() && !!this.assessor()?.nc?.submitted);
+  protected readonly mayAssessNc = computed(() => !!this.assessor()?.permissions.canAssess && this.editGuard.editing() && !!this.assessor()?.nc?.submitted);
+  protected readonly canAssessNc = computed(() => this.mayAssessNc() && this.isLead());
   /** A remote-mode case of the assessor: assessed on its own page (staff/remote). */
   protected readonly remoteCase = computed(() => this.perms().assessorOnCurrentPortal && !this.surveillance && text(this.msme(), 'ModeOfAssessment') === 'Remote Assessment');
   /** The Basic information answers the lead assessor can change (App Forms keys with their site column). */
@@ -803,7 +821,7 @@ export class SaDetailsPage {
   protected readonly submitGate = signal<RefusedSubmit | null>(null);
   protected readonly gateView = computed(() => liveGate(this.submitGate(), this.gateItems()));
   protected readonly gateItems = computed<GateItem[]>(() => {
-    if (!this.canAssess()) return [];
+    if (!this.mayAssess()) return [];
     const items: GateItem[] = [];
     const goTo = (code: string) => {
       const s = (this.data()?.sections ?? []).find((x) => text(x, 'SectionCode') === code);
@@ -820,7 +838,7 @@ export class SaDetailsPage {
         more: noRemarks.length > first.length ? t('staff.remote.gate.more', 'and {count} more', { count: noRemarks.length - first.length }) : undefined,
       });
     }
-    const open = this.pn.incomplete();
+    const open = this.pn.incomplete().filter((s) => this.owns(s));
     if (open.length) {
       const first = open.slice(0, 5);
       items.push({
@@ -912,7 +930,7 @@ export class SaDetailsPage {
   /** While the lead assessor assesses (not an NC round), a decided requirement needs the site remarks to be complete. */
   protected remarksRequired(r: Row): boolean {
     // 2026-12-11 (the user: "Drop the remarks check"): a requirement with checkpoints is complete with its checkpoints' answers.
-    return this.canAssess() && !!text(r, 'SaConformance') && !this.checkpointsOf(r).length && !remarkPoints(text(r, 'SaAssessorRemarks')).length;
+    return this.assesses(r) && !!text(r, 'SaConformance') && !this.checkpointsOf(r).length && !remarkPoints(text(r, 'SaAssessorRemarks')).length;
   }
 
   /** The Basic information field of an App Forms key the lead assessor can change. */
@@ -1104,7 +1122,7 @@ export class SaDetailsPage {
       if (first || !this.basicInfo()) void this.loadBasicInfo();
       if (first) {
         // 2026-12-03: the lead assessor of an answered NC round lands on the round's tab (as the old Review NC page did).
-        this.tab.set(this.canAssessNc() ? this.assessor()!.nc!.round + 7 : 1);
+        this.tab.set(this.mayAssessNc() ? this.assessor()!.nc!.round + 7 : 1);
         this.original.set(null);
         if (this.surveillance && data.surveillance?.hasOriginal && data.role !== 'QC') void this.loadOriginal(data);
       }

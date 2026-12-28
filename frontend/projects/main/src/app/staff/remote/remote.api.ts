@@ -62,6 +62,8 @@ export interface RemoteDetails {
   closeMeeting: Meeting | null;
   selfies: Selfie[];
   permissions: { isLeadAssessor: boolean; canAssess: boolean };
+  /** 2026-12-29: a case with two assessors that is open: the co-assessor's parameters of the round and whether that part is submitted. */
+  coAssessor?: CoAssessorPart | null;
   /** Surveillance only: the assessment is held on the agency's meeting link. */
   usesMeetingLink?: boolean;
   /** Main: an onsite unit reviewed after the SA app's closing meeting. */
@@ -115,6 +117,17 @@ export interface BasicField {
 
 /** Surveillance: the old page allowed up to 6 recording links. */
 export const MAX_RECORDING_LINKS = 6;
+
+/** The co-assessor's part of the round (RemoteAssessmentController.CoAssessorPart): the lead's final submit waits for it when required. */
+export interface CoAssessorPart {
+  name: string | null;
+  /** The codes of the co-assessor's parameters. */
+  sections: string[];
+  required: boolean;
+  submitted: boolean;
+  submittedOn: string | null;
+  remarks: string | null;
+}
 
 export interface FinalSubmitCheck {
   allowed: boolean;
@@ -219,5 +232,10 @@ export class RemoteApi {
 
   finalSubmit(zedId: string, certification: string, comments: string, checklist: string[] = []): Observable<MessageResponse> {
     return this.http.post<MessageResponse>(`${this.base(zedId, certification)}/final-submit`, { comments, checklist });
+  }
+
+  /** The co-assessor changes the own submitted part again (until the lead final submits). */
+  reopenOwnPart(zedId: string, certification: string): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base(zedId, certification)}/final-submit/reopen`, {});
   }
 }

@@ -7,6 +7,7 @@ import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { newAttendance } from '../src/attendance';
 import { draftSitePhotos, meetingDraft } from '../src/flows/submissions';
+import { SUBMITTED } from '../src/models';
 import { FakeServer, makeApp } from './helpers/harness';
 import { allocationAnswer, loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
 
@@ -87,6 +88,36 @@ describe('Case screen WORKSPACE as design 07', () => {
         'Locked · finish Opening Meeting',
       ]),
     );
+  });
+
+  // 2026-12-29 (the user): the lead closes only after the co-assessor's submission, checked before the closing meeting.
+  it('the closing meeting waits for the co-assessor: lock note, the server reason, then open; an older server lets it go on', async () => {
+    let answer: Record<string, unknown> = { status: '1', ready: false, reason: 'The co-assessor C Two has not done the Final Submit in the app yet.' };
+    const server = new FakeServer(req => (req.url.endsWith('/CloseReadiness') ? answer : { status: '1' }));
+    const app = await appWith(server, loginAnswer());
+    const d = app.details!;
+    d.userType = 1;
+    d.isOpenMeetingSubmitted = true;
+    d.isSiteTourSubmitted = true;
+    d.allowFinalSubmit = true;
+    d.siteTourSections = [];
+    d.allottedParameters!.forEach(p => (p!.status = SUBMITTED));
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const r = render(app);
+    const settle = () => act(async () => { await new Promise(done => setTimeout(done, 50)); });
+    await settle();
+    expect(server.last('/CloseReadiness')!.json).toMatchObject({ saId: SA_ID, zedId: ZED_ID });
+    expect(texts(r)).toContain("Waiting for the co-assessor's Final Submit");
+    act(() => handler(r, 'option-close-meeting').props.onPress());
+    await settle();
+    expect(JSON.stringify(alert.mock.calls) + texts(r).join('|')).toContain('The co-assessor C Two has not done the Final Submit');
+    expect(byTestId(r, 'assessment-options').length).toBeGreaterThan(0);
+
+    answer = { status: '1' };
+    act(() => handler(r, 'option-close-meeting').props.onPress());
+    await settle();
+    expect(texts(r)).toContain('Closing Meeting');
+    expect(app.details!.isCloseMeetingSubmitted).toBeFalsy();
   });
 
   it('before the allocation the rows say "allocate parameters first"', async () => {

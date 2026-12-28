@@ -189,6 +189,11 @@ export class SaApi {
     return this.rest.postJson<ServiceResponse>(this.base + 'SubmitEndAssessment', this.body(req));
   }
 
+  /** 2026-12-29: whether the co-assessor has submitted, asked before the lead's closing meeting (`ready` missing: an older server). */
+  closeReadiness(req: BaseServiceRequest) {
+    return this.rest.postJson<ServiceResponse & { ready?: boolean | null; reason?: string | null }>(this.base + 'CloseReadiness', this.body(req));
+  }
+
   submitSelfie(req: SubmitSelfieImageRequest) {
     return this.rest.postJson<ServiceResponse>(this.base + 'SubmitSelfie', this.body(req));
   }

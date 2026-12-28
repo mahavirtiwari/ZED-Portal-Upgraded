@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useBackHandler, useFocusEffect, useNavigation, useRoute, useUi } from '@zed/shared';
+import { isNetworkError, useBackHandler, useFocusEffect, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 import { isAttendanceTakenToday, isLoggedOutToday, latestEntry } from '../attendance';
@@ -42,6 +42,25 @@ export function AssessmentDetailScreen() {
   useBackHandler(() => {
     toHome();
     return true;
+  });
+
+  // 2026-12-29 (the user: "Lead can close the assessment through mobile app only after the submission of co-assessor"): asked from
+  // the server when the screen opens and again when the closing meeting is tapped. 'offline': a case with a co-assessor that could not
+  // be asked. An older server without the check, or any other failure, lets the lead go on: the closing itself checks it again.
+  const [waitsForCo, setWaitsForCo] = useState(false);
+  const hasCo = !!summary?.team?.some(m => m.userType === 2);
+  const checkCo = async (): Promise<'ready' | 'offline' | { reason: string }> => {
+    try {
+      const r = await app.api.closeReadiness({ saId: app.saId, zedId: app.zedId, certificationType: d.certificationType ?? '' });
+      const waits = r?.ready === false;
+      setWaitsForCo(waits);
+      return waits ? { reason: r.reason?.trim() || t('workspace.coNotSubmitted') } : 'ready';
+    } catch (e) {
+      return isNetworkError(e) && hasCo ? 'offline' : 'ready';
+    }
+  };
+  useFocusEffect(() => {
+    if (lead && hasParams && d.isOpenMeetingSubmitted && !d.isCloseMeetingSubmitted) checkCo().catch(() => undefined);
   });
 
   // Back from Site Photos (its draft) or another step: read the steps again.
@@ -152,8 +171,14 @@ export function AssessmentDetailScreen() {
       const sections = sectionsOf(d);
       const short = tourShortfall(t, sections, tourCounts(sections, local, d.isSiteTourSubmitted));
       if (short) return ui.showAlert(short);
-      clearMeetingDraft(app);
-      nav.push('Meeting', { isCloseMeeting: true });
+      ui.showLoading();
+      checkCo().then(co => {
+        ui.hideLoading();
+        if (co === 'offline') return ui.showAlert(t('workspace.coCheckOffline'));
+        if (co !== 'ready') return ui.showAlert(co.reason);
+        clearMeetingDraft(app);
+        nav.push('Meeting', { isCloseMeeting: true });
+      });
     });
   });
 
@@ -355,7 +380,7 @@ export function AssessmentDetailScreen() {
               title={t('workspace.closingMeeting.title')}
               subtitle={t('workspace.closingMeeting.subtitle')}
               badge={d.isCloseMeetingSubmitted ? done : null}
-              locked={d.isCloseMeetingSubmitted ? null : allocationLock ?? meetingLock ?? (allDone ? null : t('workspace.lock.completeParameters'))}
+              locked={d.isCloseMeetingSubmitted ? null : allocationLock ?? meetingLock ?? (allDone ? (waitsForCo ? t('workspace.lock.waitingForCo') : null) : t('workspace.lock.completeParameters'))}
               onPress={d.isCloseMeetingSubmitted ? undefined : closeMeeting}
               testID="option-close-meeting"
             />

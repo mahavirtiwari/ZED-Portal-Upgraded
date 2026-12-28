@@ -1543,6 +1543,7 @@ public static partial class ContentCatalogue
         App("app.assessor.workspace.lock.sitePhotos", "Case: workspace: lock note (site photos not done)", AssessorApp, Main, "Locked · finish Site Photos"),
         App("app.assessor.workspace.lock.leadOnly", "Case: workspace: site tour row: lock note (co-assessor; the lead takes the site tour)", AssessorApp, Main, "Lead Assessor only"),
         App("app.assessor.workspace.lock.siteTourNotRequired", "Case: workspace: site tour row: note when the unit's level has no site tour sections (Admin → Site Tour Sections, 2026-12-18)", AssessorApp, Main, "Not required for this level"),
+        App("app.assessor.workspace.lock.waitingForCo", "Case: workspace: closing meeting: lock note while the co-assessor has not submitted (2026-12-29)", AssessorApp, Main, "Waiting for the co-assessor's Final Submit"),
         App("app.assessor.workspace.lock.completeParameters", "Case: workspace: lock note (parameters not complete)", AssessorApp, Main, "Locked · complete all parameters"),
         App("app.assessor.workspace.notSaDate", "Case: workspace: before the SA date (alert)", AssessorApp, Main, "You can only start the Assessment on allotted SA Date"),
         App("app.assessor.workspace.noParameters", "Case: workspace: no parameters to allocate (alert)", AssessorApp, Main, "No parameters to allocate"),
@@ -1555,6 +1556,8 @@ public static partial class ContentCatalogue
         App("app.assessor.workspace.sitePhotosNeeded", "Case: workspace: opening meeting without site photos (toast)", AssessorApp, Main, "Please capture 2 site exterior photos"),
         App("app.assessor.workspace.openMeetingForAssessment", "Case: workspace: checklist before the opening meeting (toast)", AssessorApp, Main, "Please open the meeting to start assessment"),
         App("app.assessor.workspace.completeToClose", "Case: workspace: closing meeting with parameters open (alert)", AssessorApp, Main, "Please complete all the parameters to close the meeting"),
+        App("app.assessor.workspace.coNotSubmitted", "Case: workspace: closing meeting before the co-assessor's Final Submit (alert, 2026-12-29)", AssessorApp, Main, "The co-assessor has not submitted yet. You can close the assessment after the co-assessor's Final Submit."),
+        App("app.assessor.workspace.coCheckOffline", "Case: workspace: closing meeting without internet, two assessors (alert, 2026-12-29)", AssessorApp, Main, "Please connect to the internet. The app must check that the co-assessor has submitted before you close the assessment."),
         App("app.assessor.workspace.basicInfoToClose", "Case: workspace: closing meeting without basic info (alert)", AssessorApp, Main, "Please capture Basic Info to close the meeting"),
         App("app.assessor.workspace.completeToFinal", "Case: workspace: final submit with parameters open (alert)", AssessorApp, Main, "Please complete all the parameters to proceed to final submission"),
         // Assessor app: Case: closing meeting stopped by the site tour (src/siteTour.ts tourShortfall)

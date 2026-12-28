@@ -198,6 +198,7 @@ public sealed partial class RemoteAssessmentController(
     /// <summary>The site photo on the unit's latest selfie row (MsmeSelfies.SitePhotoPath, migration 0120).</summary>
     internal const string SitePhotoSql =
         "SELECT TOP (1) SitePhotoPath FROM dbo.MsmeSelfies WHERE ZedId = @ZedId AND Certification = @Certification ORDER BY Id DESC;";
+    /// <param name="CanAssess">The lead while the assessment is open; the co-assessor (2026-12-29) until the own part is submitted.</param>
     public sealed record Permissions(bool IsLeadAssessor, bool CanAssess);
 
     public sealed record RecordingLink(long Id, string Url);
@@ -233,6 +234,9 @@ public sealed partial class RemoteAssessmentController(
 
         /// <summary>Surveillance only: recording links of the closing meeting (http/https only).</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<RecordingLink>? RecordingLinks { get; init; }
+
+        /// <summary>2026-12-29: a case with two assessors: the co-assessor's parameters of the round and whether that part is submitted.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CoAssessorPart? CoAssessor { get; init; }
 
         /// <summary>The checkpoints of the requirements, by MsmeRequirements.Id, with the desktop and site answers (migration 0039).</summary>
         public IReadOnlyList<CheckpointAnswers.Checkpoint> Checkpoints { get; init; } = [];
@@ -306,7 +310,8 @@ public sealed partial class RemoteAssessmentController(
     {
         var (level, record, error) = await ForViewer(zedId, certification, ct);
         if (error is not null) return error;
-        var canAssess = CanAssess(record!);
+        var coPart = await CoPartAsync(zedId, level!, record!, ct);
+        var canAssess = CanAssess(record!) || (IsCo(record!) && IsOpen(record!) && coPart is { Required: true, Submitted: false });
 
         var args = new { UserId, RoleId = ((int)UserRole.DesktopAssessor).ToString(CultureInfo.InvariantCulture), ZedId = zedId, Certification = level };
         var da = await db.QueryProcMultipleAsync("SP_ASSESSMENT_DA_DETAILS", args, ct);
@@ -421,6 +426,7 @@ public sealed partial class RemoteAssessmentController(
                 ? sa[15].Select(r => (Id: long.TryParse(r.Text("Id"), out var rid) ? rid : 0, Url: Staff.SiteAssessment.AssessmentInputs.WebLink(r.Text("RecordingLink"), 5000)))
                     .Where(r => r.Url is not null).Select(r => new RecordingLink(r.Id, r.Url!)).ToList()
                 : null,
+            CoAssessor = coPart,
             Checkpoints = checkpoints,
             Versions = canAssess ? await AnswerVersions.ReadAsync(db, zedId, level!, false, ct) : new Dictionary<string, string>(),
             Attendance = attendance.Rows,
@@ -532,7 +538,7 @@ public sealed partial class RemoteAssessmentController(
     [HttpPost("requirements/{id:long}/conformance")]
     public async Task<ActionResult<SavedResponse>> Conformance(string zedId, string certification, long id, ConformanceRequest req, CancellationToken ct)
     {
-        var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true);
+        var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true, parameters: true);
         if (error is not null) return error;
         var conformance = AssessmentInput.YesNo(req.Conformance);
         var remarks = AssessmentInput.Text(req.Remarks);
@@ -542,6 +548,7 @@ public sealed partial class RemoteAssessmentController(
         if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return this.Problem400(unsaved);
         // SP_ASSESSMENT_RA_UPDATE_REQUIREMENT updates by Id alone.
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
+        if (await NotOwnAsync(id, zedId, level!, record!, ct) is { } others) return others;
         // A requirement with checkpoints takes its conformance from them (Checkpoints below), not a direct Yes / No.
         if ((await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct)).Count > 0)
             return this.Problem400("This requirement is answered checkpoint by checkpoint. Please reload the page.");
@@ -579,9 +586,10 @@ public sealed partial class RemoteAssessmentController(
     [HttpPost("requirements/{id:long}/checkpoints/{optionId:long}")]
     public async Task<ActionResult<CheckpointOneResponse>> Checkpoint(string zedId, string certification, long id, long optionId, CheckpointOneRequest req, CancellationToken ct)
     {
-        var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true);
+        var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true, parameters: true);
         if (error is not null) return error;
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
+        if (await NotOwnAsync(id, zedId, level!, record!, ct) is { } others) return others;
         var checkpoints = await RoundCheckpointsAsync(zedId, level!, id, ct);
         // 2026-12-22 (migration 0264, approved NC review design): every file of the checkpoint's NC reply is opened first.
         if (checkpoints.FirstOrDefault(c => c.Id == optionId) is { } answered &&
@@ -626,7 +634,7 @@ public sealed partial class RemoteAssessmentController(
     [HttpPost("nc-viewed")]
     public async Task<ActionResult<MessageResponse>> NcViewed(string zedId, string certification, NcViewedRequest req, CancellationToken ct)
     {
-        var (level, _, error) = await ForAssessor(zedId, certification, ct, roundWork: true, lease: false);   // a view, not an answer
+        var (level, _, error) = await ForAssessor(zedId, certification, ct, roundWork: true, lease: false, parameters: true);   // a view, not an answer
         if (error is not null) return error;
         if (req.Kind is not (NcReplyViews.Evidence or NcReplyViews.Photo)) return this.Problem400("Invalid request.");
         return await NcReplyViews.MarkAsync(db, zedId, level!, req.Kind, req.Id, UserId, ct) ? new MessageResponse("Saved") : NotFound();
@@ -660,11 +668,12 @@ public sealed partial class RemoteAssessmentController(
     /// answered): before the final submit's checks, a round requirement whose raised checkpoints are all answered gets its site
     /// conformance from them, as the last checkpoint's save now gives it.
     /// </summary>
-    private async Task SettleRoundRequirementsAsync(string zedId, string level, int round, CancellationToken ct)
+    /// <param name="only">2026-12-29: the co-assessor's own requirements; null = every requirement of the round.</param>
+    private async Task SettleRoundRequirementsAsync(string zedId, string level, int round, CancellationToken ct, IReadOnlySet<long>? only = null)
     {
         var ids = await db.QuerySqlAsync<long>(RoundRequirementsOpenSql,
             new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level), NcCount = round }, ct);
-        foreach (var id in ids)
+        foreach (var id in ids.Where(i => only is null || only.Contains(i)))
         {
             var checkpoints = await RoundCheckpointsAsync(zedId, level, id, ct);
             var remarks = await RequirementRemarks.ReadAsync(db, id, zedId, level, site: true, ct);
@@ -684,11 +693,12 @@ public sealed partial class RemoteAssessmentController(
     [HttpPost("requirements/{id:long}/assessor-remarks")]
     public async Task<ActionResult<SavedResponse>> AssessorRemarks(string zedId, string certification, long id, AssessorRemarksRequest req, CancellationToken ct)
     {
-        var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true);
+        var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true, parameters: true);
         if (error is not null) return error;
         var (value, problem) = RequirementRemarks.Normalise(req.Remarks);
         if (value is null) return this.Problem400(problem!);
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
+        if (await NotOwnAsync(id, zedId, level!, record!, ct) is { } others) return others;
         await AnswerVersions.ExecuteAsync(db, zedId, AnswerVersions.Of(AnswerVersions.GuardOf(AnswerVersions.Kind.Requirement, id, req.Version)),
             RequirementRemarks.UpdateSql(site: true), Staff.Assessment.DesktopAssessmentController.RemarksArgs(id, zedId, level!, value), ct);
         return new SavedResponse("Data Updated", await AnswerVersions.ReadAsync(db, zedId, level!, false, ct, id));
@@ -709,9 +719,10 @@ public sealed partial class RemoteAssessmentController(
     [HttpPost("requirements/{id:long}/checkpoints")]
     public async Task<ActionResult<SavedResponse>> Checkpoints(string zedId, string certification, long id, CheckpointAnswers.SaveRequest req, CancellationToken ct)
     {
-        var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true);
+        var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true, parameters: true);
         if (error is not null) return error;
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
+        if (await NotOwnAsync(id, zedId, level!, record!, ct) is { } others) return others;
         var checkpoints = await RoundCheckpointsAsync(zedId, level!, id, ct);
         var (decision, problem) = CheckpointAnswers.Decide(checkpoints, req, CheckpointAnswers.Stage.Site);
         if (decision is null) return this.Problem400(problem!);
@@ -778,10 +789,11 @@ public sealed partial class RemoteAssessmentController(
     [HttpPost("sections/{id:long}/ofi")]
     public async Task<ActionResult<MessageResponse>> OfiComments(string zedId, string certification, long id, CommentsRequest req, CancellationToken ct)
     {
-        var (level, _, error) = await ForAssessor(zedId, certification, ct);
+        var (level, record, error) = await ForAssessor(zedId, certification, ct, parameters: true);
         if (error is not null) return error;
         if (Comments(req.Comments, out var comments) is { } invalid) return this.Problem400(invalid);
         if (await AssessmentRecords.ItemAsync(db, AssessmentRecords.SectionSql, id, zedId, level!, ct) is null) return NotFound();
+        if (await NotOwnAsync(id, zedId, level!, record!, ct, section: true) is { } others) return others;
         await db.ExecuteProcAsync("SP_ASSESSMENT_RA_UPDATE_COMMENTS", new
         {
             ZedId = zedId, Certification = level, Id = id.ToString(CultureInfo.InvariantCulture), Comments = comments, TableName = "MsmeSections",
@@ -857,9 +869,11 @@ public sealed partial class RemoteAssessmentController(
     [HttpPost("photos")]
     public async Task<ActionResult<PhotosResponse>> SavePhoto(string zedId, string certification, PhotoRequest req, CancellationToken ct)
     {
-        var (level, record, error) = await ForAssessor(zedId, certification, ct);
+        var evidence = req.Target == "Requirement";
+        var (level, record, error) = await ForAssessor(zedId, certification, ct, parameters: evidence);
         if (error is not null) return error;
         if (EvidenceLocked(record!) is { } locked) return locked;
+        if (evidence && req.TargetId is { } own && await NotOwnAsync(own, zedId, level!, record!, ct) is { } others) return others;
         if (MeetingMode) return await SaveSurveillancePhotoAsync(req, zedId, level!, record!, ct);
         var (target, targetError) = await TargetAsync(req, zedId, level!, record!, ct);
         if (targetError is not null) return targetError;
@@ -1081,8 +1095,11 @@ public sealed partial class RemoteAssessmentController(
     [HttpPost("final-submit/check")]
     public async Task<ActionResult<FinalSubmitCheck>> CheckFinalSubmit(string zedId, string certification, CancellationToken ct)
     {
-        var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true);
+        var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true, parameters: true);
         if (error is not null) return error;
+        // 2026-12-29: the co-assessor submits the own part; the lead's submit waits for it.
+        if (IsCo(record!)) return await CoCheckAsync(zedId, level!, record!, ct);
+        if (await WaitsForCoAsync(zedId, level!, record!, ct) is { } waits) return waits;
         var check = await WithRejectionHold(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, ct);
         var (_, asked) = await ChecklistAsync(zedId, level!, record!, ct);
         return check with
@@ -1134,12 +1151,13 @@ public sealed partial class RemoteAssessmentController(
     [HttpPost("final-submit")]
     public async Task<ActionResult<MessageResponse>> FinalSubmit(string zedId, string certification, FinalSubmitRequest req, CancellationToken ct)
     {
-        var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true);
+        var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true, parameters: true);
         if (error is not null) return error;
         var comments = AssessmentInput.Text(req.Comments);
         if (comments is null) return this.Problem400("Please enter comments.");
         if (comments.Length > 2000) return this.Problem400("Comments must be at most 2000 characters.");
         if (Zed.Core.Data.LegacyText.Problem(comments, "comments") is { } unsaved) return this.Problem400(unsaved);
+        if (IsCo(record!)) return await CoFinalSubmitAsync(zedId, level!, record!, comments, ct);
         var (checkStage, asked) = await ChecklistAsync(zedId, level!, record!, ct);
         if (SubmissionChecklists.Unticked(asked, req.Checklist) is { } unticked) return this.Problem400(unticked);
 
@@ -1154,6 +1172,9 @@ public sealed partial class RemoteAssessmentController(
             // 2026-12-04: still this window's lease, inside the lock.
             await EditLease.RequireAsync(db, Slot(now), UserId, Request, ct);
 
+            // 2026-12-29: after the co-assessor's own final submit only (read again inside the lock).
+            if (await WaitsForCoAsync(zedId, level!, now, ct) is { } waits) return this.Problem400(waits.Message!);
+
             // The old FinalSubmit ran without these checks and took "NC raised" from the browser.
             check = await WithRejectionHold(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, now, ct), zedId, level!, now, ct), zedId, level!, now, ct), zedId, level!, ct);
             if (!check.Allowed) return this.Problem400(check.Message ?? "Please complete the assessment before final submit.");
@@ -1161,8 +1182,12 @@ public sealed partial class RemoteAssessmentController(
             if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await Summary(zedId, level!, now, check, ct));
 
             // 2026-12-25 (assessor audit): one transaction, so a failure part-way never leaves half an NC round.
-            await db.InTransactionAsync(tx =>
-                tx.ExecuteProcAsync("SP_ASSESSMENT_RA_FINAL_SUBMIT", new { ZedId = zedId, CertificationType = level, AssessorRemarks = comments }, ct), ct);
+            await db.InTransactionAsync(async tx =>
+            {
+                await tx.ExecuteProcAsync("SP_ASSESSMENT_RA_FINAL_SUBMIT", new { ZedId = zedId, CertificationType = level, AssessorRemarks = comments }, ct);
+                // 2026-12-29: the next round, or a case sent back, needs the co-assessor's submission again.
+                if (HasCo(now)) await tx.ExecuteSqlAsync(CoReopenSql, new { now.Id }, ct);
+            }, ct);
             after = await RecordAsync(zedId, level!, ct);
         }
         log.LogInformation("Assessor {UserId} final-submitted the site assessment of {ZedId} {Certification} (NC round {Round}, now status {Status}, NC {Nc})",
@@ -1224,6 +1249,11 @@ public sealed partial class RemoteAssessmentController(
         public int? Nc3Status { get; init; }
         public int? Nc4Status { get; init; }
         public int? Nc5Status { get; init; }
+        /// <summary>2026-12-29 (migration 0290): the round the co-assessor final-submitted, by whom, when and the comments.</summary>
+        public int? CoSubmittedRound { get; init; }
+        public string? CoSubmittedBy { get; init; }
+        public DateTime? CoSubmittedOn { get; init; }
+        public string? CoSubmittedRemarks { get; init; }
 
         /// <summary>Status of the current NC round (Nc{NcCount}Status: 1 raised, 2 answered by the MSME).</summary>
         public int CurrentNcStatus => NcCount switch
@@ -1234,7 +1264,7 @@ public sealed partial class RemoteAssessmentController(
 
     public const string RecordSql =
         "SELECT TOP 1 CAST(Id AS bigint) AS Id, ZedId, Certification, CertificationStatus, NcCount, SiteAssessorId, CoAssessorId, ModeOfAssessment, JoinRoomStatus, " +
-        "Nc1Status, Nc2Status, Nc3Status, Nc4Status, Nc5Status " +
+        "Nc1Status, Nc2Status, Nc3Status, Nc4Status, Nc5Status, CoSubmittedRound, CoSubmittedBy, CoSubmittedOn, CoSubmittedRemarks " +
         "FROM MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification";
 
     /// <summary>Products of an NC round the assessor has not answered yet (the procedure checks them for remote units only).</summary>
@@ -1323,20 +1353,27 @@ public sealed partial class RemoteAssessmentController(
     /// (SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS; the assessment lists then count the unit as under site assessment).
     /// In an NC round only <paramref name="roundWork"/> actions (the round's products, site exterior photos and requirements,
     /// and the final submit) are open, as on the old NC tabs; the first assessment's answers, meetings and photos stay as they are.
+    /// 2026-12-29: <paramref name="parameters"/> actions (the answers of a parameter, the own final submit) are the co-assessor's
+    /// too, until that part is submitted; the caller checks the parameter's owner (<see cref="NotOwnAsync"/>).
     /// 2026-12-04: with <paramref name="lease"/> this window must hold the case's edit lease (renewed here), checked before the
     /// first-change side effect; else 409 "lease" (<see cref="EditConflictException"/>).
     /// </summary>
     private async Task<(string? Level, RemoteRecord? Record, ActionResult? Error)> ForAssessor(string zedId, string certification, CancellationToken ct,
-        bool roundWork = false, bool lease = true)
+        bool roundWork = false, bool lease = true, bool parameters = false)
     {
         var (level, record, error) = await ForViewer(zedId, certification, ct);
         if (error is not null) return (level, record, error);
-        if (!IsLead(record!)) return (level, record, Forbidden("Only the lead assessor can carry out the remote assessment."));
+        if (!IsLead(record!) && !parameters) return (level, record, Forbidden(LeadsPart));
         if (!IsOpen(record!)) return (level, record, Forbidden(InNcRound(record!)
             ? "The MSME has not submitted its answers to this NC round yet."
             : "This remote assessment is not open."));
         if (InNcRound(record!) && !roundWork)
             return (level, record, Forbidden("In an NC round only the NC answers can be assessed."));
+        if (!IsLead(record!))
+        {
+            if (CoSubmitted(record!)) return (level, record, Forbidden(CoDone));
+            if (!await CoRequiredAsync(zedId, level!, record!, ct)) return (level, record, Forbidden(NothingForCo));
+        }
         if (!lease) return (level, record, null);   // the lease endpoint: no change is made
         await EditLease.RequireAsync(db, Slot(record!), UserId, Request, ct);
         if (!MeetingMode && !OnsiteReview(record!) && record!.CertificationStatus == 9 && record.JoinRoomStatus != 1)
@@ -1347,7 +1384,8 @@ public sealed partial class RemoteAssessmentController(
         return (level, record, null);
     }
 
-    private static EditLease.Slot Slot(RemoteRecord record) => new(EditLease.Table.Case, record.Id);
+    /// <remarks>2026-12-29: the co-assessor has an own editing window, so both assessors can work at the same time.</remarks>
+    private EditLease.Slot Slot(RemoteRecord record) => new(IsCo(record) ? EditLease.Table.CoAssessor : EditLease.Table.Case, record.Id);
 
     /// <summary>
     /// 2026-12-04: POST .../lease — takes, renews or (<c>takeover</c>) takes over this window's edit lease of the case (the lead
@@ -1356,7 +1394,7 @@ public sealed partial class RemoteAssessmentController(
     [HttpPost("lease")]
     public async Task<ActionResult<EditLease.LeaseResponse>> Lease(string zedId, string certification, EditLease.LeaseRequest req, CancellationToken ct)
     {
-        var (_, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true, lease: false);
+        var (_, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true, lease: false, parameters: true);
         if (error is not null) return error;
         return await EditLease.RequestAsync(db, Slot(record!), UserId, req, ct);
     }
@@ -1415,11 +1453,11 @@ public sealed partial class RemoteAssessmentController(
         OnsiteReview(record) ? await SiteAppAnswers.LoadAsync(db, zedId, level, log, ct) : SiteAppAnswers.Snapshot.Empty;
 
     /// <summary>
-    /// The certification level when <paramref name="userId"/> is the lead assessor of the unit's open remote assessment
+    /// The certification level when <paramref name="userId"/> is an assessor (2026-12-29: lead or co-assessor) of the unit's open remote assessment
     /// (the checks of <see cref="ForAssessor"/>), else null. Used by the desktop assessment's "opened" call, which this page
     /// makes for evidences as the old page did (<see cref="DesktopAssessmentController.Opened"/>).
     /// </summary>
-    public static async Task<string?> LeadOfOpenAssessmentAsync(
+    public static async Task<string?> AssessorOfOpenAssessmentAsync(
         ISqlExecutor db, PortalSystem system, string userId, string zedId, string certification, CancellationToken ct)
     {
         var level = await Staff.SiteAssessment.AssessmentInputs.CaseSiteLevelAsync(db, zedId, certification,
@@ -1427,7 +1465,7 @@ public sealed partial class RemoteAssessmentController(
         if (!AssessmentInput.IsId(zedId) || level is null) return null;
         var record = (await db.QuerySqlAsync<RemoteRecord>(RecordSql,
             new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level) }, ct)).FirstOrDefault();
-        return record is not null && ModeAllowed(record, system) && Is(record.SiteAssessorId, userId) && IsOpen(record)
+        return record is not null && ModeAllowed(record, system) && (Is(record.SiteAssessorId, userId) || Is(record.CoAssessorId, userId)) && IsOpen(record)
             ? level : null;
     }
 
@@ -1505,8 +1543,6 @@ public sealed partial class RemoteAssessmentController(
             new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level), NcCount = ncCount }, ct)).FirstOrDefault() ?? new RoundPhotos();
 
     /// <summary>SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT's texts for unanswered parameters: the co-assessor's, and anybody's.</summary>
-    internal const string CoAssessorMissed = "Co-Assessor missed assessment of one or more parameters. Please review.";
-    internal const string ParametersMissed = "You may have missed assessment of one or more parameters. Please review.";
 
     /// <summary>The surveillance SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT's refusal when no recording link was added.</summary>
     internal const string RecordingLinkMissing = "Please submit Meeting recording link.";
@@ -1574,9 +1610,6 @@ public sealed partial class RemoteAssessmentController(
         var row = sets[0].FirstOrDefault();
         var allowed = row is not null && row.Text("AllowFinalSubmit") == "1";
         var message = row?.Text("ErrorMessage") is { Length: > 0 } m ? m : null;
-        // 2026-12-24 (full application run): only the lead answers an NC round, but the procedure still blamed the co-assessor for
-        // the parameters that were the co-assessor's at the visit.
-        if (InNcRound(record) && message == CoAssessorMissed) message = ParametersMissed;
         // 2026-11-14 (Onsite surveillance): an onsite visit has no meeting recording (the page offers none), but the
         // surveillance procedure asks for one before its last checks; for a visit those last checks are made here instead.
         if (!allowed && MeetingMode && record.OnsiteVisit && message == RecordingLinkMissing)

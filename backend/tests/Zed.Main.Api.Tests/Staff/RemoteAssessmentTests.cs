@@ -83,6 +83,7 @@ public sealed class RemoteAssessmentTests : IDisposable
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01];
     private static string JpegDataUrl => "data:image/jpeg;base64," + Convert.ToBase64String(Jpeg);
 
+    private int? _coRound;
     private int _onsiteStatus = 9;
     private int _onsiteNc;
     private int _onsiteNc1Status;
@@ -94,7 +95,7 @@ public sealed class RemoteAssessmentTests : IDisposable
         RemoteTestUsers.Register(_host);
         _host.Sql.Queries[RemoteAssessmentController.RecordSql[..60]] = args => (FakeSql.Arg(args, "ZedId"), FakeSql.Arg(args, "Certification")) switch
         {
-            (Zed, "Silver") => [new { Id = 5L, ZedId = Zed, Certification = "Silver", CertificationStatus = _status, NcCount = 0, SiteAssessorId = "ASSESSOR1", CoAssessorId = "ASSESSOR2", ModeOfAssessment = "Remote Assessment", JoinRoomStatus = _joinRoomStatus }],
+            (Zed, "Silver") => [new { Id = 5L, ZedId = Zed, Certification = "Silver", CertificationStatus = _status, NcCount = 0, SiteAssessorId = "ASSESSOR1", CoAssessorId = "ASSESSOR2", CoSubmittedRound = _coRound, CoSubmittedBy = "ASSESSOR2", CoSubmittedRemarks = "Mine done", ModeOfAssessment = "Remote Assessment", JoinRoomStatus = _joinRoomStatus }],
             ("ZEDMSME000002", "Silver") => [new { Id = 6L, ZedId = "ZEDMSME000002", Certification = "Silver", CertificationStatus = _onsiteStatus, NcCount = _onsiteNc, SiteAssessorId = "ASSESSOR1", CoAssessorId = (string?)null, ModeOfAssessment = "Onsite Assessment", Nc1Status = _onsiteNc1Status, Nc2Status = _onsiteNc2Status, Nc5Status = _onsiteNc5Status }],
             _ => [],
         };
@@ -289,12 +290,13 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.Equal("81", FakeSql.Arg(call, "Id"));
         Assert.Null(FakeSql.Arg(call, "PhotoType"));
 
-        // The old remote page recorded nothing else; the co-assessor and closed assessments record nothing.
+        // The old remote page recorded nothing else; closed assessments record nothing. 2026-12-29: the co-assessor's views count too.
         Assert.Equal(HttpStatusCode.NotFound, (await lead.PostAsJsonAsync(Opened, new { type = "ProductDescriptionPhoto", id = 31 })).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await (await As("ASSESSOR2")).PostAsJsonAsync(Opened, new { type = "Evidence", id = 81 })).StatusCode);
         _status = 10;
         Assert.Equal(HttpStatusCode.NotFound, (await lead.PostAsJsonAsync(Opened, new { type = "Evidence", id = 81 })).StatusCode);
         Assert.Single(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_DA_UPDATE_TIMESTAMP");
+        _status = 9;
+        Assert.Equal(HttpStatusCode.OK, (await (await As("ASSESSOR2")).PostAsJsonAsync(Opened, new { type = "Evidence", id = 81 })).StatusCode);
     }
 
     [Fact]
@@ -1075,18 +1077,91 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.Null(RemoteFiles.Normalise("SaPhotos/ZEDMSME000001/Silver/a.aspx"));
     }
 
-    /// <summary>2026-12-24 (full application run): only the lead answers an NC round; the check blamed the co-assessor.</summary>
+    /// <summary>Requirement 51's parameter is allotted to the co-assessor (one requirement, answered or not).</summary>
+    private void CoPart(Func<int> open)
+    {
+        _host.Sql.Queries[RemoteAssessmentController.CoPartSql] = args => FakeSql.Arg(args, "CoAssessorId") == "ASSESSOR2"
+            ? [new { SectionCode = "1", RequirementId = 51L, IsOpen = open() }] : [];
+        _host.Sql.Queries[RemoteAssessmentController.RequirementOwnerSql] = _ => ["ASSESSOR2"];
+        _host.Sql.Queries[RemoteAssessmentController.SectionOwnerSql] = _ => ["ASSESSOR2"];
+        _host.Sql.Queries[RemoteAssessmentController.AssessorNameSql] = _ => ["C Two"];
+        _host.Sql.Executes[RemoteAssessmentController.CoSubmitSql] = (_, args) => { _coRound = int.Parse(FakeSql.Arg(args, "Round")!, CultureInfo.InvariantCulture); return 1; };
+        _host.Sql.Executes[RemoteAssessmentController.CoReopenSql] = (_, _) => { _coRound = null; return 1; };
+    }
+
+    /// <summary>
+    /// 2026-12-29 (the user): the co-assessor edits the own parameters on the web (not the lead's part, and the lead not the
+    /// co-assessor's), final submits them, and only then the lead's final submit goes through.
+    /// </summary>
     [Fact]
-    public async Task An_nc_round_with_unanswered_parameters_does_not_blame_the_co_assessor()
+    public async Task Co_assessor_edits_and_submits_the_own_parameters_and_the_lead_submits_after()
+    {
+        var open = 1;
+        CoPart(() => open);
+        var co = await As("ASSESSOR2");
+        var lead = await As("ASSESSOR1");
+
+        var page = await co.GetFromJsonAsync<JsonElement>(Base);
+        Assert.True(page.GetProperty("permissions").GetProperty("canAssess").GetBoolean());
+        Assert.False(page.GetProperty("permissions").GetProperty("isLeadAssessor").GetBoolean());
+        var part = page.GetProperty("coAssessor");
+        Assert.Equal("1", Assert.Single(part.GetProperty("sections").EnumerateArray()).GetString());
+        Assert.True(part.GetProperty("required").GetBoolean());
+        Assert.False(part.GetProperty("submitted").GetBoolean());
+
+        // The own parameter: the co-assessor's only.
+        Assert.Equal(HttpStatusCode.OK, (await co.PostAsJsonAsync(Base + "/requirements/51/conformance", new { conformance = "Yes" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await co.PostAsJsonAsync(Base + "/sections/41/ofi", new { comments = "Label the racks" })).StatusCode);
+        var others = await lead.PostAsJsonAsync(Base + "/requirements/51/conformance", new { conformance = "No", remarks = "x" });
+        Assert.Equal((HttpStatusCode.Forbidden, RemoteAssessmentController.NotYours), (others.StatusCode, await others.ProblemTitle()));
+        // The rest of the assessment: the lead's only.
+        foreach (var (path, body) in new (string, object)[]
+        {
+            ("/products/31/validate", new { isVerified = "Yes" }), ("/site-exterior/validate", new { isVerified = "Yes" }),
+            ("/basic-info", new { column = "SaEnergySources", value = "Solar" }), ("/photos", new { target = "SiteTour", image = JpegDataUrl }),
+        })
+            Assert.Equal((HttpStatusCode.Forbidden, path), ((await co.PostAsJsonAsync(Base + path, body)).StatusCode, path));
+
+        // Not finished, then the lead before the co-assessor: both are refused.
+        async Task<JsonElement> Check(HttpClient c) => await (await c.PostAsJsonAsync(Base + "/final-submit/check", new { })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("1 requirement of your parameters is not answered yet. Please review.", (await Check(co)).GetProperty("message").GetString());
+        const string Waits = "The co-assessor C Two has not final submitted their parameters on the portal yet. You can final submit after that.";
+        Assert.Equal(Waits, (await Check(lead)).GetProperty("message").GetString());
+        var early = await lead.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, comments = "Done" });
+        Assert.Equal((HttpStatusCode.BadRequest, Waits), (early.StatusCode, await early.ProblemTitle()));
+
+        open = 0;
+        Assert.True((await Check(co)).GetProperty("allowed").GetBoolean());
+        Assert.Equal(HttpStatusCode.BadRequest, (await co.PostAsJsonAsync(Base + "/final-submit", new { comments = " " })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await co.PostAsJsonAsync(Base + "/final-submit", new { comments = "Mine done" })).StatusCode);
+        Assert.False(Called("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
+        Assert.True((await lead.GetFromJsonAsync<JsonElement>(Base)).GetProperty("coAssessor").GetProperty("submitted").GetBoolean());
+
+        // Submitted: read-only until it is opened again, which holds the lead again.
+        var late = await co.PostAsJsonAsync(Base + "/requirements/51/conformance", new { conformance = "Yes" });
+        Assert.Equal((HttpStatusCode.Forbidden, RemoteAssessmentController.CoDone), (late.StatusCode, await late.ProblemTitle()));
+        Assert.Equal(HttpStatusCode.Forbidden, (await lead.PostAsync(Base + "/final-submit/reopen", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await co.PostAsync(Base + "/final-submit/reopen", null)).StatusCode);
+        Assert.Equal(Waits, (await Check(lead)).GetProperty("message").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await co.PostAsJsonAsync(Base + "/final-submit", new { comments = "Mine done" })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, comments = "Done" })).StatusCode);
+        Assert.True(Called("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
+        Assert.Null(_coRound);   // the next round needs the co-assessor's submission again
+    }
+
+    /// <summary>2026-12-29: a co-assessor's submission of an earlier round does not count, and a co-assessor without parameters holds nobody.</summary>
+    [Fact]
+    public async Task The_lead_is_held_only_by_a_co_assessor_with_parameters_in_this_round()
     {
         var lead = await As("ASSESSOR1");
-        NcRound(nc1Status: 2);
-        _host.Sql.Procs["SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets(
-            [new { AllowFinalSubmit = 0, ErrorMessage = "Co-Assessor missed assessment of one or more parameters. Please review." }]);
+        CoPart(() => 0);
+        _coRound = 1;
+        Assert.False((await (await lead.PostAsJsonAsync(Base + "/final-submit/check", new { })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("allowed").GetBoolean());
 
-        var check = await (await lead.PostAsJsonAsync(NcUnit + "/final-submit/check", new { })).Content.ReadAsStringAsync();
-
-        Assert.Contains("You may have missed assessment of one or more parameters. Please review.", check);
-        Assert.DoesNotContain("Co-Assessor", check);
+        _host.Sql.Queries[RemoteAssessmentController.CoPartSql] = _ => [];
+        Assert.True((await (await lead.PostAsJsonAsync(Base + "/final-submit/check", new { })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("allowed").GetBoolean());
+        var co = await As("ASSESSOR2");
+        Assert.Equal(RemoteAssessmentController.NothingForCo, await (await co.PostAsJsonAsync(Base + "/final-submit", new { comments = "x" })).ProblemTitle());
     }
 }

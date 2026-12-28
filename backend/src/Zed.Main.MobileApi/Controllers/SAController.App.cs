@@ -336,7 +336,9 @@ public static class SaAppData
                M.PDistrictName AS District, M.PStateName AS State, M.PPin AS Pincode, M.OwnerName, M.MobileNo AS UnitMobile,
                B.EmailId AS UnitEmail, R.RepresentativeName, R.Designation AS RepresentativeDesignation,
                ISNULL(G.Latitude, OM.Latitude) AS Latitude, ISNULL(G.Longitude, OM.Longitude) AS Longitude,
-               CAST(CASE WHEN OM.Id IS NULL THEN 0 ELSE 1 END AS bit) AS OpenMeetingSubmitted
+               CAST(CASE WHEN OM.Id IS NULL THEN 0 ELSE 1 END AS bit) AS OpenMeetingSubmitted,
+               CAST(CASE WHEN C.CertificationStatus = 14 AND EXISTS (SELECT 1 FROM dbo.MsmeSections S WHERE S.ZedId = C.ZedId AND S.SectionType = C.Certification
+                    AND S.NcCount = C.NcCount AND S.AssessorId = C.CoAssessorId) THEN 1 ELSE 0 END AS bit) AS CoHasNc
         FROM (SELECT Id FROM dbo.MsmeCertifications WHERE SiteAssessorId = @UserId
               UNION SELECT Id FROM dbo.MsmeCertifications WHERE CoAssessorId = @UserId) X
         INNER JOIN dbo.MsmeCertifications C ON C.Id = X.Id
@@ -542,6 +544,8 @@ public static class SaAppData
         public string? Latitude { get; init; }
         public string? Longitude { get; init; }
         public bool OpenMeetingSubmitted { get; init; }
+        /// <summary>2026-12-29: the current NC round has an NC on the co-assessor's parameters.</summary>
+        public bool CoHasNc { get; init; }
 
         public int Status => CertificationStatus ?? 0;
         public int Nc => NcCount ?? 0;
@@ -756,13 +760,17 @@ public static class SaAppData
                     today ? "Site assessment today" : "Site assessment tomorrow",
                     $"{what}{where}, {date.ToString("dd MMM yyyy, hh:mm tt", CultureInfo.InvariantCulture)}.", r.ZedId, r.Certification, now));
             }
-            // The MSME answered the current NC round: the lead assessor reviews it on the web.
-            if (r.Status == 14 && r.Nc is >= 1 and <= 5 && r.CurrentNcStatus == 2)
+            // The MSME answered the current NC round: each assessor reviews the own NCs on the web (2026-12-29); the lead, who
+            // final submits every round, is always told, the co-assessor only of a round with own NCs.
+            if (r.Status == 14 && r.Nc is >= 1 and <= 5 && r.CurrentNcStatus == 2 && (Role(r, saId) == "Lead" || r.CoHasNc))
             {
                 var answered = history.Where(h => Key(h.ZedId, h.CertificationType) == Key(r.ZedId, r.Certification) && h.StatusType?.Trim() == $"Nc{r.Nc}Submitted")
                     .OrderByDescending(h => h.Id).FirstOrDefault();
                 list.Add(Notice($"nc-{r.ZedId?.Trim()}-{r.Certification?.Trim()}-{r.Nc}", "ncAnswered", "NC answers to review",
-                    $"{what}: the MSME has answered NC round {r.Nc}. The lead assessor reviews it on the ZED portal (Remote / Onsite Assessment).",
+                    $"{what}: the MSME has answered NC round {r.Nc}. " +
+                    (Role(r, saId) == "Lead"
+                        ? (r.CoHasNc ? "Review your NCs on the ZED portal; you final submit after the co-assessor." : "Please review it on the ZED portal (Remote / Onsite Assessment).")
+                        : "Please review the NCs of your parameters on the ZED portal and final submit them."),
                     r.ZedId, r.Certification, answered?.CreatedDate ?? r.CertificationStatusDate));
             }
             // Certified without a history row in the window (certified by a V4 path that writes none): from the status date.

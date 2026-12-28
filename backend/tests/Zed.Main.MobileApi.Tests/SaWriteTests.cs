@@ -1027,12 +1027,34 @@ public sealed class SaWriteTests : IDisposable
             "SP_SA_APP_INSERT_OPEN_MEETING");
     }
 
+    /// <summary>2026-12-29 (the user): the lead's app asks before the closing meeting whether the co-assessor has submitted.</summary>
+    [Fact]
+    public async Task Close_readiness_waits_for_the_co_assessor_and_names_them()
+    {
+        _t.Fake.Queries[SAController.MeetingAssessorsSql] = _ => [new { SiteAssessorId = Lead, LeadName = "L One", CoAssessorId = Co, CoName = "C Two" }];
+        async Task<(bool Ready, string? Reason)> Ask()
+        {
+            var r = await _t.Json("/SA/CloseReadiness", new { saId = Lead, zedId = Zed, certificationType = "Silver" });
+            AssertOk(r);
+            return (r.GetProperty("ready").GetBoolean(), r.TryGetProperty("reason", out var x) ? x.GetString() : null);
+        }
+        Assert.Equal((false, "The co-assessor C Two has not done the Final Submit in the app yet. You can close the assessment after the co-assessor's Final Submit."), await Ask());
+        _flags["FinalSubmissionDone"] = true;
+        Assert.Equal((true, null), await Ask());
+        _flags["AllParametersSyncedByCo"] = false;
+        Assert.StartsWith("The co-assessor C Two has not synced all the parameters", (await Ask()).Reason);
+
+        AssertNotAllotted(await _t.Json("/SA/CloseReadiness", new { saId = Co, zedId = Zed, certificationType = "Silver" }), "SP_SA_APP_INSERT_OPEN_MEETING");
+    }
+
     [Fact]
     public async Task End_assessment_gets_the_old_status_messages()
     {
         AssertFail(await _t.Json("/SA/SubmitEndAssessment", new { userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver" }),
-            "Final submissions not synced yet by Assessors for the ZEDID: " + Zed);
+            "The co-assessor has not done the Final Submit in the app yet. You can close the assessment after the co-assessor's Final Submit.");
         _flags["AllParametersSyncedByCo"] = false;
+        AssertFail(await _t.Json("/SA/SubmitEndAssessment", new { userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver" }),
+            "The co-assessor has not synced all the parameters in the app yet. You can close the assessment after the co-assessor's Final Submit.");
         AssertFail(await _t.Json("/SA/SubmitEndAssessment", new { userType = 2, saId = Co, zedId = Zed, certificationType = "Silver" }),
             "All Parameters not synced yet for the ZEDID: " + Zed);
         _flags["FinalSubmissionDone"] = true;

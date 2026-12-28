@@ -1,3 +1,4 @@
+import { ownParameter } from '../remote/co-part';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '@zed/shared';
@@ -131,6 +132,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
               <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.remote.closeAria'" (click)="finalSubmit.set(null)"></button>
             </div>
             <div class="modal-body">
+              @if (coOnly()) { <div class="alert alert-info" role="status" data-co-submit>{{ 'You submit your own parameters. The lead assessor then final submits the assessment.' | t: 'staff.coPart.submit.text' }}</div> }
               <zed-submit-summary [summary]="summary()" design="cards" />
               @if (f.check.raisesNc && !summary()) { <div class="alert alert-warning" role="status">{{ 'Non-conformance(s) will be raised for this unit.' | t: 'staff.remote.finalSubmit.ncWarning.text' }}</div> }
               @if (ncProducts().length) {
@@ -204,13 +206,17 @@ export class SaAssessor {
   private readonly msme = computed<Row>(() => this.remote()?.msme ?? {});
   /** Products and requirements marked "No" (the final submit pop-up); in an NC round, the round's. */
   protected readonly ncProducts = computed(() => {
+    if (this.coOnly()) return [];
     const round = this.remote()?.nc ? this.ncRound() : null;
     return round
       ? round.products.filter((p) => p.isSaVerified === 'No').map((p) => ({ name: p.productName ?? '', remarks: p.saAssessorRemarks ?? '' }))
       : (this.remote()?.products ?? []).filter((p) => text(p, 'IsSaVerified') === 'No').map((p) => ({ name: text(p, 'ProductName'), remarks: text(p, 'SaAssessorRemarks') }));
   });
   protected readonly ncRequirements = computed(() =>
-    (this.remote()?.nc ? (this.ncRound()?.requirements ?? []) : (this.remote()?.requirements ?? [])).filter((r) => text(r, 'SaConformance') === 'No'));
+    (this.remote()?.nc ? (this.ncRound()?.requirements ?? []) : (this.remote()?.requirements ?? [])).filter((r) => text(r, 'SaConformance') === 'No'
+      && (!this.coOnly() || ownParameter(false, this.remote()?.coAssessor, text(r, 'SectionCode')))));
+  /** 2026-12-29: the co-assessor submits the own part only. */
+  protected readonly coOnly = computed(() => this.remote()?.permissions.isLeadAssessor === false);
 
   private id(v: unknown): number {
     return Number(v);
@@ -375,6 +381,11 @@ export class SaAssessor {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** 2026-12-29: the co-assessor changes the own submitted part again. */
+  async reopenOwnPart(): Promise<void> {
+    await this.run(this.api.reopenOwnPart(this.zedId(), this.certification()), () => undefined, false);
   }
 
   protected async submit(): Promise<void> {

@@ -1,3 +1,4 @@
+import { CoPartLine, ownParameter } from './co-part';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { DatesPipe, dateText } from '../date-text';
@@ -132,7 +133,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard, AssessorNote, AssessorFinal, PunchCard, DatesPipe, DashIcon],
+  imports: [CoPartLine, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard, AssessorNote, AssessorFinal, PunchCard, DatesPipe, DashIcon],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, FREE_TEXT_STYLES, NC_LOG_STYLES],
   styleUrl: './remote-assessment.css',
@@ -285,7 +286,38 @@ export class RemoteAssessmentPage {
   protected readonly editGuard = pageEditGuard(() => void this.load());
   /** 2026-12-14: the final submit button says where the case goes. */
   protected readonly finalSubmitLabel = computed(() => submitButtonLabel(this.editGuard.summary(), t('staff.remote.finalSubmit.submitButton', 'Submit')));
-  protected readonly canAssess = computed(() => (this.data()?.permissions.canAssess ?? false) && this.editGuard.editing() && !this.nc());
+  /** Lead or co-assessor (2026-12-29) of an open first assessment, in this window. */
+  protected readonly mayAssess = computed(() => (this.data()?.permissions.canAssess ?? false) && this.editGuard.editing() && !this.nc());
+  private readonly isLead = computed(() => this.data()?.permissions.isLeadAssessor ?? false);
+  /** The lead's part: basic information, products, site exterior, meetings, attendance. */
+  protected readonly canAssess = computed(() => this.mayAssess() && this.isLead());
+  /** The parameters of this assessor (with two assessors, each has the own ones). */
+  protected assessesSection(s: Row): boolean {
+    return this.mayAssess() && this.own(s);
+  }
+  protected assesses(r: Row): boolean {
+    return this.assessesSection(r);
+  }
+  protected assessesNc(r: Row): boolean {
+    return this.mayAssessNc() && this.own(r);
+  }
+  protected canAddPhoto(r: Row): boolean {
+    return this.assesses(r) && !this.data()?.onsiteReview;
+  }
+  private own(row: Row): boolean {
+    return ownParameter(this.isLead(), this.data()?.coAssessor, text(row, 'SectionCode'));
+  }
+  protected readonly ownSections = computed(() => (this.data()?.sections ?? []).filter((s) => this.own(s)));
+  protected readonly ownOpen = computed(() => this.pn.incomplete().filter((s) => this.own(s)));
+  /** A parameter of the case's other assessor: whose it is. */
+  protected otherAssessor(s: Row): string {
+    const co = this.data()?.coAssessor;
+    if (!co || !this.data()?.permissions.canAssess || this.own(s)) return '';
+    return this.isLead() ? t('staff.coPart.section.co', 'Allotted to co-assessor {name}; you can view it.', { name: co.name ?? '' }) : t('staff.coPart.section.lead', 'Allotted to the lead assessor; you can view it.');
+  }
+  protected reopenOwnPart(): void {
+    void this.run(this.api.reopenOwnPart(this.zedId, this.certification), () => undefined, false);
+  }
   /**
    * 2026-11-30 (the owner): a site assessment done onsite with the SA app is reviewed here, but its evidence stays as the app
    * recorded it: no meeting participants or photos added, uploaded or removed in any section. The conformance, remarks, comments
@@ -317,7 +349,9 @@ export class RemoteAssessmentPage {
   }
 
   /** The NC tab: the lead assessor, once the MSME has submitted the round. */
-  protected readonly canAssessNc = computed(() => (this.data()?.permissions.canAssess ?? false) && this.editGuard.editing() && !!this.nc()?.submitted);
+  protected readonly mayAssessNc = computed(() => (this.data()?.permissions.canAssess ?? false) && this.editGuard.editing() && !!this.nc()?.submitted);
+  /** The round's products and site exterior: the lead's. */
+  protected readonly canAssessNc = computed(() => this.mayAssessNc() && this.isLead());
   /** NC tab: the round's parameters that have requirements in it. */
   protected readonly ncSections = computed(() => (this.ncRound()?.sections ?? []).filter((s) => this.ncRequirementsOf(s).length > 0));
   /** NC tab: the round's parameter list (status from the round's site conformance) and the selected parameter. */
@@ -421,10 +455,10 @@ export class RemoteAssessmentPage {
   /** Product descriptions opened on this page (the old page marked them opened without a reload). */
   private readonly opened = signal<ReadonlySet<string>>(new Set());
   /** Products and parameters marked "No" (shown in the final-submit pop-up); in an NC round, the round's. */
-  protected readonly ncProducts = computed(() => (this.nc() ? [] : (this.data()?.products ?? []).filter((p) => text(p, 'IsSaVerified') === 'No')));
+  protected readonly ncProducts = computed(() => (this.nc() || !this.isLead() ? [] : (this.data()?.products ?? []).filter((p) => text(p, 'IsSaVerified') === 'No')));
   protected readonly ncRequirements = computed(() =>
     (this.nc() ? (this.ncRound()?.requirements ?? []) : (this.data()?.requirements ?? [])).filter((r) => text(r, 'SaConformance') === 'No'));
-  protected readonly ncRoundProducts = computed(() => (this.ncRound()?.products ?? []).filter((p) => p.isSaVerified === 'No'));
+  protected readonly ncRoundProducts = computed(() => (this.isLead() ? (this.ncRound()?.products ?? []) : []).filter((p) => p.isSaVerified === 'No'));
 
   constructor() {
     void this.load();
@@ -459,7 +493,7 @@ export class RemoteAssessmentPage {
         more: noRemarks.length > shownR.length ? t('staff.remote.gate.more', 'and {count} more', { count: noRemarks.length - shownR.length }) : undefined,
       });
     }
-    const open = this.pn.incomplete();
+    const open = this.ownOpen();
     if (!open.length) return items;
     const shown = open.slice(0, 5);
     return [...items, {
@@ -704,7 +738,7 @@ export class RemoteAssessmentPage {
   /** A file of the NC reply opened on a card: kept at once (the checkpoint opens), recorded for this assessor on the server. */
   protected ncSeen(e: CpEvidence): void {
     const d = this.data();
-    if (!e.view || !d || !this.canAssessNc()) return;
+    if (!e.view || !d || !this.mayAssessNc()) return;
     const key = NcCard.ncViewKey(e.view);
     this.ncViewed.update((s) => new Set([...s, key]));
     firstValueFrom(this.api.ncViewed(d.zedId, d.certification, e.view.kind, e.view.id)).catch((err) => {
@@ -759,7 +793,7 @@ export class RemoteAssessmentPage {
 
   /** Records that the assessor opened a document (the old Assessment/SaveTimestamp, as the desktop assessment page does). */
   protected markOpened(type: OpenedType, row: Row): void {
-    if (!this.canAssess()) return;
+    if (!this.mayAssess()) return;
     const key = type + ':' + text(row, 'Id');
     if (this.opened().has(key)) return;
     this.opened.update((s) => new Set(s).add(key));
@@ -912,7 +946,7 @@ export class RemoteAssessmentPage {
   /** While the assessment (not an NC round) is open, a decided requirement needs the site remarks to be complete. */
   protected remarksRequired(r: Row): boolean {
     // 2026-12-11 (the user: "Drop the remarks check"): a requirement with checkpoints is complete with its checkpoints' answers.
-    return this.canAssess() && !!text(r, 'SaConformance') && !this.siteCheckpoints(r).length && !remarkPoints(text(r, 'SaAssessorRemarks')).length;
+    return this.assesses(r) && !!text(r, 'SaConformance') && !this.siteCheckpoints(r).length && !remarkPoints(text(r, 'SaAssessorRemarks')).length;
   }
   protected answerCheckpoint(r: Row, cp: Checkpoint, a: CheckpointAnswerSave): void {
     void this.run(this.api.checkpoint(this.zedId, this.certification, this.id(r), cp.id, a), () => undefined, false);

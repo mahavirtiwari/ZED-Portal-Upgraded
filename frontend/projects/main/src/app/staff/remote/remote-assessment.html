@@ -42,17 +42,16 @@
       }
     </div>
   }
+  <!-- 2026-12-29 (the user): two assessors: each reviews the own parameters; the lead final submits after the co-assessor. -->
+  @if (d.coAssessor; as co) { <zed-co-part [part]="co" [lead]="d.permissions.isLeadAssessor" [busy]="busy()" (reopen)="reopenOwnPart()" /> }
   @if (d.nc; as nc) {
     <div class="alert" [class.alert-warning]="!nc.submitted" [class.alert-info]="nc.submitted" role="status" id="ncState">
       @if (!nc.submitted) { {{ 'NC {round} has been raised to the MSME. Its answers will show on the NC {round} tab once the MSME submits them.' | t: 'staff.remote.ncState.raised.text' : { round: nc.round } }} }
       @else if (d.permissions.canAssess) { {{ 'The MSME has submitted its answers to NC {round}. Review them on the NC {round} tab, then final submit.' | t: 'staff.remote.ncState.review.text' : { round: nc.round } }} }
       @else { {{ 'The MSME has submitted its answers to NC {round}; the lead assessor reviews them.' | t: 'staff.remote.ncState.submitted.text' : { round: nc.round } }} }
     </div>
-  } @else if (!d.permissions.canAssess) {
-    <div class="alert alert-info" role="status">
-      @if (!d.permissions.isLeadAssessor) { {{ 'Only the lead assessor can carry out this remote assessment; you can view it.' | t: 'staff.remote.readOnly.notLead.text' }} }
-      @else { {{ 'This remote assessment is not open; it is shown read-only.' | t: 'staff.remote.readOnly.closed.text' }} }
-    </div>
+  } @else if (!d.permissions.canAssess && !d.coAssessor) {
+    <div class="alert alert-info" role="status">{{ 'This remote assessment is not open; it is shown read-only.' | t: 'staff.remote.readOnly.closed.text' }}</div>
   }
 
   @if (d.onsiteReview && !d.nc) {
@@ -491,13 +490,14 @@
                     </div>
                   </div>
                   @if (exemptionOf(s); as xp) { <zed-exemption-proof [proof]="xp" [parameter]="t(s, 'SectionName')" /> }
+                  @if (otherAssessor(s); as other) { <p class="zp-muted" data-other-assessor>{{ other }}</p> }
 
                   @if (!pn.exempted(s)) {
                     <div class="zp-block zp-ofi mb-3">
                       <div class="zp-block-head">{{ 'OFI comments' | t: 'staff.remote.params.ofi.heading' }}</div>
                       <div class="zp-block-body zp-row">
                         <span>{{ t(s, 'OfiComments') || '—' }}</span>
-                        @if (canAssess()) { <button type="button" class="btn btn-outline-primary btn-sm zp-btn edit-ofi" (click)="openOfi(s)">{{ t(s, 'OfiComments') ? ('Edit' | t: 'staff.remote.editButton') : ('Capture' | t: 'staff.remote.captureButton') }}</button> }
+                        @if (assessesSection(s)) { <button type="button" class="btn btn-outline-primary btn-sm zp-btn edit-ofi" (click)="openOfi(s)">{{ t(s, 'OfiComments') ? ('Edit' | t: 'staff.remote.editButton') : ('Capture' | t: 'staff.remote.captureButton') }}</button> }
                       </div>
                     </div>
                   }
@@ -529,10 +529,10 @@
                             @let docs = cpDocs(c, cps, files);
                             <zed-cp-card [cp]="c" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + ($index + 1)" [text]="c.text" [subs]="subNames(r, c)"
                               [site]="!pn.exempted(s)" [desktop]="pn.exempted(s)" [siteTitle]="siteStageTitle()" [siteSub]="siteStageSub()" [desktopEvidence]="docs" [siteEvidence]="siteEvidenceOf(docs, pics)"
-                              [siteEditable]="canAssess()" [busy]="busy()" [app]="c.siteApp ?? null"
+                              [siteEditable]="assesses(r)" [busy]="busy()" [app]="c.siteApp ?? null"
                               (saveSite)="answerCheckpoint(r, c, $event)" (open)="preview.set($event)" (doc)="docOpened($event)" />
                           }
-                        @if (!pn.exempted(s) && (!cps.length || canAddEvidence())) {
+                        @if (!pn.exempted(s) && (!cps.length || canAddPhoto(r))) {
                           <div class="zp-block zp-site-photos">
                             <div class="zp-block-head">{{ onsiteMode() ? ('Photos (onsite assessment)' | t: 'staff.remote.params.photos.onsiteHeading') : ('Photos (remote assessment)' | t: 'staff.remote.params.photos.remoteHeading') }}</div>
                             <div class="zp-block-body">
@@ -551,7 +551,7 @@
                               } @else {
                                 <span class="zp-muted">{{ 'No photos.' | t: 'staff.remote.params.photos.empty' }}</span>
                               }
-                              @if (canAddEvidence() && photosOf(r).length < 5) {
+                              @if (canAddPhoto(r) && photosOf(r).length < 5) {
                                 <div class="zp-row mt-2">
                                   @if (!meetingMode()) {
                                     <label class="btn btn-primary btn-sm zp-btn capture">{{ 'Upload Photo' | t: 'staff.remote.photo.uploadButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Evidence photo' | t: 'staff.remote.params.photo.uploadAria'" (change)="pickPhoto('Requirement', id(r), 'Evidence Photo', false, $any($event.target))" /></label>
@@ -568,7 +568,7 @@
                            site conformance is automatic and the site remarks are required, as points; documents as PDF chips. -->
                       <div class="zp-req-body">
                         @if (optionsOf(r).length) {
-                          <div class="zp-cp-label">{{ canAssess() && siteCheckpoints(r).length ? ('Checkpoints · answer each one' | t: 'staff.remote.params.answerEach.label') : ('Checkpoints' | t: 'staff.remote.params.checkpoints.heading') }}</div>
+                          <div class="zp-cp-label">{{ assesses(r) && siteCheckpoints(r).length ? ('Checkpoints · answer each one' | t: 'staff.remote.params.answerEach.label') : ('Checkpoints' | t: 'staff.remote.params.checkpoints.heading') }}</div>
                         }
                         <div class="zp-block zp-checkpoints">
                           @for (o of optionsOf(r); track $index) {
@@ -586,7 +586,7 @@
                                 </div>
                                 @if (cp) {
                                   <zed-cp-answer [value]="cp.site?.value ?? null" [actions]="cp.actions" [stored]="cp.site?.actions ?? []" [remarks]="cp.site?.remarks ?? null"
-                                    [editable]="canAssess()" [busy]="busy()" [app]="cp.siteApp ?? null" (save)="answerCheckpoint(r, cp, $event)" />
+                                    [editable]="assesses(r)" [busy]="busy()" [app]="cp.siteApp ?? null" (save)="answerCheckpoint(r, cp, $event)" />
                                 } @else if (a.site) {
                                   <span class="cp-chip" [attr.data-v]="a.site">{{ 'SA: {value}' | t: 'staff.remote.checkpoint.site.label' : { value: a.site } }}</span>
                                 }
@@ -637,7 +637,7 @@
                               } @else {
                                 <span class="zp-muted">{{ 'No photos.' | t: 'staff.remote.params.photos.empty' }}</span>
                               }
-                              @if (canAddEvidence() && photosOf(r).length < 5) {
+                              @if (canAddPhoto(r) && photosOf(r).length < 5) {
                                 <div class="zp-row mt-2">
                                   @if (!meetingMode()) {
                                     <label class="btn btn-primary btn-sm zp-btn capture">{{ 'Upload Photo' | t: 'staff.remote.photo.uploadButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Evidence photo' | t: 'staff.remote.params.photo.uploadAria'" (change)="pickPhoto('Requirement', id(r), 'Evidence Photo', false, $any($event.target))" /></label>
@@ -672,13 +672,13 @@
                               <div class="zp-label">{{ onsiteMode() ? ('Onsite conformance' | t: 'staff.remote.params.onsiteConformance.label') : ('Remote conformance' | t: 'staff.remote.params.remoteConformance.label') }}</div>
                               <div class="zp-row">
                                 @if (t(r, 'SaConformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.remote.params.notGiven.chip' }}</span> }
-                                @if (canAssess()) { <button type="button" class="btn btn-outline-primary btn-sm zp-btn validate-requirement" (click)="openConformance(r)">{{ t(r, 'SaConformance') ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button> }
+                                @if (assesses(r)) { <button type="button" class="btn btn-outline-primary btn-sm zp-btn validate-requirement" (click)="openConformance(r)">{{ t(r, 'SaConformance') ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button> }
                               </div>
                             }
                           </div>
                           <div class="zp-remarks zp-sa" data-remarks>
                             <div class="zp-label">{{ onsiteMode() ? ('Onsite assessor remarks' | t: 'staff.remote.params.onsiteRemarks.label') : ('Remote assessor remarks' | t: 'staff.remote.params.remoteRemarks.label') }}</div>
-                            <zed-bullet-remarks [value]="t(r, 'SaAssessorRemarks')" [editable]="canAssess()" [required]="remarksRequired(r)" [busy]="busy()" (save)="saveRequirementRemarks(r, $event)" />
+                            <zed-bullet-remarks [value]="t(r, 'SaAssessorRemarks')" [editable]="assesses(r)" [required]="remarksRequired(r)" [busy]="busy()" (save)="saveRequirementRemarks(r, $event)" />
                           </div>
                         }
                       </div>
@@ -697,13 +697,13 @@
             @if (t(msme(), 'AssessorRemarks')) { <div><strong>{{ 'DA Remarks:' | t: 'staff.remote.params.daRemarks.label' }}</strong> {{ t(msme(), 'AssessorRemarks') }}</div> }
             @if (t(msme(), 'SaAssessorRemarks')) { <div><strong>{{ 'SA Remarks:' | t: 'staff.remote.params.saRemarks.label' }}</strong> {{ t(msme(), 'SaAssessorRemarks') }}</div> }
           </div>
-          @if (canAssess()) {
+          @if (mayAssess()) {
             @if (gateView(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
             <!-- 2026-12-19 (approved assessor pages design): the Final remarks box and Final Submit in blue, with what is left. -->
             <div class="submit-bar">
               <zed-assessor-final side="site" [busy]="busy()" [(remarks)]="finalDraft" (submit)="openFinalSubmit()"
                 [hint]="'Answer every checkpoint and punch out to final submit.' | t: 'staff.assessorPage.siteLeft'"
-                [left]="pn.complete() < d.sections.length ? ('{left} of {total} parameters left' | t: 'staff.daDetails.gate.left' : { left: d.sections.length - pn.complete(), total: d.sections.length }) : ''" />
+                [left]="ownOpen().length ? ('{left} of {total} parameters left' | t: 'staff.daDetails.gate.left' : { left: ownOpen().length, total: ownSections().length }) : ''" />
             </div>
           }
         }
@@ -825,7 +825,7 @@
                                 [history]="ncHistory(r, x.c)" [status]="ncStatus(r, x.c)"
                                 [desktopTitle]="left.title" [desktopTone]="left.tone" [desktopEvidence]="left.evidence" [desktopLabel]="left.label" [desktopComment]="left.comment"
                                 [siteTitle]="ncTitle()" siteTone="nc" [siteLabel]="ncLabel()" [siteBadge]="ncBadge(r)" [siteEvidence]="reply.evidence" [siteComment]="reply.comment"
-                                [siteEditable]="canAssessNc()" [siteGate]="canAssessNc()" [busy]="busy()" [app]="x.c.siteApp ?? null"
+                                [siteEditable]="assessesNc(r)" [siteGate]="assessesNc(r)" [busy]="busy()" [app]="x.c.siteApp ?? null"
                                 (saveSite)="answerCheckpoint(r, x.c, $event)" (open)="preview.set($event)" (seen)="ncSeen($event)" />
                             }
                           } @else {
@@ -892,7 +892,7 @@
                             <div class="zp-row">
                               @if (t(r, 'SaConformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.remote.params.notGiven.chip' }}</span> }
                               @if (cp.total) { <small class="zp-muted">{{ 'Checkpoints: Yes {yes} · Partial {partial} · No {no}' | t: 'staff.remote.nc.checkpoints.text' : { yes: cp.yes, partial: cp.partial, no: cp.no } }}</small> }
-                              @if (canAssessNc()) { <button type="button" class="btn btn-outline-primary btn-sm zp-btn nc-validate-requirement" (click)="openConformance(r)">{{ t(r, 'SaConformance') ? ('Edit' | t: 'staff.remote.editButton') : (cp.total ? ('Answer' | t: 'staff.remote.answerButton') : ('Validate' | t: 'staff.remote.validateButton')) }}</button> }
+                              @if (assessesNc(r)) { <button type="button" class="btn btn-outline-primary btn-sm zp-btn nc-validate-requirement" (click)="openConformance(r)">{{ t(r, 'SaConformance') ? ('Edit' | t: 'staff.remote.editButton') : (cp.total ? ('Answer' | t: 'staff.remote.answerButton') : ('Validate' | t: 'staff.remote.validateButton')) }}</button> }
                             </div>
                           </div>
                           <div class="zp-remarks">
@@ -910,7 +910,7 @@
               </div>
             </div>
 
-            @if (canAssessNc()) {
+            @if (mayAssessNc()) {
               @if (gateView(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
               <div class="submit-bar">
                 <button type="button" class="btn btn-primary btn-md final-submit nc-final-submit" [disabled]="busy()" (click)="openFinalSubmit()">{{ 'Final Submit' | t: 'staff.remote.finalSubmitButton' }}</button>
@@ -1084,6 +1084,7 @@
         </div>
         <div class="modal-body">
           <!-- 2026-12-14 (the user, approved design): the summary says what happens (the NC warning is part of it). -->
+          @if (!data()!.permissions.isLeadAssessor) { <div class="alert alert-info" role="status" data-co-submit>{{ 'You submit your own parameters. The lead assessor then final submits the assessment.' | t: 'staff.coPart.submit.text' }}</div> }
           <zed-submit-summary [summary]="editGuard.summary()" design="cards" />
           @if (f.check.raisesNc && !editGuard.summary()) {
             <div class="alert alert-warning" role="status">{{ 'Non-conformance(s) will be raised for this unit.' | t: 'staff.remote.finalSubmit.ncWarning.text' }}</div>

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14025,
+  "count": 14033,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -51769,6 +51769,143 @@
       "placeholders": [],
       "files": [
         "staff/site-assessment/co-allotment.ts"
+      ]
+    },
+    {
+      "key": "staff.coPart.co.none",
+      "standard": "No parameter is allotted to you here; you can view it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "coPart",
+      "pageName": "Co part",
+      "placeholders": [],
+      "files": [
+        "staff/remote/co-part.ts"
+      ]
+    },
+    {
+      "key": "staff.coPart.co.open",
+      "standard": "{count} parameter(s) are allotted to you. Review them, then Final Submit your part. The lead assessor final submits the assessment after you.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "coPart",
+      "pageName": "Co part",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/remote/co-part.ts"
+      ]
+    },
+    {
+      "key": "staff.coPart.co.submitted",
+      "standard": "You final submitted your part on {date}. The lead assessor now final submits the assessment.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "coPart",
+      "pageName": "Co part",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/remote/co-part.ts"
+      ]
+    },
+    {
+      "key": "staff.coPart.comments.label",
+      "standard": "Comments: {text}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "coPart",
+      "pageName": "Co part",
+      "placeholders": [
+        "text"
+      ],
+      "files": [
+        "staff/remote/co-part.ts"
+      ]
+    },
+    {
+      "key": "staff.coPart.lead.submitted",
+      "standard": "Co-assessor {name} final submitted on {date}.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "coPart",
+      "pageName": "Co part",
+      "placeholders": [
+        "name",
+        "date"
+      ],
+      "files": [
+        "staff/remote/co-part.ts"
+      ]
+    },
+    {
+      "key": "staff.coPart.lead.waiting",
+      "standard": "Waiting for co-assessor {name} to final submit ({count} parameter(s)). You can final submit after that.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "coPart",
+      "pageName": "Co part",
+      "placeholders": [
+        "name",
+        "count"
+      ],
+      "files": [
+        "staff/remote/co-part.ts"
+      ]
+    },
+    {
+      "key": "staff.coPart.reopen.button",
+      "standard": "Edit my part again",
+      "kind": "button",
+      "portal": "staff",
+      "page": "coPart",
+      "pageName": "Co part",
+      "placeholders": [],
+      "files": [
+        "staff/remote/co-part.ts"
+      ]
+    },
+    {
+      "key": "staff.coPart.section.co",
+      "standard": "Allotted to co-assessor {name}; you can view it.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "coPart",
+      "pageName": "Co part",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.coPart.section.lead",
+      "standard": "Allotted to the lead assessor; you can view it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "coPart",
+      "pageName": "Co part",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.coPart.submit.text",
+      "standard": "You submit your own parameters. The lead assessor then final submits the assessment.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "coPart",
+      "pageName": "Co part",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -137698,18 +137835,6 @@
       ]
     },
     {
-      "key": "staff.remote.readOnly.notLead.text",
-      "standard": "Only the lead assessor can carry out this remote assessment; you can view it.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
       "key": "staff.remote.recording.addButton",
       "standard": "Add Recording Link",
       "kind": "button",
@@ -142668,18 +142793,6 @@
       "key": "staff.saDetails.assessor.finalSubmitButton",
       "standard": "Final Submit",
       "kind": "button",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.assessor.notLead.text",
-      "standard": "Only the lead assessor can change this site assessment; you can view it.",
-      "kind": "note",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",

@@ -82,7 +82,8 @@ public static class EditLease
     public const int Seconds = 180;
     public const int HeartbeatSeconds = 60;
 
-    public enum Table { Case, CoConsultant }
+    /// <remarks>CoAssessor (2026-12-29, migration 0290): the co-assessor's own window on the same case row (the CoEditLease columns).</remarks>
+    public enum Table { Case, CoConsultant, CoAssessor }
 
     /// <summary>The row holding the lease: MsmeCertifications.Id (<see cref="Table.Case"/>) or AllotedCoAssessors.Id.</summary>
     public sealed record Slot(Table Table, long Id);
@@ -94,20 +95,23 @@ public static class EditLease
     /// <param name="Editing">This window holds the lease (else it is read-only, another window edits).</param>
     public sealed record LeaseResponse(bool Editing, string Token, int HeartbeatSeconds);
 
-    private static string Name(Table table) => table == Table.Case ? "MsmeCertifications" : "AllotedCoAssessors";
+    private static string Name(Table table) => table == Table.CoConsultant ? "AllotedCoAssessors" : "MsmeCertifications";
+
+    /// <summary>The prefix of the lease columns.</summary>
+    private static string Own(Table table) => table == Table.CoAssessor ? "Co" : "";
 
     /// <summary>
     /// Takes or renews the lease: free, expired, already this window's, held by another user (one editor per case: an old
     /// holder after a re-allotment), or a takeover. Another window of the same user keeps it until it expires.
     /// </summary>
     public static string ClaimSql(Table table) => $"""
-        UPDATE dbo.{Name(table)} SET EditLeaseUserId = @UserId, EditLeaseToken = @Token, EditLeaseUntil = DATEADD(SECOND, @Seconds, GETDATE())
-        WHERE Id = @Id AND (@Takeover = 1 OR EditLeaseToken IS NULL OR EditLeaseToken = @Token OR EditLeaseUntil IS NULL
-            OR EditLeaseUntil < GETDATE() OR ISNULL(EditLeaseUserId, '') <> @UserId);
+        UPDATE dbo.{Name(table)} SET {Own(table)}EditLeaseUserId = @UserId, {Own(table)}EditLeaseToken = @Token, {Own(table)}EditLeaseUntil = DATEADD(SECOND, @Seconds, GETDATE())
+        WHERE Id = @Id AND (@Takeover = 1 OR {Own(table)}EditLeaseToken IS NULL OR {Own(table)}EditLeaseToken = @Token OR {Own(table)}EditLeaseUntil IS NULL
+            OR {Own(table)}EditLeaseUntil < GETDATE() OR ISNULL({Own(table)}EditLeaseUserId, '') <> @UserId);
         """;
 
     public static string ReleaseSql(Table table) =>
-        $"UPDATE dbo.{Name(table)} SET EditLeaseUserId = NULL, EditLeaseToken = NULL, EditLeaseUntil = NULL WHERE Id = @Id AND EditLeaseToken = @Token;";
+        $"UPDATE dbo.{Name(table)} SET {Own(table)}EditLeaseUserId = NULL, {Own(table)}EditLeaseToken = NULL, {Own(table)}EditLeaseUntil = NULL WHERE Id = @Id AND {Own(table)}EditLeaseToken = @Token;";
 
     public static Guid? Parse(string? token) => Guid.TryParse(token?.Trim(), out var g) && g != Guid.Empty ? g : null;
 

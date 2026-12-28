@@ -111,13 +111,18 @@ public sealed class DesktopAssessmentAllotmentTests : IDisposable
             new { ZedId = "ZEDMSME000001", Certification = "Bronze", CertificationStatus = 14, NcCount = 1, ModeOfAssessment = "Remote Assessment" },
             new { ZedId = "ZEDMSME000002", Certification = "Bronze", CertificationStatus = 14, NcCount = 1, ModeOfAssessment = "Onsite Assessment" },
             new { ZedId = "ZEDMSME000003", Certification = "Bronze", CertificationStatus = 4, NcCount = 1, ModeOfAssessment = (string?)null },
+            new { ZedId = "ZEDMSME000004", Certification = "Bronze", CertificationStatus = 14, NcCount = 1, ModeOfAssessment = "Onsite Assessment" },
         ]);
+        // 2026-12-29: ASSESSOR1 is the co-assessor of the fourth unit and its NC is on the lead's parameters: not in this list.
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Assessment.DesktopAllotmentController.CoWithoutNcSql] = args =>
+            FakeSql.Arg(args, "UserId") == "ASSESSOR1" ? [new { ZedId = "ZEDMSME000004", Certification = "Bronze" }] : [];
         _host.Sql.Queries[Zed.Portal.Features.Staff.Assessment.DesktopAllotmentController.SiteNcUnitsSql] = args =>
             FakeSql.Arg(args, "UserId") == "ASSESSOR1" ? [new { ZedId = "ZEDMSME000001", Certification = "Bronze" }] : [];
 
         var client = await DaTestUsers.SignInAsync(_host, "ASSESSOR1");
         var rows = (await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/non-conformances")).GetProperty("rows");
 
+        Assert.Equal(3, rows.GetArrayLength());
         Assert.True(rows[0].GetProperty("SiteNcLink").GetBoolean());    // ASSESSOR1 leads its remote assessment
         Assert.False(rows[1].GetProperty("SiteNcLink").GetBoolean());   // only its desktop assessor: the details page
         Assert.False(rows[2].GetProperty("SiteNcLink").GetBoolean());   // a desktop NC round

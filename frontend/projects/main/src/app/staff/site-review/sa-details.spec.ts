@@ -968,7 +968,7 @@ describe('SaDetailsPage', () => {
     vi.stubGlobal('fetch', fetchMock);
     desk.querySelector<HTMLAnchorElement>('[data-evidence-row="doc"] a.cpk-view')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
     await settle();
-    expect(fetchMock).toHaveBeenCalledWith(FILES + 'e/338.pdf', expect.objectContaining({ headers: { Range: 'bytes=0-0' } }));
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining(FILES + 'e/338.pdf'), expect.objectContaining({ headers: { Range: 'bytes=0-0' } }));
     expect(tab_.close).toHaveBeenCalled();
     expect(tab_.location.href).toBe('');
     expect(desk.querySelector('[data-file-missing]')!.textContent).toContain('This file is not on the server');
@@ -979,7 +979,7 @@ describe('SaDetailsPage', () => {
     open.mockReturnValue(tab2 as never);
     desk.querySelector<HTMLAnchorElement>('[data-evidence-row="doc"] a.cpk-view')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
     await settle();
-    expect(tab2.location.href).toBe(FILES + 'e/338.pdf');
+    expect(tab2.location.href).toContain(FILES + 'e/338.pdf');
     expect(tab2.opener).toBeNull();
     vi.unstubAllGlobals();
     open.mockRestore();
@@ -1104,9 +1104,41 @@ describe('SaDetailsPage', () => {
     for (const c of http.match((q) => q.url.endsWith('/form-checks'))) c.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
   });
 
-  it('keeps the co-assessor read only, and the page read only when the site assessment API refuses', async () => {
-    await openAssessor(onsite(), remote({ permissions: { isLeadAssessor: false, canAssess: false } }));
-    expect(el.querySelector('.sa-assessor-note')!.textContent).toContain('Only the lead assessor');
+  // 2026-12-29 (the user): the co-assessor edits the own parameters and final submits them; the lead waits for that.
+  const CO = { name: 'C Two', sections: ['1'], required: true, submitted: false, submittedOn: null, remarks: null };
+  it('lets the co-assessor answer and submit the own parameters only', async () => {
+    await openAssessor(onsite(), remote({ permissions: { isLeadAssessor: false, canAssess: true }, coAssessor: CO }));
+    expect(el.querySelector('.co-part')!.textContent).toContain('1 parameter(s) are allotted to you');
+    expect(el.querySelector('.sa-final-submit')).not.toBeNull();
+    expect(el.querySelector('.sa-validate-exterior, .sa-edit-meeting, .sa-validate-product')).toBeNull();
+    expect(fixture.componentInstance['assesses']({ SectionCode: '1' })).toBe(true);
+    expect(fixture.componentInstance['assesses']({ SectionCode: '2' })).toBe(false);
+  });
+
+  it("shows the lead that the co-assessor's part is waited for, and keeps those parameters read only", async () => {
+    await openAssessor(onsite(), remote({ coAssessor: CO }));
+    expect(el.querySelector('.co-part')!.textContent).toContain('Waiting for co-assessor C Two to final submit');
+    expect(fixture.componentInstance['assesses']({ SectionCode: '1' })).toBe(false);
+    expect(fixture.componentInstance['assesses']({ SectionCode: '2' })).toBe(true);
+  });
+
+  it('offers "Edit my part again" after the co-assessor submitted', async () => {
+    await openAssessor(onsite(), remote({ permissions: { isLeadAssessor: false, canAssess: false }, coAssessor: { ...CO, submitted: true, submittedOn: '29 Dec 2026, 10:00 AM', remarks: 'Mine done' } }));
+    expect(el.querySelector('.co-part')!.textContent).toContain('Mine done');
+    expect(el.querySelector('.sa-final-submit')).toBeNull();
+    (el.querySelector('.co-reopen') as HTMLButtonElement).click();
+    http.expectOne(REMOTE + '/final-submit/reopen').flush({ message: 'ok' });
+    await settle();
+    http.expectOne(API).flush(onsite());
+    await settle();
+    for (const r of http.match((q) => q.url === REMOTE)) r.flush(remote());
+    await settle();
+    for (const c of http.match((q) => q.url.endsWith('/form-checks'))) c.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
+  });
+
+  it('keeps a co-assessor without parameters read only, and the page read only when the site assessment API refuses', async () => {
+    await openAssessor(onsite(), remote({ permissions: { isLeadAssessor: false, canAssess: false }, coAssessor: { ...CO, sections: [], required: false } }));
+    expect(el.querySelector('.co-part')!.textContent).toContain('No parameter is allotted to you');
     expect(el.querySelector('.sa-final-submit')).toBeNull();
     fixture.destroy();
     fixture = TestBed.createComponent(SaDetailsPage);

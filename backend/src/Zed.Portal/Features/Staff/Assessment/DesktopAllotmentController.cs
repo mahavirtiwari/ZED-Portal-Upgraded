@@ -257,10 +257,17 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
         // assessment (status 14) is reviewed on the site assessment page, which opens for the unit's site or co-assessor.
         if (rows.Any(r => r.Text("CertificationStatus") == "14"))
         {
-            var mine = (await db.QuerySqlAsync<SiteNcUnit>(SiteNcUnitsSql, new { UserId }, ct))
-                .Select(u => $"{u.ZedId?.Trim()}|{u.Certification?.Trim()}").ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var mine = await UnitsAsync(SiteNcUnitsSql);
+            // 2026-12-29 (the user: "the respective NC will go to the respective assessor"): a round without an NC on the co-assessor's
+            // parameters is not in the co-assessor's list; the lead, who final-submits every round, has them all.
+            var othersOnly = await UnitsAsync(CoWithoutNcSql);
+            rows = rows.Where(r => r.Text("CertificationStatus") != "14" || !othersOnly.Contains(Key(r))).ToList();
             foreach (var r in rows)
-                r["SiteNcLink"] = r.Text("CertificationStatus") == "14" && mine.Contains($"{r.Text("ZedId").Trim()}|{r.Text("Certification").Trim()}");
+                r["SiteNcLink"] = r.Text("CertificationStatus") == "14" && mine.Contains(Key(r));
+
+            async Task<HashSet<string>> UnitsAsync(string units) => (await db.QuerySqlAsync<SiteNcUnit>(units, new { UserId }, ct))
+                .Select(u => $"{u.ZedId?.Trim()}|{u.Certification?.Trim()}").ToHashSet(StringComparer.OrdinalIgnoreCase);
+            static string Key(IDictionary<string, object?> r) => $"{r.Text("ZedId").Trim()}|{r.Text("Certification").Trim()}";
         }
         await Monitoring.SentBackNote.AddToRowsAsync(db, log, rows, ct);
         return new ListResponse(rows);
@@ -269,8 +276,16 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
     public sealed record SiteNcUnit(string? ZedId, string? Certification);
 
     internal const string SiteNcUnitsSql =
-        "SELECT ZedId, Certification FROM MsmeCertifications WHERE CertificationStatus = 14 " +
-        "AND (SiteAssessorId = @UserId OR CoAssessorId = @UserId)";
+        "SELECT ZedId, Certification FROM MsmeCertifications C WHERE CertificationStatus = 14 " +
+        "AND (SiteAssessorId = @UserId OR (CoAssessorId = @UserId AND EXISTS (SELECT 1 FROM MsmeSections S WHERE S.ZedId = C.ZedId " +
+        "AND S.SectionType = C.Certification AND S.NcCount = C.NcCount AND S.AssessorId = @UserId)))";
+
+    /// <summary>The open rounds of a co-assessor without an NC of their own (not the unit's desktop assessor, whose list shows the round).</summary>
+    internal const string CoWithoutNcSql =
+        "SELECT ZedId, Certification FROM MsmeCertifications C WHERE CertificationStatus = 14 AND CoAssessorId = @UserId " +
+        "AND ISNULL(SiteAssessorId, '') <> @UserId AND ISNULL(DesktopAssessorId, '') <> @UserId " +
+        "AND NOT EXISTS (SELECT 1 FROM MsmeSections S WHERE S.ZedId = C.ZedId " +
+        "AND S.SectionType = C.Certification AND S.NcCount = C.NcCount AND S.AssessorId = @UserId)";
 
     public sealed record UnitRequest(string? ZedId, string? Certification);
 

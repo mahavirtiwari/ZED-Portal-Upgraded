@@ -859,7 +859,7 @@ public sealed partial class DesktopAssessmentController(
         if (user.HasSubRole(SubRoles.DesktopVerification))
             (level, _, error) = await ForAssessor(zedId, certification, ct, lease: false);   // a time stamp, not an answer
         if (error is not null && req.Type == "Evidence" && user.HasSubRole(SubRoles.SiteVerification) &&
-            await Remote.RemoteAssessmentController.LeadOfOpenAssessmentAsync(db, host.System, user.UserId, zedId, certification, ct) is { } remoteLevel)
+            await Remote.RemoteAssessmentController.AssessorOfOpenAssessmentAsync(db, host.System, user.UserId, zedId, certification, ct) is { } remoteLevel)
             (level, error) = (remoteLevel, null);
         if (error is not null) return error;
         var (sql, photoType) = req.Type switch
