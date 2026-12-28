@@ -9,6 +9,7 @@ import { TextPipe, t } from '../../content/page-text';
 import { BenefitsView } from '../benefits/benefits';
 import { Benefits, BenefitsApi } from '../benefits/benefits.api';
 import { AlertDialog, AlertMessage, errorAlert } from '../shared/alert-dialog';
+import { FitTable } from '../shared/fit-table';
 import { Crumb, PageHead } from '../shared/page-head';
 import { StepTracker, TrackerStep } from '../shared/step-tracker';
 import { SchemeAccount, inr } from '../schemes/schemes.api';
@@ -66,7 +67,7 @@ const STATUS_INDEX: Record<string, number> = {
  */
 @Component({
   selector: 'zed-msme-incentive-scheme',
-  imports: [NgTemplateOutlet, RouterLink, PageHead, StepTracker, AlertDialog, ContentTextComponent, TextPipe, SchemeFieldComponent, BenefitsView],
+  imports: [NgTemplateOutlet, RouterLink, PageHead, StepTracker, AlertDialog, ContentTextComponent, TextPipe, SchemeFieldComponent, BenefitsView, FitTable],
   templateUrl: './incentive-scheme.html',
   // 2026-12-16 (FA flow review): own styles (the old FA page's files no longer shared).
   styleUrls: ['./incentive-scheme.scss', './incentive-scheme-form.scss', './incentive-scheme-review.scss'],

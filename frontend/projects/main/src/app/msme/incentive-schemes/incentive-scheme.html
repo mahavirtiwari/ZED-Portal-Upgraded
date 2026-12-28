@@ -389,7 +389,7 @@
 
     <!-- 2026-12-18 (user: "many section UI is not looking good"): the bank account as one table row (review and after submission). -->
     <ng-template #bankTable>
-        <table class="isr-table">
+        <table class="isr-table" zedFitTable>
           <thead><tr>
             <th>{{ 'Account No.' | t: 'msme.incentiveScheme.bank.accountNo' }}</th><th>{{ 'IFSC Code' | t: 'msme.incentiveScheme.bank.ifsc' }}</th>
             <th>{{ 'Bank / branch' | t: 'msme.incentiveScheme.bank.bankBranch' }}</th><th>{{ 'Cancelled cheque copy' | t: 'msme.incentiveScheme.bank.chequeLabel' }}</th>
@@ -436,7 +436,7 @@
     <!-- A section's saved entries as a table (teal head): its answers, its documents, and Edit / Remove on the section's own page. -->
     <ng-template #reviewTable let-sec let-edit="edit">
       @if (items(sec).length) {
-        <table class="isr-table">
+        <table class="isr-table" zedFitTable>
           <thead><tr>
             @if (sec.repeating) { <th class="isr-n">#</th> }
             @if (sec.pick) { <th>{{ sec.pick.label || ('Choose' | t: 'msme.incentiveScheme.items.pickLabel') }}</th> }
@@ -451,7 +451,7 @@
                 @if (sec.pick) { <td [attr.data-label]="sec.pick.label">{{ item.pickName || item.pick }}</td> }
                 @for (f of reviewCols(sec); track f.key) { <td [attr.data-label]="f.label" [class.isr-nw]="f.type === 'date' || f.type === 'amount' || cell(item, f).length <= 20">{{ cell(item, f) }}</td> }
                 @if (docFields(sec).length) {
-                  <td [attr.data-label]="'Documents' | t: 'msme.incentiveScheme.answers.documents'">
+                  <td class="isr-docs" [attr.data-label]="'Documents' | t: 'msme.incentiveScheme.answers.documents'">
                     @for (f of docFields(sec); track f.key) {
                       <div class="isr-doc"><small>{{ f.label }}</small>
                         <span class="isr-files">@for (n of files(item, f); track n) { <a [href]="fileUrl(n)" target="_blank" rel="noopener">{{ 'View' | t: 'msme.incentiveScheme.answers.view' }} {{ $index + 1 }}</a> } @empty { — }</span>
