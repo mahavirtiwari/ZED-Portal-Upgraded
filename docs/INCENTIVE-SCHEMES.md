@@ -191,6 +191,9 @@ agencies separate too, FA moves to the framework, FA card offers all levels).
 - `FormField.UniqueWith` (2026-12-29, template version 4): refused only when that field's value is the same too. FA `invoice_no` is
   unique with `certificate.certificate_no`: one bill for two certificates and several bills for one certificate are accepted; the same
   pair is refused within one claim, against the unit's submitted claims that are not rejected, and when a correction is sent.
+- The same bill in another claim is accepted, so the staff see it (2026-12-29, `Staff/BillUses`, `zed-bill-used`): under the bill number,
+  the other claims that used it (application, certificate, bill date, amount), on the scheme pages, the old Financial Assistance page
+  and the DFO's NEFT lists. Read live, blocks nothing; the applicant does not see it.
 - 3 files per document (`MaxFilesPerField`); FA categories Quality / Product / Testing as legacy; the CA certificate stays optional.
 - Per-scheme **Disclaimer / Instructions / Declaration** (scheme editor; empty = the global Texts).
 - Grading must cover every activation level (or "All"), by size Micro / Small / Medium; no grade = no submission.

@@ -1,6 +1,7 @@
 import { Component, input, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TextPipe, t } from '../../content/page-text';
+import { BillUsed } from './bill-used';
 import { day, money, statusLabel, statusTone } from './scheme-shared';
 import { SchemeDetail, SchemeField, SchemeOnsitePhoto, SchemeOnsiteReport, SchemeSection } from './scheme-verification.api';
 
@@ -85,7 +86,7 @@ export class SchemeSummary {
  */
 @Component({
   selector: 'zed-scheme-answers',
-  imports: [FormsModule, TextPipe],
+  imports: [FormsModule, TextPipe, BillUsed],
   template: `
     @for (s of sections(); track s.key) {
       <section class="zed-card sa" [attr.aria-labelledby]="'sa-' + s.key">
@@ -133,6 +134,8 @@ export class SchemeSummary {
                       }
                     </td>
                   </tr>
+                  <!-- Its own line under the bill number: in the answer's column it was a hundred pixels wide on a phone. -->
+                  @if (f.usedIn?.length) { <tr><td class="bu-cell" colspan="3"><zed-bill-used [uses]="f.usedIn!" /></td></tr> }
                 }
               </tbody>
             </table>
@@ -151,12 +154,18 @@ export class SchemeSummary {
     .sa-table { margin: 0; font-size: 13px; }
     .sa-table th { width: 30%; font-weight: 500; color: #5f6f70; }
     .sa-check { width: 36%; }
+    .bu-cell { padding-top: 0; }
     .sa-val { white-space: pre-wrap; }
     /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.sa-no > th, tr.sa-no > td { background: #fdf3f1; }
     .sa-file { margin-right: 10px; }
-    .sa-radios { display: flex; gap: 14px; }
+    .sa-radios { display: flex; flex-wrap: wrap; gap: 4px 14px; }
     .sa-radios label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
     .sa-remark { margin-top: 6px; }
+    /* On a phone the three columns fit the screen (the page scrolled sideways). */
+    @media (max-width: 575.98px) {
+      .sa { padding: 14px 10px; }
+      .sa-table th, .sa-table td { padding: 8px 6px; overflow-wrap: anywhere; }
+    }
   `,
 })
 export class SchemeAnswers {

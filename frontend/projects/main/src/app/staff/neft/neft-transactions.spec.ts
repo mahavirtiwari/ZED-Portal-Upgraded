@@ -46,6 +46,26 @@ describe('NeftTransactionsPage', () => {
 
   afterEach(() => http.verify());
 
+  it('shows at the bill number where else the bill was used', async () => {
+    await create('new');
+    http.expectOne((r) => r.url === '/api/staff/neft/transactions').flush({ transactions: [
+      tx(11, { InvoiceNo: 'OLD-1', BillUsedIn: [{ applicationId: 41, certificateNo: 'QMS-9', billDate: '2026-11-05', amount: 125000 }] }),
+      tx(12, { SchemeCode: 'FA', SchemeName: 'Financial Assistance', ClaimDetails: ['Certificate No.: C-2', 'Invoice/Bill No.: INV-7'],
+        ClaimDetailUses: [[], [{ applicationId: 42, certificateNo: null, billDate: null, amount: null }]] }),
+      tx(13, { InvoiceNo: 'OLD-2' }),
+    ] });
+    await settle();
+    // On its own line under the transaction it belongs to.
+    const all = [...el.querySelectorAll('tbody tr')];
+    expect(all.map((r) => r.classList.contains('nf-used'))).toEqual([false, true, false, true, false]);
+    const rows = [all[1], all[3]].map((r) => [...r.querySelectorAll('zed-bill-used')]);
+    expect(rows.map((r) => r.length)).toEqual([1, 1]);
+    expect(rows[0][0].previousElementSibling!.textContent).toBe('OLD-1');
+    expect(rows[0][0].textContent).toContain('application no. 41 (certificate no. QMS-9)');
+    expect(rows[1][0].previousElementSibling!.textContent).toBe('Invoice/Bill No.: INV-7');
+    expect(rows[1][0].textContent!.replace(/\s+/g, ' ').trim()).toBe('This bill number was also used in application no. 42.');
+  });
+
   it('lists new transactions and approves one with the payment details', async () => {
     await create('new');
     const req = http.expectOne((r) => r.url === '/api/staff/neft/transactions');

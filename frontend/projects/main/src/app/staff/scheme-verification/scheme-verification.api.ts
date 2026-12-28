@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { MessageResponse } from '@zed/shared';
+import { BillUse } from './bill-used';
 
 /** SchemeApplications statuses (backend Features/Incentives/SchemeApplications.cs), in the flow's order. */
 export const SCHEME_STATUSES = [
@@ -110,6 +111,8 @@ export interface SchemeField {
   path: string | null;
   isClaim: boolean;
   check: SchemeCheck | null;
+  /** 2026-12-29: the unit's other claims with this bill number. */
+  usedIn?: BillUse[] | null;
 }
 
 export interface SchemeItem {

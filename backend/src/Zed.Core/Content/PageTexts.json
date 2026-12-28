@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14115,
+  "count": 14119,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -48717,6 +48717,63 @@
       "placeholders": [],
       "files": [
         "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.billUsed.amount",
+      "standard": "Amount: Rs. {amount}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "billUsed",
+      "pageName": "Bill used",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "staff/scheme-verification/bill-used.ts"
+      ]
+    },
+    {
+      "key": "staff.billUsed.date",
+      "standard": "Bill date: {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "billUsed",
+      "pageName": "Bill used",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/scheme-verification/bill-used.ts"
+      ]
+    },
+    {
+      "key": "staff.billUsed.text",
+      "standard": "This bill number was also used in application no. {id} (certificate no. {certificate}).",
+      "kind": "note",
+      "portal": "staff",
+      "page": "billUsed",
+      "pageName": "Bill used",
+      "placeholders": [
+        "id",
+        "certificate"
+      ],
+      "files": [
+        "staff/scheme-verification/bill-used.ts"
+      ]
+    },
+    {
+      "key": "staff.billUsed.textNoCertificate",
+      "standard": "This bill number was also used in application no. {id}.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "billUsed",
+      "pageName": "Bill used",
+      "placeholders": [
+        "id"
+      ],
+      "files": [
+        "staff/scheme-verification/bill-used.ts"
       ]
     },
     {

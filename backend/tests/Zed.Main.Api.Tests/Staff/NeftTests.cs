@@ -119,6 +119,47 @@ public sealed class NeftTests : IDisposable
         Assert.Equal("Bronze", certification.GetProperty("CertificationType").GetString());
     }
 
+    /// <summary>2026-12-29 (the user, rule 12): the payer sees at the bill number which other claims of the unit used that bill.</summary>
+    [Fact]
+    public async Task A_bill_used_in_another_claim_is_shown_to_the_payer_with_one_read()
+    {
+        static string Answers(params (string Certificate, string Bill)[] items) => JsonSerializer.Serialize(new
+        {
+            sections = new
+            {
+                certificate = items.Select(i => new { saved = true, values = new { certificate_no = i.Certificate } }).Take(1),
+                expenditure = items.Select(i => new { saved = true, values = new { invoice_no = i.Bill, invoice_date = "2026-11-05", amount_paid = "40000" } }).Take(1),
+            },
+        });
+        _rows[0]["InvoiceNo"] = "OLD-1"; // transaction 11, made before the framework
+        _rows.Add(new Dictionary<string, object?>(Row(16, "ZEDMSME000016", state: 9, verification: 4, transaction: null))
+        {
+            ["SchemeCode"] = "FA", ["SchemeLevel"] = "Gold", ["ApprovedAmount"] = 31000m, ["FormAnswers"] = Answers(("C-2", "INV-7")),
+        });
+        _host.Sql.Queries[Zed.Portal.Features.Incentives.SchemeStore.AllSql] = _ => [new { Id = 1L, SchemeCode = "FA", Active = true, OrderNo = (int?)1,
+            SchemeJson = Zed.Portal.Features.Incentives.SchemeRules.Serialize(Zed.Portal.Features.Incentives.SchemeTemplates.FinancialAssistance("FA")) }];
+        _host.Sql.Queries[Zed.Portal.Features.Incentives.Staff.BillUses.ClaimsSql] = _ =>
+        [
+            new { Id = 5, ZedId = "ZEDMSME000011", CertificateNo = "C-0", InvoiceNo = "old-1", AmountPaid = "9000" },
+            new { Id = 6, ZedId = "ZEDMSME000016", SchemeCode = "FA", FormAnswers = Answers(("C-1", "INV-7")) },
+            new { Id = 16, ZedId = "ZEDMSME000016", SchemeCode = "FA", FormAnswers = Answers(("C-2", "INV-7")) },
+            new { Id = 7, ZedId = "ZEDMSME000099", SchemeCode = "FA", FormAnswers = Answers(("C-1", "INV-7")) }, // another unit
+        ];
+        var up = await SignIn("SC_UP");
+        var rows = (await up.GetFromJsonAsync<JsonElement>("/api/staff/neft/transactions?list=new")).GetProperty("transactions").EnumerateArray().ToList();
+
+        var old = Assert.Single(rows.Single(r => r.GetProperty("TransactionId").GetInt32() == 11).GetProperty("BillUsedIn").EnumerateArray());
+        Assert.Equal((5, 9000m), (old.GetProperty("applicationId").GetInt32(), old.GetProperty("amount").GetDecimal()));
+        var scheme = rows.Single(r => r.GetProperty("TransactionId").GetInt32() == 16);
+        var details = scheme.GetProperty("ClaimDetails").EnumerateArray().Select(d => d.GetString()!).ToList();
+        var uses = scheme.GetProperty("ClaimDetailUses").EnumerateArray().ToList();
+        Assert.Equal(details.Count, uses.Count);
+        var use = Assert.Single(uses[details.FindIndex(d => d.EndsWith("INV-7"))].EnumerateArray());
+        Assert.Equal((6, "C-1", "2026-11-05", 40000m), (use.GetProperty("applicationId").GetInt32(), use.GetProperty("certificateNo").GetString(),
+            use.GetProperty("billDate").GetString(), use.GetProperty("amount").GetDecimal()));
+        Assert.Single(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Incentives.Staff.BillUses.ClaimsSql);
+    }
+
     [Fact]
     public async Task Lists_include_the_unit_columns_of_the_legacy_rejected_page()
     {

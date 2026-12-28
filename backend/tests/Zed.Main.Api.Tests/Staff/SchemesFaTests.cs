@@ -144,6 +144,25 @@ public sealed class SchemesFaTests : IDisposable
 
     private static readonly byte[] Pdf = "%PDF-1.4\n%test\n"u8.ToArray();
 
+    /// <summary>2026-12-29: an application made before the framework shows the unit's other claims with its bill number too.</summary>
+    [Fact]
+    public async Task The_old_page_shows_where_else_the_bill_was_used()
+    {
+        At(2, "AGENCY1", "DA1");
+        _fa["InvoiceNo"] = "INV-7";
+        _host.Sql.Queries[global::Zed.Portal.Features.Incentives.Staff.BillUses.ClaimsSql] = _ =>
+        [
+            new { Id = 501, ZedId = Zed, CertificateNo = "C-1", InvoiceNo = "INV-7" }, // itself
+            new { Id = 480, ZedId = Zed, CertificateNo = "C-0", InvoiceNo = "inv-7", InvoiceBillDate = "2025-05-04", AmountPaid = "9000" },
+        ];
+        foreach (var user in new[] { "MADMIN", "AGENCY1", "DA1" })
+        {
+            var app = (await (await SignIn(user)).GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/staff/schemes/fa/{Zed}"))[0];
+            var use = Assert.Single(app.GetProperty("billUsedIn").EnumerateArray());
+            Assert.Equal((480, "C-0"), (use.GetProperty("applicationId").GetInt32(), use.GetProperty("certificateNo").GetString()));
+        }
+    }
+
     // ----- access -----
 
     [Fact]

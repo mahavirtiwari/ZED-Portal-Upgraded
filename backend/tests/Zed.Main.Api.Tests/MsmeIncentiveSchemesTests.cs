@@ -400,6 +400,9 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         Assert.Contains("earlier Financial Assistance application no. 9", await r.ProblemTitle());
         await SaveCertificateAsync(client, "QMS-NEW");
         await Json(await client.PutAsJsonAsync("/api/msme/incentive-schemes/FA/sections/expenditure", new { values }));
+        // The unit is not told that the bill was used before: that notice is only for the staff who check the claim.
+        Assert.DoesNotContain("usedIn", (await client.GetStringAsync("/api/msme/incentive-schemes/FA")), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Incentives.Staff.BillUses.ClaimsSql);
         await SaveCertificateAsync(client, "QMS-OLD");
         // Another value is accepted; two invoice copies satisfy the "at least 2 files" rule without the optional CA certificate.
         values["invoice_no"] = "INV-NEW";

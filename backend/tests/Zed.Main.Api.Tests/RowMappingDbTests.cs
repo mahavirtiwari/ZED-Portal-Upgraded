@@ -48,6 +48,19 @@ public sealed class RowMappingDbTests
                 .QuerySqlAsync<Zed.Portal.Features.Payments.InvoicePostings.PaymentRow>(Zed.Portal.Features.Payments.InvoicePostings.SqlOf(milestones), since);
     }
 
+    /// <summary>2026-12-29: the claims read for the "bill used in another claim" notice, without a draft or a rejected one.</summary>
+    [Fact]
+    public async Task The_claims_of_the_bill_notice_read()
+    {
+        if (Db() is not { } db) return;
+        var rows = await db.QuerySqlAsync<Zed.Portal.Features.Incentives.Staff.BillUses.ClaimRow>(
+            Zed.Portal.Features.Incentives.Staff.BillUses.ClaimsSql.Replace("OPENJSON(@ZedIds) WITH (ZedId varchar(50) '$') J",
+                "(SELECT DISTINCT TOP (200) ZedId FROM dbo.FinancialAssistance WHERE ZedId IS NOT NULL ORDER BY ZedId DESC) J"));
+        Assert.All(rows, r => Assert.True(r.SchemeCode is not null || !string.IsNullOrWhiteSpace(r.InvoiceNo)));
+        Assert.Empty(await db.QuerySqlAsync<Zed.Portal.Features.Incentives.Staff.BillUses.ClaimRow>(
+            Zed.Portal.Features.Incentives.Staff.BillUses.ClaimsSql, new { ZedIds = "[\"ZEDNONE\"]" }));
+    }
+
     /// <summary>2026-12-24 (agency audit): the Rejected list's reasons read on main and on Surveillance.</summary>
     [Fact]
     public async Task The_rejection_reasons_of_a_list_read()

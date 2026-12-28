@@ -89,7 +89,8 @@ public sealed class SchemeVerificationTests : IDisposable
         };
         var q = _host.Sql.Queries;
         q[SchemeApplications.ByIdWithOnsiteSql] = args => FakeSql.Arg(args, "Id") == "900" ? [new Dictionary<string, object?>(_app)] : [];
-        q[SchemeStore.AllSql] = _ => [new { Id = 1L, SchemeCode = Code, SchemeJson = SchemeRules.Serialize(Definition), Active = true, OrderNo = (int?)1 }];
+        q[SchemeStore.AllSql] = _ => [new { Id = 1L, SchemeCode = Code, SchemeJson = SchemeRules.Serialize(Definition), Active = true, OrderNo = (int?)1 },
+            new { Id = 2L, SchemeCode = "FA", SchemeJson = SchemeRules.Serialize(SchemeTemplates.FinancialAssistance("FA")), Active = true, OrderNo = (int?)2 }];
         _host.Sql.Procs[SchemeCases.SaveSql] = args =>
         {
             if (FakeSql.Arg(args, "Expected") != (_app["SchemeStatus"]?.ToString() ?? "Draft")) return FakeSql.Sets();
@@ -317,6 +318,58 @@ public sealed class SchemeVerificationTests : IDisposable
         // A state the scheme does not have does not narrow the agencies (the page clears it).
         var kerala = await admin.GetFromJsonAsync<JsonElement>($"/api/staff/scheme-applications?scheme={Code}&state=KERALA");
         Assert.Equal(["AGENCY1", "AGENCY2"], Of(kerala, "agencies", "code"));
+    }
+
+    private static string FaAnswers(string certificate, string bill, string date, string amount) => new FormAnswers
+    {
+        Sections = new()
+        {
+            ["certificate"] = [new FormItem { Saved = true, Values = new() { ["certificate_no"] = certificate } }],
+            ["expenditure"] = [new FormItem { Saved = true, Values = new() { ["invoice_no"] = bill, ["invoice_date"] = date, ["amount_paid"] = amount } }],
+        },
+    }.Serialize();
+
+    /// <summary>2026-12-29 (the user, rule 12): everyone who checks the claim sees at the bill number where else that bill was used.</summary>
+    [Fact]
+    public async Task A_bill_used_in_another_claim_is_shown_at_the_bill_number_to_everyone_who_checks()
+    {
+        At("Verifying", "AGENCY1", "DA1", accepted: true);
+        _app["SchemeCode"] = "FA";
+        _app["FormAnswers"] = FaAnswers("C-2", " inv-7 ", "2026-12-01", "40000");
+        _host.Sql.Queries[BillUses.ClaimsSql] = _ =>
+        [
+            new { Id = 700, ZedId = Zed, CertificateNo = "C-OLD", InvoiceNo = "INV-7", InvoiceBillDate = "05/12/2025", AmountPaid = "25000" },
+            new { Id = 701, ZedId = Zed, CertificateNo = "C-OLD", InvoiceNo = "INV-70", InvoiceBillDate = "05/12/2025", AmountPaid = "1" },
+            new { Id = 800, ZedId = Zed, SchemeCode = "FA", FormAnswers = FaAnswers("C-1", "INV-7", "2026-11-05", "40000") },
+            new { Id = 801, ZedId = Zed, SchemeCode = Code, FormAnswers = FaAnswers("C-1", "INV-7", "2026-11-05", "40000") }, // another scheme
+            new { Id = 900, ZedId = Zed, SchemeCode = "FA", FormAnswers = _app["FormAnswers"] }, // itself
+        ];
+
+        foreach (var (user, url) in new[] { ("MADMIN", "scheme-applications"), ("AGENCY1", "scheme-verification/agency"), ("DA1", "scheme-verification/assessor") })
+        {
+            var d = await (await SignIn(user)).GetFromJsonAsync<JsonElement>($"/api/staff/{url}/900");
+            var fields = d.GetProperty("sections").EnumerateArray().SelectMany(s => s.GetProperty("items").EnumerateArray())
+                .SelectMany(i => i.GetProperty("fields").EnumerateArray()).ToList();
+            var withUses = Assert.Single(fields, f => f.GetProperty("usedIn").ValueKind == JsonValueKind.Array);
+            Assert.Equal("invoice_no", withUses.GetProperty("key").GetString());
+            var uses = withUses.GetProperty("usedIn").EnumerateArray().Select(u => (u.GetProperty("applicationId").GetInt32(), u.GetProperty("certificateNo").GetString(),
+                u.GetProperty("billDate").GetString(), u.GetProperty("amount").GetDecimal())).ToList();
+            Assert.Equal([(700, "C-OLD", "05/12/2025", 25000m), (800, "C-1", "2026-11-05", 40000m)], uses);
+        }
+    }
+
+    [Fact]
+    public async Task Without_another_claim_of_the_bill_there_is_no_notice_and_other_schemes_do_not_look()
+    {
+        At("Verifying", "AGENCY1", "DA1", accepted: true);
+        var admin = await SignIn("MADMIN");
+        await admin.GetFromJsonAsync<JsonElement>("/api/staff/scheme-applications/900");
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == BillUses.ClaimsSql);
+
+        _app["SchemeCode"] = "FA";
+        _app["FormAnswers"] = FaAnswers("C-2", "INV-7", "2026-12-01", "40000");
+        var d = await admin.GetFromJsonAsync<JsonElement>("/api/staff/scheme-applications/900");
+        Assert.DoesNotContain("\"applicationId\"", d.GetRawText());
     }
 
     [Fact]

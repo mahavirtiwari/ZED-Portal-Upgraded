@@ -155,6 +155,17 @@
               <td class="text-end"><button type="button" class="btn btn-primary nf-act" (click)="open(t)">{{ 'Approve' | t: 'staff.neft.row.approve.button' }}</button></td>
             }
           </tr>
+          <!-- 2026-12-29: the row's bills that other claims of the unit used too, on their own line (the bill's column is too narrow). -->
+          @let bills = usedBills(t);
+          @if (bills.length) {
+            <tr class="nf-used">
+              <td [attr.colspan]="list === 'approved' ? 11 : 10">
+                <div class="nf-used-in">
+                  @for (b of bills; track $index) { <strong>{{ b.bill }}</strong><zed-bill-used [uses]="b.uses" /> }
+                </div>
+              </td>
+            </tr>
+          }
         }
       } @empty {
         <tr>

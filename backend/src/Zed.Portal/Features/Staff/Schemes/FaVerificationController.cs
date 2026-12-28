@@ -38,6 +38,7 @@ namespace Zed.Portal.Features.Staff.Schemes;
 [SubRole(SubRoles.FinancialVerification)]
 public sealed partial class FaVerificationController(
     ISqlExecutor db,
+    Incentives.SchemeStore schemes,
     IEmailSender email,
     IHtmlTemplateRenderer templates,
     IWebHostEnvironment env,
@@ -65,7 +66,11 @@ public sealed partial class FaVerificationController(
 
     public sealed record ApplicationDto(
         string Certification, Dictionary<string, object?> Details, IReadOnlyList<DocumentDto> Documents,
-        bool CanValidate, bool CanDecide, bool CanEditAccount);
+        bool CanValidate, bool CanDecide, bool CanEditAccount)
+    {
+        /// <summary>2026-12-29: the unit's other claims with this bill number (the same bill for another certificate is accepted).</summary>
+        public IReadOnlyList<Incentives.Staff.BillUse> BillUsedIn { get; init; } = [];
+    }
 
     /// <summary>GET api/staff/schemes/fa/{zedId} — the applications of the unit this user may see.</summary>
     [HttpGet("{zedId}")]
@@ -75,7 +80,12 @@ public sealed partial class FaVerificationController(
         var user = CurrentUser;
         var apps = (await FaApplications.LoadAsync(db, zedId, ct)).Where(a => a.CanView(user)).ToList();
         if (apps.Count == 0) return NotFound();
-        return apps.Select(a => ToDto(a, user)).ToList();
+        var bills = await Incentives.Staff.BillUses.ReadAsync(db, [zedId], log, ct);
+        var fa = await schemes.FindAsync(Incentives.SchemeTemplates.FaCode, ct);
+        return apps.Select(a => ToDto(a, user) with
+        {
+            BillUsedIn = bills.Of(fa, a.ZedId, a.Id, Incentives.Applicant.SchemeApplicantService.LegacyInvoiceField, a.Row.Text("InvoiceNo")),
+        }).ToList();
     }
 
     /// <summary>

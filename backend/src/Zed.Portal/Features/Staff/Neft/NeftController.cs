@@ -127,26 +127,40 @@ public sealed partial class NeftController(
     /// scheme (SchemeCode, SchemeName), the level it was granted for (CertificationType = SchemeLevel), the amount its agency approved
     /// (ApprovedAmount: the most the approval accepts) and the claim's identifying answers (ClaimDetails: the form's unique fields,
     /// e.g. invoice numbers, as a list of "Label: value").
+    /// 2026-12-29 (the user): the same bill for another certificate is accepted, so a row also carries the unit's other claims with
+    /// its bill number: ClaimDetailUses (one list per ClaimDetails line) or, on an old row, BillUsedIn. One read for the whole list.
     /// </summary>
     private async Task AddSchemeDetailsAsync(IReadOnlyList<IDictionary<string, object?>> source, List<Dictionary<string, object?>> rows, CancellationToken ct)
     {
-        if (!source.Any(r => r.Text("SchemeCode").Trim().Length > 0)) return;
+        if (rows.Count == 0) return;
         var store = HttpContext.RequestServices.GetService<Incentives.SchemeStore>();
+        var bills = await Incentives.Staff.BillUses.ReadAsync(db, source.Select(r => r.Text("ZedId")), log, ct);
         var schemes = store is null ? [] : (await store.AllAsync(ct)).ToDictionary(d => d.Code, StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < rows.Count; i++)
         {
             var code = source[i].Text("SchemeCode").Trim();
-            if (code.Length == 0) continue;
-            var def = schemes.GetValueOrDefault(code);
             var row = rows[i];
+            var zedId = source[i].Text("ZedId");
+            var id = SchemeRows.Int(source[i], "TransactionId") ?? 0;
+            if (code.Length == 0)
+            {
+                var used = bills.Of(schemes.GetValueOrDefault(Incentives.SchemeTemplates.FaCode), zedId, id,
+                    Incentives.Applicant.SchemeApplicantService.LegacyInvoiceField, source[i].Text("InvoiceNo"));
+                if (used.Count > 0) row["BillUsedIn"] = used;
+                continue;
+            }
+            var def = schemes.GetValueOrDefault(code);
             row["SchemeCode"] = code;
             row["SchemeName"] = def?.Name is { Length: > 0 } name ? name : code;
             if (source[i].Text("SchemeLevel").Trim() is { Length: > 0 } level) row["CertificationType"] = level;
             row["ApprovedAmount"] = SchemeRows.Decimal(source[i], "ApprovedAmount");
             if (def is null) continue;
             var answers = Incentives.FormAnswers.Parse(source[i].Text("FormAnswers"));
-            var details = Incentives.Applicant.ApplicantForm.UniqueValues(def.Form, answers).Take(6).Select(u => $"{u.Field.Label}: {u.Value}").ToList();
-            row["ClaimDetails"] = details.Count == 0 ? null : details;
+            var details = Incentives.Applicant.ApplicantForm.UniqueValues(def.Form, answers)
+                .Select(u => (Text: $"{u.Field.Label}: {u.Value}", Uses: u.With is null ? [] : bills.Of(def, zedId, id, u.Field.Key, u.Value)))
+                .Where((d, n) => n < 6 || d.Uses.Count > 0).ToList();
+            row["ClaimDetails"] = details.Count == 0 ? null : details.Select(d => d.Text).ToList();
+            if (details.Any(d => d.Uses.Count > 0)) row["ClaimDetailUses"] = details.Select(d => d.Uses).ToList();
         }
     }
 

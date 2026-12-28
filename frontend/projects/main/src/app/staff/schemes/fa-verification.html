@@ -58,6 +58,7 @@
                 </td>
                 <td></td>
               </tr>
+              @if (f.key === 'InvoiceNo' && app.billUsedIn?.length) { <tr><td class="bu-cell" colspan="3"><zed-bill-used [uses]="app.billUsedIn!" /></td></tr> }
             }
             @for (d of section.documents; track d.type) {
               <tr>

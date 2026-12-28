@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { MessageResponse } from '@zed/shared';
+import { BillUse } from '../scheme-verification/bill-used';
 
 export type NeftList = 'new' | 'approved' | 'rejected';
 
@@ -56,6 +57,9 @@ export interface NeftTransaction {
   SchemeName?: string | null;
   ApprovedAmount?: number | string | null;
   ClaimDetails?: string[] | null;
+  /** 2026-12-29: the unit's other claims with the same bill number: per ClaimDetails line, or of an old row's InvoiceNo. */
+  ClaimDetailUses?: BillUse[][] | null;
+  BillUsedIn?: BillUse[] | null;
 }
 
 export interface NeftApproval {

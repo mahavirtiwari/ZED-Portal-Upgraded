@@ -87,6 +87,26 @@ describe('SchemeVerifyPage', () => {
     expect(button('Send for correction (round 1 of 2)').disabled).toBe(true);
   });
 
+  it('shows at the bill number where else the bill was used, without stopping the check', async () => {
+    await open();
+    const d = detail({ docCheck: { status: 'Yes', remarks: null } });
+    const fields = d.sections[0].items[0].fields as unknown as Record<string, unknown>[];
+    fields.push({ key: 'invoice_no', label: 'Invoice/Bill No.', type: 'text', value: 'INV-7', files: [], path: null, isClaim: false, check: null,
+      usedIn: [{ applicationId: 41, certificateNo: 'QMS-9', billDate: '2026-11-05', amount: 40000 }, { applicationId: 12, certificateNo: 'QMS-1', billDate: null, amount: null }] });
+    http.expectOne('/api/staff/scheme-verification/assessor/900').flush(d);
+    await settle();
+
+    const notes = [...el.querySelectorAll('zed-bill-used')];
+    expect(notes.length).toBe(1);
+    expect(text(notes[0].closest('tr')!.previousElementSibling!.querySelector('th')!)).toBe('Invoice/Bill No.');
+    expect([...notes[0].querySelectorAll('.bu')].map(text)).toEqual([
+      'This bill number was also used in application no. 41 (certificate no. QMS-9).Bill date: 05 Nov 2026Amount: Rs. 40,000',
+      'This bill number was also used in application no. 12 (certificate no. QMS-1).',
+    ]);
+    // Information only: the choices to check are the same as without it.
+    expect(el.querySelectorAll('input[type="radio"]').length).toBe(4);
+  });
+
   it('marks a document not valid with a remark, saves it and sends the application for correction', async () => {
     await open();
     http.expectOne('/api/staff/scheme-verification/assessor/900').flush(detail());

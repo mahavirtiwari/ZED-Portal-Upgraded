@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
+import { BillUse, BillUsed } from '../scheme-verification/bill-used';
 import { NeftApi, NeftList, NeftTransaction } from './neft.api';
 import { TuApi } from '../consultancy/technology/tu.api';
 import { PagedView, PagerComponent } from '../pager';
@@ -53,7 +54,7 @@ function today(): string {
  */
 @Component({
   selector: 'zed-staff-neft-transactions',
-  imports: [FormsModule, NgTemplateOutlet, RouterLink, PagerComponent, PortalSwitchComponent, PageHead, ListCounts, RowMenu, TextPipe],
+  imports: [FormsModule, NgTemplateOutlet, RouterLink, PagerComponent, PortalSwitchComponent, PageHead, ListCounts, RowMenu, TextPipe, BillUsed],
   host: { class: 'list-v2 d-block' },
   templateUrl: './neft-transactions.html',
   styles: `
@@ -70,6 +71,10 @@ function today(): string {
     .cell-lines > * + * { margin-top: 4px; }
     .comments { white-space: pre-wrap; min-width: 180px; }
     /* 2026-11-27: the scheme's name wraps in the ZED ID column (the table was wider than its card). */
+    /* The notice stays in view while the wide table is scrolled sideways. */
+    .nf-used > td { padding-top: 0; }
+    .nf-used-in { position: sticky; left: 14px; width: fit-content; max-width: min(100%, calc(100vw - 72px)); }
+    .nf-used-in zed-bill-used + strong { display: block; margin-top: 10px; }
     .chip.nf-scheme { white-space: normal; text-align: left; line-height: 1.25; }
   `,
 })
@@ -178,6 +183,12 @@ export class NeftTransactionsPage {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** 2026-12-29: the row's bills with the unit's other claims that used them ("Invoice/Bill No.: 42", or an old row's Invoice No.). */
+  protected usedBills(t: NeftTransaction): { bill: string; uses: BillUse[] }[] {
+    const old = t.BillUsedIn?.length ? [{ bill: t.InvoiceNo ?? '', uses: t.BillUsedIn }] : [];
+    return [...old, ...(t.ClaimDetailUses ?? []).map((uses, i) => ({ bill: t.ClaimDetails?.[i] ?? '', uses }))].filter((b) => b.uses.length);
   }
 
   /** 2026-11-27: the payment receipt date as a date ("27-11-2026"); the database's datetime came as "2026-11-27T00:00:00". Text kept as stored. */

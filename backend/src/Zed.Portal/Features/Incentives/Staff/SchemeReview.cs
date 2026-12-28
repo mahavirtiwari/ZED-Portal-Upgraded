@@ -171,7 +171,11 @@ public static class SchemeReview
     public sealed record Person(string UserId, string? Name);
     public sealed record FileItem(string Name, string Url, bool IsPdf);
     public sealed record Check(string Status, string? Remarks, int Round, string? By, DateTime? On);
-    public sealed record Field(string Key, string Label, string Type, string? Value, IReadOnlyList<FileItem> Files, string? Path, bool IsClaim, Check? Check);
+    public sealed record Field(string Key, string Label, string Type, string? Value, IReadOnlyList<FileItem> Files, string? Path, bool IsClaim, Check? Check)
+    {
+        /// <summary>2026-12-29: the unit's other claims with this bill number (<see cref="Staff.BillUses"/>), null when none.</summary>
+        public IReadOnlyList<BillUse>? UsedIn { get; init; }
+    }
     public sealed record Item(int Index, string? Pick, string? PickName, IReadOnlyList<Field> Fields);
     public sealed record Section(string Key, string Title, bool Repeating, IReadOnlyList<Item> Items);
     public sealed record Totals(decimal Claimed, decimal Verified, decimal Eligible, decimal? SharePercent, decimal? MaxAmount);
@@ -310,6 +314,9 @@ public static class SchemeReview
         FileItem File(string name) => new(name, $"{fileBase}/{c.Id}/files/{Uri.EscapeDataString(name)}", SchemeUploads.IsPdf(name));
         Check? CheckOf(string path) => checks.TryGetValue(path, out var x) ? new Check(x.Status, x.Remarks, x.Round, x.By, x.On) : null;
 
+        // 2026-12-29 (the user): the same bill for another certificate is accepted; the staff see at the bill where else it was used.
+        var bills = BillUses.Asked(def) ? await BillUses.ReadAsync(db, [c.ZedId], log, ct) : BillUses.None;
+
         var sections = new List<Section>();
         var known = new HashSet<string>(StringComparer.Ordinal);
         foreach (var s in def?.Form.Sections ?? [])
@@ -326,7 +333,10 @@ public static class SchemeReview
                     var path = PathOf(s.Key, i, f.Key);
                     var files = IsFile(f.Type) ? FilesOf(value).Select(File).ToList() : [];
                     return new Field(f.Key, f.Label, f.Type, IsFile(f.Type) ? null : Display(value), files,
-                        checkable.Contains(path) ? path : null, f.IsClaim, CheckOf(path));
+                        checkable.Contains(path) ? path : null, f.IsClaim, CheckOf(path))
+                    {
+                        UsedIn = f.Unique && f.UniqueWith is not null && bills.Of(def, c.ZedId, c.Id, f.Key, value) is { Count: > 0 } uses ? uses : null,
+                    };
                 }).ToList();
                 shown.Add(new Item(i, items[i].Pick, items[i].PickName, fields));
             }

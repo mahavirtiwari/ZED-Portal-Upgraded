@@ -55,6 +55,17 @@ describe('FaVerificationPage', () => {
 
   afterEach(() => http.verify());
 
+  it('shows at the invoice number where else the bill was used', async () => {
+    await create(StaffRole.DesktopAssessor);
+    http.expectOne(base).flush([app({ billUsedIn: [{ applicationId: 41, certificateNo: 'QMS-9', billDate: '05/11/2025', amount: 125000 }] })]);
+    await settle();
+    const notes = el.querySelectorAll('zed-bill-used');
+    expect(notes.length).toBe(1);
+    expect(notes[0].closest('tr')!.previousElementSibling!.querySelector('td')!.textContent).toBe('Invoice/Bill No.');
+    expect(notes[0].textContent).toContain('Bill date: 05/11/2025');
+    expect(notes[0].textContent).toContain('Amount: Rs. 1,25,000');
+  });
+
   it('shows documents through the API and offers validation only after a document is opened', async () => {
     await create(StaffRole.DesktopAssessor);
     http.expectOne(base).flush([app()]);

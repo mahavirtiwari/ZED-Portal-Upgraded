@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { MessageResponse } from '@zed/shared';
+import { BillUse } from '../scheme-verification/bill-used';
 
 /** FinancialAssistance.VerificationStatus. */
 export const FaStatus = { New: 1, InProgress: 2, Qc: 3, Approved: 4, Rejected: 5, Reimbursed: 6 } as const;
@@ -86,6 +87,8 @@ export interface FaApplication {
   canValidate: boolean;
   canDecide: boolean;
   canEditAccount: boolean;
+  /** 2026-12-29: the unit's other claims with this bill number. */
+  billUsedIn?: BillUse[] | null;
 }
 
 export interface FaValidation {

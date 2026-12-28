@@ -9,6 +9,7 @@ import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { ContentTextComponent } from '../../content/content-text';
 import { StaffRole } from '../staff-menu';
+import { BillUsed } from '../scheme-verification/bill-used';
 import { FaAccount, FaApi, FaApplication, FaDocument, FaStatus } from './fa.api';
 import { TextPipe, t } from '../../content/page-text';
 
@@ -97,7 +98,7 @@ interface DecisionForm {
  */
 @Component({
   selector: 'zed-staff-fa-verification',
-  imports: [FormsModule, RouterLink, NgTemplateOutlet, ContentTextComponent, PageHead, TextPipe],
+  imports: [FormsModule, RouterLink, NgTemplateOutlet, ContentTextComponent, PageHead, TextPipe, BillUsed],
   templateUrl: './fa-verification.html',
   styles: `
     .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
@@ -107,6 +108,7 @@ interface DecisionForm {
     .details td { font-size: 14px; }
     .w-50 { width: 50%; color: #3b4b4c; }
     .w-30 { width: 30%; }
+    .bu-cell { padding-top: 0; }
     .doc-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
     .doc-status { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
     .doc-status .remarks { word-break: break-word; }
