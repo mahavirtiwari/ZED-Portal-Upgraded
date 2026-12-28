@@ -118,7 +118,7 @@ public sealed class SchemeCoreTests
         Assert.Contains("listed twice", SchemeRules.Problem(fa with { Grading = fa.Grading with { SizeAdditional = [new("Micro", 1), new("Micro", 2)] } }, Levels));
     }
 
-    // 2026-12-29 (the user's rule 5): the share is what the Admin set; an additional share by special category only while switched on.
+    // 2026-12-29 (the user's rule 5): the share is what the Admin set; an additional share only for a special category the Admin entered one for.
     private static readonly SchemeGrading Flat75 = new()
     {
         Mode = SchemeRules.BySize, Rows = [new("Micro", 75, 300000), new("Small", 75, 300000), new("Medium", 75, 300000)],
@@ -130,16 +130,16 @@ public sealed class SchemeCoreTests
         foreach (var size in SchemeRules.Sizes)
             foreach (var category in SchemeRules.Categories.Keys.Append(0))
                 Assert.Equal((75m, 300000m), Pair(Grade(Flat75, "Gold", Unit() with { Size = size, Categories = [category] })));
-        // Saved percentages count only while the switch is on.
-        var saved = Flat75 with { CategoryAdditional = [new(2, 10)] };
-        Assert.Equal(75m, Grade(saved, "Gold", Unit() with { Categories = [2] })!.SharePercent);
-        Assert.Equal("75% of the cost (max. Rs. 3,00,000/-)", CardAmounts.FromGrading(saved));
+        // Blank and 0 are the same: nothing added.
+        var zero = Flat75 with { CategoryAdditional = [new(2, 0)] };
+        Assert.Equal(75m, Grade(zero, "Gold", Unit() with { Categories = [2] })!.SharePercent);
+        Assert.Equal("75% of the cost (max. Rs. 3,00,000/-)", CardAmounts.FromGrading(zero));
     }
 
     [Fact]
     public void The_special_category_extra_goes_to_that_category_only_the_highest_one_counts_and_100_and_the_maximum_hold()
     {
-        var on = Flat75 with { CategoryExtraOn = true, CategoryAdditional = [new(2, 10), new(1, 5), new(8, 40)] };
+        var on = Flat75 with { CategoryAdditional = [new(2, 10), new(1, 5), new(8, 40)] };
         decimal Of(params int[] categories) => Grade(on, "Gold", Unit() with { Categories = categories })!.SharePercent;
         Assert.Equal((75m, 85m, 75m), (Of(), Of(2), Of(3)));
         Assert.Equal(85m, Of(1, 2));                       // the highest one, not 75 + 5 + 10
@@ -152,19 +152,19 @@ public sealed class SchemeCoreTests
         var byLevel = new SchemeGrading
         {
             Mode = SchemeRules.ByLevel, Rows = [new("Bronze", 75, 50000)], SizeAdditional = [new("Micro", 5)],
-            CategoryExtraOn = true, CategoryAdditional = [new(3, 10)],
+            CategoryAdditional = [new(3, 10)],
         };
         Assert.Equal((90m, 50000m), Pair(Grade(byLevel, "Bronze", Unit() with { Categories = [3] })));
         Assert.Equal(85m, Grade(byLevel, "Bronze", Unit() with { Size = "Small", Categories = [3] })!.SharePercent);
-        Assert.Equal("Up to 80% of the cost (max. Rs. 50,000/-)", CardAmounts.FromGrading(byLevel with { CategoryExtraOn = false }));
+        Assert.Equal("Up to 80% of the cost (max. Rs. 50,000/-)", CardAmounts.FromGrading(byLevel with { CategoryAdditional = [] }));
     }
 
     [Fact]
     public void The_special_category_extra_is_checked_and_stored()
     {
         var tu = SchemeTemplates.TechnologyUpgradation();
-        Assert.False(tu.Grading.CategoryExtraOn);
-        SchemeDefinition With(params CategoryShare[] rows) => tu with { Grading = tu.Grading with { CategoryExtraOn = true, CategoryAdditional = rows } };
+        Assert.Empty(tu.Grading.CategoryAdditional);
+        SchemeDefinition With(params CategoryShare[] rows) => tu with { Grading = tu.Grading with { CategoryAdditional = rows } };
         Assert.Null(SchemeRules.Problem(With(new(2, 10), new(8, 7.5m)), Levels));
         Assert.Contains("unknown special category 9", SchemeRules.Problem(With(new CategoryShare(9, 10)), Levels));
         Assert.Contains("unknown special category 0", SchemeRules.Problem(With(new CategoryShare(0, 10)), Levels));
@@ -172,7 +172,7 @@ public sealed class SchemeCoreTests
         Assert.Contains("2 decimals", SchemeRules.Problem(With(new CategoryShare(2, 1.234m)), Levels));
         Assert.Contains("listed twice", SchemeRules.Problem(With(new(2, 1), new(2, 2)), Levels));
         var back = SchemeRules.Parse(SchemeRules.Serialize(With(new CategoryShare(2, 10))))!.Grading;
-        Assert.Equal((true, 2, 10m), (back.CategoryExtraOn, back.CategoryAdditional[0].Category, back.CategoryAdditional[0].AdditionalPercent));
+        Assert.Equal((2, 10m), (back.CategoryAdditional[0].Category, back.CategoryAdditional[0].AdditionalPercent));
         Assert.Equal(Zed.Portal.Features.Staff.Fees.SubsidySwitchController.Categories.Keys.Order(), SchemeRules.Categories.Keys.Order());
     }
 

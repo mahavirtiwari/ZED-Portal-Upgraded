@@ -37,7 +37,7 @@ export function normalise(d: SchemeDefinition): SchemeDefinition {
     card: { title: '', icon: 'star', ...(d.card as Partial<SchemeDefinition['card']> | undefined) },
     activation: { mode: d.activation?.mode ?? 'Levels', levels: [...(d.activation?.levels ?? [])] },
     grading: { mode: d.grading?.mode ?? 'Level', rows: (d.grading?.rows ?? []).map((r) => ({ ...r })), sizeAdditional: (d.grading?.sizeAdditional ?? []).map((a) => ({ ...a })),
-      categoryExtraOn: d.grading?.categoryExtraOn === true, categoryAdditional: (d.grading?.categoryAdditional ?? []).map((a) => ({ ...a })) },
+      categoryAdditional: (d.grading?.categoryAdditional ?? []).map((a) => ({ ...a })) },
     form: {
       blocks: { disclaimer: true, instructions: true, unitConfirm: true, bankAccount: true, declaration: true, ...(d.form?.blocks as Partial<SchemeDefinition['form']['blocks']> | undefined) },
       sections: (d.form?.sections ?? []).map((s) => ({
@@ -208,6 +208,13 @@ export class SchemeEditorPage implements HasUnsavedChanges {
 
   // ----- Grading: the additional share by enterprise size (2026-11-24) -----
 
+  /** 2026-12-29 (the user: "the additional benefit is not for the sizes"): offered only for a scheme that already has one, so it is seen and can be emptied. */
+  protected readonly hasSizeExtra = signal(false);
+
+  private checkSizeExtra(d: SchemeDefinition): void {
+    this.hasSizeExtra.set((d.grading.sizeAdditional ?? []).some((a) => (a.additionalPercent ?? 0) > 0));
+  }
+
   /** The additional share (%) of a size; null while its box is empty. */
   protected sizeShare(d: SchemeDefinition, size: string): number | null {
     return (d.grading.sizeAdditional ?? []).find((a) => a.size === size)?.additionalPercent ?? null;
@@ -224,7 +231,7 @@ export class SchemeEditorPage implements HasUnsavedChanges {
     return Math.min(100, (base ?? 0) + extra);
   }
 
-  // ----- Grading: the additional share by special category (2026-12-29), off unless the Admin switches it on -----
+  // ----- Grading: the additional share by special category (2026-12-29); blank = 0 -----
 
   protected readonly categories = CATEGORY_ORDER.filter((c) => c > 0);
   protected readonly categoryLabel = categoryName;
@@ -236,11 +243,6 @@ export class SchemeEditorPage implements HasUnsavedChanges {
     return d.code.toUpperCase() === this.tuCode().toUpperCase();
   }
 
-  protected setCategoryExtra(d: SchemeDefinition, on: boolean): void {
-    d.grading.categoryExtraOn = on;
-    if (on) void this.loadOffCategories();
-  }
-
   protected categoryShare(d: SchemeDefinition, category: number): number | null {
     return (d.grading.categoryAdditional ?? []).find((a) => a.category === category)?.additionalPercent ?? null;
   }
@@ -250,9 +252,9 @@ export class SchemeEditorPage implements HasUnsavedChanges {
     d.grading.categoryAdditional = value == null ? rest : [...rest, { category, additionalPercent: value }].sort((a, b) => a.category - b.category);
   }
 
-  /** What a unit of the category gets on top: 0 while the switch is off or the category is off in Master → Payments. */
+  /** What a unit of the category gets on top: 0 while its box is empty or the category is off in Master → Payments. */
   protected categoryExtra(d: SchemeDefinition, category: number): number {
-    return d.grading.categoryExtraOn && !this.offCategories().includes(category) ? this.categoryShare(d, category) ?? 0 : 0;
+    return !this.offCategories().includes(category) ? this.categoryShare(d, category) ?? 0 : 0;
   }
 
   /** The first row's share with a category's additional share, at most 100. */
@@ -572,6 +574,7 @@ export class SchemeEditorPage implements HasUnsavedChanges {
       this.success.set((await firstValueFrom(this.api.save(body))).message);
       this.fresh = new WeakSet<object>();
       this.saved = this.snapshot(d);
+      this.checkSizeExtra(d);
     } catch (err) {
       const message = apiErrorMessage(err);
       this.error.set(message);
@@ -591,7 +594,8 @@ export class SchemeEditorPage implements HasUnsavedChanges {
       const def = normalise(d);
       this.def.set(def);
       this.saved = this.snapshot(def);
-      if (def.grading.categoryExtraOn) void this.loadOffCategories();
+      this.checkSizeExtra(def);
+      void this.loadOffCategories();
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {

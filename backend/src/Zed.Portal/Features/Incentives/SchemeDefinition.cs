@@ -69,18 +69,15 @@ public sealed record SchemeGrading
     /// <summary>
     /// 2026-11-24 (the user: "additional subsidy based on enterprise size ... Micro 80 + 10"): by level only, the share added
     /// on top of the level's share for a unit of that size (Micro, Small, Medium; at most 100% in all). The maximum stays the
-    /// level's. Empty (or 0) = no additional share, as before.
+    /// level's. Empty (or 0) = no additional share. 2026-12-29: the additional benefit is by special category
+    /// (<see cref="CategoryAdditional"/>); the page offers this one only for a scheme that already has it, until the Admin empties it.
     /// </summary>
     public IReadOnlyList<SizeShare> SizeAdditional { get; init; } = [];
     /// <summary>
-    /// 2026-12-29 (the user: "if I have set 75% throughout it will be only 75% ... in future if there is additional benefit on and
-    /// above the normal, you have to keep the provision"): the additional share by special category is given only while this is on.
-    /// Off (the default): every unit gets the row's share, whatever its category. The percentages stay saved while it is off.
-    /// </summary>
-    public bool CategoryExtraOn { get; init; }
-    /// <summary>
-    /// The share added on top for a unit of a special category (the fee's categories, 1-8), by level and by size alike. A unit of
-    /// more than one category gets the highest one only, never their sum (as the fee's subsidy, dbo.FN_V4_SUBSIDY_CATEGORY); at
+    /// 2026-12-29 (the user: "the additional benefit is not for the sizes ... the additional categories like during the certification
+    /// subsidy ... if not there, it will be blank and it will be considered as 0"): the share added on top for a unit of a special
+    /// category (the fee's categories, 1-8), by level and by size alike. Empty (the default) = every unit gets the row's share. A unit
+    /// of more than one category gets the highest one only, never their sum (as the fee's subsidy, dbo.FN_V4_SUBSIDY_CATEGORY); at
     /// most 100% in all; the maximum stays the row's.
     /// </summary>
     public IReadOnlyList<CategoryShare> CategoryAdditional { get; init; } = [];

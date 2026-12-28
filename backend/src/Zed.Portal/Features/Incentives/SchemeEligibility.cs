@@ -272,8 +272,8 @@ public static class SchemeEligibility
 
     /// <summary>
     /// The grade of a claim: the row of its level (or "All"), or of the unit's enterprise size: exactly the share the Admin set.
-    /// By level, the additional share of the unit's size (2026-11-24) is added; by level and by size, while the Admin has it on,
-    /// the additional share of its special category (2026-12-29). At most 100% in all; the maximum stays the row's.
+    /// By level, the additional share of the unit's size (2026-11-24) is added; by level and by size
+    /// the additional share the Admin entered for its special category (2026-12-29; blank = 0). At most 100% in all; the maximum stays the row's.
     /// </summary>
     public static SchemeGrade? Grade(SchemeGrading? grading, string level, UnitFacts unit)
     {
@@ -290,10 +290,9 @@ public static class SchemeEligibility
     public static decimal AdditionalShare(SchemeGrading grading, string? size) =>
         size is null ? 0m : (grading.SizeAdditional ?? []).FirstOrDefault(a => string.Equals(a.Size, size, StringComparison.OrdinalIgnoreCase))?.AdditionalPercent ?? 0m;
 
-    /// <summary>The additional share (%) for a unit's special categories: the highest one, never their sum; 0 while the Admin has it off.</summary>
+    /// <summary>The additional share (%) for a unit's special categories: the highest one, never their sum; 0 when none is entered.</summary>
     public static decimal CategoryShare(SchemeGrading grading, IReadOnlyList<int> categories) =>
-        !grading.CategoryExtraOn ? 0m
-            : (grading.CategoryAdditional ?? []).Where(c => categories.Contains(c.Category)).Select(c => c.AdditionalPercent).DefaultIfEmpty(0m).Max();
+        (grading.CategoryAdditional ?? []).Where(c => categories.Contains(c.Category)).Select(c => c.AdditionalPercent).DefaultIfEmpty(0m).Max();
 
     private static IReadOnlyList<int> ParseCategories(string? list) =>
         (list ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

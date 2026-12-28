@@ -531,7 +531,7 @@ public sealed class SchemeVerificationTests : IDisposable
     {
         _app["FormAnswers"] = Answers(a1, a2);
         // 2026-12-29: the Admin changed the share, the maximum and the special category extra after it was submitted: it keeps its own.
-        _grading = new() { Mode = SchemeRules.ByLevel, Rows = [new("Bronze", 90, 900000)], CategoryExtraOn = true, CategoryAdditional = [new(1, 10), new(2, 10)] };
+        _grading = new() { Mode = SchemeRules.ByLevel, Rows = [new("Bronze", 90, 900000)], CategoryAdditional = [new(1, 10), new(2, 10)] };
         At("Verifying", "AGENCY1", "DA1", accepted: true);
         var da = await SignIn("DA1");
         (await da.PutAsJsonAsync("/api/staff/scheme-verification/assessor/900/checks", new { checks = new[] { new { path = "items/0/amount", status = "Yes", remarks = (string?)null } } })).EnsureSuccessStatusCode();

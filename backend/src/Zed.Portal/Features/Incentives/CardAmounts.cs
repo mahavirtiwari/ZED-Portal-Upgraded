@@ -20,7 +20,7 @@ public static class CardAmounts
         if (rows.Count == 0) return null;
         // 2026-12-29: every share a unit can get (an extra for one size or one special category is not everyone's share: "Up to").
         var sizes = grading!.Mode == SchemeRules.ByLevel ? SchemeRules.Sizes.Select(z => SchemeEligibility.AdditionalShare(grading, z)).ToList() : [0m];
-        List<decimal> categories = [0m, .. grading.CategoryExtraOn ? (grading.CategoryAdditional ?? []).Select(c => c.AdditionalPercent) : []];
+        List<decimal> categories = [0m, .. (grading.CategoryAdditional ?? []).Select(c => c.AdditionalPercent)];
         var shares = rows.SelectMany(r => sizes.SelectMany(z => categories.Select(c => Math.Min(100, r.SharePercent + z + c)))).Distinct().ToList();
         var caps = rows.Select(r => r.MaxAmount).Distinct().ToList();
         var share = Pct(shares.Max());

@@ -65,6 +65,8 @@ describe('SchemeEditorPage', () => {
     http.expectOne(url).flush(meta);
     http.expectOne(`${url}/FA_STATE`).flush(definition());
     await settle();
+    http.expectOne('/api/staff/fees/subsidy-switches').flush({ ready: true, off: [{ category: 8, reason: 'x', by: null, on: null }] });
+    await settle();
   });
 
   afterEach(() => http.verify());
@@ -231,8 +233,12 @@ describe('SchemeEditorPage', () => {
   });
 
   // 2026-11-24 (the user: "Micro 80 + 10"): the additional share by enterprise size, on top of the level's share.
-  it('adds an additional share by enterprise size, shows the totals and works out a claim', async () => {
+  // 2026-12-29 (the user: "the additional benefit is not for the sizes"): only for a scheme that already has one, until it is emptied.
+  it('offers the additional share by enterprise size only to a scheme that already has it, until it is emptied', async () => {
     await tab('grading');
+    expect(el.querySelector('#se-size-extra')).toBeNull();
+    (fixture.componentInstance as unknown as { hasSizeExtra: { set(v: boolean): void } }).hasSizeExtra.set(true);
+    await settle();
     type('#se-size-Micro', '10');
     type('#se-size-Small', '5');
     await settle();
@@ -250,26 +256,26 @@ describe('SchemeEditorPage', () => {
     expect(put.request.body.grading.sizeAdditional).toEqual([{ size: 'Micro', additionalPercent: 10 }, { size: 'Small', additionalPercent: 5 }]);
     put.flush({ message: 'Scheme saved.' });
     await settle();
-    // By enterprise size has no additional share.
-    (el.querySelector('[data-grading="Size"]') as HTMLButtonElement).click();
+    expect(el.querySelector('#se-size-extra')).not.toBeNull();
+    type('#se-size-Micro', '');
+    type('#se-size-Small', '');
+    await settle();
+    (el.querySelector('#se-save') as HTMLButtonElement).click();
+    await settle();
+    const emptied = http.expectOne((r) => r.method === 'PUT');
+    expect(emptied.request.body.grading.sizeAdditional).toEqual([]);
+    emptied.flush({ message: 'Scheme saved.' });
     await settle();
     expect(el.querySelector('#se-size-extra')).toBeNull();
   });
 
-  // 2026-12-29 (the user's rule 5): 75% is 75% for everyone; the extra by special category is a switch, off by default.
-  it('keeps the additional share by special category off until the Admin switches it on', async () => {
+  // 2026-12-29 (the user's rule 5): 75% is 75% for everyone; the special categories are always listed, blank = 0.
+  it('lists the special categories, blank as 0, and adds what the Admin enters', async () => {
     await tab('grading');
-    expect((el.querySelector('#se-category-on') as HTMLInputElement).checked).toBe(false);
-    expect(el.querySelector('#se-category-extra')!.textContent).toContain('exactly the share set in this step');
-    expect(el.querySelector('#se-category-extra table')).toBeNull();
-    expect(el.querySelector('#se-try-category')).toBeNull();
     expect(el.querySelector('#se-tu-note')).toBeNull();
-
-    (el.querySelector('#se-category-on') as HTMLInputElement).click();
-    await settle();
-    http.expectOne('/api/staff/fees/subsidy-switches').flush({ ready: true, off: [{ category: 8, reason: 'x', by: null, on: null }] });
-    await settle();
     expect(el.querySelectorAll('#se-category-extra tbody tr').length).toBe(8);
+    expect([...el.querySelectorAll('#se-category-extra tbody input')].every((i) => (i as HTMLInputElement).value === '')).toBe(true);
+    expect([...el.querySelectorAll('#se-category-extra .sg-total')].every((x) => x.textContent!.trim() === '75%')).toBe(true);
     type('#se-category-2', '10');
     type('#se-category-8', '20');
     await settle();
@@ -299,7 +305,6 @@ describe('SchemeEditorPage', () => {
     (el.querySelector('#se-save') as HTMLButtonElement).click();
     await settle();
     const put = http.expectOne((r) => r.method === 'PUT');
-    expect(put.request.body.grading.categoryExtraOn).toBe(true);
     expect(put.request.body.grading.categoryAdditional).toEqual([{ category: 2, additionalPercent: 10 }, { category: 8, additionalPercent: 20 }]);
     put.flush({ message: 'Scheme saved.' });
     await settle();
@@ -309,10 +314,10 @@ describe('SchemeEditorPage', () => {
     expect(el.querySelector('#se-category-extra')).not.toBeNull();
   });
 
-  it('sums up the additional share by special category only while it is on', () => {
-    const grading = { mode: 'Size' as const, rows: [{ key: 'Micro', sharePercent: 75, maxAmount: 300000 }], categoryAdditional: [{ category: 2, additionalPercent: 10 }] };
+  it('sums up the additional share by special category only when one is entered', () => {
+    const grading = { mode: 'Size' as const, rows: [{ key: 'Micro', sharePercent: 75, maxAmount: 300000 }] };
     expect(gradingSummary(grading, [])).toEqual(['Micro: 75% up to ₹3,00,000']);
-    expect(gradingSummary({ ...grading, categoryExtraOn: true }, [])[1]).toBe('+ up to 10% for special categories');
+    expect(gradingSummary({ ...grading, categoryAdditional: [{ category: 2, additionalPercent: 10 }] }, [])[1]).toBe('+ up to 10% for special categories');
   });
 
   it('reads and writes the date limits', () => {
@@ -339,7 +344,7 @@ describe('SchemeEditorPage: Financial Assistance', () => {
     http.expectOne('/api/staff/settings/schemes').flush({ schemes: [], templates: ['FA', 'TU'], sizes: ['Micro', 'Small', 'Medium'], levels: [{ code: 'Bronze', name: 'Bronze' }] });
     http.expectOne('/api/staff/settings/schemes/FA').flush({
       code: 'FA', name: 'Financial Assistance', active: true, orderNo: 1, card: { title: 'Financial Assistance', icon: 'rupee' },
-      activation: { mode: 'Levels', levels: ['Bronze'] }, grading: { mode: 'Level', rows: [{ key: 'Bronze', sharePercent: 75, maxAmount: 50000 }] },
+      activation: { mode: 'Levels', levels: ['Bronze'] }, grading: { mode: 'Level', rows: [{ key: 'Bronze', sharePercent: 75, maxAmount: 50000 }], sizeAdditional: [{ size: 'Micro', additionalPercent: 5 }] },
       form: { blocks: { disclaimer: true, instructions: true, unitConfirm: true, bankAccount: true, declaration: true }, sections: [], rules: [] },
       verification: { flow: 'Desktop', correctionRounds: 2, correctionDays: 30, autoAllot: true },
     });
@@ -350,6 +355,13 @@ describe('SchemeEditorPage: Financial Assistance', () => {
     expect(el.querySelector('[data-mode="Handholding"]')).toBeNull();
     expect(el.querySelector('[data-level="Bronze"]')).not.toBeNull();
     expect(el.querySelector('#se-fa-note')!.textContent).toContain('dashboard card');
+    // 2026-12-29: this scheme already has an extra by size: its box stays, so it is seen and can be emptied.
+    (el.querySelector('[data-tab="grading"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('#se-size-extra')).not.toBeNull();
+    http.expectOne('/api/staff/fees/subsidy-switches').flush({ ready: true, off: [] });
     http.verify();
   });
 });

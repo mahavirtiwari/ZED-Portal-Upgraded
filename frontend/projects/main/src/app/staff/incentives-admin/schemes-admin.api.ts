@@ -29,9 +29,9 @@ export interface SchemeActivation { mode: ActivationMode; levels: string[] }
 export interface SchemeGrade { key: string; sharePercent: number; maxAmount: number }
 /** 2026-11-24: by level, the share added on top of the level's share for a unit of that size (at most 100%; the maximum stays the level's). */
 export interface SizeShare { size: string; additionalPercent: number }
-/** 2026-12-29: the share added for a unit of a special category (1-8, as the fee's), only while categoryExtraOn; the highest one counts. */
+/** 2026-12-29: the share added for a unit of a special category (1-8, as the fee's); none = 0; the highest one counts. */
 export interface CategoryShare { category: number; additionalPercent: number }
-export interface SchemeGrading { mode: GradingMode; rows: SchemeGrade[]; sizeAdditional?: SizeShare[]; categoryExtraOn?: boolean; categoryAdditional?: CategoryShare[] }
+export interface SchemeGrading { mode: GradingMode; rows: SchemeGrade[]; sizeAdditional?: SizeShare[]; categoryAdditional?: CategoryShare[] }
 export interface SchemeBlocks { disclaimer: boolean; instructions: boolean; unitConfirm: boolean; bankAccount: boolean; declaration: boolean }
 export interface PickSource { kind: PickKind; label: string; options: string[]; sectorFilter: boolean; noRepeat: boolean }
 
@@ -136,9 +136,9 @@ export function gradingSummary(g: SchemeGrading, levels: readonly LevelOption[])
   return [...shareSummary(g, levels), ...(top > 0 && g.rows.length ? [t('staff.incentivesAdmin.grading.summaryCategory', '+ up to {share}% for special categories', { share: top })] : [])];
 }
 
-/** 2026-12-29: the highest additional share of a special category; 0 while the Admin has it switched off. */
+/** 2026-12-29: the highest additional share of a special category; 0 when none is entered. */
 export function topCategoryExtra(g: SchemeGrading): number {
-  return g.categoryExtraOn ? Math.max(0, ...(g.categoryAdditional ?? []).map((a) => a.additionalPercent ?? 0)) : 0;
+  return Math.max(0, ...(g.categoryAdditional ?? []).map((a) => a.additionalPercent ?? 0));
 }
 
 function shareSummary(g: SchemeGrading, levels: readonly LevelOption[]): string[] {

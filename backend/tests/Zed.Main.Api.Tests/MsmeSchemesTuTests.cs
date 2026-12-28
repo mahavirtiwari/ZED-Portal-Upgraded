@@ -142,7 +142,7 @@ public sealed class MsmeSchemesTuTests : IDisposable
             return (t.GetProperty("eligibleSubsidyPer").GetDecimal(), t.GetProperty("details").GetProperty("EligibleAmount").GetString(), j.GetProperty("eligibleTotal").GetDecimal());
         }
         Assert.Equal((75m, "375000", 300000m), await Shown());       // a woman-owned unit: nothing added
-        _grading = _grading with { CategoryExtraOn = true, CategoryAdditional = [new(2, 5)], Rows = [new("Micro", 75, 450000), .. _grading.Rows.Skip(1)] };
+        _grading = _grading with { CategoryAdditional = [new(2, 5)], Rows = [new("Micro", 75, 450000), .. _grading.Rows.Skip(1)] };
         Assert.Equal((80m, "400000", 400000m), await Shown());       // the Admin's extra and the Admin's maximum
         _categories = null;
         Assert.Equal((75m, "375000", 375000m), await Shown());

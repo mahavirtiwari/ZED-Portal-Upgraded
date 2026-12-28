@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14052,
+  "count": 14051,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -89732,19 +89732,7 @@
     },
     {
       "key": "staff.incentivesAdmin.editor.grading.categoryHelp",
-      "standard": "Added on top of the share, at most 100% in all; the maximum stays the same. A unit that fits more than one category gets the highest one only, they are not added together. New applications only: a submitted application keeps its share.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "incentivesAdmin",
-      "pageName": "Incentives admin",
-      "placeholders": [],
-      "files": [
-        "staff/incentives-admin/scheme-editor.html"
-      ]
-    },
-    {
-      "key": "staff.incentivesAdmin.editor.grading.categoryOff",
-      "standard": "Off: every unit gets exactly the share set in this step, whatever its category.",
+      "standard": "Blank means 0: the unit gets the normal share. What you enter is added to the normal share, at most 100% in all; the maximum stays the same. A unit that fits more than one category gets the highest one only. New applications only.",
       "kind": "note",
       "portal": "staff",
       "page": "incentivesAdmin",
@@ -91999,7 +91987,6 @@
       "pageName": "Incentives admin",
       "placeholders": [],
       "files": [
-        "staff/incentives-admin/scheme-editor.html",
         "staff/incentives-admin/schemes-list.ts"
       ]
     },
@@ -92012,7 +91999,6 @@
       "pageName": "Incentives admin",
       "placeholders": [],
       "files": [
-        "staff/incentives-admin/scheme-editor.html",
         "staff/incentives-admin/schemes-list.ts"
       ]
     },

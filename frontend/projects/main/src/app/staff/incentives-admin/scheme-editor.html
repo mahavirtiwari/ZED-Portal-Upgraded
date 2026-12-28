@@ -125,7 +125,7 @@
       @if (isTu(d)) {
         <p class="sg-tu" id="se-tu-note">{{ 'This share and maximum are used for every Technology Upgradation application: applied for directly, or after the consultant\'s recommendation in Handholding.' | t: 'staff.incentivesAdmin.editor.grading.tuNote' }}</p>
       }
-      <div class="sg-grid" [class.by-level]="d.grading.mode === 'Level'">
+      <div class="sg-grid">
         <div class="sg-box">
           <h5 class="se-h">{{ d.grading.mode === 'Size' ? ('Share by enterprise size' | t: 'staff.incentivesAdmin.editor.grading.sizeTitle') : ('Base share by level' | t: 'staff.incentivesAdmin.editor.grading.levelTitle') }}</h5>
           <div class="table-responsive">
@@ -156,7 +156,29 @@
           </div>
           <button type="button" class="btn btn-outline-primary btn-sm" id="se-add-grade" [disabled]="!freeKeys(d).length" (click)="addGrade(d)">{{ '+ Add row' | t: 'staff.incentivesAdmin.editor.grading.addButton' }}</button>
         </div>
-        @if (d.grading.mode === 'Level') {
+        <div class="sg-box" id="se-category-extra">
+          <h5 class="se-h">{{ 'Additional share by special category' | t: 'staff.incentivesAdmin.editor.grading.categoryTitle' }}</h5>
+          <p class="muted sg-note">{{ 'Blank means 0: the unit gets the normal share. What you enter is added to the normal share, at most 100% in all; the maximum stays the same. A unit that fits more than one category gets the highest one only. New applications only.' | t: 'staff.incentivesAdmin.editor.grading.categoryHelp' }}</p>
+          <table class="table table-zed sg-extra">
+            <thead>
+              <tr>
+                <th>{{ 'Category' | t: 'staff.incentivesAdmin.editor.grading.categoryColumn' }}</th>
+                <th>{{ 'Additional' | t: 'staff.incentivesAdmin.editor.grading.extraShare' }}</th>
+                <th class="text-end">{{ 'Total ({level})' | t: 'staff.incentivesAdmin.editor.grading.extraTotal' : { level: keyLabel(d.grading.rows[0]?.key ?? 'All') } }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of categories; track c) {
+                <tr [attr.data-category]="c">
+                  <td>{{ categoryLabel(c) }}@if (offCategories().includes(c)) { <small class="sg-off">{{ 'Switched off in Master → Payments: nothing added' | t: 'staff.incentivesAdmin.editor.grading.categorySwitchedOff' }}</small> }</td>
+                  <td><div class="sg-unit"><span class="sg-plus">+</span><input type="number" class="form-control" min="0" max="100" [id]="'se-category-' + c" [attr.aria-label]="'Additional share: {category}' | t: 'staff.incentivesAdmin.editor.grading.categoryAria' : { category: categoryLabel(c) }" [ngModel]="categoryShare(d, c)" (ngModelChange)="setCategoryShare(d, c, $event)" /><span>%</span></div></td>
+                  <td class="text-end sg-total" [class.up]="categoryExtra(d, c) > 0">{{ categoryTotal(d, c) }}%</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (d.grading.mode === 'Level' && hasSizeExtra()) {
           <div class="sg-box" id="se-size-extra">
             <h5 class="se-h">{{ 'Additional share by enterprise size' | t: 'staff.incentivesAdmin.editor.grading.extraTitle' }}</h5>
             <p class="muted sg-note">{{ 'Added on top of the level\'s share, at most 100%. The maximum stays the level\'s. Empty or 0: no additional share.' | t: 'staff.incentivesAdmin.editor.grading.extraHelp' }}</p>
@@ -180,38 +202,6 @@
             </table>
           </div>
         }
-        <div class="sg-box sg-wide" id="se-category-extra">
-          <div class="sg-head">
-            <h5 class="se-h">{{ 'Additional share by special category' | t: 'staff.incentivesAdmin.editor.grading.categoryTitle' }}</h5>
-            <label class="af-switch" [class.off]="!d.grading.categoryExtraOn">
-              <input type="checkbox" role="switch" id="se-category-on" [attr.aria-label]="'Additional share by special category' | t: 'staff.incentivesAdmin.editor.grading.categoryTitle'" [ngModel]="d.grading.categoryExtraOn" (ngModelChange)="setCategoryExtra(d, $event)" />
-              <span class="af-track" aria-hidden="true"></span>{{ d.grading.categoryExtraOn ? ('On' | t: 'staff.incentivesAdmin.list.on') : ('Off' | t: 'staff.incentivesAdmin.list.off') }}
-            </label>
-          </div>
-          @if (!d.grading.categoryExtraOn) {
-            <p class="muted sg-note end">{{ 'Off: every unit gets exactly the share set in this step, whatever its category.' | t: 'staff.incentivesAdmin.editor.grading.categoryOff' }}</p>
-          } @else {
-            <p class="muted sg-note">{{ 'Added on top of the share, at most 100% in all; the maximum stays the same. A unit that fits more than one category gets the highest one only, they are not added together. New applications only: a submitted application keeps its share.' | t: 'staff.incentivesAdmin.editor.grading.categoryHelp' }}</p>
-            <table class="table table-zed sg-extra">
-              <thead>
-                <tr>
-                  <th>{{ 'Category' | t: 'staff.incentivesAdmin.editor.grading.categoryColumn' }}</th>
-                  <th>{{ 'Additional' | t: 'staff.incentivesAdmin.editor.grading.extraShare' }}</th>
-                  <th class="text-end">{{ 'Total ({level})' | t: 'staff.incentivesAdmin.editor.grading.extraTotal' : { level: keyLabel(d.grading.rows[0]?.key ?? 'All') } }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (c of categories; track c) {
-                  <tr [attr.data-category]="c">
-                    <td>{{ categoryLabel(c) }}@if (offCategories().includes(c)) { <small class="sg-off">{{ 'Switched off in Master → Payments: nothing added' | t: 'staff.incentivesAdmin.editor.grading.categorySwitchedOff' }}</small> }</td>
-                    <td><div class="sg-unit"><span class="sg-plus">+</span><input type="number" class="form-control" min="0" max="100" [id]="'se-category-' + c" [attr.aria-label]="'Additional share: {category}' | t: 'staff.incentivesAdmin.editor.grading.categoryAria' : { category: categoryLabel(c) }" [ngModel]="categoryShare(d, c)" (ngModelChange)="setCategoryShare(d, c, $event)" /><span>%</span></div></td>
-                    <td class="text-end sg-total" [class.up]="categoryExtra(d, c) > 0">{{ categoryTotal(d, c) }}%</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
-        </div>
       </div>
       @if (example(d); as ex) { <p class="se-example" id="se-example">{{ ex }}</p> }
       <div class="sg-try" id="se-try">
@@ -228,14 +218,12 @@
             @for (z of sizes(); track z) { <option [value]="z">{{ z }}</option> }
           </select>
         </label>
-        @if (d.grading.categoryExtraOn) {
-          <label>{{ 'Category' | t: 'staff.incentivesAdmin.editor.try.category' }}
-            <select class="form-select" id="se-try-category" [ngModel]="tryCategory()" (ngModelChange)="tryCategory.set($event)">
-              <option [ngValue]="0">{{ categoryLabel(0) }}</option>
-              @for (c of categories; track c) { <option [ngValue]="c">{{ categoryLabel(c) }}</option> }
-            </select>
-          </label>
-        }
+        <label>{{ 'Category' | t: 'staff.incentivesAdmin.editor.try.category' }}
+          <select class="form-select" id="se-try-category" [ngModel]="tryCategory()" (ngModelChange)="tryCategory.set($event)">
+            <option [ngValue]="0">{{ categoryLabel(0) }}</option>
+            @for (c of categories; track c) { <option [ngValue]="c">{{ categoryLabel(c) }}</option> }
+          </select>
+        </label>
         <label>{{ 'Bill (₹)' | t: 'staff.incentivesAdmin.editor.try.bill' }}
           <input type="number" class="form-control" id="se-try-bill" min="0" [ngModel]="tryBill()" (ngModelChange)="tryBill.set($event)" />
         </label>
