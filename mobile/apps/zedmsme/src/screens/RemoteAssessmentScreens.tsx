@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   colors,
@@ -20,6 +20,7 @@ import {
   TextField,
   UNKNOWN_ERROR,
   useAppText,
+  useIsFocused,
   useNavigation,
   useRoute,
   useUi,
@@ -34,37 +35,78 @@ import {
 import { useMsme } from '../app/context';
 import { useScreenCapture } from '../components/capture';
 import { MSME_REMOTE_ASSESSMENT } from '../forms';
-import { type CertificationType, type RemoteAssessmentData } from '../models';
+import { remoteAssessmentFor, type CertificationType, type RemoteAssessmentData } from '../models';
 
 const NETWORK_UNAVAILABLE = 'Network Unavailable';
 
-/** RemoteAssessmentInitialActivity: checks the assessment with RA/CheckAssessment. */
+/** An Admin text as plain words ('' when the Admin switched it off). */
+const plain = (text: ReturnType<typeof useAppText>) => (text ? htmlToPlain(text.html) : '');
+
+/** How often the waiting screen asks whether the assessor has started the assessment. */
+export const START_CHECK_MS = 15000;
+
+/**
+ * RemoteAssessmentInitialActivity: checks the assessment with RA/CheckAssessment. 2026-12-29 (the user, rule 33): until the
+ * assessor starts the assessment on the portal the screen says that it waits for that (it said "Unknown error"), asks again by
+ * itself while it is open, and has a Refresh button; Proceed then opens without leaving the screen.
+ */
 export function RemoteAssessmentInitialScreen() {
   const app = useMsme();
   const nav = useNavigation();
   const ui = useUi();
+  const focused = useIsFocused();
   const type = useRoute<{ certificationType: CertificationType }>().params.certificationType;
+  const waitingText = plain(useAppText('app.msme.remote.waiting'));
+  const hintText = plain(useAppText('app.msme.remote.waitingHint'));
+  const readyText = plain(useAppText('app.msme.remote.ready'));
+  const refreshText = plain(useAppText('app.msme.remote.refresh'));
   const [date, setDate] = useState('');
   const [enabled, setEnabled] = useState(false);
+  // What the screen says: waiting for the assessor, or why the assessment cannot be checked.
+  const [state, setState] = useState<{ waiting: boolean; problem: string }>({ waiting: false, problem: '' });
+  const asking = useRef(false);
 
-  useEffect(() => {
-    (async () => {
-      if (!(await isNetworkAvailable())) return ui.toast(NETWORK_UNAVAILABLE, { long: true });
-      if (!app.loginId) return;
-      ui.showLoading();
+  /** `quiet`: the screen's own repeated check; a failed one is left to the next. */
+  const check = async (quiet: boolean) => {
+    if (asking.current || !app.loginId) return;
+    asking.current = true;
+    try {
+      if (!(await isNetworkAvailable())) {
+        if (!quiet) ui.toast(NETWORK_UNAVAILABLE, { long: true });
+        return;
+      }
+      if (!quiet) ui.showLoading();
       try {
         const r = await app.api.checkAssessment(app.loginId, type);
         if (r.assementDate != null) setDate(r.assementDate);
-        if (isSuccess(r) && r.allowCalling) setEnabled(true);
-        else ui.toast(r.errorMessage ?? UNKNOWN_ERROR, { long: true });
+        if (isSuccess(r) && r.allowCalling) {
+          if (app.user) {
+            app.user.remoteAssessmentData = remoteAssessmentFor(app.user.remoteAssessmentData, type, r.selfieSubmitted);
+            app.persist();
+          }
+          setState({ waiting: false, problem: '' });
+          setEnabled(true);
+        } else setState({ waiting: isSuccess(r), problem: isSuccess(r) ? '' : r.errorMessage?.trim() || UNKNOWN_ERROR });
       } catch (e) {
-        ui.toast(e instanceof Error ? e.message : UNKNOWN_ERROR, { long: true });
+        if (!quiet) ui.toast(e instanceof Error ? e.message : UNKNOWN_ERROR, { long: true });
       } finally {
-        ui.hideLoading();
+        if (!quiet) ui.hideLoading();
       }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    } finally {
+      asking.current = false;
+    }
+  };
+  const latest = useRef(check);
+  latest.current = check;
+
+  useEffect(() => {
+    latest.current(false);
   }, []);
+  useEffect(() => {
+    if (enabled || !focused) return undefined;
+    const timer = setInterval(() => latest.current(true), START_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [enabled, focused]);
 
   return (
     <ScreenFrame title="Remote Assessment" backBar={{ zedId: app.user?.MsmeDetails?.ZedId, onBack: () => nav.pop() }} testID="remote-initial">
@@ -73,7 +115,22 @@ export function RemoteAssessmentInitialScreen() {
           <Text style={styles.label}>Assessment Date</Text>
           <Text style={styles.value}>{date}</Text>
         </View>
+        {enabled ? (
+          <Text style={styles.message} testID="remote-ready">
+            {readyText}
+          </Text>
+        ) : state.waiting ? (
+          <View testID="remote-waiting">
+            {waitingText ? <Text style={styles.message}>{waitingText}</Text> : null}
+            {hintText ? <Text style={styles.label}>{hintText}</Text> : null}
+          </View>
+        ) : state.problem ? (
+          <Text style={styles.message} testID="remote-problem">
+            {state.problem}
+          </Text>
+        ) : null}
         <ZedButton title="Proceed" disabled={!enabled} onPress={() => nav.replace('RemoteAssessmentDetails', { certificationType: type })} testID="remote-proceed" />
+        {enabled ? null : <ZedButton title={refreshText || 'Refresh'} onPress={() => check(false)} testID="remote-refresh" />}
       </View>
     </ScreenFrame>
   );
@@ -273,4 +330,5 @@ export function RemoteAssessmentDetailsScreen() {
 const styles = StyleSheet.create({
   label: { padding: 3, color: colors.labelColor, fontSize: dimens.textSize },
   value: { padding: 3, color: colors.textColor, fontSize: dimens.textSize },
+  message: { paddingHorizontal: 3, paddingTop: dimens.padding1, color: colors.textColor, fontSize: dimens.textSize, fontWeight: '600' },
 });

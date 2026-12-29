@@ -34,6 +34,23 @@ public sealed class RowMappingDbTests
             ZedDatabaseNames.Map(Zed.Portal.Features.Incentives.SchemeEligibility.LegacyTuSql, prefix), args);
     }
 
+    /// <summary>2026-12-29 (rule 33): the unit's remote form reads, and the start changes one row once, at status 9 only.</summary>
+    [Fact]
+    public async Task A_remote_assessment_is_started_once_and_the_unit_s_form_reads()
+    {
+        if (Db() is not { } db) return;
+        await db.QuerySqlAsync<Zed.Portal.Features.Remote.RemoteAssessmentController.UnitRow>(
+            Zed.Portal.Features.Remote.RemoteAssessmentController.UnitRowSql, new { ZedId = "ZEDNONE", Certification = "Gold" });
+        var start = Zed.Portal.Features.Remote.RemoteAssessmentController.StartSql;
+        foreach (var (status, expected) in new[] { (9, "1,0"), (8, "0,0"), (15, "0,0") })
+        {
+            var rows = (await db.QuerySqlAsync<string>("SET NOCOUNT ON; DECLARE @A int, @B int, @Id bigint = (SELECT MAX(Id) FROM dbo.MsmeCertifications); " +
+                "BEGIN TRANSACTION; UPDATE dbo.MsmeCertifications SET CertificationStatus = @Status, JoinRoomStatus = NULL WHERE Id = @Id; " +
+                start + " SET @A = @@ROWCOUNT; " + start + " SET @B = @@ROWCOUNT; ROLLBACK TRANSACTION; SELECT CONCAT(@A, ',', @B);", new { Status = status })).Single();
+            Assert.Equal(expected, rows);
+        }
+    }
+
     /// <summary>2026-12-29 (rule 8): the payments with an invoice number and the finance system's answers read on the three databases.</summary>
     [Fact]
     public async Task The_payments_for_the_finance_system_read_on_each_portal_database()

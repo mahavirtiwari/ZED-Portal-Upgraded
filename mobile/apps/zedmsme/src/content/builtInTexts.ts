@@ -109,6 +109,14 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.evidences.agency.offline": "Please connect to the Internet to see the agencies.",
   // Evidences: agencies could not be loaded (Main)
   "app.msme.evidences.agency.loadFailed": "The agencies could not be loaded.",
+  // Remote assessment: waiting for the assessor (Main)
+  "app.msme.remote.waiting": "Please wait for the assessor to start the assessment. You can proceed as soon as it is started.",
+  // Remote assessment: the waiting screen checks by itself (Main)
+  "app.msme.remote.waitingHint": "This screen checks by itself. You can also tap Refresh.",
+  // Remote assessment: the unit can proceed (Main)
+  "app.msme.remote.ready": "The assessor has started the assessment. You can proceed now.",
+  // Remote assessment: refresh button (Main)
+  "app.msme.remote.refresh": "Refresh",
   // Remote assessment: submit button (Main)
   "app.msme.remote.submit": "Submit",
   // Remote assessment: submitted message (Main)

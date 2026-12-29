@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Zed.Core.Assessment;
 using Zed.Portal.Features.Remote;
+using Zed.Portal.Features.Staff.Monitoring;
 using Zed.Portal.Features.Staff.Assessment;
 
 namespace Zed.Main.Api.Tests.Staff;
@@ -192,7 +193,7 @@ public sealed class RemoteAssessmentTests : IDisposable
             Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(Base)).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(Base + "/requirements/51/conformance", new { conformance = "Yes" })).StatusCode);
         }
-        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS"));
+        Assert.False(Called(RemoteAssessmentController.StartSql));
     }
 
     [Fact]
@@ -322,21 +323,111 @@ public sealed class RemoteAssessmentTests : IDisposable
     {
         var lead = await As("ASSESSOR1");
         Assert.Equal(HttpStatusCode.NotFound, (await lead.PostAsync(Base + "/join", null)).StatusCode);
-        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS"));
+        Assert.False(Called(RemoteAssessmentController.StartSql));
 
         // Viewing does not start it; the lead assessor's first change does (the lists then show the unit as under assessment).
         Assert.Equal(HttpStatusCode.OK, (await lead.GetAsync(Base)).StatusCode);
-        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS"));
+        Assert.False(Called(RemoteAssessmentController.StartSql));
         Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/51/conformance", new { conformance = "Yes" })).StatusCode);
-        var start = Call("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS");
-        Assert.Equal(Zed, FakeSql.Arg(start.Args, "ZedId"));
-        Assert.Equal("Silver", FakeSql.Arg(start.Args, "CertificationType"));
+        Assert.Equal("5", FakeSql.Arg(Call(RemoteAssessmentController.StartSql).Args, "Id"));
 
         // Once started, it is not marked again.
         _joinRoomStatus = 1;
-        var before = _host.Sql.Calls.Count(c => c.Name == "SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS");
+        var before = _host.Sql.Calls.Count(c => c.Name == RemoteAssessmentController.StartSql);
         Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/51/conformance", new { conformance = "Yes" })).StatusCode);
-        Assert.Equal(before, _host.Sql.Calls.Count(c => c.Name == "SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS"));
+        Assert.Equal(before, _host.Sql.Calls.Count(c => c.Name == RemoteAssessmentController.StartSql));
+    }
+
+    private List<string> StartLines() => _host.Sql.Calls.Where(c => c.Name == CaseHistory.RecordSql && FakeSql.Arg(c.Args, "StatusType") == CaseHistory.RemoteStarted)
+        .Select(c => FakeSql.Arg(c.Args, "Descrip")!).ToList();
+
+    private int StartMails() => _host.Email.Sent.Count(m => m.Subject.StartsWith("Your Remote Assessment has started", StringComparison.Ordinal));
+
+    /// <summary>2026-12-29 (the user, rule 33): "Start Assessment" opens Proceed for the unit, tells it by e-mail and leaves a history line, once.</summary>
+    [Fact]
+    public async Task Start_assessment_opens_proceed_and_tells_the_unit_once()
+    {
+        _host.Sql.Executes[RemoteAssessmentController.StartSql] = (_, _) => _joinRoomStatus == 1 ? 0 : _joinRoomStatus = 1;
+        var lead = await As("ASSESSOR1");
+        var before = (await lead.GetFromJsonAsync<JsonElement>(Base)).GetProperty("start");
+        Assert.False(before.GetProperty("started").GetBoolean());
+
+        var r = await lead.PostAsync(Base + "/start", null);
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("Assessment started. The unit can now proceed in the ZED MSME app.", (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+        Assert.True((await lead.GetFromJsonAsync<JsonElement>(Base)).GetProperty("start").GetProperty("started").GetBoolean());
+        var mail = Assert.Single(_host.Email.Sent, m => m.Subject.StartsWith("Your Remote Assessment has started", StringComparison.Ordinal));
+        Assert.Equal("owner@acme.test", mail.To);
+        Assert.Contains("press Proceed", mail.HtmlBody);
+        Assert.DoesNotContain("-secret-pw", mail.HtmlBody);
+        Assert.StartsWith("Remote assessment started by Lead assessor", Assert.Single(StartLines()));
+
+        // Again, "Join meeting" and the first answer: nothing more is sent or written.
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsync(Base + "/start", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsync(Base + "/joined", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/51/conformance", new { conformance = "Yes" })).StatusCode);
+        Assert.Equal((1, 1), (StartMails(), StartLines().Count));
+    }
+
+    [Fact]
+    public async Task The_first_answer_tells_the_unit_too_when_the_start_was_skipped()
+    {
+        Assert.Equal(HttpStatusCode.OK, (await (await As("ASSESSOR1")).PostAsJsonAsync(Base + "/requirements/51/conformance", new { conformance = "Yes" })).StatusCode);
+        Assert.Equal((1, 1), (StartMails(), StartLines().Count));
+    }
+
+    /// <summary>Two calls that both read "not started": only the one whose update changed the row tells the unit.</summary>
+    [Fact]
+    public async Task A_start_that_lost_the_race_sends_nothing()
+    {
+        _host.Sql.Executes[RemoteAssessmentController.StartSql] = (_, _) => 0;
+        Assert.Equal(HttpStatusCode.OK, (await (await As("ASSESSOR1")).PostAsync(Base + "/start", null)).StatusCode);
+        Assert.Equal((0, 0), (StartMails(), StartLines().Count));
+    }
+
+    [Fact]
+    public async Task Only_the_lead_starts_and_only_an_open_remote_case()
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, (await (await As(null)).PostAsync(Base + "/start", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await As("ASSESSOR2")).PostAsync(Base + "/start", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await (await As("ASSESSOR3")).PostAsync(Base + "/start", null)).StatusCode);
+        var lead = await As("ASSESSOR1");
+
+        // An onsite case: the app's while it is assessed, not a remote one after it; its page shows no start.
+        const string onsite = "/api/staff/remote/ZEDMSME000002/Silver";
+        Assert.Equal(HttpStatusCode.NotFound, (await lead.PostAsync(onsite + "/start", null)).StatusCode);
+        _onsiteStatus = 13;
+        Assert.Equal(HttpStatusCode.BadRequest, (await lead.PostAsync(onsite + "/start", null)).StatusCode);
+        Assert.False((await lead.GetFromJsonAsync<JsonElement>(onsite)).TryGetProperty("start", out _));
+        Assert.False((await lead.GetFromJsonAsync<JsonElement>(onsite + "/unit")).TryGetProperty("start", out _));
+
+        // Past the first assessment nothing is started again; a closed case is refused.
+        _status = 13;
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsync(Base + "/start", null)).StatusCode);
+        Assert.True((await lead.GetFromJsonAsync<JsonElement>(Base)).GetProperty("start").GetProperty("started").GetBoolean());
+        _status = 15;
+        Assert.Equal(HttpStatusCode.Forbidden, (await lead.PostAsync(Base + "/start", null)).StatusCode);
+        Assert.False((await lead.GetFromJsonAsync<JsonElement>(Base)).TryGetProperty("start", out _));
+        Assert.False(Called(RemoteAssessmentController.StartSql));
+        Assert.Equal((0, 0), (StartMails(), StartLines().Count));
+    }
+
+    /// <summary>What the unit sent from the app, for the page that waits for it (the co-assessor sees it too).</summary>
+    [Fact]
+    public async Task The_page_shows_which_details_of_the_unit_have_arrived()
+    {
+        static (string?, bool)[] Of(JsonElement start) => [.. start.GetProperty("details").EnumerateArray().Select(d => (d.GetProperty("label").GetString(), d.GetProperty("received").GetBoolean()))];
+        var lead = await As("ASSESSOR1");
+        var none = await lead.GetFromJsonAsync<JsonElement>(Base + "/unit");
+        Assert.Equal([("Representative Name", false), ("Representative Designation", false), ("Representative Selfie", false), ("Site Exterior Photo", false)], Of(none.GetProperty("start")));
+        Assert.Equal(0, none.GetProperty("selfies").GetArrayLength());
+
+        _host.Sql.Queries[RemoteAssessmentController.UnitRowSql] = _ => [new { RepresentativeName = "Rep", Designation = "Owner", PhotoPath = @"/Photos\ZEDMSME000001\Silver\RA\Selfe.jpg", SitePhotoPath = (string?)null }];
+        var some = await (await As("ASSESSOR2")).GetFromJsonAsync<JsonElement>(Base + "/unit");
+        Assert.Equal([true, true, true, false], Of(some.GetProperty("start")).Select(x => x.Item2));
+        var selfie = some.GetProperty("selfies")[0];
+        Assert.Equal("Rep", selfie.GetProperty("representativeName").GetString());
+        Assert.EndsWith("/files/mobileapi/Photos/ZEDMSME000001/Silver/RA/Selfe.jpg", selfie.GetProperty("url").GetString());
     }
 
     /// <summary>
@@ -369,7 +460,7 @@ public sealed class RemoteAssessmentTests : IDisposable
         var lead = await As("ASSESSOR1");
         var lease = await (await lead.PostAsJsonAsync(Base + "/lease", new { token = TestHost.EditLeaseToken.ToString() })).Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(lease.GetProperty("editing").GetBoolean());
-        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS"));   // taking the lease does not start the assessment
+        Assert.False(Called(RemoteAssessmentController.StartSql));   // taking the lease does not start the assessment
 
         var other = await As("ASSESSOR1");
         other.DefaultRequestHeaders.Remove(global::Zed.Core.Assessment.EditLease.Header);
@@ -377,7 +468,7 @@ public sealed class RemoteAssessmentTests : IDisposable
         var refused = await other.PostAsJsonAsync(Base + "/requirements/51/conformance", new { conformance = "Yes" });
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
         Assert.Equal("lease", (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
-        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS"));
+        Assert.False(Called(RemoteAssessmentController.StartSql));
         Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT"));
         Assert.Equal(HttpStatusCode.Conflict, (await other.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, comments = "x" })).StatusCode);
         Assert.False(Called("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
@@ -394,10 +485,10 @@ public sealed class RemoteAssessmentTests : IDisposable
     public async Task Joining_the_meeting_starts_the_assessment_for_the_lead_only()
     {
         Assert.Equal(HttpStatusCode.Forbidden, (await (await As("ASSESSOR2")).PostAsync(Base + "/joined", null)).StatusCode);
-        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS"));
+        Assert.False(Called(RemoteAssessmentController.StartSql));
 
         Assert.Equal(HttpStatusCode.OK, (await (await As("ASSESSOR1")).PostAsync(Base + "/joined", null)).StatusCode);
-        Assert.Equal(Zed, FakeSql.Arg(Call("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS").Args, "ZedId"));
+        Assert.Equal("5", FakeSql.Arg(Call(RemoteAssessmentController.StartSql).Args, "Id"));
     }
 
     [Fact]
@@ -699,7 +790,7 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await lead.GetAsync(onsite)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(onsite + "/final-submit", new { checklist = AssessorTicks, comments = "Site assessment complete" })).StatusCode);
         Assert.Equal("ZEDMSME000002", FakeSql.Arg(Call("SP_ASSESSMENT_RA_FINAL_SUBMIT").Args, "ZedId"));
-        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS"));
+        Assert.False(Called(RemoteAssessmentController.StartSql));
     }
 
     /// <summary>
@@ -766,6 +857,7 @@ public sealed class RemoteAssessmentTests : IDisposable
     [Fact]
     public async Task Final_submit_rechecks_the_procedure_and_sends_the_nc_mail_without_passwords()
     {
+        _joinRoomStatus = 1;   // started long before its final submit
         var lead = await As("ASSESSOR1");
         Assert.Equal("Please enter comments.", await (await lead.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, comments = "" })).ProblemTitle());
 

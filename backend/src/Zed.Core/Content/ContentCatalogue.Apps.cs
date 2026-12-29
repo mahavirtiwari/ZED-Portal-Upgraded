@@ -214,6 +214,14 @@ public static partial class ContentCatalogue
         App("app.msme.evidences.agency.loadFailed", "Evidences: agencies could not be loaded", MsmeApp, Main,
             "The agencies could not be loaded."),
         // 2026-11-28: the Remote Assessment screen, now the App Forms form msme.remoteAssessment (its fields are edited there).
+        // 2026-12-29 (the user, rule 33): what the waiting screen says until the assessor starts the assessment, and after it.
+        App("app.msme.remote.waiting", "Remote assessment: waiting for the assessor", MsmeApp, Main,
+            "Please wait for the assessor to start the assessment. You can proceed as soon as it is started."),
+        App("app.msme.remote.waitingHint", "Remote assessment: the waiting screen checks by itself", MsmeApp, Main,
+            "This screen checks by itself. You can also tap Refresh."),
+        App("app.msme.remote.ready", "Remote assessment: the unit can proceed", MsmeApp, Main,
+            "The assessor has started the assessment. You can proceed now."),
+        App("app.msme.remote.refresh", "Remote assessment: refresh button", MsmeApp, Main, "Refresh"),
         App("app.msme.remote.submit", "Remote assessment: submit button", MsmeApp, Main, "Submit"),
         App("app.msme.remote.submitted", "Remote assessment: submitted message", MsmeApp, Main, "Remote assessment details submitted."),
         // 2026-11-28: Basic Information messages that were fixed in the app.

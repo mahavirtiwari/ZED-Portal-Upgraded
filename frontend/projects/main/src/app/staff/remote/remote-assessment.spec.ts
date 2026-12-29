@@ -103,6 +103,79 @@ describe('RemoteAssessmentPage', () => {
     req.flush({ message: 'Remote assessment started.' });
   });
 
+  // 2026-12-29 (the user, old-versus-new rule 33): "Start Assessment", and what the unit has sent from its app.
+  const LABELS = ['Representative Name', 'Representative Selfie', 'Site Exterior Photo'];
+  const start = (started: boolean, ...received: boolean[]) => ({ started, details: LABELS.map((label, i) => ({ key: 'd' + i, label, received: received[i] ?? false })) });
+  const arrivals = () => [...el.querySelectorAll('#remoteStart li')].map((li) => [...li.children].map((c) => c.textContent!.trim()).join(' '));
+
+  it('the lead starts the assessment with one button, then waits for the unit', async () => {
+    await create({ ...details(), start: start(false) });
+    expect(el.querySelector('#remoteStart')!.textContent).toContain('Start the assessment before you answer anything.');
+    expect(arrivals()).toEqual([]);
+    const b = button('Start Assessment');
+    expect(b.classList).toContain('btn-dark');
+    b.click();
+    await settle(fixture);
+    const req = http.expectOne(BASE + '/start');
+    expect(req.request.method).toBe('POST');
+    req.flush({ message: 'x' });
+    await reload({ ...details(), start: start(true) });
+    expect(button('Start Assessment')).toBeUndefined();
+    expect(el.querySelector('.alert-success')!.textContent).toContain('Assessment started. The unit can now proceed in the ZED MSME app.');
+    expect(arrivals()).toEqual(LABELS.map((l) => l + ' Not yet'));
+  });
+
+  it('the co-assessor has no Start button and is told who starts it', async () => {
+    await create({ ...details(), permissions: { isLeadAssessor: false, canAssess: true }, start: start(false) });
+    expect(button('Start Assessment')).toBeUndefined();
+    expect(el.querySelector('#remoteStart')!.textContent).toContain('The lead assessor starts it.');
+  });
+
+  it('a window that is read-only cannot start it', async () => {
+    await create({ ...details(), start: start(false) });
+    expect(button('Start Assessment').disabled).toBe(false);
+    const lease = http.match((req) => req.url.endsWith('/lease'));
+    expect(lease.length).toBeGreaterThan(0);
+    for (const r of lease) r.flush({ editing: false, token: 'x', heartbeatSeconds: 60 });
+    await settle(fixture);
+    expect(button('Start Assessment').disabled).toBe(true);
+  });
+
+  it('a case without a start (onsite, surveillance, an NC round) shows none', async () => {
+    await create(details());
+    expect(el.querySelector('#remoteStart')).toBeNull();
+  });
+
+  it("Join meeting shows the assessment as started", async () => {
+    await create({ ...details(), meetingLink: 'https://meet.example.test/abc', start: start(false) });
+    const link = el.querySelector<HTMLAnchorElement>('a.top-join')!;
+    link.addEventListener('click', (e) => e.preventDefault());
+    link.click();
+    http.expectOne(BASE + '/joined').flush({ message: 'Remote assessment started.' });
+    await settle(fixture);
+    expect(button('Start Assessment')).toBeUndefined();
+    expect(arrivals().length).toBe(3);
+  });
+
+  it('asks for the unit\'s details again by itself until all have arrived, without reloading the page', async () => {
+    const timers: (() => void)[] = [];
+    const set = vi.spyOn(globalThis, 'setInterval').mockImplementation(((fn: () => void, ms: number) => { if (ms === 20000) timers.push(fn); return 0; }) as never);
+    await create({ ...details(), start: start(true) });
+    set.mockRestore();
+    expect(timers.length).toBe(1);
+    timers[0]();
+    timers[0]();   // one question at a time
+    http.expectOne(BASE + '/unit').flush({ start: start(true, true, true), selfies: [{ url: BASE + '/files/s.jpg', representativeName: 'R Sharma', designation: 'Owner' }] });
+    await settle(fixture);
+    expect(arrivals()).toEqual([LABELS[0] + ' Received', LABELS[1] + ' Received', LABELS[2] + ' Not yet']);
+    timers[0]();
+    http.expectOne(BASE + '/unit').flush({ start: start(true, true, true, true), selfies: [] });
+    await settle(fixture);
+    expect(el.querySelector('#remoteStart')!.textContent).toContain("The unit's details have arrived.");
+    timers[0]();
+    http.expectNone(BASE + '/unit');
+  });
+
   it('sends nothing when the read-only co-assessor clicks Join meeting', async () => {
     await create({ ...details(false), meetingLink: 'https://meet.example.test/abc' });
     const link = el.querySelector<HTMLAnchorElement>('a.top-join')!;

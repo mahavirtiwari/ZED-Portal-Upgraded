@@ -50,7 +50,7 @@ internal static class CaseFlowAppStatus
         }
     }
 
-    private static IEnumerable<CertificationDetails> DetailsOf(MsmeStatus s, string code)
+    internal static IEnumerable<CertificationDetails> DetailsOf(MsmeStatus s, string code)
     {
         if (Same(code, "Bronze") && s.bronze is { } b) yield return b;
         if (Same(code, "Silver") && s.silver is { } sv) yield return sv;

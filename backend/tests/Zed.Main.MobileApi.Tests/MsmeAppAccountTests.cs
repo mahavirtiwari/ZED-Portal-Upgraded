@@ -332,6 +332,35 @@ public sealed class MsmeAppAccountTests : MsmeAppTestBase
         Assert.False(e.GetProperty("silver").TryGetProperty("assessmentMode", out _));
     }
 
+    /// <summary>2026-12-29 (rule 33): the Remote Assessment step of every level whose case is remote (the procedure knew Silver only).</summary>
+    [Theory]
+    [InlineData("Remote Assessment", 8, "0")]
+    [InlineData("Remote Assessment", 9, "1")]
+    [InlineData("Remote Assessment", 13, "2")]
+    [InlineData("Onsite Assessment", 9, "0")]
+    [InlineData(null, 5, "0")]
+    public async Task GetMsmeStatus_gives_every_level_its_remote_step(string? mode, int certificationStatus, string expected)
+    {
+        Host.Sql.Procs["SP_APP_MSME_STATUS"] = _ => FakeSql.Sets([new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["BronzeStatus"] = 0, ["SilverStatus"] = 3, ["GoldStatus"] = 3, ["BronzeRemoteStatus"] = 0, ["SilverRemoteStatus"] = 0, ["GoldRemoteStatus"] = 0,
+        }]);
+        Host.Sql.Queries["SELECT CASE WHEN dbo.FN_V4_FLOW_DESKTOP(c.AssessmentFlow, 'ZEDX')"] = _ => [new
+        {
+            ZEDXStatus = 3, ZEDXStatusOfNc = 0, ZEDXStatusOfNc1 = 0, ZEDXStatusOfNc2 = 0, ZEDXStatusOfNc3 = 0, ZEDXStatusOfNc4 = 0,
+            ZEDXStatusOfNc5 = 0, ZEDXSelfieStatus = 0,
+        }];
+        Host.Sql.Queries["SELECT r.Certification, r.CertificationStatus, r.ModeOfAssessment FROM"] = _ => new[] { "Silver", "Gold", "ZEDX" }
+            .Select(c => (object)new { Certification = c, CertificationStatus = certificationStatus, ModeOfAssessment = mode }).ToArray();
+        var e = await Post("/Msme/GetMsmeStatus", Json($$"""{"userName":"{{ZedId}}","version":"1.0.0"}"""));
+        foreach (var level in new[] { "silver", "gold", "zedx" })
+        {
+            var remote = e.GetProperty(level).TryGetProperty("remoteStatus", out var v) ? v.GetString() : null;
+            Assert.Equal(expected, string.IsNullOrEmpty(remote) ? "0" : remote);
+        }
+        Assert.Equal("0", e.GetProperty("bronze").GetProperty("remoteStatus").GetString());
+    }
+
     [Fact]
     public async Task GetMsmeStatus_leaves_Bronze_as_it_is_without_its_record()
     {

@@ -92,6 +92,40 @@ public sealed class RaTests : IDisposable
         Assert.Equal("Remote Assessment not scheduled for this certification.", e.GetProperty("errorMessage").GetString());
     }
 
+    /// <summary>2026-12-29 (the user, rule 33): a waiting unit is told what it waits for (the installed app showed "Unknown error").</summary>
+    [Fact]
+    public async Task Check_assessment_says_the_unit_waits_for_the_assessor_until_it_is_started()
+    {
+        object? calling = null;
+        var received = 0;
+        _t.Fake.Procs["SP_APP_MSME_REMOTE_CHECK_START_ASSESSMENT"] = _ =>
+            FakeSql.Sets([new Dictionary<string, object?> { ["AssessmentDate"] = "05/01/2024 10:00:00", ["AllowCalling"] = calling }]);
+        _t.Fake.Queries[global::Zed.Main.MobileApi.Controllers.RAController.SelfieReceivedSql] = args =>
+        {
+            Assert.Equal("Gold", FakeSql.Arg(args, "Certification"));
+            return [received];
+        };
+        Task<JsonElement> Check() => _t.Json("/RA/CheckAssessment", new { userName = Zed, certificationType = "Gold" });
+
+        foreach (var none in new object?[] { null, 0 })
+        {
+            calling = none;
+            var waiting = await Check();
+            Assert.Equal("1", waiting.GetProperty("status").GetString());
+            Assert.False(waiting.GetProperty("allowCalling").GetBoolean());
+            Assert.Equal("05/01/2024 10:00:00", waiting.GetProperty("assementDate").GetString());
+            Assert.StartsWith("Please wait for the assessor to start the assessment.", waiting.GetProperty("errorMessage").GetString());
+            Assert.False(waiting.GetProperty("selfieSubmitted").GetBoolean());
+        }
+
+        calling = 1;
+        received = 1;
+        var started = await Check();
+        Assert.True(started.GetProperty("allowCalling").GetBoolean());
+        Assert.True(string.IsNullOrEmpty(started.GetProperty("errorMessage").GetString()));
+        Assert.True(started.GetProperty("selfieSubmitted").GetBoolean());
+    }
+
     [Fact]
     public async Task Get_token_keeps_the_old_shape_without_a_token()
     {

@@ -452,6 +452,8 @@ public sealed class CheckRemoteAssementResponse : ServiceResponse
 {
     public string? assementDate { get; set; }
     public bool allowCalling { get; set; }
+    /// <summary>2026-12-29: the unit's Remote Assessment form of this case has arrived (null: unknown).</summary>
+    public bool? selfieSubmitted { get; set; }
 }
 
 // ---------- Server-side only ----------

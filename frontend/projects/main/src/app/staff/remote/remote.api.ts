@@ -43,6 +43,14 @@ export interface Selfie {
   sitePhotoUrl?: string | null;
 }
 
+/** 2026-12-29: a remote assessment's start, and what the unit sends from the ZED MSME app after it. */
+export interface RemoteStart {
+  /** Proceed is open for the unit. */
+  started: boolean;
+  /** The questions of the Admin's Remote Assessment form, in its wording. */
+  details: { key: string; label: string; received: boolean }[];
+}
+
 export interface RemoteDetails {
   zedId: string;
   certification: string;
@@ -64,6 +72,8 @@ export interface RemoteDetails {
   permissions: { isLeadAssessor: boolean; canAssess: boolean };
   /** 2026-12-29: a case with two assessors that is open: the co-assessor's parameters of the round and whether that part is submitted. */
   coAssessor?: CoAssessorPart | null;
+  /** 2026-12-29: main's open remote assessments only (not an onsite review, an NC round or a surveillance). */
+  start?: RemoteStart | null;
   /** Surveillance only: the assessment is held on the agency's meeting link. */
   usesMeetingLink?: boolean;
   /** Main: an onsite unit reviewed after the SA app's closing meeting. */
@@ -160,6 +170,16 @@ export class RemoteApi {
 
   details(zedId: string, certification: string): Observable<RemoteDetails> {
     return this.http.get<RemoteDetails>(this.base(zedId, certification));
+  }
+
+  /** 2026-12-29: "Start Assessment" by the lead assessor: Proceed opens for the unit in its app, and the unit gets an e-mail. */
+  start(zedId: string, certification: string): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base(zedId, certification)}/start`, {});
+  }
+
+  /** 2026-12-29: the start and the unit's representative again, without the rest of the page. */
+  unit(zedId: string, certification: string): Observable<{ start?: RemoteStart; selfies: Selfie[] }> {
+    return this.http.get<{ start?: RemoteStart; selfies: Selfie[] }>(`${this.base(zedId, certification)}/unit`);
   }
 
   /** 2026-11-16: the lead assessor joined the meeting: starts the remote assessment (the unit's PROCEED in the app). */

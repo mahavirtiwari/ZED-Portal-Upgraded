@@ -1,4 +1,5 @@
 import { CoPartLine, ownParameter } from './co-part';
+import { RemoteStartCard } from './remote-start';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { DatesPipe, dateText } from '../date-text';
@@ -19,7 +20,7 @@ import { AppFormValuesPanel } from '../assessment/app-form-values';
 import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveRequest, CheckpointValue, checkpointsOf } from '../assessment/checkpoint-dialog';
 import { SaNcProduct, SaNcRound, SiteReviewApi } from '../site-review/site-review.api';
 import { BasicFilter, BasicStatus, basicRows, filtered, isMulti, items, shown } from './basic-info-rows';
-import { BasicField, FinalSubmitCheck, MAX_RECORDING_LINKS, Meeting, PhotoTarget, RemoteApi, RemoteDetails, RemotePhoto, Row, appConformanceNo } from './remote.api';
+import { BasicField, FinalSubmitCheck, MAX_RECORDING_LINKS, Meeting, PhotoTarget, RemoteApi, RemoteDetails, RemotePhoto, RemoteStart, Row, Selfie, appConformanceNo } from './remote.api';
 import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ParameterChip, ParameterNav, ParameterStatus } from '../../msme/shared/parameter-status';
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
@@ -118,7 +119,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  * The site assessor's remote assessment of a unit. Port of Views/Remote/Index.cshtml: unit
  * overview, opening/closing meeting (participants, comments, photo), basic info answers, site tour photos,
  * parameter conformance with evidence photos, product and site exterior validation and final submit.
- * There is no video call on this page (the old Twilio "Start Assessment" was removed): photos are JPEG files the
+ * There is no video call on this page (the old Twilio room was removed; "Start Assessment" itself is <zed-remote-start>): photos are JPEG files the
  * assessor uploads. Tabs and pop-ups are signal-controlled markup; nothing from the server is rendered as HTML.
  * Surveillance (the API sends usesMeetingLink): the Overview tab shows the surveillance dates,
  * the assessor, "Click here to Join" (the agency's meeting link, in a new tab) and the site/surveillance locations; the header
@@ -133,7 +134,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [CoPartLine, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard, AssessorNote, AssessorFinal, PunchCard, DatesPipe, DashIcon],
+  imports: [CoPartLine, RemoteStartCard, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard, AssessorNote, AssessorFinal, PunchCard, DatesPipe, DashIcon],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, FREE_TEXT_STYLES, NC_LOG_STYLES],
   styleUrl: './remote-assessment.css',
@@ -231,7 +232,21 @@ export class RemoteAssessmentPage {
     const d = this.data();
     if (!d || this.joinSent || !d.permissions.canAssess) return;
     this.joinSent = true;
-    this.api.joined(d.zedId, d.certification).subscribe({ error: () => (this.joinSent = false) });
+    this.api.joined(d.zedId, d.certification).subscribe({
+      next: () => { if (d.start && !d.start.started) this.data.update((x) => (x?.start ? { ...x, start: { ...x.start, started: true } } : x)); },
+      error: () => (this.joinSent = false),
+    });
+  }
+
+  /** 2026-12-29 (the user, rule 33): "Start Assessment" by the lead assessor, before anything is answered. */
+  protected async startAssessment(): Promise<void> {
+    const done = t('staff.remote.start.done.message', 'Assessment started. The unit can now proceed in the ZED MSME app.');
+    if (await this.run(this.api.start(this.zedId, this.certification), () => undefined, false)) this.notice.set({ ok: true, text: done });
+  }
+
+  /** The unit's details arrived (or the lead started it in the meantime): only they change, an answer being typed stays. */
+  protected unitArrived(now: { start: RemoteStart; selfies: Selfie[] }): void {
+    this.data.update((d) => (d ? { ...d, start: now.start, selfies: now.selfies.length ? now.selfies : d.selfies } : d));
   }
 
   /** 2026-12-11: the unit's point (distance of each punch) and the selfies the face check did not match (red count on the tab). */

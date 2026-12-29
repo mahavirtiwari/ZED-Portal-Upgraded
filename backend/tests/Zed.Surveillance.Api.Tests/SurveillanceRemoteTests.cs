@@ -186,6 +186,16 @@ public sealed class SurveillanceRemoteTests : IDisposable
         Assert.Empty(CallsTo("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS"));
     }
 
+    /// <summary>2026-12-29 (rule 33): a surveillance's unit sends nothing from its app (the assessor uploads the photos): there is nothing to start.</summary>
+    [Fact]
+    public async Task There_is_no_start_step_on_a_surveillance()
+    {
+        var lead = await Assessor();
+        Assert.Equal(HttpStatusCode.BadRequest, (await lead.PostAsync(Base + "/start", null)).StatusCode);
+        Assert.False((await lead.GetFromJsonAsync<JsonElement>(Base)).TryGetProperty("start", out _));
+        Assert.Empty(CallsTo(global::Zed.Portal.Features.Remote.RemoteAssessmentController.StartSql));
+    }
+
     // ----- recording links -----
 
     [Fact]

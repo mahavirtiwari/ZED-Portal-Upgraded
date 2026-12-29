@@ -152,6 +152,7 @@ public sealed partial class MsmeController
         // 2026-11-15: a Bronze with a visit shows the visit's steps (Silver's scale and remote status).
         await BronzeVisitAppStatus.ApplyAsync(db, userName, status, withRemote: true, log, ct);
         await CaseFlowAppStatus.ApplyAsync(db, userName, status, log, ct);   // 2026-12-18: each card lists its case's steps
+        await RemoteAppStatus.ApplyAsync(db, userName, status, log, ct);     // 2026-12-29: the Remote Assessment step of every level
         return LegacyJson(status);
     }
 

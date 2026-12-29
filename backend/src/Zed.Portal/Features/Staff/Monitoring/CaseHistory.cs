@@ -31,6 +31,8 @@ public static class CaseHistory
     public const string NcClosureExtended = "MasterAdmin NC Closure Extended";
     /// <summary>2026-12-17: the agency moved an allotted visit to another date (SiteAssessmentController.ChangeVisitDate).</summary>
     public const string VisitDateChanged = "Agency Changed Visit Date";
+    /// <summary>2026-12-29: the remote assessment was started, so the unit can proceed in its app (RemoteAssessmentController.Start).</summary>
+    public const string RemoteStarted = "Remote Assessment Started";
 
     /// <summary>The procedures' own StatusType patterns of the lines <see cref="RecordAsync"/> completes.</summary>
     public const string SendBackLines = "%Send back to Assessor%";

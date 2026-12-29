@@ -1,0 +1,25 @@
+@* 2026-12-29 (the user, rule 33): the lead assessor started the unit's remote assessment. The unit can now press Proceed in the
+   ZED MSME app and send the representative's name, selfie and site photo. *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear Madam/Sir, <br>Greetings of the day!</p>
+    <p style="font-size: 14px; margin-bottom: 0;">The assessor has started the remote assessment of @Level certification of @UnitName (ZED ID @ZedId). You can proceed now.</p>
+    <table style="width: 100%; table-layout: fixed; font-size: 13px; padding: 15px; background: #F0F0F0;" cellpadding="0" cellspacing="0" border="0"><tbody bgcolor="#ffffff">
+        <tr><td style="border-bottom: 2px solid #f0f0f0; padding: 15px; width: 30%;">Step 1</td><td style="border-bottom: 2px solid #f0f0f0; font-weight: 700;">Open the ZED MSME app and choose @Level.</td></tr>
+        <tr><td style="border-bottom: 2px solid #f0f0f0; padding: 15px; width: 30%;">Step 2</td><td style="border-bottom: 2px solid #f0f0f0; font-weight: 700;">Open Remote Assessment and press Proceed.</td></tr>
+        <tr><td style="border-bottom: 2px solid #f0f0f0; padding: 15px; width: 30%;">Step 3</td><td style="border-bottom: 2px solid #f0f0f0; font-weight: 700;">Fill in the details of your representative, take the photos and submit.</td></tr>
+        @if (!string.IsNullOrWhiteSpace(AssessorName))
+        {
+            <tr><td style="border-bottom: 2px solid #f0f0f0; padding: 15px; width: 30%;">Lead assessor</td><td style="border-bottom: 2px solid #f0f0f0; font-weight: 700;">@AssessorName</td></tr>
+        }
+    </tbody></table>
+    <p style="font-size: 13px; margin-bottom: 0;">In case of any query, please mail us at: zed.support@qcin.org.</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">Thanks and Regards,<br>ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string UnitName { get; set; } = "";
+    [Parameter, EditorRequired] public string ZedId { get; set; } = "";
+    [Parameter, EditorRequired] public string Level { get; set; } = "";
+    [Parameter] public string AssessorName { get; set; } = "";
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+}

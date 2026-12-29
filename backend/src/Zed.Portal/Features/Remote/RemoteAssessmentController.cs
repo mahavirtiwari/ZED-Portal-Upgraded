@@ -20,7 +20,7 @@ namespace Zed.Portal.Features.Remote;
 /// The site assessor's remote assessment of a unit: Views/Remote/Index.cshtml, reached from the
 /// "ASSESS" link of the Remote/Onsite Assessment list for units allotted in "Remote Assessment" mode. Port of
 /// RemoteController Index (SP_ASSESSMENT_DA_DETAILS + SP_ASSESSMENT_SA_DETAILS through
-/// Assessment/GetDaDetails and GetSaDetails), UpdateStartAssessmentStatus (SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS),
+/// Assessment/GetDaDetails and GetSaDetails), UpdateStartAssessmentStatus (SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS; now <see cref="Start"/>),
 /// UpdateBasicInfo (SP_ASSESSMENT_RA_UPDATE_BASIC_INFO), UpdateConfirmance (SP_ASSESSMENT_RA_UPDATE_REQUIREMENT),
 /// ValidateProduct (SP_ASSESSMENT_RA_UPDATE_PRODUCT), ValidateSiteExterior (SP_ASSESSMENT_RA_UPDATE_SITE_EXTERIOR),
 /// UpdateComments (SP_ASSESSMENT_RA_UPDATE_COMMENTS), AddParticipant (SP_ASSESSMENT_RA_ADD_PARTICIPANT),
@@ -38,8 +38,8 @@ namespace Zed.Portal.Features.Remote;
 /// </para>
 /// <para>
 /// There is no video call any more (the Twilio video room of the old "Start Assessment" was removed): the assessor uploads
-/// the photos as JPEG files, and the lead assessor's first change marks the assessment started (JoinRoomStatus, which the
-/// old "Start Assessment" set and the assessment lists count by), see <see cref="ForAssessor"/>.
+/// the photos as JPEG files. The lead assessor's "Start Assessment" (<see cref="Start"/>), or the first change when it was skipped,
+/// marks the assessment started (JoinRoomStatus, which opens Proceed for the unit and the assessment lists count by).
 /// </para>
 /// <para>
 /// NC rounds (the old SaDetails page's NC tabs): once the MSME has answered the current NC round (status 14,
@@ -238,6 +238,9 @@ public sealed partial class RemoteAssessmentController(
         /// <summary>2026-12-29: a case with two assessors: the co-assessor's parameters of the round and whether that part is submitted.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CoAssessorPart? CoAssessor { get; init; }
 
+        /// <summary>2026-12-29: a main remote assessment's start, and what the unit has sent from its app (null for every other case).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public RemoteStart? Start { get; init; }
+
         /// <summary>The checkpoints of the requirements, by MsmeRequirements.Id, with the desktop and site answers (migration 0039).</summary>
         public IReadOnlyList<CheckpointAnswers.Checkpoint> Checkpoints { get; init; } = [];
 
@@ -427,6 +430,7 @@ public sealed partial class RemoteAssessmentController(
                     .Where(r => r.Url is not null).Select(r => new RecordingLink(r.Id, r.Url!)).ToList()
                 : null,
             CoAssessor = coPart,
+            Start = IsRemoteCase(record!) ? await StartOfAsync(zedId, level!, record!, await UnitRowAsync(zedId, level!, ct), ct) : null,
             Checkpoints = checkpoints,
             Versions = canAssess ? await AnswerVersions.ReadAsync(db, zedId, level!, false, ct) : new Dictionary<string, string>(),
             Attendance = attendance.Rows,
@@ -495,7 +499,7 @@ public sealed partial class RemoteAssessmentController(
 
     /// <summary>
     /// 2026-11-16 (approved): the lead assessor clicked "Join meeting". It starts the remote assessment as the first change
-    /// does (<see cref="ForAssessor"/>: SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS), so the unit's PROCEED in the ZED MSME app
+    /// does (<see cref="ForAssessor"/>, <see cref="StartOnceAsync"/>), so the unit's PROCEED in the ZED MSME app
     /// opens without the assessor having to change anything on the page first.
     /// </summary>
     [HttpPost("joined")]
@@ -1349,8 +1353,8 @@ public sealed partial class RemoteAssessmentController(
 
     /// <summary>
     /// As <see cref="ForViewer"/>, then 403 unless the caller is the lead assessor and the remote assessment is open. On Main
-    /// the lead assessor's first change marks a remote-mode unit's assessment started, as the old "Start Assessment" did
-    /// (SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS; the assessment lists then count the unit as under site assessment).
+    /// the first change starts a remote-mode unit's assessment when "Start Assessment" was skipped (<see cref="StartOnceAsync"/>;
+    /// the assessment lists then count the unit as under site assessment).
     /// In an NC round only <paramref name="roundWork"/> actions (the round's products, site exterior photos and requirements,
     /// and the final submit) are open, as on the old NC tabs; the first assessment's answers, meetings and photos stay as they are.
     /// 2026-12-29: <paramref name="parameters"/> actions (the answers of a parameter, the own final submit) are the co-assessor's
@@ -1376,11 +1380,7 @@ public sealed partial class RemoteAssessmentController(
         }
         if (!lease) return (level, record, null);   // the lease endpoint: no change is made
         await EditLease.RequireAsync(db, Slot(record!), UserId, Request, ct);
-        if (!MeetingMode && !OnsiteReview(record!) && record!.CertificationStatus == 9 && record.JoinRoomStatus != 1)
-        {
-            await db.ExecuteProcAsync("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS", new { ZedId = zedId, CertificationType = level }, ct);
-            log.LogInformation("Assessor {UserId} started the remote assessment of {ZedId} {Certification}", UserId, zedId, level);
-        }
+        await StartOnceAsync(zedId, level!, record!, ct);
         return (level, record, null);
     }
 

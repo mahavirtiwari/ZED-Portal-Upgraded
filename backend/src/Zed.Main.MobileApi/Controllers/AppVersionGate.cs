@@ -40,10 +40,13 @@ internal static class AppVersionGate
     }
 
     /// <summary>The app's "update the app" text as the Admin set it (Admin → Texts), else the standard wording.</summary>
-    public static async Task<string> UpdateTextAsync(HttpContext http, string app, CancellationToken ct)
+    public static Task<string> UpdateTextAsync(HttpContext http, string app, CancellationToken ct) =>
+        TextAsync(http, $"app.{app}.login.flow.updateApp", "Please update the app.", ct);
+
+    /// <summary>An app text as the Admin set it (Admin → Texts), else its standard wording.</summary>
+    public static async Task<string> TextAsync(HttpContext http, string key, string fallback, CancellationToken ct)
     {
-        var key = $"app.{app}.login.flow.updateApp";
-        var standard = ContentCatalogue.Blocks.FirstOrDefault(b => b.Key == key)?.DefaultHtml ?? "Please update the app.";
+        var standard = ContentCatalogue.Blocks.FirstOrDefault(b => b.Key == key)?.DefaultHtml ?? fallback;
         var texts = http.RequestServices.GetService<ContentTexts>();
         var host = http.RequestServices.GetService<PortalHost>();
         if (texts is null || host is null) return standard;

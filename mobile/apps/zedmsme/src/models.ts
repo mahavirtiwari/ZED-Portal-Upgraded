@@ -351,7 +351,20 @@ export type RemoteAssessmentData = {
   isSelfieSubmitted: boolean;
   /** 2026-11-28 (Admin → App Forms, msme.remoteAssessment): answers to the Admin's own fields, by key. */
   customAnswers?: Record<string, unknown> | null;
+  /** 2026-12-29: the level the form is filled in for (left out in data kept by an earlier build). */
+  certificationType?: CertificationType | null;
 };
+
+/**
+ * 2026-12-29 (the user, rule 33): the Remote Assessment form for this level's case. The app keeps one form, and one that was sent
+ * stayed locked, so the next level's (or a renewal's) could not be filled in. The kept form stays while it is this level's;
+ * another level's, or one that was sent and that the server does not have for this case, gives way to an empty one.
+ */
+export function remoteAssessmentFor(kept: RemoteAssessmentData, type: CertificationType, received?: boolean | null): RemoteAssessmentData {
+  const otherLevel = kept.certificationType != null && kept.certificationType !== type;
+  const otherCase = kept.isSelfieSubmitted && received === false;
+  return otherLevel || otherCase ? { isSelfieSubmitted: false, certificationType: type } : { ...kept, certificationType: type };
+}
 
 export type FacilitatorAssistanceData = {
   mobileNumber?: string | null;

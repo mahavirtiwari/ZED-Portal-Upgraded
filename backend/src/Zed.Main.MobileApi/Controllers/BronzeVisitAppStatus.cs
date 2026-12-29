@@ -56,9 +56,12 @@ internal static class BronzeVisitAppStatus
         : procedureValue;
 
     /// <summary>Silver's remote status (SP_APP_MSME_STATUS SilverRemoteStatus): 1 on the remote assessment's day (9), 2 after.</summary>
-    public static string RemoteStatus(Row row) =>
-        string.Equals(row.ModeOfAssessment?.Trim(), "Remote Assessment", StringComparison.OrdinalIgnoreCase)
-            ? row.CertificationStatus > 9 ? "2" : row.CertificationStatus == 9 ? "1" : "0"
+    public static string RemoteStatus(Row row) => RemoteStatus(row.ModeOfAssessment, row.CertificationStatus);
+
+    /// <summary>The same for any level's record (<see cref="RemoteAppStatus"/>).</summary>
+    public static string RemoteStatus(string? modeOfAssessment, int certificationStatus) =>
+        string.Equals(modeOfAssessment?.Trim(), "Remote Assessment", StringComparison.OrdinalIgnoreCase)
+            ? certificationStatus > 9 ? "2" : certificationStatus == 9 ? "1" : "0"
             : "0";
 
     /// <summary>Applies the Bronze record's path to the app's Bronze details (<paramref name="withRemote"/>: GetMsmeStatus's remote field).</summary>

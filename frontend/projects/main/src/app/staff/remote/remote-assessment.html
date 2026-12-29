@@ -31,6 +31,11 @@
 }
 
 @if (data(); as d) {
+  <!-- 2026-12-29 (the user, rule 33): "Start Assessment" opens Proceed for the unit; then what the unit has sent. -->
+  @if (d.start; as s) {
+    <zed-remote-start [start]="s" [zedId]="d.zedId" [certification]="d.certification" [canStart]="d.permissions.isLeadAssessor && d.permissions.canAssess"
+                      [busy]="busy()" [locked]="!editGuard.editing()" [date]="msme()['AssessmentDate']" (started)="startAssessment()" (arrived)="unitArrived($event)" />
+  }
   @if (meetingMode() || d.meetingLink) {
     <!-- The meeting card: the agency's meeting link (remote assessments and meeting-link surveillance). -->
     <div class="meet-card" role="status" id="remoteMeeting">

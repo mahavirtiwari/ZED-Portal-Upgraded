@@ -167,12 +167,40 @@ public sealed class RAController(
         if (sets.Count == 0 || sets[0].Count == 0)
             return Fail("Remote Assessment not scheduled for this certification.");
         var row = sets[0][0];
+        var started = row.Text("AllowCalling") == "1";
         return LegacyJson(new CheckRemoteAssementResponse
         {
             status = "1",
             assementDate = row.Text("AssessmentDate"),
-            allowCalling = row.Text("AllowCalling") == "1",
+            allowCalling = started,
+            // 2026-12-29 (the user, rule 33): what the unit waits for. The installed builds show this message as it is
+            // (without one they said "Unknown error"); the new one shows its own text and asks again by itself.
+            errorMessage = started ? null : await AppVersionGate.TextAsync(HttpContext, WaitingText, "Please wait for the assessor to start the assessment.", ct),
+            selfieSubmitted = await SelfieReceivedAsync(request.userName, request.certificationType, ct),
         });
+    }
+
+    internal const string WaitingText = "app.msme.remote.waiting";
+
+    /// <summary>The unit's form of this level's current case (a renewal's or a rejected case's rows have another ZED ID).</summary>
+    public const string SelfieReceivedSql =
+        "SELECT COUNT(*) FROM dbo.MsmeSelfies WHERE ZedId = @ZedId AND Certification = @Certification;";
+
+    /// <summary>
+    /// Whether the form of this case has arrived; null when unknown. The app kept one form for all levels, locked once sent, so the
+    /// next level's could not be filled in; it clears a form that belongs to another case by this.
+    /// </summary>
+    private async Task<bool?> SelfieReceivedAsync(string? zedId, string? certification, CancellationToken ct)
+    {
+        try
+        {
+            return (await db.QuerySqlAsync<int>(SelfieReceivedSql, new { ZedId = zedId?.Trim(), Certification = certification?.Trim() }, ct)).FirstOrDefault() > 0;
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Remote assessment form of {ZedId} {Level} not read", zedId, certification);
+            return null;
+        }
     }
 
     /// <summary>

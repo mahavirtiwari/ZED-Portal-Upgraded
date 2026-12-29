@@ -182,7 +182,12 @@ export type ParametersResponse = BaseServiceResponse & { parameters?: Element[] 
 export type TextValues = { common?: Record<string, string> | null; levels?: Record<string, Record<string, string>> | null };
 export type TextValuesResponse = BaseServiceResponse & TextValues;
 export type CertificationStatusResponse = BaseServiceResponse & { certification?: string; steps?: Record<string, string | null> };
-export type RemoteAssessmentStatusResponse = BaseServiceResponse & { assementDate?: string | null; allowCalling?: boolean };
+export type RemoteAssessmentStatusResponse = BaseServiceResponse & {
+  assementDate?: string | null;
+  allowCalling?: boolean;
+  /** 2026-12-29: the form of this level's current case has arrived (left out when the server does not know). */
+  selfieSubmitted?: boolean | null;
+};
 /**
  * 2026-12-04: Msme/AppNcHelp on the portal (sign-in token): the help on the open NC, as the web's NC section shows it. Only what
  * the Admin entered (no video, purpose, actions or templates: left out); none for Bronze.

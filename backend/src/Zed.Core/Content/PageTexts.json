@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14137,
+  "count": 14149,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -139076,6 +139076,152 @@
       "files": [
         "staff/remote/remote-assessment.ts",
         "staff/site-review/sa-assessor.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.start.arrived.heading",
+      "standard": "The assessment is started. The unit's details have arrived.",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-start.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.start.button",
+      "standard": "Start Assessment",
+      "kind": "button",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-start.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.start.date.label",
+      "standard": "Assessment date: {date}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/remote/remote-start.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.start.done.heading",
+      "standard": "The assessment is started.",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-start.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.start.done.message",
+      "standard": "Assessment started. The unit can now proceed in the ZED MSME app.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.start.heading",
+      "standard": "Start the assessment before you answer anything.",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-start.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.start.notYet",
+      "standard": "Not yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-start.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.start.received",
+      "standard": "Received",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-start.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.start.text",
+      "standard": "The unit can then proceed in the ZED MSME app and send its details. It is told by e-mail.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-start.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.start.waitUnit.heading",
+      "standard": "The assessment is started. Waiting for the unit's details from the ZED MSME app.",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-start.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.start.waiting.heading",
+      "standard": "The assessment is not started yet.",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-start.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.start.waiting.text",
+      "standard": "The lead assessor starts it. The unit cannot proceed in the ZED MSME app until then.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-start.ts"
       ]
     },
     {

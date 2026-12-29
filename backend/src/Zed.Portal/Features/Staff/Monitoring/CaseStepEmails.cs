@@ -19,6 +19,7 @@ namespace Zed.Portal.Features.Staff.Monitoring;
 /// co-assessor (<see cref="StaffVisitDateChangedEmail"/>);</item>
 /// <item>a partial rejection (status 7 / 17: the last NC round still not closed, or the NC closure date passed): the agency, with
 /// the review window (<see cref="StaffPartialRejectionEmail"/>), and the unit (<see cref="MsmePartialRejectionEmail"/>).</item>
+/// <item>2026-12-29 (the user, rule 33): the start of a remote assessment: the unit (<see cref="MsmeRemoteStartedEmail"/>).</item>
 /// <item>2026-12-24 (the user): the assessor's final submit that puts the case in the agency's check (<see cref="StaffAssessmentSubmittedEmail"/>).</item>
 /// </list>
 /// The addresses come from SP_EMAIL_GET_DETAILS (as the allotment mails): the unit's EmailId, the agency, and the assessor of the
@@ -231,6 +232,38 @@ public sealed class CaseStepEmails(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             log.LogWarning(ex, "Visit date mails of {ZedId} {Level} failed", zedId, level);
+            return false;
+        }
+    }
+
+    /// <summary>2026-12-29: the remote assessment was started: the unit can press Proceed in the ZED MSME app.</summary>
+    public async Task<bool> RemoteStartedAsync(string zedId, string level, CancellationToken ct)
+    {
+        try
+        {
+            var row = await DetailsAsync(zedId, level, ct);
+            var to = row?.Text("EmailId").Trim() ?? "";
+            if (to.Length == 0)
+            {
+                log.LogWarning("No unit e-mail for {ZedId} {Level}; the remote assessment start mail is not sent", zedId, level);
+                return false;
+            }
+            var html = await templates.RenderAsync<MsmeRemoteStartedEmail>(new Dictionary<string, object?>
+            {
+                [nameof(MsmeRemoteStartedEmail.UnitName)] = Or(row!.UnitName(), zedId),
+                [nameof(MsmeRemoteStartedEmail.ZedId)] = zedId,
+                [nameof(MsmeRemoteStartedEmail.Level)] = LevelRegistry.NameOf(level),
+                // Status 9 (past 6): the procedure's assessor is the lead site assessor.
+                [nameof(MsmeRemoteStartedEmail.AssessorName)] = row!.Text("AssessorName"),
+                [nameof(MsmeRemoteStartedEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
+            });
+            await email.SendAsync(new EmailMessage(to, $"Your Remote Assessment has started: please proceed in the ZED MSME app - {zedId}",
+                html, EmailProfiles.Allocation, null, null), ct);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogWarning(ex, "Remote assessment start mail of {ZedId} {Level} failed", zedId, level);
             return false;
         }
     }
