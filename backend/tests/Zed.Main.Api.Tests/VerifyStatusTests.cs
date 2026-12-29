@@ -92,6 +92,18 @@ public sealed class VerifyStatusTests : IDisposable
         Assert.Equal("2025-01-10", status.GetProperty("since").GetString());
     }
 
+    /// <summary>2026-12-29 (the user's rule 31): upgraded before its expiry shows upgraded, not expired, once its own last day passed.</summary>
+    [Theory]
+    [InlineData("UPGRADED")]
+    [InlineData("Gold Certified")]
+    public async Task An_upgraded_certificate_past_its_own_last_day_still_shows_upgraded(string phase)
+    {
+        Record("ZEDM000041", new DateTime(2019, 1, 5), phase, "Gold Certified");
+        var status = (await Verify("SC")).GetProperty("status");
+        Assert.Equal("UPGRADED", status.GetProperty("code").GetString());
+        Assert.Equal("Gold", status.GetProperty("upgradedTo").GetString());
+    }
+
     [Fact]
     public async Task An_upgraded_certificate_names_the_higher_level_and_its_day()
     {

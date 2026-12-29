@@ -270,6 +270,13 @@ describe('CertificationDetailsPage', () => {
     expect(facts().slice(0, 2)).toEqual(['Certified on: 18 Nov 2026', 'Valid till: 18 Nov 2031']);
   });
 
+  // 2026-12-29 (the user's rule 31): Upgraded, Expired, Suspended or Withdrawn, in place of the next surveillance.
+  it.each([['UPGRADED', 'Upgraded'], ['EXPIRED', 'Expired'], ['SUSPENDED', 'Suspended'], ['WITHDRAWN', 'Withdrawn']])('says when the certificate no longer stands: %s', async (status, word) => {
+    await open('Silver', { ...details('Silver', { GetCertified: 'Certificate & Report generated on November 20, 2026' }, { BronzeStatus: 16 }),
+      validity: { validityMonths: 60, surveillanceMonths: [20, 40] }, certified: { certifiedOn: '2026-11-18', validTill: '2031-11-18', status } });
+    expect(facts()).toEqual(['Certified on: 18 Nov 2026', 'Valid till: 18 Nov 2031', `Status: ${word}`]);
+  });
+
   it('falls back to the Admin\'s level for the validity, and to the certification date alone without one', async () => {
     TestBed.inject(PublicLevels).levels.set([
       { code: 'Silver', name: 'Silver', logoUrl: null, validityMonths: 36, surveillance: { firstDueMonths: 15, count: 2, intervalMonths: 12 } } as PublicLevelInfo,

@@ -145,7 +145,7 @@ describe('DocumentsPage', () => {
       Certificates: [{ Pledge: null, Bronze: null, Silver: null, Gold: '/api/msme/files/Certificates/SA/ZEDMSME000001/Gold.pdf' }],
       Invoices: [],
       Certified: [
-        { Level: 'Silver', CertifiedOn: '2026-11-17', ValidTill: '2029-11-16', RecordId: 'ZEDMSME000001', Phase: 'UPGRADED' },
+        { Level: 'Silver', CertifiedOn: '2026-11-17', ValidTill: '2029-11-16', RecordId: 'ZEDMSME000001', Phase: 'UPGRADED', Status: 'UPGRADED' },
         { Level: 'Gold', CertifiedOn: '2024-05-17', ValidTill: '2027-05-16', RecordId: 'ZEDMSME000001_R_44', Phase: 'ACTIVE' },
       ],
     } satisfies MyDocuments);
@@ -154,7 +154,10 @@ describe('DocumentsPage', () => {
     expect(titles()).toEqual(['Pledge Certificate', 'Gold Certificate', 'Gold Assessment Report', 'Silver Assessment Report']);
     expect(rows().find((r) => r.text === 'Gold Assessment Report')?.href).toBe('/msme/report/assessment/Gold?record=ZEDMSME000001_R_44');
     expect(rows().find((r) => r.text === 'Silver Assessment Report')?.href).toBe('/msme/report/assessment/Silver');
-    expect(el.textContent).not.toContain('Upgraded');
+    // 2026-12-29 (the user's rule 31): the replaced level's report says what became of its certificate.
+    const card = (title: string) => [...el.querySelectorAll('.dcard')].find((c) => c.querySelector('.doc-title')?.textContent?.includes(title))!;
+    expect(card('Silver Assessment Report').querySelector('.dvalid')!.textContent!.trim()).toBe('Upgraded');
+    expect(card('Gold Assessment Report').querySelector('.dvalid')).toBeNull();
   });
 
   it('shows the server\'s status: WITHDRAWN, SUSPENDED and EXPIRED badges instead of VALID (2026-12-18, Admin review V1)', async () => {
@@ -165,7 +168,7 @@ describe('DocumentsPage', () => {
         Gold: '/api/msme/files/Certificates/SA/ZEDMSME000001/Gold.pdf' }],
       Invoices: [],
       Certified: [
-        { Level: 'Bronze', CertifiedOn: '2020-11-17', ValidTill: '2023-11-17', Phase: 'UPGRADED', Status: 'EXPIRED' },
+        { Level: 'Bronze', CertifiedOn: '2020-11-17', ValidTill: '2023-11-17', Phase: 'EXPIRED', Status: 'EXPIRED' },
         { Level: 'Silver', CertifiedOn: '2026-01-17', ValidTill: '2999-01-17', Phase: 'WITHDRAWN', Status: 'WITHDRAWN' },
         { Level: 'Gold', CertifiedOn: '2026-11-17', ValidTill: '2999-11-17', Phase: 'SUSPENDED', Status: 'SUSPENDED' },
       ],

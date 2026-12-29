@@ -188,10 +188,15 @@ export class CertificationDetailsPage {
       const v = this.validity();
       const ownTill = parseIsoDate(own?.validTill);
       if (ownTill) list.push({ label: t('msme.certification.facts.validLabel', 'Valid till'), value: shortDate(ownTill) });
+      // 2026-12-29 (the user's rule 31): a certificate that no longer stands says so, in place of the next surveillance.
+      const status = (own?.status ?? '').toUpperCase();
+      const word = status === 'UPGRADED' ? t('msme.certification.facts.upgraded', 'Upgraded') : status === 'EXPIRED' ? t('msme.certification.facts.expired', 'Expired')
+        : status === 'SUSPENDED' ? t('msme.certification.facts.suspended', 'Suspended') : status === 'WITHDRAWN' ? t('msme.certification.facts.withdrawn', 'Withdrawn') : null;
+      if (word) list.push({ label: t('msme.certification.facts.statusLabel', 'Status'), value: word });
       if (certified && v) {
         if (!ownTill && v.validityMonths > 0) list.push({ label: t('msme.certification.facts.validLabel', 'Valid till'), value: shortDate(validTill(certified, v.validityMonths)) });
         const next = nextSurveillance(certified, v.surveillanceMonths);
-        if (next) list.push({ label: t('msme.certification.facts.surveillanceLabel', 'Next surveillance'), value: monthYear(next) });
+        if (next && !word) list.push({ label: t('msme.certification.facts.surveillanceLabel', 'Next surveillance'), value: monthYear(next) });
       }
       return list.filter((f) => f.value);
     }

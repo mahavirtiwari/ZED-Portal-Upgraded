@@ -2,7 +2,7 @@ using Zed.Portal.Features.Documents;
 
 namespace Zed.Main.Api.Tests;
 
-/// <summary>2026-12-18 (Admin review V1 / V8 / N3): one validity rule, by date; same order as dbo.FN_V4_CERTIFICATE_STATUS (0230).</summary>
+/// <summary>2026-12-18 (Admin review V1 / V8 / N3): one validity rule, by date; 2026-12-29 (the user's rule 31): upgraded for good.</summary>
 public sealed class CertificateValidityTests
 {
     private static readonly DateTime Certified = new(2021, 12, 18, 17, 45, 0);
@@ -30,6 +30,12 @@ public sealed class CertificateValidityTests
     [InlineData("WITHDRAWN", "2026-01-01", "WITHDRAWN")]
     [InlineData("withdrawn ", "2027-01-01", "WITHDRAWN")] // withdrawn wins over expired
     [InlineData("UPGRADED", "2026-01-01", "UPGRADED")]
+    [InlineData("UPGRADED", "2027-01-01", "UPGRADED")]    // replaced while it was valid: also after its own last day
+    [InlineData(" upgraded", "2035-01-01", "UPGRADED")]
+    [InlineData("Gold Certified", "2027-01-01", "UPGRADED")]  // the old portal's words for it
+    [InlineData("Silver Certified", "2026-01-01", "UPGRADED")]
+    [InlineData("EXPIRED", "2027-01-01", "EXPIRED")]
+    [InlineData("ACTIVE", "2026-12-18", "ACTIVE")]
     public void Status_follows_one_order(string? phase, string today, string expected)
         => Assert.Equal(expected, CertificateValidity.Status(phase, CertificateValidity.ValidTill(Certified, 60), DateTime.Parse(today)));
 }

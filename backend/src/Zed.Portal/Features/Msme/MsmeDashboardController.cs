@@ -60,6 +60,13 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
         public IReadOnlyDictionary<string, string> ValidTill { get; init; } = new Dictionary<string, string>();
 
         /// <summary>
+        /// 2026-12-29 (the user's rule 31: "it will show upgraded ... You have to show the expired one ... Suspension also"): the
+        /// status shown for each certified level's certificate (level code → ACTIVE, UPGRADED, EXPIRED, SUSPENDED, WITHDRAWN;
+        /// <see cref="Documents.CertificateValidity.Status"/>), as My Documents and the QR page show it.
+        /// </summary>
+        public IReadOnlyDictionary<string, string> CertificateStatus { get; init; } = new Dictionary<string, string>();
+
+        /// <summary>
         /// 2026-11-30 (zedv3: a Bronze certified after its onsite visit, status 16, showed "under assessment" and kept Handholding
         /// locked): per level code, true when the unit's case is on the desktop path (certified at 6), false when it has a visit
         /// (certified at 16). By the case's own record and flow (<see cref="DesktopPathSql"/>), else by the level's flow.
@@ -163,10 +170,11 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
             levels.Add(new LevelState(level.Code, level.Name, level.AssessmentMode, level.IsEnabled, s.PaymentDone, s.Value,
                 LevelSurveillance.DashboardStatus(sur), sur is { Paid: true } ? 1 : 0));
         }
-        var certifiedOn = await CertifiedOnAsync(ct);
+        var (certifiedOn, phases) = await CertifiedOnAsync(ct);
+        var validTill = await ValidTillAsync(certifiedOn, ct);
         return response with
         {
-            Levels = levels, CertifiedOn = certifiedOn, ValidTill = await ValidTillAsync(certifiedOn, ct), DesktopPath = await DesktopPathAsync(ct),
+            Levels = levels, CertifiedOn = certifiedOn, ValidTill = validTill, CertificateStatus = CertificateStatuses(phases, validTill), DesktopPath = await DesktopPathAsync(ct),
             UnitCategory = await Staff.Users.UserSectorActivity.UnitCategoryAsync(db, ZedId, log, ct),
             JoiningRewardOn = (await RewardAsync(ct)).CardShown,
             OpenNc = await OpenNcAsync(ct),
@@ -359,25 +367,32 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
         return till;
     }
 
-    /// <summary>2026-11-18: the date each level was certified (none on an error: the dashboard then shows no dates).</summary>
-    private async Task<IReadOnlyDictionary<string, string>> CertifiedOnAsync(CancellationToken ct)
+    /// <summary>The status shown per certified level; a level whose last day is not known has none.</summary>
+    private static IReadOnlyDictionary<string, string> CertificateStatuses(IReadOnlyDictionary<string, string?> phases, IReadOnlyDictionary<string, string> validTill) =>
+        validTill.ToDictionary(v => v.Key, v => Documents.CertificateValidity.Status(phases.GetValueOrDefault(v.Key),
+            DateTime.ParseExact(v.Value, "yyyy-MM-dd", CultureInfo.InvariantCulture), DateTime.Today), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>2026-11-18: the date each level was certified and that record's phase (none on an error: the dashboard then shows no dates).</summary>
+    private async Task<(IReadOnlyDictionary<string, string> On, IReadOnlyDictionary<string, string?> Phases)> CertifiedOnAsync(CancellationToken ct)
     {
         var dates = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var phases = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         try
         {
             foreach (var r in await db.QuerySqlAsync<CertifiedRow>(CertifiedOnSql, new { ZedId }, ct))
             {
                 var level = r.Level?.Trim();
                 if (string.IsNullOrEmpty(level) || r.At is not { } at) continue;
-                if (Documents.DocumentLevels.IsCertifiedRecord(r.Status, r.DaCertificateNo, r.CertificationPhase))
-                    dates[level] = at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                if (!Documents.DocumentLevels.IsCertifiedRecord(r.Status, r.DaCertificateNo, r.CertificationPhase)) continue;
+                dates[level] = at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                phases[level] = r.CertificationPhase;
             }
         }
         catch (DbException ex)
         {
             log.LogWarning(ex, "Certification dates of {ZedId} not readable", ZedId);
         }
-        return dates;
+        return (dates, phases);
     }
 
     internal const string ZedXSql =

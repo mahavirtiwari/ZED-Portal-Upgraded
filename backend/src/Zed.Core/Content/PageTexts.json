@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14149,
+  "count": 14159,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -10407,6 +10407,30 @@
       ]
     },
     {
+      "key": "msme.certification.facts.expired",
+      "standard": "Expired",
+      "kind": "label",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-details.ts"
+      ]
+    },
+    {
+      "key": "msme.certification.facts.statusLabel",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-details.ts"
+      ]
+    },
+    {
       "key": "msme.certification.facts.surveillanceLabel",
       "standard": "Next surveillance",
       "kind": "label",
@@ -10419,8 +10443,44 @@
       ]
     },
     {
+      "key": "msme.certification.facts.suspended",
+      "standard": "Suspended",
+      "kind": "label",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-details.ts"
+      ]
+    },
+    {
+      "key": "msme.certification.facts.upgraded",
+      "standard": "Upgraded",
+      "kind": "label",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-details.ts"
+      ]
+    },
+    {
       "key": "msme.certification.facts.validLabel",
       "standard": "Valid till",
+      "kind": "label",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-details.ts"
+      ]
+    },
+    {
+      "key": "msme.certification.facts.withdrawn",
+      "standard": "Withdrawn",
       "kind": "label",
       "portal": "msme",
       "page": "certification",
@@ -12059,6 +12119,18 @@
       ]
     },
     {
+      "key": "msme.dashboard.chip.expired",
+      "standard": "Expired",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
       "key": "msme.dashboard.chip.inProgress",
       "standard": "In progress",
       "kind": "label",
@@ -12097,6 +12169,42 @@
     {
       "key": "msme.dashboard.chip.ready",
       "standard": "Ready to apply",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.chip.suspended",
+      "standard": "Suspended",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.chip.upgraded",
+      "standard": "Upgraded",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.chip.withdrawn",
+      "standard": "Withdrawn",
       "kind": "label",
       "portal": "msme",
       "page": "dashboard",
@@ -14221,6 +14329,18 @@
     {
       "key": "msme.documents.card.suspendedLabel",
       "standard": "Suspended",
+      "kind": "label",
+      "portal": "msme",
+      "page": "documents",
+      "pageName": "Documents",
+      "placeholders": [],
+      "files": [
+        "msme/documents/documents.html"
+      ]
+    },
+    {
+      "key": "msme.documents.card.upgradedLabel",
+      "standard": "Upgraded",
       "kind": "label",
       "portal": "msme",
       "page": "documents",

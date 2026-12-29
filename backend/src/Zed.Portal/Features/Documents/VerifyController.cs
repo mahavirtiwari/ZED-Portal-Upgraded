@@ -222,15 +222,16 @@ public sealed partial class VerifyController(ISqlExecutor db, ILogger<VerifyCont
     {
         var phase = (record.Phase ?? "").Trim().ToUpperInvariant();
         // An upgrade: the legacy "Gold Certified" phase of a Silver certificate, or UPGRADED with RestrictMail "<level> Certified".
-        if (phase is "UPGRADED" or "GOLD CERTIFIED")
+        // 2026-12-29 (the user's rule 31): also after its own last day (CertificateValidity.Status).
+        if (CertificateValidity.IsUpgraded(phase))
         {
             var restrict = (record.RestrictMail ?? "").Trim();
-            var named = phase == "GOLD CERTIFIED" ? "Gold"
+            var named = phase != CertificateValidity.Upgraded ? phase[..^" CERTIFIED".Length]
                 : restrict.EndsWith(" Certified", StringComparison.OrdinalIgnoreCase) ? restrict[..^" Certified".Length] : null;
             var higher = AssessmentInput.Level(named);
             DateTime? since = higher is null ? null
                 : (await LevelRecordsAsync(unit, higher, ct)).Where(Certified).Select(x => x.CertificationStatusDate).Min();
-            return new VerifyStatus("UPGRADED", since is { } d ? Iso(d.Date) : null, UpgradedTo: higher);
+            return new VerifyStatus(CertificateValidity.Upgraded, since is { } d ? Iso(d.Date) : null, UpgradedTo: higher);
         }
         // 2026-12-18 (Admin review V1 / N3): the one validity rule (CertificateValidity): WITHDRAWN, then EXPIRED by the date
         // (an EXPIRED flag left on a certificate still in its validity no longer counts: it gave "EXPIRED since" a future day),

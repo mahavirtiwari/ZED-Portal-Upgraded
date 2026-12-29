@@ -382,17 +382,21 @@ public sealed class MsmeAppAccountTests : MsmeAppTestBase
         {
             ["BronzeStatus"] = 2, ["SilverStatus"] = 4, ["GoldStatus"] = 0,
         }]);
-        Host.Sql.Queries["SELECT f.Certification, f.AssessmentFlow FROM ("] = _ =>
+        Host.Sql.Queries["SELECT f.Certification, f.AssessmentFlow, f.CertificateStatus FROM ("] = _ =>
         [
-            new { Certification = "Bronze", AssessmentFlow = "DesktopOnsite" },
-            new { Certification = "Silver", AssessmentFlow = "desktop" },
-            new { Certification = "Gold", AssessmentFlow = (string?)null },
+            new { Certification = "Bronze", AssessmentFlow = "DesktopOnsite", CertificateStatus = (string?)"UPGRADED" },
+            new { Certification = "Silver", AssessmentFlow = "desktop", CertificateStatus = (string?)"EXPIRED" },
+            new { Certification = "Gold", AssessmentFlow = (string?)null, CertificateStatus = (string?)null },
         ];
         var e = await Post("/Msme/GetMsmeStatus", Json($$"""{"userName":"{{ZedId}}","version":"1.0.0"}"""));
 
         Assert.Equal("DesktopOnsite", e.GetProperty("bronze").GetProperty("assessmentFlow").GetString());
         Assert.Equal("Desktop", e.GetProperty("silver").GetProperty("assessmentFlow").GetString());
         Assert.False(e.GetProperty("gold").TryGetProperty("assessmentFlow", out _));
+        // 2026-12-29 (the user's rule 31): the certificate's status, left out while the level is not certified.
+        Assert.Equal("UPGRADED", e.GetProperty("bronze").GetProperty("certificateStatus").GetString());
+        Assert.Equal("EXPIRED", e.GetProperty("silver").GetProperty("certificateStatus").GetString());
+        Assert.False(e.GetProperty("gold").TryGetProperty("certificateStatus", out _));
         // The scale stays the procedure's.
         Assert.Equal(4, e.GetProperty("silver").GetProperty("status").GetInt32());
     }

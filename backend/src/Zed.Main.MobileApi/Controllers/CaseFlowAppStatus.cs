@@ -11,15 +11,25 @@ namespace Zed.Main.MobileApi.Controllers;
 /// changed the flow showed the new flow's steps. <c>assessmentFlow</c> is now the case's flow (MsmeCertifications.AssessmentFlow,
 /// taken from Admin at its final submit, migration 0117) on Bronze, Silver, Gold, ZED-X and every level the Admin added; left
 /// out (the app then uses the level's flow) before the case has one. The scales (status values) are unchanged.
+/// 2026-12-29 (the user's rule 31): and the certificate's status as the portal shows it (<c>certificateStatus</c>).
 /// </summary>
 internal static class CaseFlowAppStatus
 {
-    public sealed record Row(string? Certification, string? AssessmentFlow);
+    public sealed record Row(string? Certification, string? AssessmentFlow, string? CertificateStatus = null);
 
     /// <summary>The latest record of each level of the unit (renewal and rejected copies have their own ZED ID suffix).</summary>
+    /// <remarks>
+    /// CertificateStatus: Zed.Portal CertificateValidity.Status in SQL: UPGRADED for good (the old "Gold Certified" phase too), else
+    /// dbo.FN_V4_CERTIFICATE_STATUS (migration 0230); only for a certified record (16, or 6 with its desktop certificate or phase).
+    /// </remarks>
     internal const string Sql = """
-        SELECT f.Certification, f.AssessmentFlow FROM (
-            SELECT c.Certification, c.AssessmentFlow, ROW_NUMBER() OVER (PARTITION BY c.Certification ORDER BY c.Id DESC) AS Rn
+        SELECT f.Certification, f.AssessmentFlow, f.CertificateStatus FROM (
+            SELECT c.Certification, c.AssessmentFlow,
+                CASE WHEN c.CertificationStatusDate IS NULL OR NOT (c.CertificationStatus = 16 OR (c.CertificationStatus = 6 AND (c.DaCertificateNo IS NOT NULL
+                          OR ISNULL(c.CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED')))) THEN NULL
+                     WHEN UPPER(LTRIM(RTRIM(c.CertificationPhase))) IN ('UPGRADED', 'GOLD CERTIFIED', 'SILVER CERTIFIED') THEN 'UPGRADED'
+                     ELSE dbo.FN_V4_CERTIFICATE_STATUS(c.Certification, c.CertificationPhase, c.CertificationStatusDate) END AS CertificateStatus,
+                ROW_NUMBER() OVER (PARTITION BY c.Certification ORDER BY c.Id DESC) AS Rn
             FROM dbo.MsmeCertifications c WHERE c.ZedId = @ZedId) f
         WHERE f.Rn = 1;
         """;
@@ -38,15 +48,19 @@ internal static class CaseFlowAppStatus
         }
     }
 
-    /// <summary>Sets each level's <c>assessmentFlow</c> from its case (a flow the app knows only).</summary>
+    /// <summary>Sets each level's <c>assessmentFlow</c> from its case (a flow the app knows only) and its <c>certificateStatus</c>.</summary>
     public static void Apply(MsmeStatus status, IReadOnlyList<Row> rows)
     {
         foreach (var r in rows)
         {
             var code = r.Certification?.Trim();
             var flow = Flows.FirstOrDefault(f => Same(r.AssessmentFlow, f));
-            if (string.IsNullOrEmpty(code) || flow is null) continue;
-            foreach (var d in DetailsOf(status, code)) d.assessmentFlow = flow;
+            if (string.IsNullOrEmpty(code)) continue;
+            foreach (var d in DetailsOf(status, code))
+            {
+                if (flow is not null) d.assessmentFlow = flow;
+                d.certificateStatus = string.IsNullOrWhiteSpace(r.CertificateStatus) ? null : r.CertificateStatus.Trim();
+            }
         }
     }
 

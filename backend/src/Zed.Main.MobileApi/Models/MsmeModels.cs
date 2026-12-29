@@ -131,6 +131,13 @@ public class CertificationDetails
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? assessmentFlow { get; set; }
 
+    /// <summary>
+    /// 2026-12-29 (the user's rule 31): the status of the level's certificate (ACTIVE, UPGRADED, EXPIRED, SUSPENDED, WITHDRAWN), as the
+    /// portal shows it, for the card's "Upgraded" / "Expired" ... in place of "Completed"; left out while the level is not certified.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? certificateStatus { get; set; }
+
     public string? nc1StatusText { get; set; }
     public string? nc2StatusText { get; set; }
     public string? nc3StatusText { get; set; }

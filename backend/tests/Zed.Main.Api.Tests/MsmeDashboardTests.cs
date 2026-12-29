@@ -252,6 +252,27 @@ public sealed class MsmeDashboardTests : IDisposable
         Assert.Equal("ZEDMSME000001", FakeSql.Arg(call.Args, "ZedId"));
     }
 
+    /// <summary>2026-12-29 (the user's rule 31): the status the level card shows, the same rule as My Documents and the QR page.</summary>
+    [Fact]
+    public async Task Dashboard_gives_each_certificate_its_status()
+    {
+        var client = await SignedInAsync();
+        Assert.Empty((await client.GetFromJsonAsync<JsonElement>("/api/msme/dashboard")).GetProperty("certificateStatus").EnumerateObject());
+
+        static object Row(string level, DateTime at, string? phase) => new { Level = level, Status = (int?)16, At = (DateTime?)at, DaCertificateNo = "T-1", CertificationPhase = phase };
+        async Task<string?> StatusAsync(DateTime at, string? phase)
+        {
+            _host.Sql.Queries[Zed.Portal.Features.Msme.MsmeDashboardController.CertifiedOnSql] = _ => [Row("Bronze", at, phase)];
+            return (await client.GetFromJsonAsync<JsonElement>("/api/msme/dashboard")).GetProperty("certificateStatus").GetProperty("Bronze").GetString();
+        }
+        var past = DateTime.Today.AddYears(-20);
+        Assert.Equal("ACTIVE", await StatusAsync(DateTime.Today, "ACTIVE"));
+        Assert.Equal("EXPIRED", await StatusAsync(past, "ACTIVE"));
+        Assert.Equal("UPGRADED", await StatusAsync(past, "UPGRADED"));
+        Assert.Equal("SUSPENDED", await StatusAsync(DateTime.Today, "SUSPENDED"));
+        Assert.Equal("WITHDRAWN", await StatusAsync(past, "WITHDRAWN"));
+    }
+
     [Fact]
     public async Task Dashboard_gives_each_level_its_assessment_path()
     {

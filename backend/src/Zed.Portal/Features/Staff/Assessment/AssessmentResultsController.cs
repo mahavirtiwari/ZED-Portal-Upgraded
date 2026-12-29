@@ -471,8 +471,8 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
     }
 
     /// <summary>Phase and first surveillance due date of each listed record (main), read by ZED ID and level.</summary>
-    internal const string RecordColumnsSql =
-        "SELECT ZedId, Certification, CertificationPhase, FirstSurveDueDate FROM dbo.MsmeCertifications WHERE ZedId IN @ZedIds;";
+    internal static readonly string RecordColumnsSql =
+        "SELECT ZedId, Certification, " + Documents.CertificateValidity.ShownPhaseSql("CertificationPhase") + " AS CertificationPhase, FirstSurveDueDate FROM dbo.MsmeCertifications WHERE ZedId IN @ZedIds;";
 
     public sealed record RecordColumns(string? ZedId, string? Certification, string? CertificationPhase, DateTime? FirstSurveDueDate);
 

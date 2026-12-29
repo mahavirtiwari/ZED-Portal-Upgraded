@@ -23,6 +23,17 @@ describe("a level's steps follow its case's flow", () => {
     expect(certificationCardState(details(4), false, false, 'DesktopOnsite').three).toBe('completed');
   });
 
+  // 2026-12-29 (the user's rule 31): the card says what became of the certificate; an older server sends no status.
+  it.each([
+    ['UPGRADED', 'Upgraded'], ['EXPIRED', 'Expired'], ['SUSPENDED', 'Suspended'], ['WITHDRAWN', 'Withdrawn'],
+    ['ACTIVE', 'Completed'], [null, 'Completed'], [undefined, 'Completed'],
+  ])('a certified level whose certificate is %s says %s', (certificateStatus, text) => {
+    const silver = { ...details(4), certificateStatus } as CertificationDetails;
+    expect(certificationCardState(silver, false, false, 'DesktopOnsite').statusText).toBe(text);
+    const bronze = { ...details(3), certificateStatus } as CertificationDetails;
+    expect(certificationCardState(bronze, true, false, 'Desktop').statusText).toBe(text);
+  });
+
   it("a Silver Desktop only case's open NC is on the desktop dot; with a visit it is on the visit's", () => {
     const open = (status: number, flow: string) => ({ ...details(status, flow), statusOfNc: 1, nc1Status: 1 }) as CertificationDetails;
     expect(certificationCardState(open(2, 'Desktop'), false, false, 'Desktop').two).toBe('nc');

@@ -31,6 +31,22 @@ export function siteStepName(flow: string | null | undefined): string | null {
 /** 2026-11-14: Remote only / Onsite only levels have no desktop step. */
 export const hasDesktopStep = (flow: string | null | undefined) => flow !== 'Remote' && flow !== 'Onsite';
 
+/** 2026-12-29: a certified level whose certificate no longer stands says so, as the portal does; else "Completed". */
+export function completedText(details: CertificationDetails): string {
+  switch (details.certificateStatus?.trim().toUpperCase()) {
+    case 'UPGRADED':
+      return 'Upgraded';
+    case 'EXPIRED':
+      return 'Expired';
+    case 'SUSPENDED':
+      return 'Suspended';
+    case 'WITHDRAWN':
+      return 'Withdrawn';
+    default:
+      return 'Completed';
+  }
+}
+
 export function certificationCardState(
   details: CertificationDetails | null,
   isBronze: boolean,
@@ -52,7 +68,7 @@ export function certificationCardState(
     s.three = null;
     s.five = 'default';
     if (details.status === 3 || isCompletedAndDisabled(details)) {
-      s.statusText = 'Completed';
+      s.statusText = completedText(details);
       s.one = 'completed';
       s.five = 'completed';
       s.four = 'completed';
@@ -79,7 +95,7 @@ export function certificationCardState(
     s.one = s.four = 'completed';
     if (visit) s.three = 'completed';
     if (desktop) s.two = 'completed';
-    s.statusText = 'Completed';
+    s.statusText = completedText(details);
     s.overlay = isCompletedAndDisabled(details);
   } else if (details.status === 3) {
     s.one = 'completed';

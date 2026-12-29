@@ -142,7 +142,7 @@ public static class MsmeDocumentDates
                 ["RecordId"] = string.IsNullOrWhiteSpace(r.RecordId) ? zedId : r.RecordId.Trim(),
                 ["Phase"] = string.IsNullOrWhiteSpace(r.Phase) ? null : r.Phase.Trim().ToUpperInvariant(),
                 // 2026-12-18 (Admin review V1): ACTIVE / EXPIRED / SUSPENDED / WITHDRAWN / UPGRADED by the one validity rule
-                // (Documents.CertificateValidity: the ValidTill date, the phase for suspended and withdrawn).
+                // (Documents.CertificateValidity: the ValidTill date, the phase for suspended, withdrawn and upgraded).
                 ["Status"] = Documents.CertificateValidity.Status(r.Phase, on.AddMonths(months), DateTime.Today),
                 // 2026-12-18 (the user: "whatever admin login said"): the report card's wording by the case, not the level's mode.
                 ["Desktop"] = r.RecordStatus == 6,

@@ -24,7 +24,7 @@ export interface LevelCardVm {
   /** The level the unit would apply for next (outlined). */
   recommended: boolean;
   facts: LevelFact[];
-  chip: { label: string; tone: 'done' | 'ready' | 'new' | 'prog' | 'locked' } | null;
+  chip: { label: string; tone: 'done' | 'ready' | 'new' | 'prog' | 'locked' | 'ended' } | null;
   /** nc (2026-12-17): "NC 1 open" on the current step while an NC round is open to the unit. */
   steps: { label: string; cls: string; nc?: string | null }[];
   /** How much of the progress strip is filled (0–1). */
@@ -142,6 +142,7 @@ export interface LevelCardVm {
     .lv-status.is-done { color: #2f9e58; background: #e5f5ea; }
     .lv-status.is-ready { color: var(--zt-dark, #24666b); background: var(--zt-tint); }
     .lv-status.is-new, .lv-status.is-locked { color: #6f8487; background: #ecf0f0; }
+    .lv-status.is-ended { color: #b3261e; background: #fdecea; }
     .lv-lock-note { margin: -6px 0 0; font-size: 12px; color: #6f8487; }
     .lv-rejected { margin: -4px 0 0; padding: 6px 10px; border: 1px solid #f0b9b2; border-radius: 8px; background: #fdecea; color: #7c2219; font-size: 12px; overflow-wrap: anywhere; }
     .lv-rejected a { color: #7c2219; font-weight: 700; text-decoration: underline; }

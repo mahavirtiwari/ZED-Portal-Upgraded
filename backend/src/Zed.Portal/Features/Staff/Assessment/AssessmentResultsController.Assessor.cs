@@ -35,9 +35,9 @@ public sealed partial class AssessmentResultsController
     /// and <see cref="SaDone"/>), with the list's filters. An assessor has at most some hundreds of records, so the rows are read
     /// whole and paged here. The unit's ZED ID as the procedure (the record's own without a rejected copy's suffix).
     /// </summary>
-    internal const string AssessorCompletedSql = """
+    internal static readonly string AssessorCompletedSql = $"""
         SELECT M.ZedId, P.ZedId AS RejectedZedId, P.Certification,
-            CASE WHEN P.Certification = 'Silver' AND P.RestrictMail = 'Gold Certified' THEN 'Gold Certified' ELSE P.CertificationPhase END AS CertificationPhase,
+            {Documents.CertificateValidity.ShownPhaseSql("P.CertificationPhase")} AS CertificationPhase,
             M.PUnitName, CONCAT(M.PAddress, ', ', M.PDistrictName, ', ', M.PStateName, ', ', M.PPin) AS UnitAddress, M.PDistrictName, M.PStateName,
             P.ModeOfAssessment, U.UserName AS AgencyName, P.CertificationBodyUserId,
             UA.UserName AS DesktopAssessorName, P.DesktopAssessorId, UL.UserName AS SiteAssessorName, P.SiteAssessorId, UC.UserName AS CoAssessorName, P.CoAssessorId,

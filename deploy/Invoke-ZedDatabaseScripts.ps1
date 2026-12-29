@@ -612,7 +612,12 @@ $Migrations = @(
                       $Surv = @('DEF:dbo.SP_ASSESSMENT_RA_FINAL_SUBMIT:V4 0297', 'DEF:dbo.SP_MONITORING_REJECT_FINAL_SUBMIT:V4 0297') } }
     # 0298 (2026-12-29, the user's rule 21): one e-mail ID registers at most 3 units (was 5), counted by the unit's current e-mail.
     @{ File = '0298_three_registrations_per_email.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_MSME_VALIDATE_UDYAM_DETAILS:V4 0298', 'DEF:dbo.SP_API_MSME_INSERT_UDYAM_DETAILS:V4 0298') }
-    # 0300 (2026-12-29, the user's rule 32): ZED-X handholding is charged by its own fee only, never Silver's or Gold's (0299: other work).
+    # 0299 (2026-12-29, the user's rule 31): an upgraded certificate stays UPGRADED after its own last day, an expired one stays EXPIRED; every list says the same.
+    @{ File = '0299_certificate_status_upgraded.sql'; Dbs = @($Main, $Surv);
+       DbMarkers = @{ $Main = @('DEF:dbo.FN_V4_UPGRADED_TO:V4 0299', 'DEF:dbo.SP_JOB_TO_UPDATE_3YEARS_COMPLETED_TO_EXPIRED:V4 0299', 'DEF:dbo.SP_V4_LEVEL_SURVEILLANCE_SCHEDULE:V4 0299', 'DEF:dbo.SP_V4_UPGRADE_LOWER_LEVELS:V4 0299', 'DEF:dbo.SP_MONITORING_RA_FINAL_SUBMIT:V4 0299', 'DEF:dbo.SP_V4_RA_FINAL_SUBMIT:V4 0299', 'DEF:dbo.SP_V4_DA_FINAL_SUBMIT:V4 0299', 'DEF:dbo.SP_V4_PAID_APPLICATION:V4 0299', 'DEF:dbo.SP_MSME_GET_DETAILS:V4 0299', 'DEF:dbo.SP_DASHBOARD_REGISTERED_MSME:V4 0299', 'DEF:dbo.SP_MONITORING_GET_LIST_PAGINATION:V4 0299', 'DEF:dbo.SP_VERIFY_QR_CODE:V4 0299',
+                                'EP:dbo.MsmeCertifications:V4_0299_UpgradedStatus')
+                      $Surv = @('DEF:dbo.SP_MONITORING_REJECT_FINAL_SUBMIT:V4 0299') } }
+    # 0300 (2026-12-29, the user's rule 32): ZED-X handholding is charged by its own fee only, never Silver's or Gold's.
     @{ File = '0300_zedx_handholding_own_fee.sql'; Dbs = @($Main, $Surv, $Cons);
        DbMarkers = @{ $Main = @('DEF:dbo.SP_CONSULTANCY_MSME_GET_PAYMENT_DETAILS:V4 0300')
                       $Surv = @('DEF:dbo.SP_CONSULTANCY_MSME_GET_PAYMENT_DETAILS:V4 0300')

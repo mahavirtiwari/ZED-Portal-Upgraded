@@ -433,6 +433,11 @@ export type CertificationDetails = {
    * DesktopOnsite), taken from Admin when it was submitted. Not sent before the case has one, or by older servers.
    */
   assessmentFlow?: string | null;
+  /**
+   * 2026-12-29: the status of the level's certificate (ACTIVE, UPGRADED, EXPIRED, SUSPENDED, WITHDRAWN), as the portal shows it.
+   * Not sent while the level is not certified, or by older servers (the card then says Completed).
+   */
+  certificateStatus?: string | null;
 };
 
 export type MsmeStatus = BaseServiceResponse & {

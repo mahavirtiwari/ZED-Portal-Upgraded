@@ -34,6 +34,11 @@ interface DashboardData {
    */
   validTill?: Record<string, string | null>;
   /**
+   * 2026-12-29 (the user's rule 31): the status of each certified level's certificate (ACTIVE, UPGRADED, EXPIRED, SUSPENDED,
+   * WITHDRAWN), as My Documents and the QR page show it. Missing from an older server.
+   */
+  certificateStatus?: Record<string, string | null>;
+  /**
    * 2026-11-30: per level, true when the unit's case is certified at the desktop stage (6), false when it has a site or remote
    * visit (16), by the case's own record and flow. Missing (older server): Bronze and the Admin's desktop levels are desktop.
    */
@@ -602,6 +607,7 @@ export class DashboardPage {
     const on = this.certifiedOn(level);
     const day = (d: Date) => formatDate(d, 'd MMM y', 'en-US');
     const till = this.validTill(level);
+    const ended = this.endedChip(level);
     const validity = !pl ? (on && till ? { label: t('msme.dashboard.unit.validTillLabel', 'Valid till'), value: day(till), note: '' } : null)
       : on ? { label: t('msme.dashboard.unit.validTillLabel', 'Valid till'), value: day(till ?? addMonths(on, pl.validityMonths)),
           note: t('msme.dashboard.unit.validityNote', '{period} validity', { period: this.months(pl.validityMonths, true) }) }
@@ -614,7 +620,8 @@ export class DashboardPage {
     const next = on ? visits.map((m) => addMonths(on, m)).findIndex((d) => d.getFullYear() * 12 + d.getMonth() >= thisMonth) : -1;
     return {
       level, name: this.levelName(level), logo: this.levelLogo(level),
-      certified: on ? t('msme.dashboard.unit.certifiedOn', 'Certified {date}', { date: day(on) }) : t('msme.dashboard.unit.certified', 'Certified'),
+      certified: (on ? t('msme.dashboard.unit.certifiedOn', 'Certified {date}', { date: day(on) }) : t('msme.dashboard.unit.certified', 'Certified'))
+        + (ended ? ` · ${ended.label}` : ''),
       validity,
       surveillance: open
         ? { label: t('msme.dashboard.unit.nextSurveillanceLabel', 'Next surveillance'), value: t('msme.dashboard.unit.surveillanceDue', 'Due now'),
@@ -647,8 +654,26 @@ export class DashboardPage {
     return this.paid(level) && s > 0 && s < this.completedStatus(level);
   }
 
+  /**
+   * 2026-12-29 (the user's rule 31): the chip of a certificate that no longer stands: Upgraded (a higher level took its place),
+   * Expired, Suspended or Withdrawn; null while it is active or the level is not certified.
+   */
+  private endedChip(level: Level): LevelCardVm['chip'] {
+    const all = this.data()?.certificateStatus ?? {};
+    const key = Object.keys(all).find((k) => k.toLowerCase() === level.toLowerCase());
+    switch (((key && all[key]) || '').toUpperCase()) {
+      case 'UPGRADED': return { label: t('msme.dashboard.chip.upgraded', 'Upgraded'), tone: 'locked' };
+      case 'EXPIRED': return { label: t('msme.dashboard.chip.expired', 'Expired'), tone: 'ended' };
+      case 'SUSPENDED': return { label: t('msme.dashboard.chip.suspended', 'Suspended'), tone: 'prog' };
+      case 'WITHDRAWN': return { label: t('msme.dashboard.chip.withdrawn', 'Withdrawn'), tone: 'ended' };
+      default: return null;
+    }
+  }
+
   /** The status chip of a level's card. */
   private chip(level: Level): LevelCardVm['chip'] {
+    const ended = this.certified(level) ? this.endedChip(level) : null;
+    if (ended) return ended;
     if (this.levelDisabled(level)) return { label: t('msme.dashboard.chip.locked', 'Locked'), tone: 'locked' };
     const s = this.status(level);
     if (s === this.completedStatus(level)) {

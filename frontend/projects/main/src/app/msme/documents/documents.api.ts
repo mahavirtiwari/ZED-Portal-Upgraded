@@ -54,8 +54,8 @@ export interface CertifiedLevel {
   /** 2026-12-17: the certificate's phase (ACTIVE, CERTIFIED, UPGRADED when a higher level was certified since, EXPIRED, …). */
   Phase?: string | null;
   /**
-   * 2026-12-18 (Admin review V1): the certificate's status by the one validity rule: ACTIVE (or UPGRADED, ...) while within
-   * ValidTill, EXPIRED after it, SUSPENDED / WITHDRAWN by its phase. Missing from an older server.
+   * 2026-12-18 (Admin review V1): the certificate's status by the one validity rule: ACTIVE while within ValidTill, EXPIRED after
+   * it, SUSPENDED / WITHDRAWN by its phase; UPGRADED for good once a higher level took its place (2026-12-29). Missing from an older server.
    */
   Status?: string | null;
   /** 2026-12-18: certified at the desktop (its case was Desktop only), else at its visit. Missing from an older server. */

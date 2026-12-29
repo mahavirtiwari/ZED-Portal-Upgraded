@@ -22,8 +22,11 @@ interface CertificateItem {
   meta: string;
   /** 2026-11-18: a certificate within its validity (the green VALID badge). */
   valid?: boolean;
-  /** 2026-12-18 (Admin review V1): an expired, suspended or withdrawn certificate (its badge instead of VALID). */
-  ended?: 'expired' | 'suspended' | 'withdrawn';
+  /**
+   * 2026-12-18 (Admin review V1): an expired, suspended or withdrawn certificate (its badge instead of VALID); 2026-12-29 (the
+   * user's rule 31): or upgraded to a higher level. On the certificate, or on the report of a level whose certificate was replaced.
+   */
+  ended?: 'expired' | 'suspended' | 'withdrawn' | 'upgraded';
   tone: Tone;
 }
 
@@ -131,7 +134,7 @@ export class DocumentsPage {
       // an older server sends none (no badge past ValidTill, as before).
       const status = (dates?.Status ?? '').toUpperCase();
       const ended: CertificateItem['ended'] = status === 'WITHDRAWN' ? 'withdrawn' : status === 'SUSPENDED' ? 'suspended'
-        : status === 'EXPIRED' ? 'expired' : undefined;
+        : status === 'UPGRADED' ? 'upgraded' : status === 'EXPIRED' ? 'expired' : undefined;
       const meta = isZedIdLevel(code) && unit?.ZedId ? unit.ZedId : validTill ? t('msme.documents.card.validTillNote', 'Valid till {date}', { date: validTill }) : '';
       if (url) items.push({ label: t('msme.documents.card.certificateTitle', '{level} Certificate', { level: label }), url,
         detail: t('msme.documents.card.certificateNote', 'ZED certification certificate'), meta,
@@ -141,7 +144,7 @@ export class DocumentsPage {
       items.push({
         label: t('msme.documents.card.reportTitle', '{level} Assessment Report', { level: label }), url: reportRoute({ kind: 'assessment', level: code, record }), report: true,
         detail: (dates?.Desktop ?? levelMode(code) === 'Desktop') ? t('msme.documents.card.desktopReportNote', 'Desktop verification report') : t('msme.documents.card.reportNote', 'Assessment report'),
-        meta: certified ? t('msme.documents.card.generatedNote', 'Generated {date}', { date: certified }) : '', tone,
+        meta: certified ? t('msme.documents.card.generatedNote', 'Generated {date}', { date: certified }) : '', ended: url ? undefined : ended, tone,
       });
     };
     for (const [code, url] of held) add(code, url);

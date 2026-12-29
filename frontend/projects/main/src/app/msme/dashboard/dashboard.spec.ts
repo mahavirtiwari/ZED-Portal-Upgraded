@@ -482,6 +482,23 @@ describe('DashboardPage', () => {
     expect(card('bronze').querySelector('.lv-status')!.textContent!.trim()).toBe('Certified');
   });
 
+  // 2026-12-29 (the user's rule 31): "it will show upgraded ... You have to show the expired one ... Suspension also".
+  it('shows Upgraded, Expired, Suspended or Withdrawn on a certified level\'s card and beside the current level', async () => {
+    const levels = [{ code: 'Bronze', name: 'Bronze', assessmentMode: 'Desktop', orderNo: 10, validityMonths: 60 }, { code: 'Silver', name: 'Silver', assessmentMode: 'Onsite', orderNo: 20, validityMonths: 60 }];
+    const dates = { Bronze: '2020-06-01', Silver: '2024-06-01' };
+    const paid = { IsBronzePaymentDone: 1, IsSilverPaymentDone: 1 };
+    const chip = (level: string) => card(level).querySelector('.lv-status')!.textContent!.trim();
+    for (const [status, word] of [['EXPIRED', 'Expired'], ['SUSPENDED', 'Suspended'], ['WITHDRAWN', 'Withdrawn']]) {
+      await render({ BronzeStatus: 6, SilverStatus: 16 }, paid, 0, undefined, levels, {}, {}, dates, undefined, { certificateStatus: { Bronze: 'UPGRADED', Silver: status } });
+      expect(chip('bronze')).toBe('Upgraded');
+      expect(chip('silver')).toBe(word);
+      expect(el.querySelector('.uc-facts > div small')!.textContent!.trim()).toBe(`Certified 1 Jun 2024 · ${word}`);
+      fixture.destroy();
+    }
+    await render({ BronzeStatus: 6, SilverStatus: 16 }, paid, 0, undefined, levels, {}, {}, dates, undefined, { certificateStatus: { Bronze: 'UPGRADED', Silver: 'ACTIVE' } });
+    expect(chip('silver')).toBe('Certified · 1 Jun 2024');
+  });
+
   it('leaves the joining reward out of My Incentives while the Admin has switched it off (2026-12-03)', async () => {
     const incentives = { builtIn: [{ card: 'JOINING_REWARD', title: 'Joining Reward', highlight: 'Rs. 10,000/-', details: 'D', active: false }], incentives: [] };
     await render({}, {}, 0, incentives, [], {}, { Gold: 21240 }, undefined, NO_SCHEMES, { joiningRewardOn: false });

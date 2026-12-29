@@ -34,6 +34,8 @@
               <span class="dvalid dend">{{ 'Withdrawn' | t: 'msme.documents.card.withdrawnLabel' }}</span>
             } @else if (c.ended === 'suspended') {
               <span class="dvalid dsus">{{ 'Suspended' | t: 'msme.documents.card.suspendedLabel' }}</span>
+            } @else if (c.ended === 'upgraded') {
+              <span class="dvalid dupg">{{ 'Upgraded' | t: 'msme.documents.card.upgradedLabel' }}</span>
             } @else if (c.ended === 'expired') {
               <span class="dvalid dend">{{ 'Expired' | t: 'msme.documents.card.expiredLabel' }}</span>
             }
