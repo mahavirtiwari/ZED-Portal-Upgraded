@@ -211,7 +211,7 @@ type ChannelFilter = 'all' | 'Website' | 'Mobile app';
                       <button type="button" class="btn btn-link btn-sm p-0" (click)="useStandard(e)">{{ 'Use the standard text' | t: 'staff.texts.editor.useStandardButton' }}</button>
                     </div>
                   </div>
-                  <textarea #bodyBox class="form-control font-monospace code" id="textBody" spellcheck="false" autocomplete="off"
+                  <textarea #bodyBox class="form-control font-monospace code" id="textBody" data-no-voice spellcheck="false" autocomplete="off"
                             [(ngModel)]="e.body" (ngModelChange)="preview.set($event)" (focus)="placed = true"></textarea>
                 </div>
                 <div class="pane">

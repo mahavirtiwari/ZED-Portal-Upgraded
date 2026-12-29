@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace Zed.Core.Mobile;
@@ -67,15 +68,21 @@ public static class NoEmoji
 
     /// <summary>True when any string in the value holds emoji: the value itself, the properties of a request model,
     /// the items of a list or dictionary, the strings of a JSON element, at any depth. Files and streams are skipped.</summary>
-    public static bool AnyEmoji(object? value) => Walk(value, 0, new HashSet<object>(ReferenceEqualityComparer.Instance));
+    public static bool AnyEmoji(object? value) => Walk(value, 0, new HashSet<object>(ReferenceEqualityComparer.Instance), false);
 
-    private static bool Walk(object? value, int depth, HashSet<object> seen)
+    /// <summary>As <see cref="AnyEmoji"/>, but what is called a password is not looked at: one saved with emoji earlier must still
+    /// sign in (<see cref="Http.PasswordPolicy"/> refuses a new one).</summary>
+    public static bool AnyEmojiButPasswords(object? value) => Walk(value, 0, new HashSet<object>(ReferenceEqualityComparer.Instance), true);
+
+    internal static bool IsPassword(string? name) => name?.Contains("password", StringComparison.OrdinalIgnoreCase) == true;
+
+    private static bool Walk(object? value, int depth, HashSet<object> seen, bool passwords)
     {
         switch (value)
         {
             case null: return false;
             case string s: return HasEmoji(s);
-            case JsonElement e: return WalkJson(e, depth);
+            case JsonElement e: return WalkJson(e, depth, passwords);
             case Microsoft.AspNetCore.Http.IFormFile or Microsoft.AspNetCore.Http.IFormFileCollection or Stream or Delegate or Type or CancellationToken:
                 return false;
         }
@@ -86,13 +93,13 @@ public static class NoEmoji
         if (value is IDictionary dict)
         {
             foreach (DictionaryEntry entry in dict)
-                if (Walk(entry.Key, depth + 1, seen) || Walk(entry.Value, depth + 1, seen)) return true;
+                if (Walk(entry.Key, depth + 1, seen, passwords) || !(passwords && IsPassword(entry.Key as string)) && Walk(entry.Value, depth + 1, seen, passwords)) return true;
             return false;
         }
         if (value is IEnumerable items)
         {
             foreach (var item in items)
-                if (Walk(item, depth + 1, seen)) return true;
+                if (Walk(item, depth + 1, seen, passwords)) return true;
             return false;
         }
         var ns = type.Namespace ?? "";
@@ -101,15 +108,16 @@ public static class NoEmoji
         foreach (var p in Properties.GetOrAdd(type, t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                      .Where(p => p.CanRead && p.GetIndexParameters().Length == 0).ToArray()))
         {
+            if (passwords && IsPassword(p.Name)) continue;
             object? v;
             try { v = p.GetValue(value); }
             catch (TargetInvocationException) { continue; }
-            if (Walk(v, depth + 1, seen)) return true;
+            if (Walk(v, depth + 1, seen, passwords)) return true;
         }
         return false;
     }
 
-    private static bool WalkJson(JsonElement e, int depth)
+    private static bool WalkJson(JsonElement e, int depth, bool passwords)
     {
         if (depth >= MaxDepth) return false;
         switch (e.ValueKind)
@@ -117,11 +125,11 @@ public static class NoEmoji
             case JsonValueKind.String: return HasEmoji(e.GetString());
             case JsonValueKind.Array:
                 foreach (var item in e.EnumerateArray())
-                    if (WalkJson(item, depth + 1)) return true;
+                    if (WalkJson(item, depth + 1, passwords)) return true;
                 return false;
             case JsonValueKind.Object:
                 foreach (var prop in e.EnumerateObject())
-                    if (HasEmoji(prop.Name) || WalkJson(prop.Value, depth + 1)) return true;
+                    if (HasEmoji(prop.Name) || !(passwords && IsPassword(prop.Name)) && WalkJson(prop.Value, depth + 1, passwords)) return true;
                 return false;
             default: return false;
         }
@@ -132,9 +140,12 @@ public static class NoEmoji
 /// Every action the apps call, on the Mobile API and on the portals (registration, incentive schemes, payments: the controllers of
 /// <see cref="LegacyMobileController"/>; 2026-12-30, rule 46: the portals had no check). A request whose bound arguments hold emoji
 /// (see <see cref="NoEmoji"/>) is answered with the legacy failure body and its <see cref="NoEmoji.Message"/>, before anything is
-/// saved. Runs after the device and sign-in filters, so those refusals come first. The web pages' own requests pass.
+/// saved. Runs after the device and sign-in filters, so those refusals come first.
 /// 2026-12-30: status 200 as every other refusal, not 400: the apps show the message of a "0" answer, but only "HTTP 400 Bad
 /// Request" for an error status.
+/// The web pages' requests (2026-12-30, the user: "In all the text boxes, emojis should be refused"): the same message as a 400, which
+/// the pages show; every request that saves (not GET), except the calls of other systems and the payment gateway, which come from no
+/// text box ([IgnoreAntiforgeryToken]). The pages drop emoji as they are typed (frontend text-boxes/text-boxes.ts).
 /// </summary>
 public sealed class NoEmojiFilter : IAsyncActionFilter, IOrderedFilter
 {
@@ -142,8 +153,18 @@ public sealed class NoEmojiFilter : IAsyncActionFilter, IOrderedFilter
 
     public Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        if (context.Controller is not LegacyMobileController || !context.ActionArguments.Values.Any(NoEmoji.AnyEmoji)) return next();
-        context.Result = LegacyResults.Json(ServiceResponse.Fail(NoEmoji.Message));
+        if (context.Controller is LegacyMobileController)
+        {
+            if (!context.ActionArguments.Values.Any(NoEmoji.AnyEmoji)) return next();
+            context.Result = LegacyResults.Json(ServiceResponse.Fail(NoEmoji.Message));
+            return Task.CompletedTask;
+        }
+        var method = context.HttpContext.Request.Method;
+        if (HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method)
+            || context.ActionDescriptor.EndpointMetadata.OfType<IgnoreAntiforgeryTokenAttribute>().Any()
+            || !context.ActionArguments.Any(a => !NoEmoji.IsPassword(a.Key) && NoEmoji.AnyEmojiButPasswords(a.Value))) return next();
+        context.Result = new ObjectResult(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = NoEmoji.Message })
+        { StatusCode = StatusCodes.Status400BadRequest };
         return Task.CompletedTask;
     }
 }

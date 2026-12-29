@@ -306,7 +306,7 @@ const standardBodySample = (): string =>
                     <label class="ed-label" for="templateBody">{{ 'Text (HTML)' | t: 'staff.emailTemplates.editor.body.label' }}</label>
                     @if (e.standardBody) {<small class="muted">{{ 'the standard e-mail' | t: 'staff.emailTemplates.editor.body.standardNote' }}</small>}
                   </div>
-                  <textarea #bodyBox class="form-control font-monospace code" id="templateBody" spellcheck="false" autocomplete="off"
+                  <textarea #bodyBox class="form-control font-monospace code" id="templateBody" data-no-voice spellcheck="false" autocomplete="off"
                             [(ngModel)]="e.body" (ngModelChange)="preview.set($event)" (focus)="focused('body')"></textarea>
                 </div>
                 <div class="pane">

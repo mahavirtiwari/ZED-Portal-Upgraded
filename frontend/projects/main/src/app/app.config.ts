@@ -15,6 +15,7 @@ import { routes } from './app.routes';
 import { PublicLevels } from './msme/shared/levels';
 import { PublicStates } from './msme/shared/states';
 import { ContentService } from './content/content-text';
+import { plainTextInterceptor, startTextBoxes } from './text-boxes/start';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -22,11 +23,13 @@ export const appConfig: ApplicationConfig = {
     // 2026-12-01: a screen whose script file is gone after a deployment loads in full instead of doing nothing (stale-build.ts).
     provideRouter(routes, withComponentInputBinding(), withNavigationErrorHandler((e) => { reloadOnStaleBuild(e); })),
     // 2026-12-04: the edit guard first (it reads the case's addresses before the base path is added; staff/edit-guard.ts).
-    provideZedHttp([editGuardInterceptor, showAllInterceptor, adminPortalInterceptor, apiBaseInterceptor, xsrfRetryInterceptor, sessionExpiryInterceptor, maintenanceInterceptor]),
+    provideZedHttp([plainTextInterceptor, editGuardInterceptor, showAllInterceptor, adminPortalInterceptor, apiBaseInterceptor, xsrfRetryInterceptor, sessionExpiryInterceptor, maintenanceInterceptor]),
     // 2026-12-15: the token this portal's API issued last, not whichever same-named cookie comes first (xsrf-retry.ts).
     { provide: HttpXsrfTokenExtractor, useClass: IssuedXsrfTokenExtractor },
     // None of these holds up the start (2026-12-13: one initializer, in the same order, to keep the main bundle under 1 MB).
     provideAppInitializer(() => {
+      // 2026-12-30: no text box takes emoji (rule 46), and the mic of every comment box (text-boxes/).
+      void startTextBoxes(window);
       // 2026-11-15: Maintenance mode: whether this portal is down.
       void inject(MaintenanceService).check();
       // 2026-11-15: the Admin's logos and colour theme (Branding).

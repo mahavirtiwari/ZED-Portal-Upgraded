@@ -47,6 +47,7 @@ public sealed class SecurityHeadersTests : IDisposable
         Assert.Equal("strict-origin-when-cross-origin", Header(r, "Referrer-Policy"));
         Assert.Contains("camera=()", Header(r, "Permissions-Policy"));
         Assert.Contains("geolocation=(self)", Header(r, "Permissions-Policy"));
+        Assert.Contains("microphone=(self)", Header(r, "Permissions-Policy"));   // 2026-12-30: voice typing on the web pages
         Assert.Equal("", Header(r, "Content-Security-Policy"));
         Assert.Equal("", Header(r, "Content-Security-Policy-Report-Only"));
     }

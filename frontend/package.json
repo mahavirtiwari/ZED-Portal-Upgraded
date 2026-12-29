@@ -7,7 +7,7 @@
     "prebuild": "node tools/extract-texts.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "pretest": "node --test tools/extract-texts.test.mjs",
+    "pretest": "node --test tools/extract-texts.test.mjs tools/shared-copies.test.mjs",
     "test": "ng test",
     "texts": "node tools/extract-texts.mjs",
     "texts:check": "node tools/extract-texts.mjs --check",

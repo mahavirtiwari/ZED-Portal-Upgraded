@@ -56,8 +56,9 @@ public static partial class SecurityHeaders
     /// <summary>Where browsers post CSP violation reports, under each portal's path base.</summary>
     public const string ReportPath = "/api/security/csp-report";
 
-    /// <summary>The web pages ask for the location (MSME entry page); no page uses the camera, microphone or payment API.</summary>
-    public const string PermissionsPolicy = "camera=(), microphone=(), geolocation=(self), payment=(), usb=()";
+    /// <summary>The web pages ask for the location (MSME entry page); 2026-12-30: the microphone too (voice typing in the comment boxes,
+    /// the browser asks the user first). No page uses the camera or payment API.</summary>
+    public const string PermissionsPolicy = "camera=(), microphone=(self), geolocation=(self), payment=(), usb=()";
 
     public static CspMode Mode(IConfiguration config) =>
         Enum.TryParse<CspMode>(config[CspSetting]?.Replace("-", "").Trim(), ignoreCase: true, out var m) ? m : CspMode.ReportOnly;

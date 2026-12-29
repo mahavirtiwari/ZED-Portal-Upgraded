@@ -212,7 +212,7 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
                               <a class="file" [href]="api.sampleUrl(sectionType, sectionCode, e.sampleFile)" target="_blank" rel="noopener">{{ e.sampleFile }}</a>
                               <button type="button" class="btn btn-link x" [attr.aria-label]="'Remove sample copy' | t: 'staff.requirements.form.removeSample.aria'" (click)="e.sampleFile = null">✕</button>
                             } @else {
-                              <label class="up">{{ e.uploading ? ('Uploading…' | t: 'staff.requirements.form.sample.uploading.label') : ('⬆ Upload sample' | t: 'staff.requirements.form.sample.upload.button') }}
+                              <label class="up">{{ e.uploading ? ('Uploading…' | t: 'staff.requirements.form.sample.uploading.label') : '⬆ ' + ('Upload sample' | t: 'staff.requirements.form.sample.upload.button') }}
                                 <input type="file" class="visually-hidden" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" [disabled]="e.uploading" (change)="uploadSample(e, $event)" /></label>
                               <span class="hint">{{ 'PDF, image, Word or Excel, up to 2 MB' | t: 'staff.requirements.form.sample.note' }}</span>
                             }
@@ -291,7 +291,7 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
                 {{ count(q.mandatoryEvidences.length + q.optionalEvidences.length, 'evidence') }} · {{ count(actionsOf(q), 'action') }}</p>
               <div class="video-row">
                 @if (q.videoUrl) {
-                  <a class="video-link" [href]="q.videoUrl" target="_blank" rel="noopener noreferrer">{{ '▶ Watch the video tutorial' | t: 'staff.requirements.card.video.link' }}</a>
+                  <a class="video-link" [href]="q.videoUrl" target="_blank" rel="noopener noreferrer">▶ {{ 'Watch the video tutorial' | t: 'staff.requirements.card.video.link' }}</a>
                 } @else {
                   <span class="muted">{{ 'No video tutorial yet' | t: 'staff.requirements.card.video.empty' }}</span>
                 }

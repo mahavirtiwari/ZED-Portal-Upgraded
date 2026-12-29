@@ -94,7 +94,7 @@ export async function blobErrorMessage(err: unknown): Promise<string> {
               <div class="xl-file">
                 <span class="xl-icon" aria-hidden="true">X</span>
                 <b class="xl-file-name">@if (file(); as f) { {{ f.name }} <span class="muted">· {{ size(f.size) }}@if (check(); as c) { · {{ c.rows.length === 1 ? ('{count} row' | t: 'common.excel.file.row' : { count: 1 }) : ('{count} rows' | t: 'common.excel.file.rows' : { count: c.rows.length }) }} }</span> } @else { {{ 'No file chosen' | t: 'common.excel.file.none' }} }</b>
-                <button type="button" class="btn btn-default btn-sm" [disabled]="busy() === 'template'" (click)="template()">{{ '⬇ Download template' | t: 'common.excel.file.templateButton' }}</button>
+                <button type="button" class="btn btn-default btn-sm" [disabled]="busy() === 'template'" (click)="template()">⬇ {{ 'Download template' | t: 'common.excel.file.templateButton' }}</button>
                 <label class="btn btn-default btn-sm mb-0">{{ file() ? ('Choose another file' | t: 'common.excel.file.anotherButton') : ('Choose file' | t: 'common.excel.file.chooseButton') }}
                   <input type="file" class="visually-hidden" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="choose($event)" /></label>
               </div>

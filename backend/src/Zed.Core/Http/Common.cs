@@ -79,6 +79,8 @@ public static class PasswordPolicy
         if (!password.Any(char.IsUpper) || !password.Any(char.IsLower) || !password.Any(char.IsDigit) ||
             password.All(char.IsLetterOrDigit))
             return "Password must contain an uppercase letter, a lowercase letter, a number and a special character.";
+        // 2026-12-30 (rule 46): the apps' boxes drop emoji, so a password with one could not be typed there.
+        if (Mobile.NoEmoji.HasEmoji(password)) return Mobile.NoEmoji.Message;
         return null;
     }
 }

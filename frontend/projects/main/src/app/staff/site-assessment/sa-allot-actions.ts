@@ -109,7 +109,7 @@ export interface SiteAllotChoice {
             @if (needsLink()) {
               <div class="mb-3">
                 <label class="form-label" for="MeetingLink">{{ 'Meeting Link' | t: 'staff.saAllotment.actions.link.label' }}<span class="req">*</span></label>
-                <textarea id="MeetingLink" name="MeetingLink" class="form-control" maxlength="5000" rows="4" [placeholder]="'https://...' | t: 'staff.saAllotment.actions.link.placeholder'" [(ngModel)]="meetingLink"></textarea>
+                <textarea id="MeetingLink" data-no-voice name="MeetingLink" class="form-control" maxlength="5000" rows="4" [placeholder]="'https://...' | t: 'staff.saAllotment.actions.link.placeholder'" [(ngModel)]="meetingLink"></textarea>
               </div>
             }
             <div class="mb-3">
