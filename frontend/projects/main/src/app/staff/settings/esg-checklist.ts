@@ -108,6 +108,7 @@ const SHOW_ON = ['Yes', 'No'] as const;
       <div>
         <h3 class="registration-title">{{ 'ESG Checklist' | t: 'staff.esgChecklist.title' }}</h3>
         <p class="page-sub">{{ 'The ESG and Social / OHS questions of the assessment in the mobile apps, with their options and follow-up questions.' | t: 'staff.esgChecklist.sub' }}</p>
+        <p class="page-sub">{{ 'Changes apply to applications paid from now on. Applications already paid keep the questions they were paid with.' | t: 'staff.esgChecklist.paidNote' }}</p>
       </div>
       @if (loaded()) {
         <span class="status-badge esg-state" [class.is-active]="customised()" [class.is-info]="!customised()">
@@ -162,7 +163,7 @@ const SHOW_ON = ['Yes', 'No'] as const;
                       <button type="button" class="btn btn-outline-primary btn-sm tool tool-move" [title]="'Move down' | t: 'staff.esgChecklist.question.moveDownTooltip'" [disabled]="qi === s.questions.length - 1" (click)="move(s, qi, 1)" [attr.aria-label]="'Move question {number} down' | t: 'staff.esgChecklist.question.moveDownAria' : { number: qi + 1 }">&darr;</button>
                       @if (q.disabled) { <span class="off-chip">{{ 'Disabled' | t: 'staff.esgChecklist.question.disabledChip' }}</span> }
                       <button type="button" role="switch" class="btn btn-sm tool tool-switch" [class.btn-outline-danger]="!q.disabled" [class.btn-outline-primary]="q.disabled" [attr.aria-checked]="!q.disabled"
-                              [title]="q.disabled ? ('The apps ask it again.' | t: 'staff.esgChecklist.question.enableTooltip') : ('The apps no longer ask it; answers already given keep it.' | t: 'staff.esgChecklist.question.disableTooltip')"
+                              [title]="q.disabled ? ('Applications paid from now on are asked it again.' | t: 'staff.esgChecklist.question.enableTooltip') : ('Applications paid from now on are not asked it. Applications already paid keep it.' | t: 'staff.esgChecklist.question.disableTooltip')"
                               (click)="toggleDisabled(q)" [attr.aria-label]="'Question {number} in use' | t: 'staff.esgChecklist.question.inUseAria' : { number: qi + 1 }">{{ q.disabled ? ('Enable' | t: 'staff.esgChecklist.question.enableButton') : ('Disable' | t: 'staff.esgChecklist.question.disableButton') }}</button>
                       @if (q.added) {
                         <button type="button" class="btn btn-outline-danger btn-sm tool tool-remove" [title]="'Not saved yet: remove it' | t: 'staff.esgChecklist.question.removeNewTooltip'" [disabled]="s.questions.length === 1" (click)="remove(s, qi)" [attr.aria-label]="'Remove question {number}' | t: 'staff.esgChecklist.question.removeAria' : { number: qi + 1 }">{{ 'Remove' | t: 'staff.esgChecklist.question.removeButton' }}</button>
@@ -246,7 +247,7 @@ const SHOW_ON = ['Yes', 'No'] as const;
             <button type="button" class="btn btn-outline-primary btn-sm add-q" (click)="add(s)">{{ '+ Add question' | t: 'staff.esgChecklist.addButton' }}</button>
           </section>
         }
-        <small class="text-muted d-block">{{ 'Answers already given keep the questions as they were asked. The apps get a change the next time they open the checklist.' | t: 'staff.esgChecklist.note' }}</small>
+        <small class="text-muted d-block">{{ 'Answers already given keep the questions as they were asked.' | t: 'staff.esgChecklist.note' }}</small>
         <div class="save-bar" [class.is-dirty]="dirty()">
           @if (dirty()) { <span class="unsaved me-auto">{{ 'Not saved yet.' | t: 'staff.esgChecklist.unsaved' }}</span> } @else { <span class="muted me-auto">{{ 'All changes saved.' | t: 'staff.esgChecklist.saved' }}</span> }
           @if (customised()) { <button type="button" class="btn btn-outline-danger" [disabled]="busy()" (click)="reset()">{{ 'Reset to standard' | t: 'staff.esgChecklist.resetButton' }}</button> }

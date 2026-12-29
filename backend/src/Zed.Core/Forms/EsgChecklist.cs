@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using Zed.Core.Data;
@@ -41,6 +42,33 @@ public sealed record EsgQuestion(int? Id, string Question, IReadOnlyList<string>
 /// </summary>
 public sealed record EsgUnit(string Level, string? Sector, string? NicSector)
 {
+    /// <summary>
+    /// 2026-12-30 (migration 0307, the user on rule 47: changed questions are for units that pay after the change): the Admin's checklist
+    /// as it was when the case was paid (MsmeCertifications.PaidEsgChecklist): empty = the standard checklist; null = no copy (not paid
+    /// yet, or before 0307): the checklist now.
+    /// </summary>
+    public IReadOnlyList<EsgChecklistRow>? Paid { get; init; }
+
+    /// <summary>The case's copy: the newest record of the unit's level.</summary>
+    public const string PaidSql =
+        "SELECT TOP 1 PaidEsgChecklist FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification ORDER BY Id DESC;";
+
+    private static readonly JsonSerializerOptions PaidJson = new() { PropertyNameCaseInsensitive = true };
+
+    /// <summary>The copy as dbo.FN_V4_PAID_ESG_CHECKLIST writes it; null when there is none or it cannot be read.</summary>
+    public static IReadOnlyList<EsgChecklistRow>? ParsePaid(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            return JsonSerializer.Deserialize<List<EsgChecklistRow>>(json, PaidJson);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     public const string Sql =
         "SELECT TOP 1 M.Activity, M.TwoDigitActivity, " +
         "(SELECT TOP 1 S.SectorType FROM dbo.Sectors S WHERE LTRIM(RTRIM(S.SectorCode)) = LEFT(LTRIM(M.TwoDigitActivity), 2)) AS SectorType " +
@@ -67,9 +95,22 @@ public sealed record EsgUnit(string Level, string? Sector, string? NicSector)
         {
             log.LogWarning(ex, "The sector of {ZedId} could not be read; the ESG checklist is served without the sector limits.", zedId);
         }
+        IReadOnlyList<EsgChecklistRow>? paid = null;
+        try
+        {
+            paid = ParsePaid((await db.QuerySqlAsync<string?>(PaidSql, new
+            {
+                ZedId = new DbString { Value = zedId.Trim(), IsAnsi = true, Length = 50 },
+                Certification = new DbString { Value = AppFormUnit.LevelOf(certificationType), IsAnsi = true, Length = 50 },
+            }, ct)).FirstOrDefault());
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "The paid ESG checklist of {ZedId} could not be read (is migration 0307 applied?); the checklist now is served.", zedId);
+        }
         // Admin review (2026-12-18): the type of the unit's NIC sector (Master → Sectors) first, then its Udyam activity, as the
         // allotment and the fees read it (UserSectorActivity.UnitCategory); it was the other way round.
-        return new EsgUnit(AppFormUnit.LevelOf(certificationType), SectorOf(row?.SectorType) ?? SectorOf(row?.Activity), AppFormUnit.SectorOf(row?.TwoDigitActivity));
+        return new EsgUnit(AppFormUnit.LevelOf(certificationType), SectorOf(row?.SectorType) ?? SectorOf(row?.Activity), AppFormUnit.SectorOf(row?.TwoDigitActivity)) { Paid = paid };
     }
 
     /// <summary>The unit an app names (GetEsgChecklist?zedId=…&amp;certificationType=…), or null when it names none.</summary>
@@ -377,9 +418,16 @@ public sealed class EsgChecklists(IEsgChecklistStore store, ILogger<EsgChecklist
 {
     public IEsgChecklistStore Store => store;
 
-    public async Task<EffectiveEsgChecklist> GetAsync(CancellationToken ct = default)
+    /// <summary>The Admin's checklist now (the Admin page), else the standard one.</summary>
+    public async Task<EffectiveEsgChecklist> GetAsync(CancellationToken ct = default) => Effective(await store.GetAsync(ct));
+
+    /// <summary>The checklist of one unit: as it was when it paid (<see cref="EsgUnit.Paid"/>); without a copy, the checklist now.</summary>
+    public async Task<EffectiveEsgChecklist> GetAsync(EsgUnit? unit, CancellationToken ct = default) =>
+        unit?.Paid is { } paid ? Effective(paid.FirstOrDefault()) : await GetAsync(ct);
+
+    private EffectiveEsgChecklist Effective(EsgChecklistRow? saved)
     {
-        if (await store.GetAsync(ct) is { } row)
+        if (saved is { } row)
         {
             try
             {
@@ -402,7 +450,7 @@ public sealed class EsgChecklists(IEsgChecklistStore store, ILogger<EsgChecklist
     /// </summary>
     public async Task<string> AppJsonAsync(EsgUnit? unit, CancellationToken ct = default)
     {
-        var c = await GetAsync(ct);
+        var c = await GetAsync(unit, ct);
         return EsgChecklistFormat.ToAppJson(c.Definition.For(unit), c.Version);
     }
 
@@ -420,7 +468,7 @@ public sealed class EsgChecklists(IEsgChecklistStore store, ILogger<EsgChecklist
         if (answers.Any(a => a.Unanswered)) return AnswerAll;
         if (answers.Count > 0) return null;
         var unit = await EsgUnit.OfRequestAsync(db, zedId, certificationType, log, ct);
-        return (await GetAsync(ct)).Definition.For(unit).Sections.Any(s => s.Questions.Count > 0) ? AnswerAll : null;
+        return (await GetAsync(unit, ct)).Definition.For(unit).Sections.Any(s => s.Questions.Count > 0) ? AnswerAll : null;
     }
 
     /// <summary>The version the apps see: changes with every save, so an app holding an older form can tell.</summary>

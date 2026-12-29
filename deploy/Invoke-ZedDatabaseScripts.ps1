@@ -649,6 +649,8 @@ $Migrations = @(
                       $Cons = @('COL:dbo.SaPhotos.NotConfirmedReal'); $Surv = @('COL:dbo.SaPhotos.NotConfirmedReal') } }
     # 0315 (2026-12-30, the user on rule 59): a Yes at the final stage needs its evidence and a remark, for new applications.
     @{ File = '0315_yes_evidence_rule.sql'; Dbs = @($Main, $Surv, $Cons); Markers = @('EP:dbo.SaRequirementPhotos:V4_0315_YesRule') }
+    # 0307 (2026-12-30, the user on rule 47): an application keeps the ESG checklist of its payment (after 0253, which writes SP_V4_PAID_COPY).
+    @{ File = '0307_paid_esg_checklist.sql'; Dbs = @($Main, $Surv); Markers = @('COL:dbo.MsmeCertifications.PaidEsgChecklist', 'FN:dbo.FN_V4_PAID_ESG_CHECKLIST', 'DEF:dbo.SP_V4_PAID_COPY:V4 0307', 'EP:dbo.MsmeCertifications:V4_0307_PaidEsgChecklist') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

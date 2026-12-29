@@ -311,7 +311,7 @@ describe('EsgChecklistPage (one Admin)', () => {
     await settle();
     const putMain = http.expectOne((r) => r.method === 'PUT' && main(r));
     expect(putMain.request.body.sections[0].questions.map((x: { id: number }) => x.id)).toEqual([1, 2]);
-    putMain.flush({ message: 'ESG checklist saved. The apps get it the next time they open the checklist.' });
+    putMain.flush({ message: 'ESG checklist saved. It applies to applications paid from now on.' });
     await settle();
     http.expectOne((r) => r.method === 'GET' && main(r)).flush(response([{ title: 'ESG', questions: [q(1, 'Factories Act?'), q(2, 'COE?')] }, { title: 'OHS', questions: [q(16, 'Wages?')] }]));
     await settle();

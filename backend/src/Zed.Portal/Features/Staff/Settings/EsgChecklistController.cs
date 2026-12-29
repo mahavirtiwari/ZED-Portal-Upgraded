@@ -55,7 +55,7 @@ public sealed class EsgChecklistController(EsgChecklists checklists, ISqlExecuto
             return this.Problem400("The checklist could not be saved. Please ask the administrator to apply database migration 0022.");
         }
         log.LogInformation("ESG checklist saved by {UserId}: {Questions} questions", UserId, checklist!.Sections.Sum(s => s.Questions.Count));
-        return new MessageResponse("ESG checklist saved. The apps get it the next time they open the checklist.");
+        return new MessageResponse("ESG checklist saved. It applies to applications paid from now on.");
     }
 
     /// <summary>The saved checklists of ZED Certification and Surveillance (dbo.V4EsgChecklist of each), read from either host.</summary>
