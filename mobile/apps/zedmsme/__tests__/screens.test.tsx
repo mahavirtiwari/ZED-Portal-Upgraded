@@ -622,6 +622,24 @@ describe('ZED MSME applicant screens', () => {
     expect(byTestId(r, 'password-changed')).toHaveLength(1);
   });
 
+  it('Change Password ticks each rule of the new password as it is typed', async () => {
+    const server = new FakeServer();
+    const app = await signedInApp(server);
+    const r = render(app, 'ChangePassword');
+    const met = () =>
+      ['length', 'upper', 'lower', 'number', 'symbol'].filter(
+        k => byTestId(r, `password-rule-${k}`)[0]!.props.accessibilityState.checked,
+      );
+    expect(texts(r)).toEqual(expect.arrayContaining(['8+ characters', 'an upper-case letter', 'a lower-case letter', 'a number', 'a symbol']));
+    expect(met()).toEqual([]);
+    type(r, 'new-password', 'new');
+    expect(met()).toEqual(['lower']);
+    type(r, 'new-password', 'New#1');
+    expect(met()).toEqual(['upper', 'lower', 'number', 'symbol']);
+    type(r, 'new-password', 'New#Pass1');
+    expect(met()).toEqual(['length', 'upper', 'lower', 'number', 'symbol']);
+  });
+
   // 2026-12-29 (the user's rule 43)
   it('Change Password shows why a weak password is refused and stays on the screen', async () => {
     const server = new FakeServer();

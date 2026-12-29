@@ -53,6 +53,16 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.registration.contact.summaryTitle": "Contact Person",
   // Registration: success (Main)
   "app.msme.registration.success": "<p>Congratulations! You can now avail:</p><ul><li>Joining reward ({{RewardAmount}}) for ZED Certification, within 1 year from the date of registration</li></ul><p>What next?</p><ul><li>Check your email for Pledge Certificate and ZED ID/Password.</li><li>If you did not receive any email, please check in Spam/Junk folder.</li><li>Use the received ZED ID and Password to login again.</li></ul>",
+  // Change password: rule, length (Main)
+  "app.msme.changePassword.rule.length": "8+ characters",
+  // Change password: rule, capital letter (Main)
+  "app.msme.changePassword.rule.upper": "an upper-case letter",
+  // Change password: rule, small letter (Main)
+  "app.msme.changePassword.rule.lower": "a lower-case letter",
+  // Change password: rule, number (Main)
+  "app.msme.changePassword.rule.number": "a number",
+  // Change password: rule, special character (Main)
+  "app.msme.changePassword.rule.symbol": "a symbol",
   // Dashboard: ZED certification steps (Main)
   "app.msme.dashboard.certificationSteps": "<ol><li><b>Basic Information &amp; Document Upload</b><br>Provide Processes &amp; Systems information</li><li><b>Desktop Verification</b><br>Desktop verification of documents uploaded. {{DesktopCertified}}</li><li><b>Remote/Onsite Assessment</b><br>{{VisitNote}}</li><li><b>Certification</b><br>After conforming to relevant requirements, download your Certificate and Report from your dashboard.</li><li><b>Avail Incentives</b><br>Various incentives will be unlocked and available under \"My Incentives\"</li></ol>",
   // My Certifications: Bronze level information (Main)

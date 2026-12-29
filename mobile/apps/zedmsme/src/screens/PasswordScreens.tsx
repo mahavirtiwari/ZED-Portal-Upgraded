@@ -4,11 +4,13 @@ import {
   colors,
   dimens,
   errorOf,
+  htmlToPlain,
   Icon,
   OutlinedInput,
   ScreenFrame,
   textStyles,
   UNKNOWN_ERROR,
+  useAppText,
   useNavigation,
   useUi,
   ZedButton,
@@ -203,12 +205,44 @@ export function ChangePasswordScreen() {
             <Image source={images.zed_banner} style={styles.logo} resizeMode="contain" />
             <PasswordField label="Enter Current Password" value={current} onChange={setCurrent} testID="current-password" />
             <PasswordField label="Enter New Password" value={next} onChange={setNext} testID="new-password" />
+            <PasswordRules value={next} />
             <PasswordField label="Enter New Password Again" value={again} onChange={setAgain} testID="new-password-again" />
           </ScrollView>
           <Footer onBack={() => nav.pop()} onProceed={proceed} proceedEnabled={enabled} />
         </>
       )}
     </ScreenFrame>
+  );
+}
+
+/** 2026-12-30 (the user, rule 43): the server's PasswordPolicy, shown before the password is sent, as on the portal's page. */
+const PASSWORD_RULES: readonly { key: string; met: (v: string) => boolean }[] = [
+  { key: 'length', met: v => v.length >= 8 && v.length <= 50 },
+  { key: 'upper', met: v => /[A-Z]/.test(v) },
+  { key: 'lower', met: v => /[a-z]/.test(v) },
+  { key: 'number', met: v => /\d/.test(v) },
+  { key: 'symbol', met: v => /[^A-Za-z0-9]/.test(v) },
+];
+
+/** The rules of the new password, each ticked as soon as it is met. */
+function PasswordRules({ value }: { value: string }) {
+  return (
+    <View style={styles.rules} testID="password-rules">
+      {PASSWORD_RULES.map(r => (
+        <PasswordRule key={r.key} name={r.key} met={r.met(value)} />
+      ))}
+    </View>
+  );
+}
+
+function PasswordRule({ name, met }: { name: string; met: boolean }) {
+  const text = useAppText(`app.msme.changePassword.rule.${name}`);
+  if (!text) return null; // switched off by the Admin
+  return (
+    <View style={styles.rule} accessible accessibilityRole="checkbox" accessibilityState={{ checked: met }} testID={`password-rule-${name}`}>
+      <View style={[styles.ruleDot, met && styles.ruleDotMet]}>{met ? <Icon icon={icons.ic_check_white} size={11} /> : null}</View>
+      <Text style={[styles.ruleText, met && styles.ruleTextMet]}>{htmlToPlain(text.html)}</Text>
+    </View>
   );
 }
 
@@ -244,6 +278,12 @@ const styles = StyleSheet.create({
   logo: { height: 72, width: '100%', marginBottom: dimens.padding3 },
   label: { alignSelf: 'stretch', marginTop: dimens.padding2 },
   toggle: { paddingHorizontal: 12, justifyContent: 'center' },
+  rules: { flexDirection: 'row', flexWrap: 'wrap', marginTop: dimens.padding2 },
+  rule: { flexDirection: 'row', alignItems: 'center', marginRight: 14, marginBottom: 6 },
+  ruleDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: colors.darkGrey2, alignItems: 'center', justifyContent: 'center', marginRight: 6 },
+  ruleDotMet: { backgroundColor: colors.appColor, borderColor: colors.appColor },
+  ruleText: { fontSize: 13, color: colors.darkGrey2, flexShrink: 1 },
+  ruleTextMet: { color: colors.appColorDark, fontWeight: 'bold' },
   heading: { fontSize: 20, fontWeight: 'bold', color: colors.black, marginTop: dimens.padding2 },
   sub: { color: colors.darkGrey2, marginTop: dimens.padding2 },
   choices: { flexDirection: 'row', marginTop: dimens.padding2 },

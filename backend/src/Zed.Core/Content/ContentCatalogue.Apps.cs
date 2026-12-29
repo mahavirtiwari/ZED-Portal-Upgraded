@@ -140,6 +140,14 @@ public static partial class ContentCatalogue
             </ul>
             """, "RewardAmount"),
 
+        // MSME app: Change Password. 2026-12-30 (the user, rule 43: "Yes."): the rules of the new password (PasswordPolicy), ticked as
+        // it is typed, in the portal page's words (common.changePassword.rule.*).
+        App("app.msme.changePassword.rule.length", "Change password: rule, length", MsmeApp, Main, "8+ characters"),
+        App("app.msme.changePassword.rule.upper", "Change password: rule, capital letter", MsmeApp, Main, "an upper-case letter"),
+        App("app.msme.changePassword.rule.lower", "Change password: rule, small letter", MsmeApp, Main, "a lower-case letter"),
+        App("app.msme.changePassword.rule.number", "Change password: rule, number", MsmeApp, Main, "a number"),
+        App("app.msme.changePassword.rule.symbol", "Change password: rule, special character", MsmeApp, Main, "a symbol"),
+
         // MSME app: dashboard
         App("app.msme.dashboard.certificationSteps", "Dashboard: ZED certification steps", MsmeApp, Main, """
             <ol>
