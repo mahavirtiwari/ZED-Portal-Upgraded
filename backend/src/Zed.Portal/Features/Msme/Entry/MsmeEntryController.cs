@@ -443,6 +443,8 @@ public sealed partial class MsmeEntryController(
     public async Task<ActionResult<EntryMessage>> FinalSubmit(string certification, CancellationToken ct)
     {
         if (!MsmeEntry.TryLevel(certification, out var level)) return NotFound();
+        // 2026-12-30 (rule 48): one Final Submit of a unit's level at a time, app and web: a second press waits, then finds it submitted.
+        await using var gate = await db.LockAsync(FinalSubmitGate.Name(ZedId, level), ct);
         var stage = await StageAsync(level, ct);
         if (!stage.Editable && !stage.NcOpen) return this.Problem400(NotOpen);
         if (!stage.HasRow) return this.Problem400(SaveBasicInfoFirst);
@@ -470,6 +472,7 @@ public sealed partial class MsmeEntryController(
                 break;
             }
 
+            ct = CancellationToken.None;   // a closed browser does not leave it half submitted
             await db.ExecuteProcAsync("SP_APP_MSME_FINAL_SUBMIT", args, ct);
         }
         catch (DbException ex)

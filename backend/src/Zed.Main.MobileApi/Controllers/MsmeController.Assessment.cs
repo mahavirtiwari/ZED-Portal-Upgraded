@@ -363,6 +363,8 @@ public sealed partial class MsmeController
     [MsmeEditAudit("App: final submit")]
     public async Task<IActionResult> FinalSubmit(FinalSubmitRequest request, CancellationToken ct)
     {
+        // 2026-12-30 (rule 48): one Final Submit of a unit's level at a time, app and web: a second press waits, then finds it submitted.
+        await using var gate = await db.LockAsync(FinalSubmitGate.Name(request.userName, request.certificationType), ct);
         var args = new { CertificationType = request.certificationType, ZedId = request.userName };
         // 2026-11-14: the agency chosen with a ZED Facilitator's help (first submission only), checked before anything is saved.
         FacilitatorAgency? chosen = null;
@@ -384,6 +386,8 @@ public sealed partial class MsmeController
         // "Cannot allow final submit right now. Please check with Assessor Once.").
         var current = await StageAsync(request.userName ?? "", request.certificationType, ct);
         if (current is { LateReason: { } late }) return Fail(late);
+        // 2026-12-30 (rule 48): the reply to an NC counts once (a second press wrote a second history line, moved the date and mailed again).
+        if (current is { NcCount: >= 1 and <= 5, CurrentNcStatus: 2 }) return Fail(FinalSubmitGate.NcAnswered(current.NcCount));
         // 2026-12-21 (migration 0263): an NC round closes only once every checkpoint it raised has the unit's reply (the app replies
         // per checkpoint); an old case whose raised checkpoints are not known, or a requirement answered as a whole, is not held.
         if (current is { NcOpen: true } &&
@@ -413,6 +417,7 @@ public sealed partial class MsmeController
             break;
         }
 
+        ct = CancellationToken.None;   // 2026-12-30 (rule 48): the phone losing its connection does not leave it half submitted
         var error = await TryExecuteAsync("SP_APP_MSME_FINAL_SUBMIT", args, ct);
         if (error is not null) return Fail(error);
         log.LogInformation("App final submit for {ZedId} {Certification}", request.userName, request.certificationType);
@@ -440,6 +445,7 @@ public sealed partial class MsmeController
             if (skip is not null) log.LogError("Desktop skip of {ZedId} {Level} failed: {Error} (is migration 0074 applied?)", request.userName, skipLevel, skip);
         }
 
+        await gate.DisposeAsync();
         await SendSubmissionMailAsync(request.userName ?? "", request.certificationType ?? "", ct);
         return LegacyJson(new ServiceResponse { status = "1" });
     }

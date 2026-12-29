@@ -2,6 +2,7 @@ using Dapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Options;
+using Zed.Core.Assessment;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Mobile;
@@ -131,6 +132,8 @@ public sealed class SurveillanceMsmeController(
     public async Task<IActionResult> FinalSubmit(BaseServiceRequest request, CancellationToken ct)
     {
         var zedId = request.userName?.Trim() ?? "";
+        // 2026-12-30 (rule 48): one Final Submit at a time, as main's: a second press waits, then finds the NC answered.
+        await using var gate = await db.LockAsync(FinalSubmitGate.Name(zedId, request.certificationType), ct);
         var (unit, refused) = await UnitAsync(nameof(FinalSubmit), zedId, request.certificationType, ncOpen: true, ct);
         if (refused is not null) return refused;
 
@@ -142,10 +145,12 @@ public sealed class SurveillanceMsmeController(
         var allow = (await db.QueryProcMultipleAsync("SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT", args, ct)).FirstRow(0);
         if (allow.Bool("AllowFinalSubmit")) return Fail(allow.Text("ErrorMessage"));
         if (await PhotosNotSyncedAsync(args, ct) is { } missing) return Fail(missing);
+        ct = CancellationToken.None;   // the phone losing its connection does not leave it half submitted
         var error = await TryExecuteAsync("SP_APP_MSME_FINAL_SUBMIT", args, ct);
         if (error is not null) return Fail(error);
         log.LogInformation("Surveillance NC {NcCount} closed from the MSME app for {ZedId} {Certification}", unit.NcCount, zedId, certification);
 
+        await gate.DisposeAsync();
         await SendSubmissionMailAsync(zedId, certification, ct);
         return LegacyJson(new ServiceResponse { status = "1" });
     }

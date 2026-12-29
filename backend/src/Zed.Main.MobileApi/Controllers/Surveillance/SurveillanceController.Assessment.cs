@@ -1,5 +1,6 @@
 using Dapper;
 using Microsoft.AspNetCore.Mvc;
+using Zed.Core.Assessment;
 using Zed.Core.Data;
 using Zed.Core.Forms;
 using Zed.Core.Http;
@@ -305,6 +306,8 @@ public sealed partial class SurveillanceController
     [HttpPost]
     public async Task<IActionResult> FinalSubmit(SurveillanceFinalSubmitRequest request, CancellationToken ct)
     {
+        // 2026-12-30 (rule 48): one Final Submit at a time, as main's: a second press waits, then finds it submitted.
+        await using var gate = await db.LockAsync(FinalSubmitGate.Name(request.userName, request.certificationType), ct);
         var (_, refused) = await UnitAsync(nameof(FinalSubmit), request.userName, request.certificationType, Need.BeforeFinalSubmitOrNcOpen, ct);
         if (refused is not null) return refused;
 
@@ -315,6 +318,7 @@ public sealed partial class SurveillanceController
 
         if (await PhotosNotSyncedAsync(check, ct) is { } missing) return Fail(missing);
 
+        ct = CancellationToken.None;   // the phone losing its connection does not leave it half submitted
         var error = await TryExecuteAsync("SP_APP_MSME_FINAL_SUBMIT", new
         {
             SuitableForSilverUpgrade = request.suitableForSilverUpgrade,
@@ -325,6 +329,7 @@ public sealed partial class SurveillanceController
         if (error is not null) return Fail(error);
         log.LogInformation("Surveillance app final submit for {ZedId} {Certification}", request.userName, request.certificationType);
 
+        await gate.DisposeAsync();
         await SendSubmissionMailAsync(request.userName ?? "", request.certificationType ?? "", ct);
         return LegacyJson(new ServiceResponse { status = "1" });
     }
