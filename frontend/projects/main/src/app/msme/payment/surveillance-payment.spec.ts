@@ -329,6 +329,7 @@ describe('Surveillance payment entry points', () => {
     const links = [...el.querySelectorAll('.lv-extra a')].filter((a) => a.getAttribute('href') === '/msme/surveillance-payment/Bronze');
     expect(links.map((a) => a.textContent!.trim())).toEqual(['Surveillance', 'Apply']);
     expect(el.querySelector('a[href*="SurveillancePay"]')).toBeNull();
+    for (const r of http.match('/api/msme/benefits')) r.flush({ payments: [], running: [], rewards: [] });   // 2026-12-29: the dashboard's "Benefits received"
     for (const r of http.match('/api/msme/feedback/pending')) r.flush([]);   // 2026-12-03: the dashboard's "Your feedback" band
     http.verify();
   });
