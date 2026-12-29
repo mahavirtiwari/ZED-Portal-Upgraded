@@ -9,8 +9,8 @@ namespace Zed.Main.MobileApi.Controllers;
 /// 2026-12-30 (the user, old-versus-new rule 49: "View Report opens the report page of the portal"): whether the MSME app shows a
 /// level's View Report (<c>report</c> is not empty). The app shows the line only then, and the procedures gave an address for a
 /// desktop-certified Bronze at sign-in only: SP_APP_MSME_STATUS (each refresh) always answers '', and Silver, Gold, ZED-X and the
-/// levels the Admin added never had one, so most certified units had no View Report. Now every level whose report the portal opens
-/// (Zed.Portal CertificationDownloads.HasReport: a certified record, or a rejected one) has it, at sign-in and at each refresh.
+/// levels the Admin added never had one, so most certified units had no View Report. Now every certified level
+/// has it, at sign-in and at each refresh; the report of a rejected application stays on the web only (the user, 2026-12-30).
 /// The app does not open this address: it asks the portal for a signed one (Msme/AppReportLink), which checks the record again.
 /// </summary>
 internal static class ReportAppStatus
@@ -19,11 +19,12 @@ internal static class ReportAppStatus
 
     /// <summary>
     /// The unit's own records with a report. Certified as DocumentLevels.IsCertifiedRecord: 16, or 6 with its desktop certificate
-    /// number or a certification phase (a 6 without either waits for its visit); 99 rejected. Not 7 / 17 (partly rejected).
+    /// number or a certification phase (a 6 without either waits for its visit). Not 7 / 17 (partly rejected),
+    /// nor 99 (rejected): a rejection whose archiving failed stays on the unit's own row.
     /// </summary>
     internal const string Sql = """
         SELECT r.Certification FROM dbo.MsmeCertifications r
-        WHERE r.ZedId = @ZedId AND (r.CertificationStatus IN (16, 99)
+        WHERE r.ZedId = @ZedId AND (r.CertificationStatus = 16
             OR (r.CertificationStatus = 6 AND (NULLIF(LTRIM(RTRIM(r.DaCertificateNo)), '') IS NOT NULL
                 OR ISNULL(NULLIF(LTRIM(RTRIM(r.CertificationPhase)), ''), 'PENDING') NOT IN ('PENDING', 'REJECTED'))));
         """;

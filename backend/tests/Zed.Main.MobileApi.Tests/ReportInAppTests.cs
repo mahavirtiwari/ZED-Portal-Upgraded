@@ -68,7 +68,7 @@ public sealed class ReportInAppTests : MsmeAppTestBase
     [InlineData(6, "ACTIVE", null, true)]           // certified at the desktop
     [InlineData(6, "PENDING", "T-1", true)]         // its desktop certificate number given
     [InlineData(6, "PENDING", null, false)]         // desktop done, waiting for its visit
-    [InlineData(99, "REJECTED", null, true)]        // rejected: the rejection's report
+    [InlineData(99, "REJECTED", null, false)]       // rejected: its report is on the web only
     [InlineData(7, "PENDING", null, false)]         // partly rejected (desktop)
     [InlineData(17, "PENDING", null, false)]        // partly rejected (visit)
     [InlineData(15, "PENDING", null, false)]        // waiting for the agency's review
