@@ -51,6 +51,8 @@ public sealed class SurveillanceUnit
     public int? Nc3Status { get; set; }
     public int? Nc4Status { get; set; }
     public int? Nc5Status { get; set; }
+    /// <summary>The NC replies' last date and time (the Admin's NC days from NC 1).</summary>
+    public DateTime? NcFinalClosureDt { get; set; }
 
     /// <summary>Status of the current NC round (1 raised, 2 answered), 0 when there is none.</summary>
     public int CurrentNcStatus => (NcCount ?? 0) switch
@@ -66,9 +68,20 @@ public sealed class SurveillanceUnit
     /// <summary>
     /// The unit's current NC round has been raised and not yet answered, as the web data entry's rule
     /// (MsmeEntry.Stage.NcOpen): NC 1 to 5 (a count above 5 is the rejection, status 7 / 17), its status 1, and the level
-    /// at the desktop NC (status 4) or the site NC (14).
+    /// at the desktop NC (status 4) or the site NC (14). 2026-12-29 (rule 38): not past its date, as the certification's own
+    /// (before, a late reply was taken until the hourly job rejected the surveillance).
     /// </summary>
-    public bool NcOpen => NcCount is >= 1 and <= 5 && CurrentNcStatus == 1 && CertificationStatus is 4 or 14;
+    public bool NcOpen => NcRaised && !NcLate;
+
+    private bool NcRaised => NcCount is >= 1 and <= 5 && CurrentNcStatus == 1 && CertificationStatus is 4 or 14;
+
+    /// <summary>The NC is not answered and its date has passed.</summary>
+    public bool NcLate => NcRaised && NcFinalClosureDt is { } closes && DateTime.Now > closes;
+
+    /// <summary>Why a late reply is refused; null when it is not late.</summary>
+    public string? LateReason => NcLate
+        ? $"The date to answer NC {NcCount} ({NcFinalClosureDt!.Value.ToString("MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)}) of the surveillance has passed."
+        : null;
 
     /// <summary>Allotted to the desktop assessor and not yet final-submitted (the login procedure's own condition).</summary>
     public bool BeforeFinalSubmit => CertificationStatus == 1 && (NcCount ?? 0) == 0;

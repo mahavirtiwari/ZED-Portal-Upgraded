@@ -265,6 +265,40 @@ public sealed class SurveillanceMsmeNcTests : IDisposable
         Assert.Empty(_t.AllFiles());
     }
 
+    /// <summary>Rule 38 (2026-12-29): every reply and the close are refused once the date and time have passed, before the job runs.</summary>
+    [Theory]
+    [InlineData("Bronze", 4)]
+    [InlineData("Gold", 14)]
+    public async Task Late_replies_and_the_close_are_refused_with_the_date(string level, int status)
+    {
+        var unit = _t.Sql.Unit(Zed, level, Assessor, status, ncCount: 2, ncStatus: 1);
+        var token = await MainToken();
+        var site = new { userName = Zed, certificationType = level, msmeRemarks = "repainted", photos = new[] { new { photoId = "sx1", photo = Png, timeStamp = "t" } } };
+        MultipartFormDataContent Reply(params (string Name, string Value)[] more)
+        {
+            var form = new MultipartFormDataContent { { new StringContent(Zed), "userName" }, { new StringContent(level), "certificationType" } };
+            foreach (var (name, value) in more) form.Add(new StringContent(value), name);
+            return form;
+        }
+
+        unit.NcFinalClosureDt = DateTime.Now.AddMinutes(-1);
+        var late = $"The date to answer NC 2 ({unit.NcFinalClosureDt.Value.ToString("MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)}) of the surveillance has passed.";
+        AssertFail(await Post("/Msme/SubmitSiteExteriorInfo", site, token), late);
+        AssertFail(await Multipart("/Msme/SubmitNcRequirement", Reply(("requirementId", "220"), ("photo", """{"photoId":"r1"}""")), token), late);
+        AssertFail(await Multipart("/Msme/SubmitNcCheckpoint", Reply(("requirementId", "220"), ("optionCode", "1"), ("photo", """{"photoId":"r1"}""")), token), late);
+        var product = Reply(("productDetailsNc", """{"productId":7,"msmeRemarks":"x"}"""));
+        product.Add(new ByteArrayContent(Convert.FromBase64String(Png)), "files", "pp1.jpg");
+        AssertFail(await Multipart("/Msme/SubmitNcProduct", product, token), late);
+        AssertFail(await Post("/Msme/FinalSubmit", new { userName = Zed, certificationType = level }, token), late);
+        AssertFail(await Post("/Surveillance/SubmitSiteExteriorInfo", site, null), late);
+        Assert.Empty(_t.CallsTo("SP_APP_MSME_INSERT_SITE_EXTERIOR"));
+        Assert.Empty(_t.CallsTo("SP_APP_MSME_FINAL_SUBMIT"));
+        Assert.Empty(_t.AllFiles());
+
+        unit.NcFinalClosureDt = DateTime.Now.AddMinutes(5);
+        AssertOk(await Post("/Msme/SubmitSiteExteriorInfo", site, token));
+    }
+
     [Fact]
     public async Task Another_level_or_a_unit_without_a_surveillance_is_refused()
     {

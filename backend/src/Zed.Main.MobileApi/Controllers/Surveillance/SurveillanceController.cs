@@ -56,7 +56,7 @@ public sealed partial class SurveillanceController(
     /// <summary>The unit's certification rows; the per-call checks pick the level from them.</summary>
     internal const string UnitSql =
         "SELECT Certification, DesktopAssessorId, SiteAssessorId, SaCertificateNo, CertificationStatus, NcCount, " +
-        "Nc1Status, Nc2Status, Nc3Status, Nc4Status, Nc5Status FROM MsmeCertifications WHERE ZedId = @ZedId";
+        "Nc1Status, Nc2Status, Nc3Status, Nc4Status, Nc5Status, NcFinalClosureDt FROM MsmeCertifications WHERE ZedId = @ZedId";
 
     /// <summary>Legacy checkMsmeVersion / msmeVersionNo (the old services used the MSME app's setting): status "2".</summary>
     private ContentResult? VersionCheck(string? version) =>
@@ -174,7 +174,7 @@ public sealed partial class SurveillanceController(
         };
         if (!stageOk)
             return (null, Refuse(action, zedId, certification,
-                $"stage {unit.CertificationStatus}/NC {unit.NcCount}:{unit.CurrentNcStatus}", MsmeInvalidDetails));
+                $"stage {unit.CertificationStatus}/NC {unit.NcCount}:{unit.CurrentNcStatus}", unit.LateReason ?? MsmeInvalidDetails));
         return (unit, null);
     }
 

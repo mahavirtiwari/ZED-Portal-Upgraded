@@ -146,6 +146,19 @@ public sealed class MsmeEntryTests : IDisposable
         Assert.True(MsmeEntry.ToStage(new MsmeEntry.StageRow(true, 1, 0, 41, BasicInfoSaved: true)).HasRow);
     }
 
+    /// <summary>Rule 38 (2026-12-29): the web's NC replies end at the closing date and time too.</summary>
+    [Theory]
+    [InlineData(4)]
+    [InlineData(14)]
+    public void The_nc_is_open_only_until_its_closing_time(int status)
+    {
+        MsmeEntry.Stage At(int minutes) => MsmeEntry.ToStage(new MsmeEntry.StageRow(true, status, 1, 41, CurrentNcStatus: 1,
+            NcFinalClosureDt: DateTime.Now.AddMinutes(minutes), BasicInfoSaved: true));
+        Assert.True(At(5).NcOpen);
+        Assert.False(At(-1).NcOpen);
+        Assert.True(At(-1).NcTimeOver);
+    }
+
     [Fact]
     public async Task The_page_gets_the_admins_form_the_questionnaire_and_what_is_saved()
     {

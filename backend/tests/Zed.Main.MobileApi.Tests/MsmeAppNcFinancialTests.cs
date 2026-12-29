@@ -159,6 +159,44 @@ public sealed class MsmeAppNcTests : MsmeAppTestBase
             "The non-conformances were not closed in NC 5, the last NC round. The application is partially rejected and is with the agency for review.");
     }
 
+    /// <summary>Rule 38 (2026-12-29): each kind of reply and the final submit, a minute after and a few minutes before the closing time.</summary>
+    [Theory]
+    [InlineData("Bronze", 2, 4)]
+    [InlineData("Silver", 2, 4)]
+    [InlineData("Gold", 3, 14)]
+    public async Task Every_reply_is_refused_after_the_closing_time_and_taken_before_it(string level, int stage, int status)
+    {
+        await UseAppTokenAsync();
+        Stage(level, stage, ncCount: 1, ncStatus: 1);
+        var closes = DateTime.Now.AddMinutes(-1);
+        Host.Sql.Queries["SELECT TOP (1) NcFinalClosureDt"] = _ => [(DateTime?)closes];
+        Certification(status, 1, auto: false, closes);
+        MultipartFormDataContent Reply(params (string Name, string Value)[] more)
+        {
+            var form = new MultipartFormDataContent { { new StringContent(ZedId), "userName" }, { new StringContent(level), "certificationType" } };
+            foreach (var (name, value) in more) form.Add(new StringContent(value), name);
+            return form;
+        }
+        var site = $$"""{"userName":"{{ZedId}}","certificationType":"{{level}}","msmeRemarks":"ok","photos":[{"photoId":"s9","photo":"{{PngBase64}}","timeStamp":"t"}]}""";
+        var late = $"The date to answer NC 1 ({closes.ToString("MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)}) has passed. The application is partially rejected and is with the agency for review.";
+
+        AssertFail(await Post("/Msme/SubmitNcRequirement", Reply(("requirementId", "220"), ("photo", """{"photoId":"r1"}"""))), late);
+        AssertFail(await Post("/Msme/SubmitNcCheckpoint", Reply(("requirementId", "220"), ("optionCode", "1"), ("photo", """{"photoId":"r1"}"""))), late);
+        var product = Reply(("productDetailsNc", """{"productId":7,"msmeRemarks":"x"}"""));
+        product.Add(new ByteArrayContent(Convert.FromBase64String(PngBase64)), "files", "pp1.jpg");
+        AssertFail(await Post("/Msme/SubmitNcProduct", product), late);
+        AssertFail(await Post("/Msme/SubmitNcFormField", Json($$"""{"userName":"{{ZedId}}","certificationType":"{{level}}","form":"msme.basicInfo","key":"cf_a","value":"1"}""")), late);
+        AssertFail(await Post("/Msme/SubmitNcFormFieldPhotos", Reply(("form", "msme.basicInfo"), ("key", "cf_a"))), late);
+        AssertFail(await Post("/Msme/SubmitSiteExteriorInfo", Json(site)), late);
+        AssertFail(await Post("/Msme/FinalSubmit", Json($$"""{"userName":"{{ZedId}}","certificationType":"{{level}}"}""")), late);
+        Assert.DoesNotContain(Host.Sql.Calls, c => c.Name is "SP_APP_MSME_FINAL_SUBMIT" or "SP_APP_MSME_INSERT_REQUIREMENT" or "SP_APP_MSME_INSERT_PRODUCT_INFO"
+            or "SP_APP_MSME_INSERT_SITE_EXTERIOR");
+
+        closes = DateTime.Now.AddMinutes(5);
+        Certification(status, 1, auto: false, closes);
+        AssertOk(await Post("/Msme/SubmitSiteExteriorInfo", Json(site)));
+    }
+
     /// <summary>2026-12-17 (certification test): the app status kept "NC 1 Raised On ..." during the partial rejection.</summary>
     [Fact]
     public async Task GetMsmeStatus_shows_the_partial_rejection_on_the_nc_round_it_ended_in()

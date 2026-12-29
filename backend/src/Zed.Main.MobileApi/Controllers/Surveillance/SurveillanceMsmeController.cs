@@ -170,7 +170,7 @@ public sealed class SurveillanceMsmeController(
                                             string.Equals(r.Certification?.Trim(), certification.Trim(), StringComparison.OrdinalIgnoreCase));
         if (unit is null) return (null, Refuse(action, zedId, certification, "no surveillance of this level", InvalidDetails));
         if (ncOpen && !unit.NcOpen)
-            return (null, Refuse(action, zedId, certification, $"stage {unit.CertificationStatus}/NC {unit.NcCount}:{unit.CurrentNcStatus}", InvalidDetails));
+            return (null, Refuse(action, zedId, certification, $"stage {unit.CertificationStatus}/NC {unit.NcCount}:{unit.CurrentNcStatus}", unit.LateReason ?? InvalidDetails));
         return (unit, null);
     }
 
