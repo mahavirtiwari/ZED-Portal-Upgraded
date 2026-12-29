@@ -86,6 +86,8 @@ describe('EsgChecklistPage', () => {
     expect((first.querySelector('#f-No0-1') as HTMLInputElement).checked).toBe(false);
     expect(button('Save').disabled).toBe(true);
     expect(button('Reset to standard')).toBeUndefined();
+    // 2026-12-30 (rule 47): as long as the answers' table keeps a question.
+    expect([...el.querySelectorAll('textarea.q-text')].every((x) => x.getAttribute('maxlength') === '100')).toBe(true);
   });
 
   it('edits, adds a question with a follow-up on No and saves the checklist with the codes kept', async () => {

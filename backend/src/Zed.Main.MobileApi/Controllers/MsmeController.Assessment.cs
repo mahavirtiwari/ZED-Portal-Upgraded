@@ -136,6 +136,9 @@ public sealed partial class MsmeController
         // (the procedure replaced the answers at any stage, also after the assessor had reviewed them).
         var esgStage = await StageAsync(request.userName, request.certificationType, ct);
         if (esgStage is not { BeforeFinalSubmit: true }) return StageRefused(nameof(SubmitEsgChecklist), request.userName, request.certificationType, esgStage);
+        // 2026-12-30 (rule 47): every question shown must be answered; nothing is saved otherwise.
+        if (await HttpContext.RequestServices.GetRequiredService<EsgChecklists>().RefusalAsync(db, request.userName, request.certificationType, request.Answers(), ct) is { } blank)
+            return Fail(blank);
 
         static System.Data.DataTable Checklist(IEnumerable<EsgChecklist?> items)
         {

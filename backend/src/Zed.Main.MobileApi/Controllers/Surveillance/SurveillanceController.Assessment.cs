@@ -115,6 +115,9 @@ public sealed partial class SurveillanceController
         if (request.esgChecklist is null || request.socialOhsChecklist is null) return Fail(NoDataFound);
         var (_, refused) = await UnitAsync(nameof(SubmitEsgChecklist), request.userName, request.certificationType, Need.BeforeFinalSubmit, ct);
         if (refused is not null) return refused;
+        // 2026-12-30 (rule 47): every question shown must be answered; nothing is saved otherwise.
+        if (await HttpContext.RequestServices.GetRequiredService<EsgChecklists>().RefusalAsync(db, request.userName, request.certificationType, request.Answers(), ct) is { } blank)
+            return Fail(blank);
 
         static System.Data.DataTable Checklist(IEnumerable<EsgChecklist?> items)
         {

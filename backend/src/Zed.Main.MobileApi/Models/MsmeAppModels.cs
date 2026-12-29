@@ -54,6 +54,11 @@ public sealed class EsgChecklistRequest : BaseServiceRequest
 {
     public List<EsgChecklist>? esgChecklist { get; set; }
     public List<EsgChecklist>? socialOhsChecklist { get; set; }
+
+    /// <summary>The answers of both lists, for the check that none is blank (EsgChecklists.RefusalAsync).</summary>
+    internal List<Zed.Core.Forms.EsgAnswer> Answers() =>
+        [.. (esgChecklist ?? []).Concat(socialOhsChecklist ?? []).Where(c => c is not null)
+            .Select(c => new Zed.Core.Forms.EsgAnswer(c.answer, c.ifYesQuestion, c.ifYesAnswer, c.ifNoQuestion, c.ifNoAnswer))];
 }
 
 public sealed class EsgChecklist

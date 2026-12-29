@@ -111,7 +111,13 @@ public static class EsgChecklistRules
 
     public const int MaxQuestionsPerSection = 50;
     public const int MaxOptions = 6;
-    public const int MaxQuestionLength = 500;
+    /// <summary>
+    /// 2026-12-30 (rule 47): the answers' table keeps a question in varchar(100) (dbo.EsgCheckList.Question). It was 500 here: a unit
+    /// asked a longer question could not send its checklist at all, so it could not go on.
+    /// </summary>
+    public const int MaxQuestionLength = 100;
+    /// <summary>A follow-up's column (IfYesQuestion, IfNoQuestion) is varchar(5000).</summary>
+    public const int MaxFollowUpLength = 500;
     public const int MaxOptionLength = 50;
     public const int MaxTitleLength = 100;
 
@@ -160,7 +166,7 @@ public static class EsgChecklistRules
                     if (!options!.Contains(showOn)) return (null, $"{fWhere}: the question has no \"{showOn}\" option to show it on.");
                     if (followUps.Any(x => x.ShowOn == showOn)) return (null, $"{where}: only one follow-up can be shown on {showOn}.");
                     var fText = f.Question?.Trim() ?? "";
-                    if (fText.Length is 0 or > MaxQuestionLength) return (null, $"{fWhere}: please enter the question (up to {MaxQuestionLength} characters).");
+                    if (fText.Length is 0 or > MaxFollowUpLength) return (null, $"{fWhere}: please enter the question (up to {MaxFollowUpLength} characters).");
                     var type = Types.FirstOrDefault(t => string.Equals(t, f.Type?.Trim(), StringComparison.OrdinalIgnoreCase));
                     if (type is null) return (null, $"{fWhere}: please choose single choice or text box.");
                     IReadOnlyList<string> fOptions = [];
@@ -227,6 +233,18 @@ public static class EsgChecklistRules
         q is null ? [] : new[] { q.Id ?? 0 }.Concat((q.FollowUps ?? []).Select(f => f?.Id ?? 0));
 
     internal static IEnumerable<int> Ids(EsgChecklistDefinition d) => d.Sections.SelectMany(s => s.Questions).SelectMany(QuestionIds);
+}
+
+/// <summary>An answered question as an app sends it back, with the follow-up its answer showed.</summary>
+public sealed record EsgAnswer(string? Answer, string? IfYesQuestion, string? IfYesAnswer, string? IfNoQuestion, string? IfNoAnswer)
+{
+    /// <summary>The question, or the follow-up shown on its answer, was left blank.</summary>
+    public bool Unanswered =>
+        string.IsNullOrWhiteSpace(Answer)
+        || (Is("Yes") && !string.IsNullOrWhiteSpace(IfYesQuestion) && string.IsNullOrWhiteSpace(IfYesAnswer))
+        || (Is("No") && !string.IsNullOrWhiteSpace(IfNoQuestion) && string.IsNullOrWhiteSpace(IfNoAnswer));
+
+    private bool Is(string option) => string.Equals(Answer?.Trim(), option, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>The checklist in the apps' JSON (the old EnvironmentalChecklist.json), and back.</summary>
@@ -386,6 +404,23 @@ public sealed class EsgChecklists(IEsgChecklistStore store, ILogger<EsgChecklist
     {
         var c = await GetAsync(ct);
         return EsgChecklistFormat.ToAppJson(c.Definition.For(unit), c.Version);
+    }
+
+    /// <summary>The apps' own message (EsgChecklistScreen).</summary>
+    public const string AnswerAll = "Please answer to all the questions.";
+
+    /// <summary>
+    /// 2026-12-30 (rule 47: "All questions shown must still be answered"): why a unit's answers are refused, or null. Before, only the app
+    /// checked it. Refused: a question sent without its answer or without the follow-up shown on it, and no answers at all while the unit
+    /// has questions (none asked of it: it goes on). A question the Admin added while the unit was filling the form is not demanded: the
+    /// unit was not shown it.
+    /// </summary>
+    public async Task<string?> RefusalAsync(ISqlExecutor db, string? zedId, string? certificationType, IReadOnlyCollection<EsgAnswer> answers, CancellationToken ct = default)
+    {
+        if (answers.Any(a => a.Unanswered)) return AnswerAll;
+        if (answers.Count > 0) return null;
+        var unit = await EsgUnit.OfRequestAsync(db, zedId, certificationType, log, ct);
+        return (await GetAsync(ct)).Definition.For(unit).Sections.Any(s => s.Questions.Count > 0) ? AnswerAll : null;
     }
 
     /// <summary>The version the apps see: changes with every save, so an app holding an older form can tell.</summary>

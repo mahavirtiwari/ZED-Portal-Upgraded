@@ -156,7 +156,7 @@ const SHOW_ON = ['Yes', 'No'] as const;
                   <div class="q-head">
                     <span class="esg-no">{{ qi + 1 }}</span>
                     <label class="visually-hidden" [for]="'q-' + si + '-' + qi">{{ 'Question {number}' | t: 'staff.esgChecklist.question.label' : { number: qi + 1 } }}</label>
-                    <textarea class="form-control q-text" rows="2" maxlength="500" [placeholder]="'Question' | t: 'staff.esgChecklist.question.placeholder'" [id]="'q-' + si + '-' + qi" [(ngModel)]="q.question"></textarea>
+                    <textarea class="form-control q-text" rows="2" maxlength="100" [placeholder]="'Question' | t: 'staff.esgChecklist.question.placeholder'" [id]="'q-' + si + '-' + qi" [(ngModel)]="q.question"></textarea>
                     <div class="esg-tools">
                       <button type="button" class="btn btn-outline-primary btn-sm tool tool-move" [title]="'Move up' | t: 'staff.esgChecklist.question.moveUpTooltip'" [disabled]="qi === 0" (click)="move(s, qi, -1)" [attr.aria-label]="'Move question {number} up' | t: 'staff.esgChecklist.question.moveUpAria' : { number: qi + 1 }">&uarr;</button>
                       <button type="button" class="btn btn-outline-primary btn-sm tool tool-move" [title]="'Move down' | t: 'staff.esgChecklist.question.moveDownTooltip'" [disabled]="qi === s.questions.length - 1" (click)="move(s, qi, 1)" [attr.aria-label]="'Move question {number} down' | t: 'staff.esgChecklist.question.moveDownAria' : { number: qi + 1 }">&darr;</button>
