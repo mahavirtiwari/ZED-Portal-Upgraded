@@ -617,6 +617,10 @@ $Migrations = @(
        DbMarkers = @{ $Main = @('DEF:dbo.SP_CONSULTANCY_MSME_GET_PAYMENT_DETAILS:V4 0300')
                       $Surv = @('DEF:dbo.SP_CONSULTANCY_MSME_GET_PAYMENT_DETAILS:V4 0300')
                       $Cons = @('DEF:dbo.SP_API_MSME_CONSULTANCY_RAMP_REPORT:V4 0300') } }
+    # 0302 (2026-12-29): a surveillance suspension the Admin switches on (Bronze) is for units that apply after it (0301: other work).
+    @{ File = '0302_suspension_new_applications.sql'; Dbs = @($Main, $Surv);
+       DbMarkers = @{ $Main = @('COL:dbo.SectionTypes.SurveillanceSuspendFrom', 'DEF:dbo.SP_V4_LEVEL_SURVEILLANCE_SCHEDULE:V4 0302')
+                      $Surv = @('COL:dbo.SectionTypes.SurveillanceSuspendFrom') } }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

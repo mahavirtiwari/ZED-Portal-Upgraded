@@ -100,6 +100,22 @@ public sealed class SurveillanceWithdrawalDbTests
         Assert.False(await c.CanPayAsync(), "open on a withdrawn certificate");
     }
 
+    /// <summary>2026-12-29 (0302): Bronze's suspension switched on from "Never" with the page's own statement. A unit that had applied
+    /// stays certified; one that applies afterwards is suspended, then withdrawn.</summary>
+    [Theory]
+    [InlineData(-1, "ACTIVE", "ACTIVE")]
+    [InlineData(1, "SUSPENDED", "WITHDRAWN")]
+    public async Task A_suspension_switched_on_is_for_units_that_apply_afterwards(int appliedMinutesAfter, string afterDue, string afterLastDay)
+    {
+        await using var c = await Case.OpenAsync("Bronze");
+        if (c is null) return;
+        await c.SwitchSuspensionOnAsync(appliedMinutesAfter);
+        await c.RunAsync(Suspended);
+        Assert.Equal(afterDue, await c.PhaseAsync());
+        await c.RunAsync(LastDay.AddDays(1));
+        Assert.Equal(afterLastDay, await c.PhaseAsync());
+    }
+
     private sealed class Case(SqlConnection conn, SqlTransaction tx, string level, string surv) : IAsyncDisposable
     {
         public static async Task<Case?> OpenAsync(string level, bool opened = true)
@@ -135,6 +151,17 @@ public sealed class SurveillanceWithdrawalDbTests
         public Task<string?> PhaseAsync() => conn.QuerySingleAsync<string?>("SELECT CertificationPhase FROM dbo.MsmeCertifications WHERE ZedId = @ZedId", new { ZedId }, tx);
         public Task PhaseAsync(string phase, DateTime certified) => conn.ExecuteAsync("UPDATE dbo.MsmeCertifications SET CertificationPhase = @phase, CertificationStatusDate = @certified WHERE ZedId = @ZedId", new { ZedId, phase, certified }, tx);
         public Task PaidAsync(bool paid) => conn.ExecuteAsync($"UPDATE dbo.Msme SET [IsSur{level}PaymentDone] = @paid WHERE ZedId = @ZedId", new { ZedId, paid }, tx);
+
+        public async Task SwitchSuspensionOnAsync(int appliedMinutesAfter)
+        {
+            var clause = System.Text.RegularExpressions.Regex.Match(Zed.Portal.Features.CertLevels.CertificationLevelsController.UpdateSql, "SurveillanceSuspendFrom = CASE .*? END").Value;
+            Assert.NotEmpty(clause);
+            await Exec("UPDATE dbo.SectionTypes SET SurveillanceSuspendFrom = NULL, SurveillanceSuspendRounds = 0 WHERE SectionType = @level;");
+            await conn.ExecuteAsync($"UPDATE dbo.SectionTypes SET {clause}, SurveillanceSuspendRounds = @SurveillanceSuspendRounds WHERE SectionType = @level;",
+                new { level, SurveillanceSuspendRounds = (int?)null }, tx);
+            await conn.ExecuteAsync("UPDATE dbo.MsmeCertifications SET CreatedDate = DATEADD(MINUTE, @m, (SELECT SurveillanceSuspendFrom FROM dbo.SectionTypes WHERE SectionType = @level)) WHERE ZedId = @ZedId;",
+                new { m = appliedMinutesAfter, level, ZedId }, tx);
+        }
 
         /// <summary>SurveillancePaymentController.EligibleAsync on the real procedures.</summary>
         public async Task<bool> CanPayAsync()

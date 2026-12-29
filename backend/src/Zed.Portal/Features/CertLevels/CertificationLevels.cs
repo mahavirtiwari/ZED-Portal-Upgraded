@@ -20,6 +20,8 @@ namespace Zed.Portal.Features.CertLevels;
 /// <param name="SurveillanceSuspendRounds">0037: how many rounds suspend a unit that did not apply: null every round, 0 none
 /// (Bronze), 1 the first only (Silver / Gold).</param>
 /// <param name="SurveillanceScheduleFrom">0037: the day the V4 schedule started for the level (9999-12-31 = not yet; null = no limit).</param>
+/// <param name="SurveillanceSuspendFrom">0302: when the Admin switched the suspension on (from "Never"): units that applied before it
+/// are never suspended; null = it holds for every unit.</param>
 public sealed record CertificationLevel(
     string Code, string Name, int OrderNo, string? Description, string? Comment, string? LogoPath, bool IsEnabled,
     string AssessmentMode, int ValidityMonths, bool SurveillanceEnabled, int? FirstSurveillanceMonths,
@@ -27,7 +29,8 @@ public sealed record CertificationLevel(
     string? UpdatedBy = null, DateTime? UpdatedOn = null,
     int? SurveillanceCount = null, int? SurveillanceIntervalMonths = null, int? SurveillanceNoticeMonths = null, int? SurveillanceReminders = null,
     int? SurveillanceReminderEveryMonths = null, int? SurveillanceSuspendAfterMonths = null, int? SurveillanceWithdrawAfterDays = null,
-    bool? SurveillanceAutoApply = null, int? SurveillanceSuspendRounds = null, DateTime? SurveillanceScheduleFrom = null)
+    bool? SurveillanceAutoApply = null, int? SurveillanceSuspendRounds = null, DateTime? SurveillanceScheduleFrom = null,
+    DateTime? SurveillanceSuspendFrom = null)
 {
     /// <summary>The V4 schedule has not run for the level yet (Bronze / Silver / Gold before the switch-over).</summary>
     public bool ScheduleNotStarted => SurveillanceScheduleFrom is { Year: 9999 };
@@ -95,10 +98,10 @@ public static class CertificationLevels
         "SurveillanceSuspendAfterMonths, SurveillanceWithdrawAfterDays, " + Columns0037;
 
     private const string Columns0037 =
-        "SurveillanceAutoApply, SurveillanceSuspendRounds, CAST(SurveillanceScheduleFrom AS datetime2) AS SurveillanceScheduleFrom ";
+        "SurveillanceAutoApply, SurveillanceSuspendRounds, CAST(SurveillanceScheduleFrom AS datetime2) AS SurveillanceScheduleFrom, CAST(SurveillanceSuspendFrom AS datetime2) AS SurveillanceSuspendFrom ";
 
     private const string Null0037 =
-        "CAST(NULL AS bit) AS SurveillanceAutoApply, CAST(NULL AS int) AS SurveillanceSuspendRounds, CAST(NULL AS datetime2) AS SurveillanceScheduleFrom ";
+        "CAST(NULL AS bit) AS SurveillanceAutoApply, CAST(NULL AS int) AS SurveillanceSuspendRounds, CAST(NULL AS datetime2) AS SurveillanceScheduleFrom, CAST(NULL AS datetime2) AS SurveillanceSuspendFrom ";
 
     /// <summary>The same before migration 0037 (no auto-apply, suspension rounds or start day yet).</summary>
     internal static readonly string Sql0032 = Sql.Replace(Columns0037, Null0037);

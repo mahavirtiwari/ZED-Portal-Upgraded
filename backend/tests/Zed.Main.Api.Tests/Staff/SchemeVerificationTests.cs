@@ -191,8 +191,8 @@ public sealed class SchemeVerificationTests : IDisposable
     [InlineData(null)]
     public async Task A_claim_mail_is_copied_to_the_addresses_the_Admin_entered(string? copy)
     {
-        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => new[] { (Zed.Core.Email.EmailAddresses.ClaimCopy, copy), (Zed.Core.Email.EmailAddresses.RegistrationCc, "office@zed.test") }
-            .Where(s => s.Item2 is not null).Select(s => new Zed.Core.Data.PortalSettings.SettingRow(s.Item1, s.Item2!));
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => new[] { (global::Zed.Core.Email.EmailAddresses.ClaimCopy, copy), (global::Zed.Core.Email.EmailAddresses.RegistrationCc, "office@zed.test") }
+            .Where(s => s.Item2 is not null).Select(s => new global::Zed.Core.Data.PortalSettings.SettingRow(s.Item1, s.Item2!));
         await AllotAsync();
         var mail = Assert.Single(_host.Email.Sent);
         Assert.Equal("agency1@x.test", mail.To);

@@ -299,6 +299,17 @@ describe('CertificationLevelsPage', () => {
     await settle();
   });
 
+  it('says that a suspension switched on is for new applications only (2026-12-29)', async () => {
+    button(box('Bronze'), 'Edit').click();
+    await settle();
+    expect(el.querySelector('#lv-suspend-note')).toBeNull();
+    const select = el.querySelector('#lv-suspend-in') as HTMLSelectElement;
+    select.selectedIndex = 0;    // In every surveillance
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    expect(el.querySelector('#lv-suspend-note')!.textContent).toContain('units that apply after you save');
+  });
+
   it('sets the surveillance schedule of ZED-X', async () => {
     expect(box('ZED-X').textContent).toContain('2, after 12 months, then every 12');
 

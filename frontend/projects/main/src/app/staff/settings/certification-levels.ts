@@ -47,6 +47,8 @@ export interface CertificationLevel {
   surveillanceSuspendRounds?: number | null;
   /** 0037: the day the V4 schedule started for the level (year 9999 = not yet; null = no limit). */
   surveillanceScheduleFrom?: string | null;
+  /** When the suspension was switched on (0302): units that applied before it are never suspended. */
+  surveillanceSuspendFrom?: string | null;
 }
 
 /** The surveillance schedule fields of the form. */
@@ -212,6 +214,9 @@ interface LevelForm {
   /** null every surveillance, 1 the first only, 0 never. */
   surveillanceSuspendRounds: number | null;
   surveillanceScheduleFrom: string | null;
+  surveillanceSuspendFrom: string | null;
+  /** The stored "Suspension" was Never when the form opened. */
+  neverSuspended: boolean;
 }
 
 /**
@@ -642,6 +647,10 @@ const API = '/api/staff/settings/levels';
                               <span>{{ 'months after the due date, if not applied for' | t: 'staff.levels.edit.suspension.months' }}</span>
                             }
                           </div>
+                          @if (suspendNote(e); as note) {
+                            <span></span>
+                            <p class="lv-note mb-0" id="lv-suspend-note">{{ note }}</p>
+                          }
                           @if (e.surveillanceSuspendRounds !== 0) {
                             <label for="lv-withdraw">{{ 'Withdrawal' | t: 'staff.levels.edit.withdrawal.label' }}<span class="req">*</span></label>
                             <div class="lv-surv">
@@ -950,6 +959,17 @@ export class CertificationLevelsPage {
     return t('staff.levels.schedule.since', 'Run by the new surveillance schedule since {day}; a step that fell due before that day was not done.', { day });
   }
 
+  /** 2026-12-29: a suspension switched on is for new applications only; units that applied before continue without it. */
+  protected suspendNote(e: LevelForm): string {
+    if (e.surveillanceSuspendRounds === 0) return '';
+    if (e.neverSuspended)
+      return t('staff.levels.suspension.newOnly', 'Applies to units that apply after you save. Units that have already applied are not suspended.');
+    const from = e.surveillanceSuspendFrom ? new Date(e.surveillanceSuspendFrom) : null;
+    if (!from || Number.isNaN(from.getTime())) return '';
+    const day = from.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    return t('staff.levels.suspension.since', 'Applies to units that applied after it was switched on ({day}). Units that applied earlier are not suspended.', { day });
+  }
+
   protected accent(code: string): string {
     return ACCENTS[(code || '').toUpperCase()] ?? 'var(--zt-mid)';
   }
@@ -988,6 +1008,7 @@ export class CertificationLevelsPage {
       orderNo: null, validityMonths: 36,
       surveillanceEnabled: true, certNoFormat: '{DDMMYYYY}_{ZEDNO}', certNoFormatManufacturing: '', certNoFormatService: '', fee: null,
       ...DEFAULT_SCHEDULE, surveillanceAutoApply: false, surveillanceSuspendRounds: null, surveillanceScheduleFrom: null,
+      surveillanceSuspendFrom: null, neverSuspended: false,
     });
   }
 
@@ -1044,6 +1065,8 @@ export class CertificationLevelsPage {
       ...(Object.fromEntries(SCHEDULE_KEYS.map((k) => [k, l[k] ?? DEFAULT_SCHEDULE[k]])) as Record<ScheduleKey, number>),
       surveillanceAutoApply: !!l.surveillanceAutoApply, surveillanceSuspendRounds: l.surveillanceSuspendRounds ?? null,
       surveillanceScheduleFrom: l.surveillanceScheduleFrom ?? null,
+      surveillanceSuspendFrom: l.surveillanceSuspendFrom ?? null,
+      neverSuspended: l.surveillanceSuspendRounds === 0,
     });
   }
 

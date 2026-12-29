@@ -378,6 +378,8 @@ public sealed partial class CertificationLevelsController(
         "SurveillanceCount = @SurveillanceCount, SurveillanceIntervalMonths = @SurveillanceIntervalMonths, SurveillanceNoticeMonths = @SurveillanceNoticeMonths, " +
         "SurveillanceReminders = @SurveillanceReminders, SurveillanceReminderEveryMonths = @SurveillanceReminderEveryMonths, " +
         "SurveillanceSuspendAfterMonths = @SurveillanceSuspendAfterMonths, SurveillanceWithdrawAfterDays = @SurveillanceWithdrawAfterDays, " +
+        // 2026-12-29 (0302, the user: a changed rule is for new applications): switched on from "Never", it holds for units that apply from now on.
+        "SurveillanceSuspendFrom = CASE WHEN SurveillanceSuspendRounds = 0 AND ISNULL(@SurveillanceSuspendRounds, 1) <> 0 THEN GETDATE() ELSE SurveillanceSuspendFrom END, " +
         "SurveillanceAutoApply = @SurveillanceAutoApply, SurveillanceSuspendRounds = @SurveillanceSuspendRounds " +
         "WHERE SectionType = @Code AND IsCertificationLevel = 1;";
 
