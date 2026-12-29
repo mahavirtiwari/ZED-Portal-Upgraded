@@ -227,6 +227,31 @@ public sealed class ConsultancyPaymentTests : IDisposable
         Assert.False(Called("SP_CONSULTANCY_MSME_ZERO_PAYMENT_DETAILS"));
     }
 
+    /// <summary>2026-12-29 (the user's rule 164; 2026-12-17: "Handholding can be availed once"): the payment itself refuses, on the web and in
+    /// the app, a second handholding at the same certificate and a level the certificate does not offer.</summary>
+    [Theory]
+    [InlineData("Bronze", 3, "Gold")]     // Silver handholding finished, still Bronze
+    [InlineData("Bronze", 1, "Gold")]     // Silver handholding running
+    [InlineData("Silver", 0, "Silver")]   // a Silver unit
+    [InlineData("Silver", 0, "ZEDX")]
+    [InlineData("Gold", 0, "Gold")]       // a Gold unit takes ZED-X only
+    [InlineData("Gold", 0, "Silver")]
+    [InlineData("ZEDX", 0, "ZEDX")]
+    public async Task A_handholding_the_certificate_does_not_offer_cannot_be_paid(string certified, int silverStarted, string level)
+    {
+        _status = HandholdingTests.Status(silverStarted: silverStarted, silverCompletion: silverStarted == 3 ? [100, 100, 100] : [0, 0, 0]);
+        _status["EnableSilver"] = _status["EnableGold"] = 1;   // the legacy procedure would allow it
+        Certificate(certified, "ACTIVE");
+        const string refusal = "Handholding Support is not available for this level.";
+        var client = await SignedInAsync();
+        Assert.Equal(refusal, await (await client.GetAsync($"{Api}/{level}/options")).ProblemTitle());
+        Assert.Equal(refusal, await (await client.PostAsJsonAsync($"{Api}/{level}/checkout", Choices(milestone: 1))).ProblemTitle());
+        var app = await Json(await App().CreateClient().PostAsync("/ConsultancyPay/GetToken", new FormUrlEncodedContent(AppRequest(level: level))));
+        Assert.Equal(("0", refusal), (app.GetProperty("status").GetString(), app.GetProperty("errorMessage").GetString()));
+        Assert.False(Called("SP_CONSULTANCY_MSME_PAYMENT_BASIC_DETAILS"));
+        Assert.False(Called("SP_CONSULTANCY_MSME_ZERO_PAYMENT_DETAILS"));
+    }
+
     /// <summary>"if the applicant started the handholding ..., after that the certificate is suspended or withdrawn, do not stop the process".</summary>
     [Theory]
     [InlineData("SUSPENDED")]
