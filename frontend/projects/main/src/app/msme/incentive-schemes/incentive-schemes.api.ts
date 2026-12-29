@@ -182,6 +182,8 @@ export interface SchemePage {
   history: { id: number; date: string | null; status: string; level: string | null; amount: number | null; reason: string | null }[];
   /** 2026-12-29: the level of the unit's current certificate (see SchemeTile). */
   certificateLevel?: string | null;
+  /** 2026-12-29: the unit's registration day in ZED (yyyy-MM-dd) that the form's "registered" dates must be after; null: no such limit. */
+  registeredOn?: string | null;
 }
 
 export interface SchemeUpload {
@@ -195,6 +197,8 @@ export interface SchemeSubmission {
   cheque: string[];
   unitConfirmed: boolean;
   declaration: boolean;
+  /** 2026-12-29: the certificate and invoice dates are after the unit's registration in ZED (asked when {@link asksRegistration}). */
+  datesConfirmed: boolean;
 }
 
 /** The bank block's cheque in the answers and checks (ApplicantForm.BankSection / ChequeField). */
@@ -295,9 +299,28 @@ export function eligibleOf(claim: number, grade: SchemeGrade | null | undefined)
   return Math.min(Math.round(Math.trunc(claim) * grade.sharePercent) / 100, grade.maxAmount);
 }
 
-/** A date bound of a field as yyyy-MM-dd (today, certified, days:N, date:yyyy-MM-dd), or '' when none. */
-export function dateBound(bound: string | null | undefined, certified: string | null | undefined, latest: boolean, today = new Date()): string {
+/** The earliest date "after the unit's registration in ZED" (backend SchemeRules.AfterRegistration, 2026-12-29). */
+export const AFTER_REGISTRATION = 'registered';
+
+export function isAfterRegistration(f: FormField): boolean {
+  return f.type === 'date' && f.dateMin === AFTER_REGISTRATION;
+}
+
+/** The form has a date that must be after the registration: the final submit asks for the confirmation tick. */
+export function asksRegistration(sections: FormSection[]): boolean {
+  return sections.some((s) => s.fields.some(isAfterRegistration));
+}
+
+/**
+ * A date bound of a field as yyyy-MM-dd (today, certified, days:N, date:yyyy-MM-dd, registered: the day after the registration, or
+ * 01-01-1990 where that rule does not apply), or '' when none.
+ */
+export function dateBound(bound: string | null | undefined, certified: string | null | undefined, latest: boolean, today = new Date(), registered?: string | null): string {
   if (!bound) return '';
+  if (bound === AFTER_REGISTRATION) {
+    const r = /^(\d{4})-(\d{2})-(\d{2})$/.exec(registered ?? '');
+    return r ? new Date(Date.UTC(Number(r[1]), Number(r[2]) - 1, Number(r[3]) + 1)).toISOString().slice(0, 10) : '1990-01-01';
+  }
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   if (bound === 'today') return iso(today);
   if (bound === 'certified') return certified ?? '';

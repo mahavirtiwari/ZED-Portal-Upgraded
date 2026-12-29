@@ -235,6 +235,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.schemes.answers.notValid": "Not valid",
   // Scheme visits: Answers: remark (Main)
   "app.assessor.schemes.answers.remark": "What is not valid",
+  // Scheme visits: Answers: unit's registration in ZED (Main)
+  "app.assessor.schemes.answers.registered": "Unit registered in ZED: {{Date}}",
   // Scheme visits: Answers: desktop check (Main)
   "app.assessor.schemes.answers.desktop": "Desktop check: {{Status}}",
   // Scheme visits: Answers: open a document (Main)

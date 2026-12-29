@@ -113,6 +113,8 @@ export interface SchemeField {
   check: SchemeCheck | null;
   /** 2026-12-29: the unit's other claims with this bill number. */
   usedIn?: BillUse[] | null;
+  /** 2026-12-29: a date that must be after the unit's registration in ZED: that registration day (yyyy-MM-dd). */
+  registeredOn?: string | null;
 }
 
 export interface SchemeItem {
@@ -165,6 +167,8 @@ export interface SchemeApplication {
   ifscCode: string | null;
   branchAddress: string | null;
   bankName: string | null;
+  /** 2026-12-29: when the unit confirmed the dates are after its registration in ZED (null: sent before that rule). */
+  registrationDatesConfirmedOn?: string | null;
 }
 
 export interface SchemeActions {

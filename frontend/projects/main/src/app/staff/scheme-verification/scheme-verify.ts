@@ -38,7 +38,7 @@ import { CheckInput, SchemeDetail, SchemeField, SchemeVerificationApi } from './
         </div>
       }
       <zed-scheme-summary [detail]="d" />
-      <zed-scheme-answers [sections]="d.sections" [editable]="d.actions.check" [(edits)]="edits" />
+      <zed-scheme-answers [sections]="d.sections" [earlierClaim]="!d.application.registrationDatesConfirmedOn" [editable]="d.actions.check" [(edits)]="edits" />
       @if (d.actions.check) {
         <div class="save-bar sv-bar" [class.is-dirty]="dirty()">
           <span class="me-auto sv-progress" data-progress>

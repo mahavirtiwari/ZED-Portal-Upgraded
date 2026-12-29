@@ -110,6 +110,43 @@ describe('IncentiveSchemePage', () => {
     expect(dateBound('certified', '2026-11-01', false)).toBe('2026-11-01');
     expect(dateBound('days:10', null, false, new Date(2026, 10, 20))).toBe('2026-11-10');
     expect(dateBound('date:2020-01-31', null, true)).toBe('2020-01-31');
+    // 2026-12-29: the day after the registration in ZED (month and year ends too); where the rule does not apply, as before.
+    expect(dateBound('registered', '2026-11-01', false, undefined, '2026-01-05')).toBe('2026-01-06');
+    expect(dateBound('registered', null, false, undefined, '2025-12-31')).toBe('2026-01-01');
+    expect(dateBound('registered', null, false, undefined, null)).toBe('1990-01-01');
+  });
+
+  // 2026-12-29 (the user, rule 19: "Put the checkbox"): the dates after the unit's registration in ZED.
+  it('starts the date picker after the registration, says the day beside it and asks for the tick at the final submit', async () => {
+    const base = page();
+    const section = base.scheme.sections[0];
+    const scheme = { ...base.scheme, blocks: { ...base.scheme.blocks, disclaimer: false, instructions: false, unitConfirm: false, bankAccount: false },
+      sections: [{ ...section, repeating: false, pick: null, fields: section.fields.map((f) => (f.key === 'purchased_on' ? { ...f, dateMin: 'registered' } : f)) }] };
+    const saved = { id: 101, answers: { sections: { technologies: [item('T1', '240000')] } } } as unknown as Partial<SchemeApplication>;
+    await open(page(saved, { scheme, registeredOn: '2026-01-05' }));
+    const kinds = (p() as unknown as { steps(): { kind: string }[] }).steps().map((x) => x.kind);
+    await p().go(kinds.indexOf('section'));
+    await settle();
+    const date = el.querySelector('input[type="date"]') as HTMLInputElement;
+    expect(date.min).toBe('2026-01-06');
+    expect(date.closest('zed-scheme-field')!.textContent).toContain('Must be after your ZED registration date (05 Jan 2026)');
+    expect(el.textContent!.match(/Must be after your ZED registration date/g)!.length).toBe(1);
+
+    await p().go(kinds.indexOf('summary'));
+    await settle();
+    const tick = el.querySelector('#isDatesConfirm') as HTMLInputElement;
+    expect(tick.closest('label')!.textContent).toContain('are after the date of registration of my unit in ZED (05 Jan 2026).');
+    p().declaration.set(true);
+    await settle();
+    expect(button('isSubmit').disabled).toBe(true);
+    tick.click();
+    await settle();
+    button('isSubmit').click();
+    await settle();
+    const submit = http.expectOne({ method: 'POST', url: `${URL}/submit` });
+    expect(submit.request.body.datesConfirmed).toBe(true);
+    submit.flush(page({ status: 'Submitted' }, { scheme, state: 'progress', canApply: false }));
+    await settle();
   });
 
   it('walks the sections: disclaimer, instructions, unit, the items, the bank account and the review, then submits', async () => {
@@ -205,7 +242,7 @@ describe('IncentiveSchemePage', () => {
     const submit = http.expectOne({ method: 'POST', url: `${URL}/submit` });
     expect(submit.request.body).toEqual({
       account: { accountNo: '123456789012', confirmAccountNo: '123456789012', ifscCode: 'SBIN0001234', branchAddress: 'MG Road', bankName: 'SBI' },
-      cheque: ['20261105101010000abcdef02.pdf'], unitConfirmed: true, declaration: true,
+      cheque: ['20261105101010000abcdef02.pdf'], unitConfirmed: true, declaration: true, datesConfirmed: false,
     });
     submit.flush(page({ status: 'Submitted', claimAmount: 240000, eligibleAmount: 192000, sharePercent: 80, maxAmount: 300000,
       answers: { sections: { technologies: [item('T1', '240000')] } } }, { state: 'progress', canApply: false }));

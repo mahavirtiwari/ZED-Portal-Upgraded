@@ -146,7 +146,8 @@ public sealed record PickSource
 /// <summary>
 /// A field. <see cref="Type"/>: text, longtext, number, amount, date, choice, multichoice, yesno, copy, document, photo
 /// (<see cref="SchemeRules.FieldTypes"/>). Limits by type: <see cref="MaxLength"/> (text), <see cref="Min"/> / <see cref="Max"/>
-/// (number, amount), <see cref="DateMin"/> / <see cref="DateMax"/> (date: "today", "certified", "days:N", "date:yyyy-MM-dd"),
+/// (number, amount), <see cref="DateMin"/> / <see cref="DateMax"/> (date: "today", "certified", "days:N", "date:yyyy-MM-dd"; the earliest date also
+/// "registered": after the day the unit registered in ZED, <see cref="SchemeRules.AfterRegistration"/>),
 /// <see cref="Options"/> (choice, multichoice), <see cref="CopyOf"/> (copy: an earlier field key of the same section, or
 /// "section.field"), <see cref="MaxFiles"/> (document, photo: 1–3). <see cref="IsClaim"/>: an amount that adds up to the claim.
 /// <see cref="AssessorChecks"/>: the desktop (or onsite) assessor marks the answer valid / not valid.
@@ -293,6 +294,18 @@ public static partial class SchemeRules
     [GeneratedRegex(@"^[a-z][a-z0-9_]{0,39}$")]
     public static partial Regex KeyPattern();
 
+    /// <summary>
+    /// 2026-12-29 (the user, rule 19: the certificate and invoice dates "will only be after the date of registration of the unit"):
+    /// the earliest date of a date field that must be after the unit's registration in ZED; the registration day itself is refused.
+    /// A form with such a field also asks the unit to confirm it at the final submit (<see cref="AsksRegistration"/>).
+    /// </summary>
+    public const string AfterRegistration = "registered";
+
+    public static bool IsAfterRegistration(FormField f) => f.Type == "date" && f.DateMin == AfterRegistration;
+
+    /// <summary>The form has a date that must be after the unit's registration: the final submit asks for the confirmation tick.</summary>
+    public static bool AsksRegistration(SchemeForm form) => form.Sections.Any(s => s.Fields.Any(IsAfterRegistration));
+
     [GeneratedRegex(@"^(today|certified|days:\d{1,4}|date:\d{4}-\d{2}-\d{2})$")]
     public static partial Regex DateBoundPattern();
 
@@ -416,7 +429,7 @@ public static partial class SchemeRules
                 if (!FieldTypes.Contains(x.Type)) return $"\"{x.Label}\": unknown type.";
                 if (x.MaxLength is < 1 or > MaxTextLength) return $"\"{x.Label}\": the length is 1–{MaxTextLength}.";
                 if (x.Min is { } mn && x.Max is { } mx && mn > mx) return $"\"{x.Label}\": the minimum is above the maximum.";
-                if (x.DateMin is { } dmin && !DateBoundPattern().IsMatch(dmin)) return $"\"{x.Label}\": invalid earliest date.";
+                if (x.DateMin is { } dmin && dmin != AfterRegistration && !DateBoundPattern().IsMatch(dmin)) return $"\"{x.Label}\": invalid earliest date.";
                 if (x.DateMax is { } dmax && !DateBoundPattern().IsMatch(dmax)) return $"\"{x.Label}\": invalid latest date.";
                 if (x.Type is "choice" or "multichoice" && (x.Options.Count == 0 || x.Options.Count > MaxOptions || x.Options.Any(o => string.IsNullOrWhiteSpace(o) || o.Length > 100)))
                     return $"\"{x.Label}\": 1–{MaxOptions} options of up to 100 characters.";

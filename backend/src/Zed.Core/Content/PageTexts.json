@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14119,
+  "count": 14128,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -20429,6 +20429,32 @@
       ]
     },
     {
+      "key": "msme.incentiveScheme.dates.confirm",
+      "standard": "I confirm that the certificate/testing date and the invoice/bill date given in this application are after the date of registration of my unit in ZED ({date}).",
+      "kind": "message",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.dates.confirmNoDate",
+      "standard": "I confirm that the certificate/testing date and the invoice/bill date given in this application are after the date of registration of my unit in ZED.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
       "key": "msme.incentiveScheme.disclaimer.consent",
       "standard": "I have read and understood the disclaimer and accept it.",
       "kind": "text",
@@ -20503,6 +20529,18 @@
     {
       "key": "msme.incentiveScheme.error.consent",
       "standard": "Please accept the disclaimer.",
+      "kind": "message",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.ts"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.error.dates",
+      "standard": "Please confirm that the certificate, testing and invoice/bill dates are after the registration of your unit in ZED.",
       "kind": "message",
       "portal": "msme",
       "page": "incentiveScheme",
@@ -20602,6 +20640,20 @@
       "placeholders": [],
       "files": [
         "msme/incentive-schemes/incentive-scheme.ts"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.field.afterRegistration",
+      "standard": "Must be after your ZED registration date ({date})",
+      "kind": "label",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "msme/incentive-schemes/scheme-field.ts"
       ]
     },
     {
@@ -91935,6 +91987,18 @@
       ]
     },
     {
+      "key": "staff.incentivesAdmin.field.bound.registered",
+      "standard": "After registration in ZED",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/field-dialog.ts"
+      ]
+    },
+    {
       "key": "staff.incentivesAdmin.field.bound.today",
       "standard": "Today",
       "kind": "label",
@@ -135347,6 +135411,32 @@
       ]
     },
     {
+      "key": "staff.registeredOn.earlier",
+      "standard": "Claim sent before the registration date rule",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredOn",
+      "pageName": "Registered on",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/registered-on.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredOn.text",
+      "standard": "Unit registered in ZED: {date}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "registeredOn",
+      "pageName": "Registered on",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/scheme-verification/registered-on.ts"
+      ]
+    },
+    {
       "key": "staff.rejectionReasons.action.autoLabel",
       "standard": "Auto re-allot (round robin)",
       "kind": "label",
@@ -148884,6 +148974,32 @@
       "page": "schemeVerification",
       "pageName": "Scheme verification",
       "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.detail.datesConfirmed",
+      "standard": "Dates after registration in ZED",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.detail.datesConfirmedOn",
+      "standard": "Confirmed by the unit on {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [
+        "date"
+      ],
       "files": [
         "staff/scheme-verification/scheme-parts.ts"
       ]

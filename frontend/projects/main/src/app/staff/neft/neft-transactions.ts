@@ -5,6 +5,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { BillUse, BillUsed } from '../scheme-verification/bill-used';
+import { RegisteredOn } from '../scheme-verification/registered-on';
+import { day } from '../scheme-verification/scheme-shared';
 import { NeftApi, NeftList, NeftTransaction } from './neft.api';
 import { TuApi } from '../consultancy/technology/tu.api';
 import { PagedView, PagerComponent } from '../pager';
@@ -54,7 +56,7 @@ function today(): string {
  */
 @Component({
   selector: 'zed-staff-neft-transactions',
-  imports: [FormsModule, NgTemplateOutlet, RouterLink, PagerComponent, PortalSwitchComponent, PageHead, ListCounts, RowMenu, TextPipe, BillUsed],
+  imports: [FormsModule, NgTemplateOutlet, RouterLink, PagerComponent, PortalSwitchComponent, PageHead, ListCounts, RowMenu, TextPipe, BillUsed, RegisteredOn],
   host: { class: 'list-v2 d-block' },
   templateUrl: './neft-transactions.html',
   styles: `
@@ -79,6 +81,7 @@ function today(): string {
   `,
 })
 export class NeftTransactionsPage {
+  protected readonly day = day;
   /**
    * Consultancy: the rows are Technology Upgradation reimbursements, one per technology, with the old page's columns,
    * "View Details" (the TU verification page) and "Visit Report" (the TU report).

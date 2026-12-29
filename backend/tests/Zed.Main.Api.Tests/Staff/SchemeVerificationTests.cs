@@ -101,7 +101,7 @@ public sealed class SchemeVerificationTests : IDisposable
             }
             return FakeSql.Sets();
         };
-        q[SchemeCases.UnitSql] = _ => [new { EnterpriseName = "Acme Castings", EmailId = "msme@acme.test", PUnitName = "Acme", PAddress = "Plot 4", PCity = "Kanpur", PStateName = "UTTAR PRADESH" }];
+        q[SchemeCases.UnitSql] = _ => [new { EnterpriseName = "Acme Castings", EmailId = "msme@acme.test", RegisteredOn = new DateTime(2026, 1, 5, 23, 30, 0), PUnitName = "Acme", PAddress = "Plot 4", PCity = "Kanpur", PStateName = "UTTAR PRADESH" }];
         // AGENCY1 and AGENCY2 are desktop verification agencies (migration 0107); AGENCYNOFV is an assessment agency.
         q[SchemeCases.UserSql] = args => FakeSql.Arg(args, "UserId") is { } id
             ? [new { UserId = id, UserName = id + " name", Email = id.ToLowerInvariant() + "@x.test", RoleId = id.StartsWith("DA") ? 3 : 2, IsActive = true,
@@ -355,6 +355,25 @@ public sealed class SchemeVerificationTests : IDisposable
             var uses = withUses.GetProperty("usedIn").EnumerateArray().Select(u => (u.GetProperty("applicationId").GetInt32(), u.GetProperty("certificateNo").GetString(),
                 u.GetProperty("billDate").GetString(), u.GetProperty("amount").GetDecimal())).ToList();
             Assert.Equal([(700, "C-OLD", "05/12/2025", 25000m), (800, "C-1", "2026-11-05", 40000m)], uses);
+        }
+    }
+
+    /// <summary>2026-12-29 (the user, rule 19): everyone who checks the claim sees the unit's registration day at the two dates.</summary>
+    [Fact]
+    public async Task The_registration_day_is_shown_at_the_certificate_and_invoice_dates_to_everyone_who_checks()
+    {
+        At("Verifying", "AGENCY1", "DA1", accepted: true);
+        _app["SchemeCode"] = "FA";
+        _app["FormAnswers"] = FaAnswers("C-2", "INV-7", "2026-12-01", "40000");
+        _app["RegistrationDatesConfirmedOn"] = new DateTime(2026, 12, 30, 10, 0, 0);
+        foreach (var (user, url) in new[] { ("MADMIN", "scheme-applications"), ("AGENCY1", "scheme-verification/agency"), ("DA1", "scheme-verification/assessor") })
+        {
+            var d = await (await SignIn(user)).GetFromJsonAsync<JsonElement>($"/api/staff/{url}/900");
+            var fields = d.GetProperty("sections").EnumerateArray().SelectMany(s => s.GetProperty("items").EnumerateArray())
+                .SelectMany(i => i.GetProperty("fields").EnumerateArray()).ToList();
+            Assert.Equal([("issued_on", "2026-01-05"), ("invoice_date", "2026-01-05")],
+                fields.Where(f => f.GetProperty("registeredOn").ValueKind == JsonValueKind.String).Select(f => (f.GetProperty("key").GetString()!, f.GetProperty("registeredOn").GetString()!)));
+            Assert.StartsWith("2026-12-30", d.GetProperty("application").GetProperty("registrationDatesConfirmedOn").GetString());
         }
     }
 

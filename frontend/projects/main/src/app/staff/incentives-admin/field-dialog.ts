@@ -4,12 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { TextPipe, t } from '../../content/page-text';
 import { CHECK_STAGES, FIELD_TYPES, FormField, SCHEME_LIMITS, UNIQUE_TYPES, checkStageLabel, fieldTypeLabel, keyFrom } from './schemes-admin.api';
 
-type BoundKind = '' | 'today' | 'certified' | 'days' | 'date';
+type BoundKind = '' | 'today' | 'certified' | 'registered' | 'days' | 'date';
 interface Bound { kind: BoundKind; days: number | null; date: string }
 
-/** "today", "certified", "days:N", "date:yyyy-MM-dd" ↔ the pop-up's choice. */
+/** "today", "certified", "registered" (earliest only: after the unit's registration in ZED), "days:N", "date:yyyy-MM-dd" ↔ the pop-up's choice. */
 export function parseBound(v: string | null | undefined): Bound {
-  if (v === 'today' || v === 'certified') return { kind: v, days: null, date: '' };
+  if (v === 'today' || v === 'certified' || v === 'registered') return { kind: v, days: null, date: '' };
   if (v?.startsWith('days:')) return { kind: 'days', days: Number(v.slice(5)) || 0, date: '' };
   if (v?.startsWith('date:')) return { kind: 'date', days: null, date: v.slice(5) };
   return { kind: '', days: null, date: '' };
@@ -17,7 +17,7 @@ export function parseBound(v: string | null | undefined): Bound {
 
 export function formatBound(b: Bound): string | null {
   switch (b.kind) {
-    case 'today': case 'certified': return b.kind;
+    case 'today': case 'certified': case 'registered': return b.kind;
     case 'days': return b.days != null && b.days >= 0 ? `days:${Math.floor(b.days)}` : null;
     case 'date': return /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? `date:${b.date}` : null;
     default: return null;
@@ -89,16 +89,17 @@ export function formatBound(b: Bound): string | null {
               }
               @if (f.type === 'date') {
                 <label for="fd-date-min">{{ 'Earliest date' | t: 'staff.incentivesAdmin.field.dateMin' }}</label>
-                <ng-container *ngTemplateOutlet="bound; context: { $implicit: dateMin, id: 'fd-date-min' }" />
+                <ng-container *ngTemplateOutlet="bound; context: { $implicit: dateMin, id: 'fd-date-min', earliest: true }" />
                 <label for="fd-date-max">{{ 'Latest date' | t: 'staff.incentivesAdmin.field.dateMax' }}</label>
                 <ng-container *ngTemplateOutlet="bound; context: { $implicit: dateMax, id: 'fd-date-max' }" />
               }
-              <ng-template #bound let-b let-id="id">
+              <ng-template #bound let-b let-id="id" let-earliest="earliest">
                 <div class="fd-pair">
                   <select [id]="id" class="form-select" [(ngModel)]="b.kind">
                     <option value="">{{ 'No limit' | t: 'staff.incentivesAdmin.field.bound.none' }}</option>
                     <option value="today">{{ 'Today' | t: 'staff.incentivesAdmin.field.bound.today' }}</option>
                     <option value="certified">{{ 'Certification date' | t: 'staff.incentivesAdmin.field.bound.certified' }}</option>
+                    @if (earliest) { <option value="registered">{{ 'After registration in ZED' | t: 'staff.incentivesAdmin.field.bound.registered' }}</option> }
                     <option value="days">{{ 'Some days back' | t: 'staff.incentivesAdmin.field.bound.days' }}</option>
                     <option value="date">{{ 'A fixed date' | t: 'staff.incentivesAdmin.field.bound.date' }}</option>
                   </select>

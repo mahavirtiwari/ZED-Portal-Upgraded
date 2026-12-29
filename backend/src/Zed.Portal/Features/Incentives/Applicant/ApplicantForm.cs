@@ -36,8 +36,14 @@ public static class ApplicantForm
     /// <summary>An entry an item may pick (a technology of Masters → Technologies, or an option).</summary>
     public sealed record PickEntry(string Code, string Name, string? Description);
 
-    /// <summary>What the checks read: today, the date the claim window opened ("certified") and whether a stored file is the unit's.</summary>
-    public sealed record Context(DateOnly Today, DateOnly? CertifiedOn, Func<string, bool> FileExists);
+    /// <summary>
+    /// What the checks read: today, the date the claim window opened ("certified"), whether a stored file is the unit's, and the unit's
+    /// registration day in ZED ("registered"; null when unknown, or for a claim submitted before the rule of 2026-12-29).
+    /// </summary>
+    public sealed record Context(DateOnly Today, DateOnly? CertifiedOn, Func<string, bool> FileExists, DateOnly? RegisteredOn = null);
+
+    /// <summary>The earliest certificate and invoice date where the registration rule does not apply (as before 2026-12-29).</summary>
+    private static readonly DateOnly EarliestBeforeRule = new(1990, 1, 1);
 
     /// <summary>The stored file names of a document / photo value (a JSON list), empty when none.</summary>
     public static IReadOnlyList<string> Files(string? value)
@@ -61,13 +67,14 @@ public static class ApplicantForm
 
     /// <summary>
     /// A date bound: "today", "certified" (the claim window's opening date; none when unknown), "days:N" (earliest: N days before
-    /// today; latest: N days after today) or "date:yyyy-MM-dd".
+    /// today; latest: N days after today), "date:yyyy-MM-dd" or "registered" (earliest only: the day after the unit's registration in ZED).
     /// </summary>
     public static DateOnly? Bound(string? bound, Context ctx, bool latest)
     {
         if (string.IsNullOrWhiteSpace(bound)) return null;
         if (bound == "today") return ctx.Today;
         if (bound == "certified") return ctx.CertifiedOn;
+        if (bound == SchemeRules.AfterRegistration) return ctx.RegisteredOn?.AddDays(1) ?? EarliestBeforeRule;
         if (bound.StartsWith("days:", StringComparison.Ordinal) && int.TryParse(bound[5..], NumberStyles.None, CultureInfo.InvariantCulture, out var n))
             return latest ? ctx.Today.AddDays(n) : ctx.Today.AddDays(-n);
         if (bound.StartsWith("date:", StringComparison.Ordinal) &&
@@ -75,6 +82,9 @@ public static class ApplicantForm
             return d;
         return null;
     }
+
+    /// <summary>A day as the user reads it in a sentence: 05 Jan 2026.</summary>
+    public static string Day(DateOnly d) => d.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
 
     private static string Iso(DateOnly d) => d.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
 
@@ -121,6 +131,11 @@ public static class ApplicantForm
                     return (null, $"\"{label}\": please enter a valid date.");
                 var min = Bound(f.DateMin, ctx, latest: false);
                 var max = Bound(f.DateMax, ctx, latest: true);
+                if (SchemeRules.IsAfterRegistration(f) && ctx.RegisteredOn is { } registered)
+                {
+                    if (d <= registered) return (null, $"\"{label}\" must be after your ZED registration date ({Day(registered)}).");
+                    if (d > max) return (null, f.DateMax == "today" ? $"\"{label}\" cannot be a future date." : $"\"{label}\": on or before {Iso(max.Value)}.");
+                }
                 if (min is { } a && d < a) return (null, max is { } b0 ? $"\"{label}\": between {Iso(a)} and {Iso(b0)}." : $"\"{label}\": on or after {Iso(a)}.");
                 if (max is { } b && d > b) return (null, min is { } a0 ? $"\"{label}\": between {Iso(a0)} and {Iso(b)}." : $"\"{label}\": on or before {Iso(b)}.");
                 return (d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), null);

@@ -748,6 +748,7 @@ function AnswerRow({
       ) : (
         <Text style={z.body}>{a.isClaim && a.value ? t('answers.claimValue', { Amount: rupees(Number(a.value)) }) : a.value || '—'}</Text>
       )}
+      {a.registeredOn ? <Text style={z.muted}>{t('answers.registered', { Date: formatDate(a.registeredOn) })}</Text> : null}
       {a.desktop?.status ? (
         <Text style={z.muted}>{t('answers.desktop', { Status: a.desktop.status === VALID ? t('answers.valid') : t('answers.notValid') })}</Text>
       ) : null}

@@ -68,6 +68,14 @@ export function itemHeading(s: FormSection, item: FormItem): { title: string | n
   return { title, line: shown.filter((v) => v !== title).slice(0, 2) };
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** A day in a sentence, as the server writes it: "05 Jan 2026" ('' when none). */
+export function dayText(iso: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  return m ? `${m[3]} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : '';
+}
+
 /** A short answer as the applicant reads it (dates dd-MM-yyyy). */
 export function showValue(f: FormField, v: string | null | undefined): string {
   if (!v) return '';

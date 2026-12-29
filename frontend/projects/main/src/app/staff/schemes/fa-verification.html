@@ -54,6 +54,7 @@
                     }
                   } @else {
                     <div class="row-data"><b>{{ f.prefix ?? '' }}{{ value(app, f.key) }}</b></div>
+                    @if (app.registeredOn && (f.key === 'DateOfIssue' || f.key === 'InvoiceBillDate')) { <zed-registered-on [on]="app.registeredOn" [earlier]="true" /> }
                   }
                 </td>
                 <td></td>

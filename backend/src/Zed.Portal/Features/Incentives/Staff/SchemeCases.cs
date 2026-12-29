@@ -128,7 +128,7 @@ internal static class SchemeCases
         WHERE Id = @Id AND SchemeCode IS NOT NULL AND ISNULL(SchemeStatus, 'Draft') = @Expected AND ISNULL(VerificationStatus, 0) <> 6;
         """;
 
-    public const string UnitSql = "SELECT TOP 1 EnterpriseName, EmailId, PUnitName, PAddress, PCity, PStateName FROM dbo.Msme WHERE ZedId = @ZedId;";
+    public const string UnitSql = "SELECT TOP 1 EnterpriseName, EmailId, PUnitName, PAddress, PCity, PStateName, (SELECT MIN(R.CreatedDate) FROM dbo.Msme R WHERE R.ZedId = @ZedId) AS RegisteredOn FROM dbo.Msme WHERE ZedId = @ZedId;";
 
     public const string UserSql = "SELECT TOP 1 UserId, UserName, Email, MobileNo, RoleId, IsActive, CreatedBy, SchemeVerification, AgencyKind FROM dbo.Users WHERE UserId = @UserId;";
 
@@ -143,6 +143,8 @@ internal static class SchemeCases
         public string? PAddress { get; init; }
         public string? PCity { get; init; }
         public string? PStateName { get; init; }
+        /// <summary>The unit's registration in ZED (the earliest row of its ZED ID).</summary>
+        public DateTime? RegisteredOn { get; init; }
 
         public string Name => UnitNames.Pick(PUnitName, EnterpriseName);
         public string Address => string.Join(", ", new[] { PAddress, PCity, PStateName }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));

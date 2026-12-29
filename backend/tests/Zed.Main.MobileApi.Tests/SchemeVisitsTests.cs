@@ -37,7 +37,7 @@ public sealed class SchemeVisitsTests : IDisposable
         q[SchemeVisitsController.AssessorSql] = a => FakeSql.Arg(a, "UserId") is Me or Other ? [new { UserId = FakeSql.Arg(a, "UserId"), RoleId = 3, IsActive = true }] : [];
         q[SchemeApplications.ByIdWithOnsiteSql] = a => FakeSql.Arg(a, "Id") == Id.ToString() ? [Row()] : [];
         q[SchemeVisitsController.SchemesSql] = _ => [new { SchemeCode = "FA_ONSITE", SchemeJson = SchemeRules.Serialize(Definition()) }];
-        q[SchemeVisitsController.UnitSql] = _ => [new { EnterpriseName = "Acme Forgings", PAddress = "Plot 7, MIDC", PCity = "Pune", PDistrictName = "Pune", PStateName = "Maharashtra", PPin = "411001" }];
+        q[SchemeVisitsController.UnitSql] = _ => [new { EnterpriseName = "Acme Forgings", RegisteredOn = new DateTime(2026, 1, 5, 20, 0, 0), PAddress = "Plot 7, MIDC", PCity = "Pune", PDistrictName = "Pune", PStateName = "Maharashtra", PPin = "411001" }];
         q[SchemeVisitsController.PhotosSql] = _ => _photos;
         q[SchemeVisitsController.VerifierSql] = _ => [new { OnsiteVerifier = _verifier }];
         q[SchemeVisitsController.ListSql] = a => FakeSql.Arg(a, "UserId") == Me
@@ -70,7 +70,8 @@ public sealed class SchemeVisitsTests : IDisposable
                         new FormField { Key = "invoice", Label = "Invoice", Type = "document", AssessorChecks = true },
                     ],
                 },
-                new FormSection { Key = "unit", Title = "Unit", Fields = [new FormField { Key = "note", Label = "Note", Type = "text", Required = false }] },
+                new FormSection { Key = "unit", Title = "Unit", Fields = [new FormField { Key = "note", Label = "Note", Type = "text", Required = false },
+                    new FormField { Key = "issued_on", Label = "Date of Issue", Type = "date", Required = false, DateMin = SchemeRules.AfterRegistration }] },
             ],
         },
     };
@@ -85,7 +86,7 @@ public sealed class SchemeVisitsTests : IDisposable
                 new FormItem { Saved = true, Values = new() { ["body"] = "NABCB", ["cost"] = "20000" } },
                 new FormItem { Saved = false, Values = new() { ["body"] = "draft" } },
             ],
-            ["unit"] = [new FormItem { Values = new() { ["note"] = "Night shift" } }],
+            ["unit"] = [new FormItem { Values = new() { ["note"] = "Night shift", ["issued_on"] = "2026-10-05" } }],
         },
     }.Serialize();
 
@@ -209,6 +210,11 @@ public sealed class SchemeVisitsTests : IDisposable
         Assert.Equal("Yes", first[1].GetProperty("desktop").GetProperty("status").GetString());
         Assert.Equal("20261101101010123abcdef01.pdf", first[2].GetProperty("files")[0].GetProperty("name").GetString());
         Assert.False(first[2].GetProperty("checkOnsite").GetBoolean());
+
+        // 2026-12-29 (rule 19): the unit's registration day at the date that must be after it, nowhere else.
+        var issued = v.GetProperty("sections")[1].GetProperty("items")[0].GetProperty("answers").EnumerateArray().Single(a => a.GetProperty("field").GetString() == "issued_on");
+        Assert.Equal("2026-01-05", issued.GetProperty("registeredOn").GetString());
+        Assert.DoesNotContain(first.EnumerateArray(), a => a.TryGetProperty("registeredOn", out var r) && r.ValueKind == JsonValueKind.String);
 
         // Body and cost of both items are checked onsite; both items and the plain section are photographed.
         Assert.Equal(["certs/0/body", "certs/0/cost", "certs/1/body", "certs/1/cost"], v.GetProperty("places").EnumerateArray().Select(p => p.GetProperty("path").GetString()));

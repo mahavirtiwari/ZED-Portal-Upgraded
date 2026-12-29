@@ -163,7 +163,9 @@ describe('SchemeEditorPage', () => {
     await settle();
     expect((el.querySelector('#fd-key') as HTMLInputElement).value).toBe('invoice_date');
     const min = el.querySelector('#fd-date-min') as HTMLSelectElement;
-    min.value = 'certified';
+    // 2026-12-29: "After registration in ZED" is a choice of the earliest date only.
+    expect(el.querySelector('#fd-date-max option[value="registered"]')).toBeNull();
+    min.value = 'registered';
     min.dispatchEvent(new Event('change'));
     await settle();
     (el.querySelector('#fd-ok') as HTMLButtonElement).click();
@@ -177,7 +179,7 @@ describe('SchemeEditorPage', () => {
     const added = body.form.sections[1];
     expect(added).toEqual(expect.objectContaining({ key: 'machines_bought', title: 'Machines bought', repeating: true, minItems: 1, maxItems: 10 }));
     expect(added.pick).toEqual(expect.objectContaining({ kind: 'Technologies', sectorFilter: true, noRepeat: true }));
-    expect(added.fields).toEqual([expect.objectContaining({ key: 'invoice_date', type: 'date', dateMin: 'certified', dateMax: null, maxLength: null })]);
+    expect(added.fields).toEqual([expect.objectContaining({ key: 'invoice_date', type: 'date', dateMin: 'registered', dateMax: null, maxLength: null })]);
     put.flush({ title: 'Grading: the share is 0–100 %.' }, { status: 400, statusText: 'Bad Request' });
     await settle();
     expect(el.querySelector('.alert-danger')!.textContent).toContain('the share is 0–100 %');

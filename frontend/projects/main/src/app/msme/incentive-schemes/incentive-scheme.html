@@ -137,7 +137,7 @@
                             </div>
                           } @else if (!linkedCopy(sec, f)) {
                             <zed-scheme-field [field]="f" [code]="code" [section]="sec.key" [item]="e.index" [value]="e.values[f.key]" [copy]="copyOf(sec, f, e.values)"
-                              [minDate]="min(f)" [maxDate]="max(f)" (valueChange)="setValue(f.key, $event)" (failed)="fail($event)" />
+                              [minDate]="min(f)" [maxDate]="max(f)" [registeredOn]="registeredFor(f)" (valueChange)="setValue(f.key, $event)" (failed)="fail($event)" />
                           }
                         }
                       </div>
@@ -159,6 +159,16 @@
                       <label class="fa-check">
                         <input type="checkbox" id="isUnitConfirm" [checked]="unitConfirmed()" (change)="unitConfirmed.set(!unitConfirmed())" />
                         <span>{{ 'I confirm that the unit details are correct and the claim is for this unit.' | t: 'msme.incentiveScheme.unit.confirm' }}</span>
+                      </label>
+                    }
+                    @if (asksDates()) {
+                      <label class="fa-check">
+                        <input type="checkbox" id="isDatesConfirm" [checked]="datesConfirmed()" (change)="datesConfirmed.set(!datesConfirmed())" />
+                        @if (registeredOn(); as on) {
+                          <span>{{ 'I confirm that the certificate/testing date and the invoice/bill date given in this application are after the date of registration of my unit in ZED ({date}).' | t: 'msme.incentiveScheme.dates.confirm' : { date: on } }}</span>
+                        } @else {
+                          <span>{{ 'I confirm that the certificate/testing date and the invoice/bill date given in this application are after the date of registration of my unit in ZED.' | t: 'msme.incentiveScheme.dates.confirmNoDate' }}</span>
+                        }
                       </label>
                     }
                     @if (s.blocks.declaration) {
@@ -192,7 +202,7 @@
                     <div class="fa-actions">
                       <button type="button" class="fa-btn fa-btn-soft" (click)="back()"><span aria-hidden="true">&larr;</span> {{ 'Previous' | t: 'msme.incentiveScheme.previousButton' }}</button>
                       <button type="button" class="fa-btn fa-btn-main" id="isSubmit"
-                        [disabled]="busy() || missing().length > 0 || (s.blocks.unitConfirm && !unitConfirmed()) || (s.blocks.declaration && !declaration())"
+                        [disabled]="busy() || missing().length > 0 || (s.blocks.unitConfirm && !unitConfirmed()) || (s.blocks.declaration && !declaration()) || (asksDates() && !datesConfirmed())"
                         (click)="submit()">{{ 'Submit application' | t: 'msme.incentiveScheme.submitButton' }}</button>
                     </div>
                   }
@@ -276,7 +286,7 @@
                     @for (f of sec.fields; track f.key) {
                       @let path = sec.key + '/' + e.index + '/' + f.key;
                       <zed-scheme-field [field]="f" [code]="code" [section]="sec.key" [item]="e.index" [value]="e.values[f.key]" [copy]="copyOf(sec, f, e.values)"
-                        [minDate]="min(f)" [maxDate]="max(f)" [readonly]="!flagged().has(path) || !a.correctionOpen" [remark]="remark(path)"
+                        [minDate]="min(f)" [maxDate]="max(f)" [registeredOn]="registeredFor(f)" [readonly]="!flagged().has(path) || !a.correctionOpen" [remark]="remark(path)"
                         (valueChange)="setFix(key, f.key, $event)" (failed)="fail($event)" />
                     }
                   </div>

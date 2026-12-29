@@ -93,6 +93,7 @@ describe('SchemeVerifyPage', () => {
     const fields = d.sections[0].items[0].fields as unknown as Record<string, unknown>[];
     fields.push({ key: 'invoice_no', label: 'Invoice/Bill No.', type: 'text', value: 'INV-7', files: [], path: null, isClaim: false, check: null,
       usedIn: [{ applicationId: 41, certificateNo: 'QMS-9', billDate: '2026-11-05', amount: 40000 }, { applicationId: 12, certificateNo: 'QMS-1', billDate: null, amount: null }] });
+    fields.push({ key: 'invoice_date', label: 'Invoice/Bill Date', type: 'date', value: '05-11-2026', files: [], path: null, isClaim: false, check: null, registeredOn: '2026-01-05' });
     http.expectOne('/api/staff/scheme-verification/assessor/900').flush(d);
     await settle();
 
@@ -103,6 +104,8 @@ describe('SchemeVerifyPage', () => {
       'This bill number was also used in application no. 41 (certificate no. QMS-9).Bill date: 05 Nov 2026Amount: Rs. 40,000',
       'This bill number was also used in application no. 12 (certificate no. QMS-1).',
     ]);
+    // 2026-12-29: the registration day at the date; this claim was sent before that rule.
+    expect(text(el.querySelector('zed-registered-on')!)).toBe('Unit registered in ZED: 05 Jan 2026Claim sent before the registration date rule');
     // Information only: the choices to check are the same as without it.
     expect(el.querySelectorAll('input[type="radio"]').length).toBe(4);
   });

@@ -129,12 +129,15 @@ public sealed partial class NeftController(
     /// e.g. invoice numbers, as a list of "Label: value").
     /// 2026-12-29 (the user): the same bill for another certificate is accepted, so a row also carries the unit's other claims with
     /// its bill number: ClaimDetailUses (one list per ClaimDetails line) or, on an old row, BillUsedIn. One read for the whole list.
+    /// 2026-12-29 (rule 19): a Financial Assistance row, and a row of a scheme with dates that must be after the unit's registration in
+    /// ZED, carries that day (RegisteredOn, yyyy-MM-dd); a scheme's row also those dates (ClaimDates: label and yyyy-MM-dd).
     /// </summary>
     private async Task AddSchemeDetailsAsync(IReadOnlyList<IDictionary<string, object?>> source, List<Dictionary<string, object?>> rows, CancellationToken ct)
     {
         if (rows.Count == 0) return;
         var store = HttpContext.RequestServices.GetService<Incentives.SchemeStore>();
         var bills = await Incentives.Staff.BillUses.ReadAsync(db, source.Select(r => r.Text("ZedId")), log, ct);
+        var registered = await RegistrationDaysAsync(source.Select(r => r.Text("ZedId")), ct);
         var schemes = store is null ? [] : (await store.AllAsync(ct)).ToDictionary(d => d.Code, StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < rows.Count; i++)
         {
@@ -147,6 +150,7 @@ public sealed partial class NeftController(
                 var used = bills.Of(schemes.GetValueOrDefault(Incentives.SchemeTemplates.FaCode), zedId, id,
                     Incentives.Applicant.SchemeApplicantService.LegacyInvoiceField, source[i].Text("InvoiceNo"));
                 if (used.Count > 0) row["BillUsedIn"] = used;
+                row["RegisteredOn"] = registered.GetValueOrDefault(zedId.Trim());
                 continue;
             }
             var def = schemes.GetValueOrDefault(code);
@@ -161,7 +165,46 @@ public sealed partial class NeftController(
                 .Where((d, n) => n < 6 || d.Uses.Count > 0).ToList();
             row["ClaimDetails"] = details.Count == 0 ? null : details.Select(d => d.Text).ToList();
             if (details.Any(d => d.Uses.Count > 0)) row["ClaimDetailUses"] = details.Select(d => d.Uses).ToList();
+            var dates = def.Form.Sections.SelectMany(s => (answers.Sections.GetValueOrDefault(s.Key) ?? []).Where(item => item.Saved || !s.Repeating)
+                    .SelectMany(item => s.Fields.Where(Incentives.SchemeRules.IsAfterRegistration).Select(f => new ClaimDate(f.Label, item.Values.GetValueOrDefault(f.Key)))))
+                .Where(d => !string.IsNullOrWhiteSpace(d.Date)).ToList();
+            if (dates.Count == 0) continue;
+            row["ClaimDates"] = dates;
+            row["RegisteredOn"] = registered.GetValueOrDefault(zedId.Trim());
         }
+    }
+
+    public sealed record ClaimDate(string Label, string? Date);
+
+    /// <summary>The registration day in ZED of the units (the earliest row of a ZED ID).</summary>
+    internal const string RegistrationDaysSql = """
+        SELECT J.ZedId, MIN(M.CreatedDate) AS RegisteredOn FROM OPENJSON(@ZedIds) WITH (ZedId varchar(50) '$') J
+        JOIN dbo.Msme M ON M.ZedId = J.ZedId GROUP BY J.ZedId;
+        """;
+
+    public sealed class RegistrationRow
+    {
+        public string? ZedId { get; init; }
+        public DateTime? RegisteredOn { get; init; }
+    }
+
+    /// <summary>Information only: when it cannot be read the list opens without it.</summary>
+    private async Task<Dictionary<string, string?>> RegistrationDaysAsync(IEnumerable<string> zedIds, CancellationToken ct)
+    {
+        var ids = zedIds.Select(z => z.Trim()).Where(z => z.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var days = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        if (ids.Count == 0) return days;
+        try
+        {
+            foreach (var r in await db.QuerySqlAsync<RegistrationRow>(RegistrationDaysSql,
+                new { ZedIds = new Dapper.DbString { Value = System.Text.Json.JsonSerializer.Serialize(ids), IsAnsi = false, Length = -1 } }, ct))
+                days[r.ZedId?.Trim() ?? ""] = Incentives.Staff.SchemeReview.IsoDay(r.RegisteredOn);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "The registration days of {Units} unit(s) were not read", ids.Count);
+        }
+        return days;
     }
 
     private async Task AddPaymentInfoAsync(List<Dictionary<string, object?>> rows, CancellationToken ct)

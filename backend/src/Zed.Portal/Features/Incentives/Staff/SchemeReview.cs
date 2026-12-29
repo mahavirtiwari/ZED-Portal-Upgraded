@@ -175,6 +175,9 @@ public static class SchemeReview
     {
         /// <summary>2026-12-29: the unit's other claims with this bill number (<see cref="Staff.BillUses"/>), null when none.</summary>
         public IReadOnlyList<BillUse>? UsedIn { get; init; }
+
+        /// <summary>2026-12-29: a date that must be after the unit's registration in ZED: that registration day (yyyy-MM-dd), else null.</summary>
+        public string? RegisteredOn { get; init; }
     }
     public sealed record Item(int Index, string? Pick, string? PickName, IReadOnlyList<Field> Fields);
     public sealed record Section(string Key, string Title, bool Repeating, IReadOnlyList<Item> Items);
@@ -186,7 +189,14 @@ public static class SchemeReview
         string Status, decimal? ClaimAmount, decimal? EligibleAmount, decimal? ApprovedAmount, int CorrectionRound, int CorrectionRounds, int CorrectionDays,
         DateTime? CorrectionDueOn, DateTime? SubmittedOn, DateTime? DecidedOn, string? HoldReason, Person? Agency, Person? Assessor,
         DateTime? AssessorAcceptedOn, string? AllotmentType, string? ReasonForRejection, string? AgencyRemarks, string? AccountNo, string? IfscCode,
-        string? BranchAddress, string? BankName);
+        string? BranchAddress, string? BankName)
+    {
+        /// <summary>
+        /// 2026-12-29: when the unit confirmed at the final submit that the certificate and invoice dates are after its registration in ZED.
+        /// Null: the claim was sent before that rule, which does not apply to it.
+        /// </summary>
+        public DateTime? RegistrationDatesConfirmedOn { get; init; }
+    }
 
     /// <summary>What the signed-in user may do now (the API checks each action again).</summary>
     public sealed record Actions(
@@ -336,6 +346,7 @@ public static class SchemeReview
                         checkable.Contains(path) ? path : null, f.IsClaim, CheckOf(path))
                     {
                         UsedIn = f.Unique && f.UniqueWith is not null && bills.Of(def, c.ZedId, c.Id, f.Key, value) is { Count: > 0 } uses ? uses : null,
+                        RegisteredOn = SchemeRules.IsAfterRegistration(f) ? IsoDay(unit?.RegisteredOn) : null,
                     };
                 }).ToList();
                 shown.Add(new Item(i, items[i].Pick, items[i].PickName, fields));
@@ -389,12 +400,14 @@ public static class SchemeReview
             row.Status, row.ClaimAmount, SchemeCases.ParseMoney(c.EligibleAmount), c.ApprovedAmount, c.CorrectionRound ?? 0,
             def?.Verification.CorrectionRounds ?? 0, def?.Verification.CorrectionDays ?? 0, c.CorrectionDueOn, row.SubmittedOn, c.DecidedOn, c.HoldReason,
             agency, assessor, c.AssessorAcceptedOn, c.AllotmentType, c.ReasonForRejection, c.ReasonForRejectionAgency,
-            row.AccountNo, row.IfscCode, row.BranchAddress, row.BankName);
+            row.AccountNo, row.IfscCode, row.BranchAddress, row.BankName) { RegistrationDatesConfirmedOn = row.RegistrationDatesConfirmedOn };
         var onsite = withOnsite && (def?.Verification.Flow == SchemeRules.DesktopOnsite || c.OnsiteAgency is not null || row.VisitStartedOn is not null)
             ? await global::Zed.Portal.Features.Incentives.Onsite.OnsiteReports.BuildAsync(db, def, c, fileBase, log, ct)
             : null;
         return new Detail(app, sections, totals, history, actions) { Onsite = onsite };
     }
+
+    internal static string? IsoDay(DateTime? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static string? Display(string? value)
     {

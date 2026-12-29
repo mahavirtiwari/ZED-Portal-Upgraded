@@ -70,6 +70,9 @@ public sealed partial class FaVerificationController(
     {
         /// <summary>2026-12-29: the unit's other claims with this bill number (the same bill for another certificate is accepted).</summary>
         public IReadOnlyList<Incentives.Staff.BillUse> BillUsedIn { get; init; } = [];
+
+        /// <summary>2026-12-29: the unit's registration in ZED (yyyy-MM-dd), shown beside the certificate and invoice dates.</summary>
+        public string? RegisteredOn { get; init; }
     }
 
     /// <summary>GET api/staff/schemes/fa/{zedId} — the applications of the unit this user may see.</summary>
@@ -82,8 +85,10 @@ public sealed partial class FaVerificationController(
         if (apps.Count == 0) return NotFound();
         var bills = await Incentives.Staff.BillUses.ReadAsync(db, [zedId], log, ct);
         var fa = await schemes.FindAsync(Incentives.SchemeTemplates.FaCode, ct);
+        var registered = Incentives.Staff.SchemeReview.IsoDay((await Incentives.Staff.SchemeCases.UnitAsync(db, zedId, ct))?.RegisteredOn);
         return apps.Select(a => ToDto(a, user) with
         {
+            RegisteredOn = registered,
             BillUsedIn = bills.Of(fa, a.ZedId, a.Id, Incentives.Applicant.SchemeApplicantService.LegacyInvoiceField, a.Row.Text("InvoiceNo")),
         }).ToList();
     }

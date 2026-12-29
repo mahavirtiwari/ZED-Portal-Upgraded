@@ -15,11 +15,11 @@ import { StepTracker, TrackerStep } from '../shared/step-tracker';
 import { SchemeAccount, inr } from '../schemes/schemes.api';
 import {
   ACCOUNT_FIELD, BANK_SECTION, CHEQUE_FIELD, FormAnswers, FormField, FormItem, FormSection, IncentiveSchemesApi, PickEntry, SchemePage,
-  claimOf, dateBound, eligibleOf, filesOf, holdText, lockedNote,
+  asksRegistration, claimOf, dateBound, eligibleOf, filesOf, holdText, isAfterRegistration, lockedNote,
 } from './incentive-schemes.api';
 import { SchemeFieldComponent } from './scheme-field';
 import { levelName } from '../shared/levels';
-import { clausesOf, itemHeading, keepAmounts, showValue } from './scheme-text';
+import { clausesOf, dayText, itemHeading, keepAmounts, showValue } from './scheme-text';
 
 type StepKind = 'disclaimer' | 'instructions' | 'unit' | 'section' | 'bank' | 'summary';
 
@@ -84,6 +84,11 @@ export class IncentiveSchemePage {
   protected readonly consent = signal(false);
   protected readonly unitConfirmed = signal(false);
   protected readonly declaration = signal(false);
+  /** 2026-12-29 (the user, rule 19: "Put the checkbox"): the certificate and invoice dates are after the unit's registration in ZED. */
+  protected readonly datesConfirmed = signal(false);
+  protected readonly asksDates = computed(() => asksRegistration(this.scheme()?.sections ?? []));
+  /** The unit's registration day in a sentence ("05 Jan 2026"), '' when unknown or not a limit. */
+  protected readonly registeredOn = computed(() => dayText(this.page()?.registeredOn));
   protected readonly editor = signal<Editor | null>(null);
   /** 2026-12-16 (one screen with a side pane): the sections opened once (instructions / unit count as done then). */
   protected readonly seen = signal<ReadonlySet<number>>(new Set([0]));
@@ -467,7 +472,12 @@ export class IncentiveSchemePage {
   }
 
   protected min(f: FormField): string {
-    return dateBound(f.dateMin, this.page()?.window?.openedOn, false);
+    return dateBound(f.dateMin, this.page()?.window?.openedOn, false, undefined, this.page()?.registeredOn);
+  }
+
+  /** The registration day shown at a date that must be after it. */
+  protected registeredFor(f: FormField): string {
+    return isAfterRegistration(f) ? this.registeredOn() : '';
   }
 
   protected max(f: FormField): string {
@@ -609,11 +619,14 @@ export class IncentiveSchemePage {
     if (gap) return this.fail(t('msme.incentiveScheme.error.missing', 'Please complete "{section}" first.', { section: gap.st.label }));
     if (blocks.unitConfirm && !this.unitConfirmed()) return this.fail(t('msme.incentiveScheme.error.unit', 'Please confirm the unit details.'));
     if (blocks.declaration && !this.declaration()) return this.fail(t('msme.incentiveScheme.error.declaration', 'Please accept the declaration.'));
+    if (this.asksDates() && !this.datesConfirmed())
+      return this.fail(t('msme.incentiveScheme.error.dates', 'Please confirm that the certificate, testing and invoice/bill dates are after the registration of your unit in ZED.'));
     const p = await this.run(() => firstValueFrom(this.api.submit(this.code, {
       account: blocks.bankAccount ? { ...this.account, ifscCode: this.account.ifscCode.trim().toUpperCase() } : null,
       cheque: this.cheque(),
       unitConfirmed: this.unitConfirmed() || !blocks.unitConfirm,
       declaration: this.declaration() || !blocks.declaration,
+      datesConfirmed: this.datesConfirmed(),
     })));
     if (p) {
       this.apply(p);
@@ -629,6 +642,7 @@ export class IncentiveSchemePage {
     this.consent.set(false);
     this.unitConfirmed.set(false);
     this.declaration.set(false);
+    this.datesConfirmed.set(false);
     this.bankDone.set(false);
     this.seen.set(new Set([0]));
     this.stepIndex.set(0);

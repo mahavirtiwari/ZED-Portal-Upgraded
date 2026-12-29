@@ -33,6 +33,7 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
     private string? _faCurrent = "Silver";
     private int _nextId = 100;
     private int _financial = 1;
+    private DateTime? _registered = new DateTime(2025, 1, 1, 18, 45, 0);
     private readonly List<object> _legacyFa = [];
     private readonly List<object> _legacyTu = [];
     private readonly List<object> _archived = [];
@@ -69,7 +70,7 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         sql.Queries[SchemeEligibility.LegacyTuSql] = _ => _legacyTu;
         sql.Queries[SchemeEligibility.ArchivedSql] = _ => _archived;
         sql.Queries["SELECT DashboardCard AS Card, ActivatesAfter"] = _ => _cards;
-        sql.Queries["SELECT TOP 1 M.EnterpriseType"] = _ => [new { EnterpriseType = "Micro", TwoDigitActivity = "24", RegisteredOn = new DateTime(2025, 1, 1) }];
+        sql.Queries["SELECT TOP 1 M.EnterpriseType"] = _ => [new { EnterpriseType = "Micro", TwoDigitActivity = "24", RegisteredOn = _registered }];
         sql.Queries[SchemeEligibility.CertifiedSql] = _ => _certs;
         sql.Queries["SELECT TOP 1 CAST(Id AS varchar(20)) AS Ref"] = _ => _handholding is null ? [] : [_handholding];
         sql.Queries["SELECT TechnologyCode AS Code"] = args => FakeSql.Arg(args, "Sector") == "24"
@@ -124,6 +125,7 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
                 a["ClaimAmount"] = decimal.Parse(FakeSql.Arg(args, "ClaimAmount")!, System.Globalization.CultureInfo.InvariantCulture);
                 a["EligibleAmount"] = FakeSql.Arg(args, "EligibleAmount");
                 a["SubmittedOn"] = DateTime.Today;
+                a["RegistrationDatesConfirmedOn"] = FakeSql.Arg(args, "DatesConfirmed") == "True" ? DateTime.Now : null;
                 return [1];
             }
         };
@@ -199,7 +201,7 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
 
     private sealed record ItemBody(string Pick, Dictionary<string, string?> Values);
 
-    private sealed record SubmitBody(object? Account, string[] Cheque, bool UnitConfirmed, bool Declaration);
+    private sealed record SubmitBody(object? Account, string[] Cheque, bool UnitConfirmed, bool Declaration, bool? DatesConfirmed = true);
 
     private async Task<ItemBody> TechnologyAsync(HttpClient client, int index, string pick = "T1", decimal amount = 240000m, string? purchased = null) => new(
         pick,
@@ -575,6 +577,126 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         await Json(await client.PutAsJsonAsync(fa + "/sections/expenditure", new { values }));
         await Json(await client.PostAsJsonAsync(fa + "/correction", new { }));
         Assert.Equal(2, _corrections.Count);
+    }
+
+    // ----- 2026-12-29 (old-versus-new rule 19): the certificate and the invoice dated after the unit's registration in ZED -----
+
+    private static string Said(DateTime d) => d.ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static Dictionary<string, string?> Bill(string date, string files) => new()
+    {
+        ["invoice_no"] = "INV-1", ["invoice_date"] = date, ["amount_paid"] = "40000", ["payment_mode"] = "Online", ["invoice_copy"] = files,
+    };
+
+    [Fact]
+    public async Task The_certificate_and_the_invoice_are_dated_after_the_registration_and_the_unit_confirms_it()
+    {
+        FaCard();
+        Certified("Silver", "S-1", DateTime.Today.AddDays(-10));
+        _registered = DateTime.Today.AddDays(-20).AddHours(18); // any hour of the day counts as that day
+        var client = await SignInAsync();
+        const string fa = "/api/msme/incentive-schemes/FA";
+        var page = await Json(await client.PostAsync(fa + "/draft", null));
+        Assert.Equal(Day(-20), page.GetProperty("registeredOn").GetString());
+
+        var certificate = await CertificateAsync(client, "QMS-1", upload: true);
+        async Task<HttpResponseMessage> Save(string section, Dictionary<string, string?> values, string key, string date) =>
+            await client.PutAsJsonAsync($"{fa}/sections/{section}", new { values = new Dictionary<string, string?>(values) { [key] = date } });
+        var bill = Bill(Day(-19), Files(await UploadAsync(client, "expenditure", 0, "invoice_copy", code: "FA"), await UploadAsync(client, "expenditure", 0, "invoice_copy", code: "FA")));
+
+        // The day before and the registration day itself are refused, the day after is accepted; a future date is refused too.
+        foreach (var (section, values, key) in new[] { ("certificate", certificate, "issued_on"), ("expenditure", bill, "invoice_date") })
+        {
+            foreach (var day in new[] { -21, -20 })
+            {
+                var r = await Save(section, values, key, Day(day));
+                Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+                Assert.EndsWith($"must be after your ZED registration date ({Said(DateTime.Today.AddDays(-20))}).", await r.ProblemTitle());
+            }
+            Assert.Contains("future date", await (await Save(section, values, key, Day(2))).ProblemTitle());
+            await Json(await Save(section, values, key, Day(-19)));
+        }
+
+        // The tick: asked by the server too. An app or page without it is told to update; nothing is submitted, the draft stays.
+        var body = await SubmitBodyAsync(client, "FA");
+        var refused = await client.PostAsJsonAsync(fa + "/submit", body with { DatesConfirmed = null });
+        Assert.Equal((HttpStatusCode.BadRequest, SchemeApplicantService.DatesTickMissing), (refused.StatusCode, await refused.ProblemTitle()));
+        refused = await client.PostAsJsonAsync(fa + "/submit", body with { DatesConfirmed = false });
+        Assert.Equal((HttpStatusCode.BadRequest, SchemeApplicantService.DatesNotConfirmed), (refused.StatusCode, await refused.ProblemTitle()));
+        Assert.Empty(_submits);
+        await Json(await client.PostAsJsonAsync(fa + "/submit", body));
+        Assert.Equal("True", FakeSql.Arg(Assert.Single(_submits), "DatesConfirmed"));
+
+        // Sent back for correction, this new claim keeps the rule.
+        var app = _apps.Single();
+        app["SchemeStatus"] = "Correction";
+        app["CorrectionRound"] = 1;
+        app["CorrectionDueOn"] = DateTime.Today.AddDays(5);
+        app["FormChecks"] = FieldCheck.Serialize(new() { ["certificate/0/issued_on"] = new("No", "Please check.", 1, "DA1", DateTime.Today) });
+        Assert.Contains("must be after your ZED registration date", await (await Save("certificate", certificate, "issued_on", Day(-20))).ProblemTitle());
+        await Json(await Save("certificate", certificate, "issued_on", Day(-18)));
+    }
+
+    [Fact]
+    public async Task A_draft_with_an_earlier_date_is_refused_when_it_is_sent()
+    {
+        FaCard();
+        Certified("Silver", "S-1", DateTime.Today.AddDays(-10));
+        var client = await SignInAsync();
+        const string fa = "/api/msme/incentive-schemes/FA";
+        await Json(await client.PostAsync(fa + "/draft", null));
+        await SaveCertificateAsync(client, "QMS-1");
+        var bill = Bill(Day(-3), Files(await UploadAsync(client, "expenditure", 0, "invoice_copy", code: "FA"), await UploadAsync(client, "expenditure", 0, "invoice_copy", code: "FA")));
+        await Json(await client.PutAsJsonAsync(fa + "/sections/expenditure", new { values = bill }));
+        _registered = DateTime.Today.AddDays(-4); // the saved certificate (5 days ago) is before it
+        var r = await client.PostAsJsonAsync(fa + "/submit", await SubmitBodyAsync(client, "FA"));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("must be after your ZED registration date", await r.ProblemTitle());
+        Assert.Empty(_submits);
+    }
+
+    [Fact]
+    public async Task A_claim_sent_before_the_rule_is_corrected_and_sent_again_with_its_earlier_dates()
+    {
+        FaCard();
+        Certified("Silver", "S-1", DateTime.Today.AddDays(-10));
+        var client = await SignInAsync();
+        const string fa = "/api/msme/incentive-schemes/FA";
+        await Json(await client.PostAsync(fa + "/draft", null));
+        await SaveCertificateAsync(client, "QMS-1");
+        var bill = Bill(Day(-3), Files(await UploadAsync(client, "expenditure", 0, "invoice_copy", code: "FA"), await UploadAsync(client, "expenditure", 0, "invoice_copy", code: "FA")));
+        await Json(await client.PutAsJsonAsync(fa + "/sections/expenditure", new { values = bill }));
+        await Json(await client.PostAsJsonAsync(fa + "/submit", await SubmitBodyAsync(client, "FA")));
+
+        // As a claim of last month: no confirmation stored, and both dates before the registration.
+        var app = _apps.Single();
+        app["RegistrationDatesConfirmedOn"] = null;
+        _registered = DateTime.Today.AddDays(-1);
+        app["SchemeStatus"] = "Correction";
+        app["CorrectionRound"] = 1;
+        app["CorrectionDueOn"] = DateTime.Today.AddDays(5);
+        app["FormChecks"] = FieldCheck.Serialize(new() { ["expenditure/0/invoice_date"] = new("No", "Please check.", 1, "DA1", DateTime.Today) });
+        var page = await Json(await client.GetAsync(fa));
+        Assert.Equal(JsonValueKind.Null, page.GetProperty("registeredOn").ValueKind);
+        bill["invoice_date"] = Day(-4);
+        await Json(await client.PutAsJsonAsync(fa + "/sections/expenditure", new { values = bill }));
+        await Json(await client.PostAsJsonAsync(fa + "/correction", new { }));
+        Assert.Single(_corrections);
+    }
+
+    [Fact]
+    public async Task A_scheme_without_such_a_date_does_not_ask_for_the_confirmation()
+    {
+        DirectTu();
+        Certified("Bronze", "B-1", DateTime.Today.AddDays(-10));
+        var client = await SignInAsync();
+        const string tu = $"/api/msme/incentive-schemes/{Code}";
+        var page = await Json(await client.PostAsync(tu + "/draft", null));
+        Assert.Equal(JsonValueKind.Null, page.GetProperty("registeredOn").ValueKind);
+        await Json(await client.PutAsJsonAsync(tu + "/sections/technologies/items/0", await TechnologyAsync(client, 0)));
+        // As an app or page without the tick sends it.
+        await Json(await client.PostAsJsonAsync(tu + "/submit", (await SubmitBodyAsync(client)) with { DatesConfirmed = null }));
+        Assert.Single(_submits);
     }
 
     [Fact]

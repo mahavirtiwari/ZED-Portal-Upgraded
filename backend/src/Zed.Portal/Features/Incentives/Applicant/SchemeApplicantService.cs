@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Extensions.Options;
 using Zed.Core.Data;
 using Zed.Core.Http;
+using Zed.Core.Payments;
 using Zed.Portal.Features.Msme.Schemes;
 using Zed.Portal.Features.Staff.Schemes;
 using static Zed.Portal.Features.Incentives.Applicant.ApplicantForm;
@@ -68,7 +69,8 @@ public sealed class SchemeApplicantService(
         "UPDATE dbo.FinancialAssistance SET FormAnswers = @FormAnswers, SchemeStatus = 'Submitted', VerificationStatus = 1, SubmittedOn = GETDATE(), " +
         "SchemeLevel = @SchemeLevel, SchemeCertNo = @SchemeCertNo, SharePercent = @SharePercent, MaxAmount = @MaxAmount, " +
         "ClaimAmount = @ClaimAmount, AmountPaid = @AmountPaid, EligibleAmount = @EligibleAmount, " +
-        "AccountNo = @AccountNo, IfscCode = @IfscCode, BranchAddress = @BranchAddress, BankName = @BankName, CorrectionRound = 0 " +
+        "AccountNo = @AccountNo, IfscCode = @IfscCode, BranchAddress = @BranchAddress, BankName = @BankName, CorrectionRound = 0, " +
+        "RegistrationDatesConfirmedOn = CASE WHEN @DatesConfirmed = 1 THEN GETDATE() END " +
         "WHERE Id = @Id AND ZedId = @ZedId AND SchemeStatus = 'Draft';\n" +
         "DECLARE @Updated int = @@ROWCOUNT;\nIF @Updated = 1\nBEGIN\n" + PhotosSql + "\nEND\nCOMMIT;\nSELECT @Updated;";
 
@@ -145,9 +147,11 @@ public sealed class SchemeApplicantService(
 
     public sealed record HistoryDto(int Id, string? Date, string Status, string? Level, decimal? Amount, string? Reason);
 
+    /// <param name="RegisteredOn">2026-12-29: the unit's registration day in ZED, when the form has dates that must be after it. Null: no such
+    /// date, the day is unknown, or the claim in correction was submitted before the rule (its dates are then not limited by it).</param>
     public sealed record PageDto(SchemeDto Scheme, Dictionary<string, object?> Unit, WindowDto? Window, string State, string? Note, bool CanApply,
         string? Message, ApplicationDto? Application, IReadOnlyDictionary<string, IReadOnlyList<PickEntry>> Picks, IReadOnlyList<HistoryDto> History,
-        string? CertificateLevel = null);
+        string? CertificateLevel = null, string? RegisteredOn = null);
 
     public sealed record UploadDto(string FileName, bool IsPdf, string Url);
 
@@ -157,7 +161,16 @@ public sealed class SchemeApplicantService(
 
     public sealed record ItemRequest(string? Pick, Dictionary<string, string?>? Values);
 
-    public sealed record SubmitRequest(SchemeAccount? Account, IReadOnlyList<string>? Cheque, bool UnitConfirmed, bool Declaration);
+    /// <param name="DatesConfirmed">2026-12-29: the tick that the certificate and invoice dates are after the unit's registration in ZED
+    /// (asked when <see cref="SchemeRules.AsksRegistration"/>). Null: sent by a ZED MSME app or a page older than the tick.</param>
+    public sealed record SubmitRequest(SchemeAccount? Account, IReadOnlyList<string>? Cheque, bool UnitConfirmed, bool Declaration, bool? DatesConfirmed = null);
+
+    /// <summary>The final submit without the date tick.</summary>
+    public const string DatesNotConfirmed = "Please confirm that the certificate, testing and invoice/bill dates are after the registration of your unit in ZED.";
+
+    /// <summary>The final submit of an app or page that does not know the date tick yet.</summary>
+    public const string DatesTickMissing = "One more confirmation (the dates are after your registration in ZED) is now needed. " +
+        "Please update the ZED MSME app to the latest version, or refresh this page on the website, and submit again. Your application is saved.";
 
     public sealed record CorrectionRequest(SchemeAccount? Account, IReadOnlyList<string>? Cheque);
 
@@ -417,6 +430,8 @@ public sealed class SchemeApplicantService(
                 answers.Sections[BankSection] = [new FormItem { Values = new() { [ChequeField] = ListValue(req.Cheque!) }, Saved = true }];
             }
             if (blocks.Declaration && !req.Declaration) return Fail("Please accept the declaration.");
+            var asksDates = SchemeRules.AsksRegistration(c.Def.Form);
+            if (asksDates && req.DatesConfirmed != true) return Fail(req.DatesConfirmed is null ? DatesTickMissing : DatesNotConfirmed);
 
             var (clean, problem) = Check(c.Def.Form, answers, ctx);
             if (problem is not null) return Fail(problem);
@@ -435,7 +450,7 @@ public sealed class SchemeApplicantService(
                 IfscCode = SchemeApplications.Ansi(account?.IfscCode?.Trim().ToUpperInvariant(), 50),
                 BranchAddress = SchemeApplications.Ansi(account is null ? null : SchemeInput.Text(account.BranchAddress, 500), 2000),
                 BankName = SchemeApplications.Ansi(account is null ? null : SchemeInput.Text(account.BankName, 200), 200),
-                Documents = DocumentsJson(c, clean),
+                Documents = DocumentsJson(c, clean), DatesConfirmed = asksDates,
             }, ct)).FirstOrDefault();
             if (updated != 1) return Fail("The application could not be submitted. It may already have been submitted.");
             id = app.Id;
@@ -596,9 +611,17 @@ public sealed class SchemeApplicantService(
         var opened = app.Status == SchemeApplications.Draft ? c.Standing.Window?.OpenedOn : ApplicantState.OpenedOn(app, c.Facts);
         var root = SchemeUploads.StorageRoot(env, portal.Value);
         var zedId = c.ZedId;
-        return new Context(DateOnly.FromDateTime(DateTime.Today), opened is { } o ? DateOnly.FromDateTime(o) : null,
-            name => SchemeUploads.Find(root, zedId, Folder, name) is not null);
+        return new Context(JoiningRewardSwitch.Today, opened is { } o ? DateOnly.FromDateTime(o) : null,
+            name => SchemeUploads.Find(root, zedId, Folder, name) is not null, RegisteredOn(c, app));
     }
+
+    /// <summary>
+    /// The registration day the claim's dates must be after. 2026-12-29 (the user: a changed rule "will be applicable for the next
+    /// registration"): none for a claim submitted without the confirmation, so an earlier claim's correction goes on as before.
+    /// </summary>
+    private static DateOnly? RegisteredOn(Ctx c, Row? app) =>
+        app is { Status: not SchemeApplications.Draft, RegistrationDatesConfirmedOn: null } ? null
+        : c.Facts.RegisteredOn is { } on ? DateOnly.FromDateTime(on) : null;
 
     private static string? ChequeProblem(IReadOnlyList<string>? cheque, Context ctx)
     {
@@ -670,7 +693,10 @@ public sealed class SchemeApplicantService(
         var scheme = new SchemeDto(d.Code, d.Name, d.Card, d.Form.Blocks, d.Form.Sections, d.Form.Rules, d.Grading, d.Activation.Mode, d.Activation.Levels,
             d.Verification.CorrectionRounds, d.Verification.CorrectionDays, Text(d.Disclaimer), Text(d.Instructions), Text(d.Declaration));
         return new PageDto(scheme, c.Unit.Panel(), window, s.State, s.Note, s.State == ApplicantState.Open, message,
-            current is null ? null : ToDto(c, current), picks, history, LevelRegistry.Canonical(c.Facts.Current?.Certification));
+            current is null ? null : ToDto(c, current), picks, history, LevelRegistry.Canonical(c.Facts.Current?.Certification),
+            SchemeRules.AsksRegistration(d.Form)
+                ? RegisteredOn(c, current?.Status == SchemeApplications.Correction ? current : null)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                : null);
     }
 
     private static ApplicationDto ToDto(Ctx c, Row a)

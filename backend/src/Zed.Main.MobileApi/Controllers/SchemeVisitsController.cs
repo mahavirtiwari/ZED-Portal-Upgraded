@@ -78,7 +78,7 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
         public bool OnsiteVerifier { get; init; }
     }
 
-    public const string UnitSql = "SELECT " + UnitColumns + " FROM (SELECT @ZedId AS ZedId) F " + UnitApply + ";";
+    public const string UnitSql = "SELECT " + UnitColumns + ", (SELECT MIN(R.CreatedDate) FROM dbo.Msme R WHERE R.ZedId = @ZedId) AS RegisteredOn FROM (SELECT @ZedId AS ZedId) F " + UnitApply + ";";
 
     public const string SchemesSql = "SELECT SchemeCode, SchemeJson FROM dbo.Incentives WHERE SchemeCode IS NOT NULL;";
 
@@ -150,6 +150,8 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
         public string? PDistrictName { get; init; }
         public string? PStateName { get; init; }
         public string? PPin { get; init; }
+        /// <summary>The unit's registration in ZED (<see cref="UnitSql"/> only).</summary>
+        public DateTime? RegisteredOn { get; init; }
 
         /// <summary>2026-12-12: the unit (plant) name chosen at registration, else the enterprise name.</summary>
         public string Name => UnitNames.Pick(PUnitName, EnterpriseName);
@@ -673,6 +675,8 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
                         label = f.Label,
                         type = f.Type,
                         value = isFile ? null : SchemeVisitRules.Display(value),
+                        // 2026-12-29: shown under the certificate and invoice dates (they must be after it).
+                        registeredOn = SchemeRules.IsAfterRegistration(f) ? unit.RegisteredOn?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : null,
                         files = isFile ? SchemeVisitRules.FilesOf(value).Select(n => new SchemeVisitFile { name = n, isPdf = n.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) }).ToList() : null,
                         isClaim = f.IsClaim,
                         checkOnsite = checkOnsite,

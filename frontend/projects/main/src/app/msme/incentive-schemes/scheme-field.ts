@@ -24,6 +24,7 @@ import { FormField, IncentiveSchemesApi, filesOf } from './incentive-schemes.api
       @if (counted() && !readonly()) { <small class="isf-count">{{ (value() ?? '').length }} / {{ maxLength() }}</small> }
     </div>
     @if (f.help) { <small class="isf-help">{{ f.help }}</small> }
+    @if (registeredOn()) { <small class="isf-help">{{ 'Must be after your ZED registration date ({date})' | t: 'msme.incentiveScheme.field.afterRegistration' : { date: registeredOn() } }}</small> }
     @if (remark() !== null) {
       <p class="isf-remark" role="note"><b>{{ 'Not valid' | t: 'msme.incentiveScheme.field.notValid' }}</b>@if (remark()) {: {{ remark() }} }</p>
     }
@@ -156,6 +157,8 @@ export class SchemeFieldComponent {
   readonly copy = input<string | null | undefined>(null);
   readonly minDate = input('');
   readonly maxDate = input('');
+  /** 2026-12-29: the unit's registration day in ZED ("05 Jan 2026") this date must be after, '' when it need not. */
+  readonly registeredOn = input('');
   /** The assessor's remark when the answer was found not valid ('' without a remark), else null. */
   readonly remark = input<string | null>(null);
   readonly valueChange = output<string | null>();

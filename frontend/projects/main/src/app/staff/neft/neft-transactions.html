@@ -133,13 +133,15 @@
               <td class="cell-lines"><span>{{ t.ExpenditureCertficate }}</span><span>{{ t.AgencyOrSupplier }}</span></td>
               <td class="cell-lines text-center">
                 @for (d of t.ClaimDetails ?? []; track $index) { <span>{{ d }}</span> }
+                @for (c of t.ClaimDates ?? []; track $index) { <span>{{ c.label }}: {{ day(c.date) }}</span> }
+                @if (t.RegisteredOn && t.ClaimDates?.length) { <zed-registered-on [on]="t.RegisteredOn" /> }
                 @if (t.ApprovedAmount !== null && t.ApprovedAmount !== undefined) {
                   <strong>{{ 'Approved: {amount}' | t: 'staff.neft.row.approvedAmount' : { amount: t.ApprovedAmount } }}</strong>
                 }
               </td>
             } @else {
               <td class="cell-lines"><span>{{ t.NameOfCertficate }}</span><span>{{ t.CertificationAgency }}</span></td>
-              <td class="cell-lines text-center"><span>{{ t.CertficateNumber }}</span><span>{{ t.DateOfIssue }}</span><span>{{ t.ValidityOfCertificate }}</span></td>
+              <td class="cell-lines text-center"><span>{{ t.CertficateNumber }}</span><span>{{ t.DateOfIssue }}</span><span>{{ t.ValidityOfCertificate }}</span>@if (t.RegisteredOn) { <zed-registered-on [on]="t.RegisteredOn" [earlier]="true" /> }</td>
               <td class="cell-lines"><span>{{ t.ExpenditureCertficate }}</span><span>{{ t.AgencyOrSupplier }}</span></td>
               <td class="cell-lines text-center"><span>{{ t.InvoiceNo }}</span><span>{{ t.InvoiceBillDate }}</span><strong>{{ t.AmountPaid }}</strong></td>
             }

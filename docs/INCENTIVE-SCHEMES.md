@@ -50,7 +50,11 @@ Phase 1 = Admin, applicant, desktop verification (web). Phase 2 = onsite verific
 | `ISchemeWorkflow.cs` | applicant → staff hand-off: `AfterSubmitAsync`, `AfterCorrectionAsync` |
 
 Field types: text, longtext, number, amount, date, choice, multichoice, yesno, copy, document, photo. Date bounds:
-`today`, `certified` (the claim window's `OpenedOn`), `days:N`, `date:yyyy-MM-dd`. A document field's value is a JSON list of
+`today`, `certified` (the claim window's `OpenedOn`), `registered` (earliest date only, 2026-12-29: strictly after the unit's
+registration day in ZED), `days:N`, `date:yyyy-MM-dd`. A form with a `registered` date asks for one more tick at the final submit
+(`datesConfirmed`, stored in `FinancialAssistance.RegistrationDatesConfirmedOn`, 0296). FA has it on the date of issue and the invoice
+date since template version 5; for a scheme of their own the Admin picks "After registration in ZED" as the Earliest date. A claim sent
+without the confirmation (before the rule) is not limited by it, also in a correction round. A document field's value is a JSON list of
 stored file names (PDF/JPEG/PNG by content, ≤ 5 MB, `SchemeUploads` rules, folder `Schemes`).
 
 ## Parts and ownership

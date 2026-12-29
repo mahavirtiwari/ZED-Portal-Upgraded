@@ -104,7 +104,7 @@ const SCHEME = {
 
 type App = Record<string, unknown> & { status: string; answers: { sections: Record<string, Array<Record<string, unknown>>> }; checks: Array<{ path: string; remarks: string | null }> };
 
-function portal(start: App | null = null, scheme: object = SCHEME) {
+function portal(start: App | null = null, scheme: object = SCHEME, registeredOn: string | null = null) {
   let app: App | null = start;
   let files = 0;
   const page = () => ({
@@ -118,6 +118,7 @@ function portal(start: App | null = null, scheme: object = SCHEME) {
     application: app,
     picks: { machines: [{ code: 'Boiler', name: 'Boiler', description: null }, { code: 'Dryer', name: 'Dryer', description: null }] },
     history: [{ id: 3, date: '2026-06-01', status: 'Rejected', level: 'Bronze', amount: 20000, reason: 'Invoice unreadable' }],
+    registeredOn,
   });
   const answer = () => ({ status: '1', page: page() });
   const server = new FakeServer((req: SentRequest) => {
@@ -431,6 +432,7 @@ describe('An incentive scheme in the app (2026-11-25)', () => {
       cheque: ['20261125100000002abcdef.pdf'],
       unitConfirmed: true,
       declaration: true,
+      datesConfirmed: false,
     });
     expect(current()!.status).toBe('Submitted');
     // After the submission: the status, the claim and the earlier applications.
@@ -483,6 +485,42 @@ describe('An incentive scheme in the app (2026-11-25)', () => {
     expect(server.last('/GREEN/Correction')!.json).toEqual({});
     expect(current()!.status).toBe('Verifying');
     expect(textOf(r, 'scheme-status')).toBe('Desktop verification');
+  });
+
+  // 2026-12-29 (the user, rule 19: "Put the checkbox"): the dates after the unit's registration in ZED.
+  it('says the registration day at the date and asks for the tick at the final submit', async () => {
+    expect(dateBound('registered', '2026-11-01', false, undefined, '2026-01-05')).toBe('2026-01-06');
+    expect(dateBound('registered', null, false, undefined, '2025-12-31')).toBe('2026-01-01');
+    expect(dateBound('registered', null, false, undefined, null)).toBe('1990-01-01');
+    const dated = {
+      ...SCHEME,
+      blocks: { disclaimer: false, instructions: false, unitConfirm: false, bankAccount: false, declaration: true },
+      sections: [{ key: 'certificate', title: 'Certificate', repeating: false, minItems: 0, maxItems: 1, pick: null, fields: [
+        { key: 'issued_on', label: 'Date of Issue', type: 'date', required: true, dateMin: 'registered', dateMax: 'today' }] }],
+    };
+    const { server } = portal({
+      id: 501, status: 'Draft', level: 'Bronze', answers: { sections: { certificate: [{ values: { issued_on: '2026-11-05' }, saved: true }] } },
+      checks: [], claimAmount: 0, eligibleAmount: 0, account: null, correctionOpen: false,
+    }, dated, '2026-01-05');
+    const app = await signedInApp(server);
+    const r = render(app, 'IncentiveScheme', { code: 'GREEN' });
+    await settle();
+    let said = false;
+    for (let i = 0; i < 6 && !has(r, 'scheme-step-summary'); i++) {
+      said = said || texts(r).includes('Must be after your ZED registration date (05 Jan 2026)');
+      await press(r, 'scheme-next');
+      await settle();
+    }
+    expect(said).toBe(true);
+    expect(texts(r).join(' ')).toContain('are after the date of registration of my unit in ZED (05 Jan 2026).');
+    await press(r, 'scheme-declaration');
+    await press(r, 'scheme-next');
+    expect(alerts.at(-1)?.[1]).toBe('Please confirm that the certificate, testing and invoice/bill dates are after the registration of your unit in ZED.');
+    expect(server.last('/GREEN/Submit')).toBeUndefined();
+    await press(r, 'scheme-dates-confirm');
+    await press(r, 'scheme-next');
+    await settle();
+    expect((server.last('/GREEN/Submit')!.json as { datesConfirmed: boolean }).datesConfirmed).toBe(true);
   });
 
   // 2026-12-16 (FA flow review, up to 5 certificates): as on the web, an expenditure chooses its certificate when several are saved.

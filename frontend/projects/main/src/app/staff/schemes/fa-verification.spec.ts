@@ -57,13 +57,15 @@ describe('FaVerificationPage', () => {
 
   it('shows at the invoice number where else the bill was used', async () => {
     await create(StaffRole.DesktopAssessor);
-    http.expectOne(base).flush([app({ billUsedIn: [{ applicationId: 41, certificateNo: 'QMS-9', billDate: '05/11/2025', amount: 125000 }] })]);
+    http.expectOne(base).flush([app({ registeredOn: '2025-03-04', billUsedIn: [{ applicationId: 41, certificateNo: 'QMS-9', billDate: '05/11/2025', amount: 125000 }] })]);
     await settle();
     const notes = el.querySelectorAll('zed-bill-used');
     expect(notes.length).toBe(1);
     expect(notes[0].closest('tr')!.previousElementSibling!.querySelector('td')!.textContent).toBe('Invoice/Bill No.');
     expect(notes[0].textContent).toContain('Bill date: 05/11/2025');
     expect(notes[0].textContent).toContain('Amount: Rs. 1,25,000');
+    // 2026-12-29: the registration day at the date of issue and at the invoice date.
+    expect([...el.querySelectorAll('zed-registered-on')].map((d) => d.textContent!.includes('Unit registered in ZED: 04 Mar 2025'))).toEqual([true, true]);
   });
 
   it('shows documents through the API and offers validation only after a document is opened', async () => {

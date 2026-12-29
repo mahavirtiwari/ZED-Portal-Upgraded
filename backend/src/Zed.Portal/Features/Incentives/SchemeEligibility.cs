@@ -74,10 +74,10 @@ public static class SchemeEligibility
     /// <remarks>
     /// 2026-12-29: Categories = the special categories the unit fits ("1,2"), by the fee's rule (dbo.FN_V4_SUBSIDY_CATEGORY): the
     /// owner's social category and gender, and Admin → Master → Subsidy Regions for its district and state; a category switched off
-    /// in Master → Payments is left out.
+    /// in Master → Payments is left out. RegisteredOn: the earliest date when the ZED ID has two rows (as JoiningRewardSwitch).
     /// </remarks>
     internal const string UnitSql =
-        "SELECT TOP 1 M.EnterpriseType, M.TwoDigitActivity, M.CreatedDate AS RegisteredOn, " +
+        "SELECT TOP 1 M.EnterpriseType, M.TwoDigitActivity, (SELECT MIN(R.CreatedDate) FROM dbo.Msme R WHERE R.ZedId = @ZedId) AS RegisteredOn, " +
         "(SELECT STRING_AGG(CAST(F.Category AS varchar(5)), ',') FROM (" +
         "SELECT CASE B.SocialCategoryName WHEN 'SC' THEN 1 WHEN 'ST' THEN 3 END AS Category FROM dbo.MsmeBasicInformation B WHERE B.MsmeId = M.MsmeId " +
         "UNION SELECT 2 FROM dbo.MsmeBasicInformation B WHERE B.MsmeId = M.MsmeId AND B.Gender = 'Female' " +

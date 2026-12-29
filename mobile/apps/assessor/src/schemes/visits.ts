@@ -41,6 +41,8 @@ export type SchemeVisitAnswer = {
   label: string;
   type: string;
   value?: string | null;
+  /** A date that must be after the unit's registration in ZED: that registration day (yyyy-MM-dd). */
+  registeredOn?: string | null;
   files?: SchemeVisitFile[] | null;
   isClaim?: boolean;
   checkOnsite?: boolean;

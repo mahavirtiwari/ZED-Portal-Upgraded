@@ -138,6 +138,8 @@ public sealed class NeftTests : IDisposable
         });
         _host.Sql.Queries[Zed.Portal.Features.Incentives.SchemeStore.AllSql] = _ => [new { Id = 1L, SchemeCode = "FA", Active = true, OrderNo = (int?)1,
             SchemeJson = Zed.Portal.Features.Incentives.SchemeRules.Serialize(Zed.Portal.Features.Incentives.SchemeTemplates.FinancialAssistance("FA")) }];
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Neft.NeftController.RegistrationDaysSql] = _ =>
+            [new { ZedId = "ZEDMSME000011", RegisteredOn = new DateTime(2025, 3, 4) }, new { ZedId = "ZEDMSME000016", RegisteredOn = new DateTime(2026, 1, 5, 18, 0, 0) }];
         _host.Sql.Queries[Zed.Portal.Features.Incentives.Staff.BillUses.ClaimsSql] = _ =>
         [
             new { Id = 5, ZedId = "ZEDMSME000011", CertificateNo = "C-0", InvoiceNo = "old-1", AmountPaid = "9000" },
@@ -151,6 +153,9 @@ public sealed class NeftTests : IDisposable
         var old = Assert.Single(rows.Single(r => r.GetProperty("TransactionId").GetInt32() == 11).GetProperty("BillUsedIn").EnumerateArray());
         Assert.Equal((5, 9000m), (old.GetProperty("applicationId").GetInt32(), old.GetProperty("amount").GetDecimal()));
         var scheme = rows.Single(r => r.GetProperty("TransactionId").GetInt32() == 16);
+        // 2026-12-29 (rule 19): the unit's registration day beside the dates of the claim.
+        Assert.Equal(("2025-03-04", "2026-01-05"), (rows.Single(r => r.GetProperty("TransactionId").GetInt32() == 11).GetProperty("RegisteredOn").GetString(), scheme.GetProperty("RegisteredOn").GetString()));
+        Assert.Equal("2026-11-05", Assert.Single(scheme.GetProperty("ClaimDates").EnumerateArray()).GetProperty("date").GetString());
         var details = scheme.GetProperty("ClaimDetails").EnumerateArray().Select(d => d.GetString()!).ToList();
         var uses = scheme.GetProperty("ClaimDetailUses").EnumerateArray().ToList();
         Assert.Equal(details.Count, uses.Count);

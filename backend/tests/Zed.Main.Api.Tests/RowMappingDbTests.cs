@@ -48,6 +48,20 @@ public sealed class RowMappingDbTests
                 .QuerySqlAsync<Zed.Portal.Features.Payments.InvoicePostings.PaymentRow>(Zed.Portal.Features.Payments.InvoicePostings.SqlOf(milestones), since);
     }
 
+    /// <summary>2026-12-29 (rule 19): the unit's registration day and the claim's confirmation read (0296).</summary>
+    [Fact]
+    public async Task The_registration_day_and_its_confirmation_read()
+    {
+        if (Db() is not { } db) return;
+        var zed = (await db.QuerySqlAsync<string>("SELECT TOP 1 ZedId FROM dbo.Msme WHERE ZedId IS NOT NULL AND CreatedDate IS NOT NULL ORDER BY CreatedDate DESC")).Single();
+        var first = (await db.QuerySqlAsync<DateTime>("SELECT MIN(CreatedDate) FROM dbo.Msme WHERE ZedId = @ZedId", new { ZedId = zed })).Single();
+        var day = Assert.Single(await db.QuerySqlAsync<Zed.Portal.Features.Staff.Neft.NeftController.RegistrationRow>(
+            Zed.Portal.Features.Staff.Neft.NeftController.RegistrationDaysSql, new { ZedIds = System.Text.Json.JsonSerializer.Serialize(new[] { zed }) }));
+        Assert.Equal(first, day.RegisteredOn);
+        Assert.Equal(first, (await db.QuerySqlAsync<Zed.Portal.Features.Incentives.Staff.SchemeCases.UnitRow>(Zed.Portal.Features.Incentives.Staff.SchemeCases.UnitSql, new { ZedId = zed })).Single().RegisteredOn);
+        await db.QuerySqlAsync<Zed.Portal.Features.Incentives.SchemeApplications.Row>("SELECT TOP 50 " + Zed.Portal.Features.Incentives.SchemeApplications.Columns + " FROM dbo.FinancialAssistance ORDER BY Id DESC");
+    }
+
     /// <summary>2026-12-29: the claims read for the "bill used in another claim" notice, without a draft or a rejected one.</summary>
     [Fact]
     public async Task The_claims_of_the_bill_notice_read()

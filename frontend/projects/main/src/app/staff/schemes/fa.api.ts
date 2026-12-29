@@ -89,6 +89,8 @@ export interface FaApplication {
   canEditAccount: boolean;
   /** 2026-12-29: the unit's other claims with this bill number. */
   billUsedIn?: BillUse[] | null;
+  /** 2026-12-29: the unit's registration in ZED (yyyy-MM-dd). */
+  registeredOn?: string | null;
 }
 
 export interface FaValidation {

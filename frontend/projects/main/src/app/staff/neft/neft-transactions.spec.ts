@@ -49,8 +49,9 @@ describe('NeftTransactionsPage', () => {
   it('shows at the bill number where else the bill was used', async () => {
     await create('new');
     http.expectOne((r) => r.url === '/api/staff/neft/transactions').flush({ transactions: [
-      tx(11, { InvoiceNo: 'OLD-1', BillUsedIn: [{ applicationId: 41, certificateNo: 'QMS-9', billDate: '2026-11-05', amount: 125000 }] }),
+      tx(11, { InvoiceNo: 'OLD-1', RegisteredOn: '2025-03-04', BillUsedIn: [{ applicationId: 41, certificateNo: 'QMS-9', billDate: '2026-11-05', amount: 125000 }] }),
       tx(12, { SchemeCode: 'FA', SchemeName: 'Financial Assistance', ClaimDetails: ['Certificate No.: C-2', 'Invoice/Bill No.: INV-7'],
+        RegisteredOn: '2026-01-05', ClaimDates: [{ label: 'Invoice/Bill Date', date: '2026-11-05' }],
         ClaimDetailUses: [[], [{ applicationId: 42, certificateNo: null, billDate: null, amount: null }]] }),
       tx(13, { InvoiceNo: 'OLD-2' }),
     ] });
@@ -63,6 +64,10 @@ describe('NeftTransactionsPage', () => {
     expect(rows[0][0].previousElementSibling!.textContent).toBe('OLD-1');
     expect(rows[0][0].textContent).toContain('application no. 41 (certificate no. QMS-9)');
     expect(rows[1][0].previousElementSibling!.textContent).toBe('Invoice/Bill No.: INV-7');
+    // 2026-12-29: the unit's registration day beside the dates.
+    const days = [...el.querySelectorAll('zed-registered-on')].map((d) => d.textContent!.replace(/\s+/g, ' ').trim());
+    expect(days).toEqual(['Unit registered in ZED: 04 Mar 2025Claim sent before the registration date rule', 'Unit registered in ZED: 05 Jan 2026']);
+    expect(el.querySelectorAll('zed-registered-on')[1].previousElementSibling!.textContent).toBe('Invoice/Bill Date: 05 Nov 2026');
     expect(rows[1][0].textContent!.replace(/\s+/g, ' ').trim()).toBe('This bill number was also used in application no. 42.');
   });
 

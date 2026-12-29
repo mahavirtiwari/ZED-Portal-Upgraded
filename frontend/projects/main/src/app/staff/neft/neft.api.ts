@@ -60,6 +60,9 @@ export interface NeftTransaction {
   /** 2026-12-29: the unit's other claims with the same bill number: per ClaimDetails line, or of an old row's InvoiceNo. */
   ClaimDetailUses?: BillUse[][] | null;
   BillUsedIn?: BillUse[] | null;
+  /** 2026-12-29: the unit's registration in ZED (yyyy-MM-dd), beside the certificate and invoice dates (a scheme's row: ClaimDates). */
+  RegisteredOn?: string | null;
+  ClaimDates?: { label: string; date: string }[] | null;
 }
 
 export interface NeftApproval {

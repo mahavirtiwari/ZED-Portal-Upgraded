@@ -10,6 +10,7 @@ import { firstValueFrom } from 'rxjs';
 import { ContentTextComponent } from '../../content/content-text';
 import { StaffRole } from '../staff-menu';
 import { BillUsed } from '../scheme-verification/bill-used';
+import { RegisteredOn } from '../scheme-verification/registered-on';
 import { FaAccount, FaApi, FaApplication, FaDocument, FaStatus } from './fa.api';
 import { TextPipe, t } from '../../content/page-text';
 
@@ -98,7 +99,7 @@ interface DecisionForm {
  */
 @Component({
   selector: 'zed-staff-fa-verification',
-  imports: [FormsModule, RouterLink, NgTemplateOutlet, ContentTextComponent, PageHead, TextPipe, BillUsed],
+  imports: [FormsModule, RouterLink, NgTemplateOutlet, ContentTextComponent, PageHead, TextPipe, BillUsed, RegisteredOn],
   templateUrl: './fa-verification.html',
   styles: `
     .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
