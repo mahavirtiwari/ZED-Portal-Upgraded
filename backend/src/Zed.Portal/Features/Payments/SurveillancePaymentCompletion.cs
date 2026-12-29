@@ -32,7 +32,7 @@ public sealed class SurveillancePaymentCompletion(
     IBackgroundWork background,
     IWebHostEnvironment env,
     IOptions<PortalOptions> portal,
-    IOptions<EmailOptions> emailOptions,
+    EmailAddresses addresses,
     Zed.Core.Maintenance.IMainSettings settings,
     ILogger<SurveillancePaymentCompletion> log)
 {
@@ -119,7 +119,7 @@ public sealed class SurveillancePaymentCompletion(
             [nameof(SurveillancePaymentConfirmationEmail.AppUrl)] = (await PortalLinks.ForPagesAsync(settings, portal.Value, ct)).GetValueOrDefault("playStore"),
         });
         // The copy the applicant asks for goes to the unit only; the office copy went with the first mail.
-        var cc = attachments is null && emailOptions.Value.RegistrationCc is { Length: > 0 } cca ? new[] { cca } : null;
+        var cc = attachments is null ? await addresses.CopyAsync(EmailAddresses.RegistrationCc, ct) : null;
         await email.SendAsync(new EmailMessage(to, $"ZED Surveillance Assessment fee Payment Confirmation Details - {zedId}", html, EmailProfiles.Payment, cc, attachments), ct);
         return to;
     }

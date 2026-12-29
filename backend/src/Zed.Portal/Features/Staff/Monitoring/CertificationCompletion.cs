@@ -35,7 +35,7 @@ public sealed class CertificationCompletion(
     IEmailSender email,
     IHtmlTemplateRenderer templates,
     IOptions<PortalOptions> portal,
-    IOptions<EmailOptions> emailOptions,
+    EmailAddresses addresses,
     PortalHost host,
     ILogger<CertificationCompletion> log)
 {
@@ -197,7 +197,7 @@ public sealed class CertificationCompletion(
                 [nameof(StaffMonitoringRejectionEmail.LoginUrl)] = MsmeLogin,
                 [nameof(StaffMonitoringRejectionEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
             });
-            var cc = emailOptions.Value.RegistrationCc is { Length: > 0 } c ? new[] { c } : null;
+            var cc = await addresses.CopyAsync(EmailAddresses.RegistrationCc, ct);
             await email.SendAsync(new EmailMessage(to, $"Rejection of your application under {Scheme} - {zedId}", html,
                 EmailProfiles.Certification, cc), ct);
             return true;

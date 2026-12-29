@@ -34,7 +34,7 @@ public sealed class TuSubmissionsController(
     IEmailSender email,
     IHtmlTemplateRenderer templates,
     IOptions<PortalOptions> portal,
-    IOptions<EmailOptions> emailOptions,
+    EmailAddresses addresses,
     ILogger<TuSubmissionsController> log) : StaffApiController
 {
     /// <summary>Columns of SP_FINANCIAL_ASSISTANCE_GET_LIST (ZED_CONSULTANT) shown on the list.</summary>
@@ -302,5 +302,5 @@ public sealed class TuSubmissionsController(
         }
     }
 
-    private SchemeMailer Mailer() => new(db, email, templates, portal, emailOptions, log);
+    private SchemeMailer Mailer() => new(db, email, templates, portal, addresses, log);
 }

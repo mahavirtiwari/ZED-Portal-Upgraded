@@ -184,6 +184,22 @@ public sealed class SchemeVerificationTests : IDisposable
 
     // ----- round robin -----
 
+    /// <summary>2026-12-29 (the user's rule 24: "It is as per admin setting. If I have copied or entered an email for BCC, it will go."):
+    /// a claim mail is blind-copied to the Admin's "Copy of benefit claim mails"; the other mails' copy address is not used for it.</summary>
+    [Theory]
+    [InlineData("claims@zed.test; accounts@zed.test")]
+    [InlineData(null)]
+    public async Task A_claim_mail_is_copied_to_the_addresses_the_Admin_entered(string? copy)
+    {
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => new[] { (Zed.Core.Email.EmailAddresses.ClaimCopy, copy), (Zed.Core.Email.EmailAddresses.RegistrationCc, "office@zed.test") }
+            .Where(s => s.Item2 is not null).Select(s => new Zed.Core.Data.PortalSettings.SettingRow(s.Item1, s.Item2!));
+        await AllotAsync();
+        var mail = Assert.Single(_host.Email.Sent);
+        Assert.Equal("agency1@x.test", mail.To);
+        Assert.Null(mail.Cc);
+        Assert.Equal(copy is null ? null : [copy], mail.Bcc);
+    }
+
     [Fact]
     public async Task Round_robin_takes_the_desktop_agencies_of_the_units_state_and_district_in_turn()
     {

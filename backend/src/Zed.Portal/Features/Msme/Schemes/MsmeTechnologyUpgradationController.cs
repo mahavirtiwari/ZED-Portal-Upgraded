@@ -40,7 +40,7 @@ public sealed class MsmeTechnologyUpgradationController(
     IHtmlTemplateRenderer templates,
     IWebHostEnvironment env,
     IOptions<PortalOptions> portal,
-    IOptions<EmailOptions> emailOptions,
+    EmailAddresses addresses,
     Incentives.SchemeStore schemes,
     ILogger<MsmeTechnologyUpgradationController> log) : MsmeApiController
 {
@@ -258,7 +258,7 @@ public sealed class MsmeTechnologyUpgradationController(
         }
         log.LogInformation("TU application submitted by {ZedId} for {Certification}", ZedId, certification);
 
-        var mailer = new SchemeMailer(db, email, templates, portal, emailOptions, log);
+        var mailer = new SchemeMailer(db, email, templates, portal, addresses, log);
         await mailer.SendAsync<MsmeSchemeTuSubmittedEmail>(await RecipientAsync(certification, ct),
             $"Confirmation of Application for Financial Support for Zero Effect Solution - {ZedId}",
             new() { [nameof(MsmeSchemeTuSubmittedEmail.ZedId)] = ZedId }, ct);

@@ -20,6 +20,7 @@ public sealed class EmailAddresses(IPortalSettings settings, IOptions<EmailOptio
 {
     public const string ContactInbox = "Email.ContactInbox";
     public const string RegistrationCc = "Email.RegistrationCc";
+    public const string ClaimCopy = "Email.ClaimCopy";
     public const string ZedTeamInbox = "Email.ZedTeamInbox";
     public const string SchemeRejectionInbox = "Email.SchemeRejectionInbox";
     public const string DbMailBcc = "Email.DbMailBcc";
@@ -36,7 +37,10 @@ public sealed class EmailAddresses(IPortalSettings settings, IOptions<EmailOptio
     [
         new(ContactInbox, "Contact ZED queries", "Receives the queries sent from the Contact ZED page.", false, [PortalSystem.Main]),
         new(RegistrationCc, "Copy of registration, payment and allotment mails",
-            "Copied on the registration, payment, milestone, allotment and app registration mails (legacy ccAddress). Also told when a unit changes its PAN on a payment page.", false, AllSystems),
+            "Copied on the registration, payment, milestone, allotment, rejection and app registration mails (legacy ccAddress). Also told when a unit changes its PAN on a payment page.", false, AllSystems),
+        new(ClaimCopy, "Copy of benefit claim mails",
+            "Blind copy of each Financial Assistance, Technology Upgradation and other incentive claim mail. Leave empty for no copy.", false,
+            [PortalSystem.Main, PortalSystem.Consultancy]),
         new(ZedTeamInbox, "ZED team: allotment rejections",
             "Told when an agency or consultant organisation rejects an allotted assessment or consultancy.", false, AllSystems),
         new(SchemeRejectionInbox, "Financial assistance / technology upgradation rejections",
@@ -53,7 +57,7 @@ public sealed class EmailAddresses(IPortalSettings settings, IOptions<EmailOptio
     public string? Default(string key) => key switch
     {
         ContactInbox => options.Value.ContactInbox,
-        RegistrationCc => options.Value.RegistrationCc,
+        RegistrationCc or ClaimCopy => options.Value.RegistrationCc,
         ZedTeamInbox => config["Email:ZedTeamInbox"] ?? LegacyTeamInbox,
         SchemeRejectionInbox => config["Schemes:FaRejectionInbox"] ?? LegacyTeamInbox,
         _ => null,

@@ -43,7 +43,7 @@ public sealed partial class FaVerificationController(
     IHtmlTemplateRenderer templates,
     IWebHostEnvironment env,
     IOptions<PortalOptions> portal,
-    IOptions<EmailOptions> emailOptions,
+    EmailAddresses addresses,
     ILogger<FaVerificationController> log) : StaffApiController
 {
     public const long MaxScreenshotBytes = 2 * 1024 * 1024;
@@ -276,7 +276,7 @@ public sealed partial class FaVerificationController(
         }
 
         // Mails as the legacy action: the MSME hears of the agency's approval and of the assessor's rejection.
-        var mailer = new SchemeMailer(db, email, templates, portal, emailOptions, log);
+        var mailer = new SchemeMailer(db, email, templates, portal, addresses, log);
         if (approve.Value && user.RoleId == (int)UserRole.Agency)
         {
             var d = await mailer.DetailsAsync(app.ZedId, app.Certification, ct);

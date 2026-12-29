@@ -23,7 +23,7 @@ public sealed class FaAutoAllotment(
     IEmailSender email,
     IHtmlTemplateRenderer templates,
     IOptions<PortalOptions> portal,
-    IOptions<EmailOptions> emailOptions,
+    EmailAddresses addresses,
     ILogger<FaAutoAllotment> log)
 {
     public const string RoundRobin = "RoundRobin";
@@ -90,7 +90,7 @@ public sealed class FaAutoAllotment(
             await db.ExecuteProcAsync("SP_FINANCIAL_ASSISTANCE_ALLOT_TO_AGENCY", new { ZedId = zedId, Certification = certification, CertificationBodyUserId = next }, ct);
             await MarkAsync(zedId, certification, next, RoundRobin, ct);
             await SchemeRows.AuditAsync(db, log, zedId, certification, $"Financial assistance allotted to agency {next} by round robin", ct);
-            await MailAgencyAsync(db, email, templates, portal, emailOptions, log, zedId, certification, ct);
+            await MailAgencyAsync(db, email, templates, portal, addresses, log, zedId, certification, ct);
             return next;
         }
         catch (DbException ex)
@@ -193,9 +193,9 @@ public sealed class FaAutoAllotment(
 
     /// <summary>The allotment mail to the agency (as for a manual allotment).</summary>
     internal static async Task MailAgencyAsync(ISqlExecutor db, IEmailSender email, IHtmlTemplateRenderer templates, IOptions<PortalOptions> portal,
-        IOptions<EmailOptions> emailOptions, ILogger log, string zedId, string certification, CancellationToken ct)
+        EmailAddresses addresses, ILogger log, string zedId, string certification, CancellationToken ct)
     {
-        var mailer = new SchemeMailer(db, email, templates, portal, emailOptions, log);
+        var mailer = new SchemeMailer(db, email, templates, portal, addresses, log);
         var d = await mailer.DetailsAsync(zedId, certification, ct);
         await mailer.SendAsync<StaffSchemeFaAllotAgencyEmail>(d?.Text("AgencyEmailId"),
             $"Allocation of Application for Verification: Financial Assistance on {d?.Text("CategoryOfCertificate")} – {zedId}",

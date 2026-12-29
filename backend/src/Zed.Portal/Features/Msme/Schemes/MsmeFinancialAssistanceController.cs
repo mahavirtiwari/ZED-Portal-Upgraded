@@ -40,7 +40,7 @@ public sealed class MsmeFinancialAssistanceController(
     IHtmlTemplateRenderer templates,
     IWebHostEnvironment env,
     IOptions<PortalOptions> portal,
-    IOptions<EmailOptions> emailOptions,
+    EmailAddresses addresses,
     ILogger<MsmeFinancialAssistanceController> log) : MsmeApiController
 {
     /// <summary>The answer to a new application here (web and ZED MSME app).</summary>
@@ -192,7 +192,7 @@ public sealed class MsmeFinancialAssistanceController(
         }
         log.LogInformation("FA application submitted by {ZedId} for {Certification}: amount {Amount}, eligible {Eligible}", ZedId, certification, amount, eligible);
 
-        var mailer = new SchemeMailer(db, email, templates, portal, emailOptions, log);
+        var mailer = new SchemeMailer(db, email, templates, portal, addresses, log);
         var d = await mailer.DetailsAsync(ZedId, certification, ct);
         var category = d?.Text("CategoryOfCertificate") is { Length: > 0 } c ? c : req.CategoryOfCertificate!;
         await mailer.SendAsync<MsmeSchemeFaSubmittedEmail>(d?.Text("EmailId"),

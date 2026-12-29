@@ -15,9 +15,9 @@ namespace Zed.Portal.Features.Incentives.Staff;
 /// </summary>
 internal sealed class SchemeNotifier(
     ISqlExecutor db, SchemeStore store, IEmailSender email, IHtmlTemplateRenderer templates,
-    IOptions<PortalOptions> portal, IOptions<EmailOptions> emailOptions, EmailAddresses addresses, ILogger<SchemeNotifier> log)
+    IOptions<PortalOptions> portal, EmailAddresses addresses, ILogger<SchemeNotifier> log)
 {
-    private SchemeMailer Mailer => new(db, email, templates, portal, emailOptions, log);
+    private SchemeMailer Mailer => new(db, email, templates, portal, addresses, log);
 
     public async Task<string> SchemeNameAsync(string code, CancellationToken ct) =>
         (await store.FindAsync(code, ct))?.Name is { Length: > 0 } n ? n : code;

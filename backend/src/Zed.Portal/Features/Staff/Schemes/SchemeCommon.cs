@@ -81,7 +81,7 @@ internal static class SchemeRows
 /// </summary>
 internal sealed class SchemeMailer(
     ISqlExecutor db, IEmailSender email, IHtmlTemplateRenderer templates,
-    IOptions<PortalOptions> portal, IOptions<EmailOptions> emailOptions, ILogger log)
+    IOptions<PortalOptions> portal, EmailAddresses addresses, ILogger log)
 {
     public string PublicBaseUrl => portal.Value.PublicBaseUrl;
 
@@ -111,8 +111,8 @@ internal sealed class SchemeMailer(
         {
             parameters["PublicBaseUrl"] = portal.Value.PublicBaseUrl;
             var html = await templates.RenderAsync<TComponent>(parameters);
-            var cc = emailOptions.Value.RegistrationCc is { Length: > 0 } c ? new[] { c } : null;
-            await email.SendAsync(new EmailMessage(to.Trim(), subject, html, EmailProfiles.Schemes, cc), ct);
+            await email.SendAsync(new EmailMessage(to.Trim(), subject, html, EmailProfiles.Schemes,
+                Bcc: await addresses.CopyAsync(EmailAddresses.ClaimCopy, ct)), ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

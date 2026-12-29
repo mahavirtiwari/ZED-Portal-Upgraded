@@ -21,7 +21,7 @@ public sealed class SiteAllotmentEmails(
     IEmailSender email,
     IHtmlTemplateRenderer templates,
     IOptions<PortalOptions> portal,
-    IOptions<EmailOptions> emailOptions,
+    EmailAddresses addresses,
     ILogger<SiteAllotmentEmails> log)
 {
     private const string Scheme = "“MSME Sustainable (ZED) Certification” Scheme";
@@ -49,7 +49,7 @@ public sealed class SiteAllotmentEmails(
 
             var remote = meetingLink is not null;
             var subject = $"Allocation of {(remote ? "Remote" : "Onsite")} Assessment under {Scheme} - {zedId}";
-            var cc = emailOptions.Value.RegistrationCc is { Length: > 0 } c ? new[] { c } : null;
+            var cc = await addresses.CopyAsync(EmailAddresses.RegistrationCc, ct);
 
             await SendAsync(OnsiteUnitKey, zedId, row.Text("EmailId"), subject, UnitBody(row, meetingLink), cc, ct);
             await SendAsync(OnsiteAssessorKey, zedId, row.Text("AssessorEmailId"), subject,
@@ -82,7 +82,7 @@ public sealed class SiteAllotmentEmails(
             }
 
             var subject = $"Allocation of Surveillance Assessment under {Scheme} - {zedId}";
-            var cc = emailOptions.Value.RegistrationCc is { Length: > 0 } c ? new[] { c } : null;
+            var cc = await addresses.CopyAsync(EmailAddresses.RegistrationCc, ct);
             var link = AssessmentInputs.WebLink(row.Text("MeetingLink"), 5000);
             var baseUrl = portal.Value.PublicBaseUrl.TrimEnd('/');
 

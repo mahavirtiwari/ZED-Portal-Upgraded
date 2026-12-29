@@ -48,7 +48,7 @@ public sealed partial class NeftController(
     IEmailSender email,
     IHtmlTemplateRenderer templates,
     IOptions<PortalOptions> portal,
-    IOptions<EmailOptions> emailOptions,
+    EmailAddresses addresses,
     IConfiguration config,
     ILogger<NeftController> log) : StaffApiController
 {
@@ -297,7 +297,7 @@ public sealed partial class NeftController(
             await SchemeRows.AuditAsync(db, log, zedId, certification,
                 $"Financial assistance reimbursement approved (NEFT) by {UserId}: ref {reference}, Rs. {amount.ToString("0.00", CultureInfo.InvariantCulture)}, paid on {paidOn:yyyy-MM-dd}", ct);
 
-            var mailer = new SchemeMailer(db, email, templates, portal, emailOptions, log);
+            var mailer = new SchemeMailer(db, email, templates, portal, addresses, log);
             var details = await mailer.DetailsAsync(zedId, certification, ct);
             var scheme = host.System == PortalSystem.Consultancy ? "Technology Upgradation" : "Financial Assistance";
             var category = details?.Text("CategoryOfCertificate") ?? "";

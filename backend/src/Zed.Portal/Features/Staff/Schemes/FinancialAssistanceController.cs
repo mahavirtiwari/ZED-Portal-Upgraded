@@ -31,7 +31,7 @@ public sealed class FinancialAssistanceController(
     IEmailSender email,
     IHtmlTemplateRenderer templates,
     IOptions<PortalOptions> portal,
-    IOptions<EmailOptions> emailOptions,
+    EmailAddresses addresses,
     ILogger<FinancialAssistanceController> log) : StaffApiController
 {
     public static readonly string[] ListColumns =
@@ -352,5 +352,5 @@ public sealed class FinancialAssistanceController(
         }
     }
 
-    private SchemeMailer Mailer() => new(db, email, templates, portal, emailOptions, log);
+    private SchemeMailer Mailer() => new(db, email, templates, portal, addresses, log);
 }

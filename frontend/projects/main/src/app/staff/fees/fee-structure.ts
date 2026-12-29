@@ -216,7 +216,7 @@ interface SharePreview {
             <button type="button" [class.active]="hhLevel() === l" [attr.aria-pressed]="hhLevel() === l" (click)="pickHhLevel(l)">{{ hhName(l) }}</button>
           }
         </div>
-        <span class="muted">{{ 'Silver and Gold have their own fee for each milestone.' | t: 'staff.feeStructure.hhLevel.note' }}</span>
+        <span class="muted">{{ 'Silver, Gold and ZED-X have their own fee for each milestone.' | t: 'staff.feeStructure.hhLevel.note' }}</span>
       </div>
     }
 

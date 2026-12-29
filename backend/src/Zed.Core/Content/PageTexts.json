@@ -78358,7 +78358,7 @@
     },
     {
       "key": "staff.feeStructure.hhLevel.note",
-      "standard": "Silver and Gold have their own fee for each milestone.",
+      "standard": "Silver, Gold and ZED-X have their own fee for each milestone.",
       "kind": "note",
       "portal": "staff",
       "page": "feeStructure",

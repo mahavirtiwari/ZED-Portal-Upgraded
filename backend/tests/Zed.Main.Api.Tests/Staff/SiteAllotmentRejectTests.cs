@@ -41,6 +41,9 @@ public sealed class SiteAllotmentRejectTests : IDisposable
     [Fact]
     public async Task Agency_rejects_a_waiting_unit_with_its_reason_and_the_zed_team_is_told()
     {
+        // 2026-12-29 (rule 24): copied to the Admin's address, not only to the server configuration's.
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ =>
+            [new Zed.Core.Data.PortalSettings.SettingRow(Zed.Core.Email.EmailAddresses.RegistrationCc, "office@zed.test")];
         var r = await (await SignIn("AGENCY1")).PostAsJsonAsync(Url, Body());
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var call = Assert.Single(Rejections());
@@ -57,6 +60,7 @@ public sealed class SiteAllotmentRejectTests : IDisposable
         var mail = Assert.Single(_host.Email.Sent);
         Assert.Contains("Rejection by Agency", mail.Subject);
         Assert.Contains("Outside our sector", mail.HtmlBody);
+        Assert.Equal(["office@zed.test"], mail.Cc!);
     }
 
     [Theory]

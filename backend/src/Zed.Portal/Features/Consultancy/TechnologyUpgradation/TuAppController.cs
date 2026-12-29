@@ -65,7 +65,7 @@ public sealed class TuAppController(
     IHtmlTemplateRenderer templates,
     IWebHostEnvironment env,
     IOptions<PortalOptions> portal,
-    IOptions<EmailOptions> emailOptions,
+    EmailAddresses addresses,
     IConfiguration config,
     AppTokens tokens,
     ILogger<TuAppController> log) : LegacyMobileController
@@ -252,7 +252,7 @@ public sealed class TuAppController(
         // As the web review: the MSME is told of the DFO's rejection.
         if (!approve.Value)
         {
-            var mailer = new SchemeMailer(db, email, templates, portal, emailOptions, log);
+            var mailer = new SchemeMailer(db, email, templates, portal, addresses, log);
             var d = await mailer.DetailsAsync(app.ZedId, app.Certification, ct);
             await mailer.SendAsync<ConsultancyTuRejectedEmail>(d?.Text("EmailId"),
                 $"Rejection of Application for Technology Upgradation – {app.ZedId}",
