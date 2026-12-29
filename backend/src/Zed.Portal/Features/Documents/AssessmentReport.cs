@@ -1,3 +1,4 @@
+using System.Globalization;
 using SkiaSharp;
 using Zed.Core.Data;
 
@@ -30,11 +31,12 @@ public static class AssessmentReport
     /// <param name="validityMonths">The level's validity (Administration → Certification Levels), stated in the disclaimer.</param>
     /// <param name="numbers">2026-12-03: the level's "Shown as" numbers (migration 0126); null = the codes.</param>
     public static byte[] Render(ResultSets sets, Assets assets, ReportPhotos photos, bool surveillance = false, int validityMonths = DocumentLevels.DefaultValidityMonths,
-        Zed.Core.Assessment.ParameterNumbers.Map? numbers = null) =>
-        Render(sets, AssessmentReportData.Parse(sets, surveillance, numbers), assets, photos, validityMonths);
+        Zed.Core.Assessment.ParameterNumbers.Map? numbers = null, IReadOnlyList<ReportPageProductDetails>? productDetails = null) =>
+        Render(sets, AssessmentReportData.Parse(sets, surveillance, numbers), assets, photos, validityMonths, productDetails);
 
     /// <summary>The PDF of <paramref name="data"/> (read from <paramref name="sets"/>, whose texts the fonts are subset to).</summary>
-    public static byte[] Render(ResultSets sets, AssessmentReportData data, Assets assets, ReportPhotos photos, int validityMonths = DocumentLevels.DefaultValidityMonths)
+    public static byte[] Render(ResultSets sets, AssessmentReportData data, Assets assets, ReportPhotos photos, int validityMonths = DocumentLevels.DefaultValidityMonths,
+        IReadOnlyList<ReportPageProductDetails>? productDetails = null)
     {
         var unit = data.Unit;
         var surveillance = data.Surveillance;
@@ -42,7 +44,8 @@ public static class AssessmentReport
 
         // Fonts are subset to the characters of the data (fixed texts are covered by FontSubsetter.BasicCharacters).
         var characters = Enumerable.Range(0, sets.Count).SelectMany(i => sets[i]).SelectMany(r => r.Values)
-            .OfType<string>().SelectMany(v => v);
+            .OfType<string>().SelectMany(v => v)
+            .Concat((productDetails ?? []).SelectMany(p => p.Rows.SelectMany(r => r.Label + r.Unit + r.Assessor).Concat(p.Name)));
         using var pdf = new ReportPdf(unit.ZedId + (surveillance ? "/SURVEILLANCE ASSESSMENT REPORT" : "/ASSESSMENT REPORT"), assets.Header, characters);
 
         Cover(pdf, assets, unit.Name, unit.Place, data.Latitude, data.Longitude);
@@ -99,10 +102,17 @@ public static class AssessmentReport
         pdf.Space(-8);
         pdf.Table(Products(data.Products, photos, "Conformance"));
 
+        // 2026-12-29 (migration 0303): the details of each product; a case paid before has the customers once for the unit.
+        var number = 3;
+        string Next() => (number++).ToString(CultureInfo.InvariantCulture);
         var rest = new TableSpec(0.45f, 2.2f, 3f);
-        rest.Row(Cell.Of("3"), Cell.Of("Key Domestic Customers"), Cell.Of(unit.Text("DomesticCustomers")));
-        rest.Row(Cell.Of("4"), Cell.Of("Key International Customers"), Cell.Of(unit.Text("InternationalCustomers")));
-        rest.Row(Cell.Of("5"), Cell.Of("Whether Raw Material is Imported?"), Cell.Of(unit.Text("RawMaterialImported")));
+        if (productDetails is not null) ProductDetails(pdf, productDetails);
+        else
+        {
+            rest.Row(Cell.Of(Next()), Cell.Of("Key Domestic Customers"), Cell.Of(unit.Text("DomesticCustomers")));
+            rest.Row(Cell.Of(Next()), Cell.Of("Key International Customers"), Cell.Of(unit.Text("InternationalCustomers")));
+        }
+        rest.Row(Cell.Of(Next()), Cell.Of("Whether Raw Material is Imported?"), Cell.Of(unit.Text("RawMaterialImported")));
         pdf.Space(-8);
         pdf.Table(rest);
         if (data.RawMaterials.Count > 0)
@@ -113,8 +123,8 @@ public static class AssessmentReport
             pdf.Table(raw);
         }
         var last = new TableSpec(0.45f, 2.2f, 3f);
-        last.Row(Cell.Of("6"), Cell.Of("Processed Outsourced, if any?"), Cell.Of(unit.Text("OutsourcedProcesses")));
-        last.Row(Cell.Of("7"), Cell.Of("Energy Source(s) Used"), Cell.Of(unit.Text("EnergySources")));
+        last.Row(Cell.Of(Next()), Cell.Of("Processed Outsourced, if any?"), Cell.Of(unit.Text("OutsourcedProcesses")));
+        last.Row(Cell.Of(Next()), Cell.Of("Energy Source(s) Used"), Cell.Of(unit.Text("EnergySources")));
         pdf.Space(-8);
         pdf.Table(last);
 
@@ -177,6 +187,25 @@ public static class AssessmentReport
         {
             canvas.DrawText(text, left + 50, y + font.Size, SKTextAlign.Left, font, paint);
             y += font.Spacing + 2;
+        }
+    }
+
+    /// <summary>A block per product: its details, the applicant's beside the assessor's when the assessor captured them.</summary>
+    private static void ProductDetails(ReportPdf pdf, IReadOnlyList<ReportPageProductDetails> products)
+    {
+        var both = products.Any(p => p.InVisit);
+        foreach (var p in products)
+        {
+            var table = both
+                ? new TableSpec(1.6f, 2f, 2f) { Header = [Cell.Of($"Product {p.No}: {p.Name}"), Cell.Of("Applicant"), Cell.Of("Assessor")], FontSize = 8 }
+                : new TableSpec(1.6f, 4f) { Header = [Cell.Of($"Product {p.No}: {p.Name}"), Cell.Of("Input")], FontSize = 8 };
+            foreach (var r in p.Rows)
+            {
+                if (both) table.Row(Cell.Of(r.Label), Cell.Of(p.InUnit ? r.Unit : "Not entered by the applicant"), Cell.Of(p.InVisit ? r.Assessor ?? "" : "Not captured at the site"));
+                else table.Row(Cell.Of(r.Label), Cell.Of(r.Unit));
+            }
+            pdf.Space(-8);
+            pdf.Table(table);
         }
     }
 

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { PRODUCT_BLOCKS } from '../case-overview/basic-compare.testing';
 import { basicRows, filtered } from './basic-info-rows';
 import { RemoteAssessmentPage } from './remote-assessment';
 import { BasicField, RemoteDetails } from './remote.api';
@@ -174,5 +175,18 @@ describe('Remote assessment Basic Info (2026-12-01, option A: one comparison tab
     expect(rows.map((r) => r.field.label)).toContain('Whether 3rd Party Financial Audits are conducted?');
     expect(rows.find((r) => r.field.key === 'auditsConducted')!.status).toBe('same');
     expect(filtered(rows, 'differs').map((r) => r.field.key)).toEqual(['monthlyManufacturingCapacityUnits']);
+  });
+});
+
+describe('Details of each product at a remote assessment (2026-12-29)', () => {
+  it('lists each detail under its product, to capture until the assessor answered it', () => {
+    const block = { ...PRODUCT_BLOCKS[1], da: { ...PRODUCT_BLOCKS[1].da!, id: 31 } };
+    const rows = basicRows({ ...details(), productDetails: { blocks: [block], fields: [] } });
+    const lines = rows.filter((r) => r.line);
+    expect(lines.map((r) => [r.field.label, r.line!.da, r.status, r.group])).toEqual([['Monthly manufacturing capacity', '2000 Number', 'capture', 'products']]);
+    expect(rows.indexOf(lines[0])).toBe(rows.findIndex((r) => r.field.key === 'productDetailsList') + 1);
+    expect(filtered(rows, 'capture')).toContain(lines[0]);
+    // A case paid before has no such rows.
+    expect(basicRows(details()).some((r) => r.line)).toBe(false);
   });
 });

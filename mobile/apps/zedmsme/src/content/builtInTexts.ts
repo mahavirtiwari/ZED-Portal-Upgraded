@@ -147,6 +147,34 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.basicInfo.bullet.remove": "Remove point",
   // Basic Information: points, box placeholder (MainAndSurveillance)
   "app.msme.basicInfo.bullet.placeholder": "Type or speak (up to 100 characters)",
+  // Basic Information: product page: title (MainAndSurveillance)
+  "app.msme.basicInfo.product.title": "Product {{Number}}",
+  // Basic Information: product page: product heading (MainAndSurveillance)
+  "app.msme.basicInfo.product.band": "Product",
+  // Basic Information: product page: customers heading (MainAndSurveillance)
+  "app.msme.basicInfo.product.customersBand": "Customers of this product",
+  // Basic Information: product page: capacity heading (MainAndSurveillance)
+  "app.msme.basicInfo.product.capacityBand": "Monthly capacity of this product",
+  // Basic Information: product page: save button (MainAndSurveillance)
+  "app.msme.basicInfo.product.save": "Save product",
+  // Basic Information: products: add button (MainAndSurveillance)
+  "app.msme.basicInfo.product.add": "Add product",
+  // Basic Information: products: pencil button (read aloud) (MainAndSurveillance)
+  "app.msme.basicInfo.product.edit": "Edit product",
+  // Basic Information: products: bin button (read aloud) (MainAndSurveillance)
+  "app.msme.basicInfo.product.delete": "Delete product",
+  // Basic Information: products: delete confirmation title (MainAndSurveillance)
+  "app.msme.basicInfo.product.deleteTitle": "Delete product",
+  // Basic Information: products: delete confirmation (MainAndSurveillance)
+  "app.msme.basicInfo.product.deleteMessage": "Delete this product?",
+  // Basic Information: products: product without a name (MainAndSurveillance)
+  "app.msme.basicInfo.product.unnamed": "Product without a name",
+  // Basic Information: products: details still missing in a product (MainAndSurveillance)
+  "app.msme.basicInfo.product.missing": "Please fill in: {{Details}}",
+  // Basic Information: product page: utilisation more than the capacity (MainAndSurveillance)
+  "app.msme.basicInfo.product.aboveCapacity": "The utilisation cannot be more than the capacity ({{Capacity}}).",
+  // Basic Information: product page: saved without a name (toast) (MainAndSurveillance)
+  "app.msme.basicInfo.product.nameFirst": "Please enter the name of the product.",
   // Handholding payment: Consultant Organisation question (milestone 1) (Main)
   "app.msme.handholding.payment.coQuestion": "Did any Consultant Organisation assist you?",
   // Handholding payment: disclaimer (Main)

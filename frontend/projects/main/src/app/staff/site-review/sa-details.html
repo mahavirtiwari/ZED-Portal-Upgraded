@@ -337,7 +337,7 @@
             <div class="alert alert-warning" role="alert">{{ 'The App Forms could not be loaded.' | t: 'staff.saDetails.basic.formsFailed' }}
               <button type="button" class="btn btn-link btn-sm" (click)="loadBasicInfo()">{{ 'Try again' | t: 'staff.saDetails.basic.formsRetry' }}</button></div>
           } @else if (basicInfo()) {
-            <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsAll()" [saCaptured]="saCaptured()" [marks]="basicMarks()">
+            <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsAll()" [saCaptured]="saCaptured()" [marks]="basicMarks()" [products]="productBlocks()">
               <ng-template zedBasicCell="siteExteriorPhotos" side="da">
                 <div class="zb-pics">
                   @for (p of d.daSiteExterior; track $index) {
@@ -371,6 +371,24 @@
               </ng-template>
               <ng-template zedBasicCell="productDetailsList" side="da" let-row><ng-container [ngTemplateOutlet]="saProducts" [ngTemplateOutletContext]="{ $implicit: row, side: 'da' }" /></ng-template>
               <ng-template zedBasicCell="productDetailsList" side="sa" let-row><ng-container [ngTemplateOutlet]="saProducts" [ngTemplateOutletContext]="{ $implicit: row, side: 'sa' }" /></ng-template>
+              <ng-template zedProductPart="photos" side="da" let-b>
+                @if (blockProduct(b, 'da'); as p) {
+                  <div class="zb-pics">
+                    <ng-container [ngTemplateOutlet]="saProductShot" [ngTemplateOutletContext]="{ $implicit: p, side: 'da', kind: 'photo' }" />
+                    <ng-container [ngTemplateOutlet]="saProductShot" [ngTemplateOutletContext]="{ $implicit: p, side: 'da', kind: 'description' }" />
+                  </div>
+                }
+              </ng-template>
+              <ng-template zedProductPart="check" side="da" let-b><ng-container [ngTemplateOutlet]="saProductCheck" [ngTemplateOutletContext]="{ $implicit: b, side: 'da' }" /></ng-template>
+              <ng-template zedProductPart="photos" side="sa" let-b>
+                @if (blockProduct(b, 'sa'); as p) {
+                  <div class="zb-pics">
+                    <ng-container [ngTemplateOutlet]="saProductShot" [ngTemplateOutletContext]="{ $implicit: p, side: 'sa', kind: 'photo' }" />
+                    <ng-container [ngTemplateOutlet]="saProductShot" [ngTemplateOutletContext]="{ $implicit: p, side: 'sa', kind: 'description' }" />
+                  </div>
+                }
+              </ng-template>
+              <ng-template zedProductPart="check" side="sa" let-b><ng-container [ngTemplateOutlet]="saProductCheck" [ngTemplateOutletContext]="{ $implicit: b, side: 'sa' }" /></ng-template>
               <!-- 2026-12-03 ("One page"): the site answers the lead assessor can change, with Edit / Capture in their cell. -->
               @for (f of editFields(); track f.key) {
                 <ng-template [zedBasicCell]="f.key" side="sa" let-row>
@@ -382,6 +400,54 @@
               }
             </zed-basic-compare>
           }
+          <!-- One picture of a product on one side: of the product, or of its label / description. -->
+          <ng-template #saProductShot let-p let-side="side" let-kind="kind">
+            @if (kind === 'photo') {
+              @if (side === 'da') {
+                @if (p.photoUrl) { <button type="button" class="zb-shot" data-shot (click)="openImage(p.photoUrl)"><img [src]="p.photoUrl" [alt]="'Product' | t: 'staff.saDetails.basic.product.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: null }" /></button> }
+                @else { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
+              } @else {
+                <ng-container [ngTemplateOutlet]="saProductFiles" [ngTemplateOutletContext]="{ $implicit: p.photos, alt: ('Product' | t: 'staff.saDetails.basic.product.alt'), kind: 'photo' }" />
+              }
+            } @else {
+              @if (side === 'da') {
+                @if (p.descriptionKind === 'pdf') {
+                  <a class="zb-file" [class.zb-file-gone]="missingFiles().has(p.descriptionUrl ?? '')" [href]="p.descriptionUrl" target="_blank" rel="noopener" (click)="openFile($event, p.descriptionUrl)"><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.saDetails.basic.productDescription.link' }}
+                    @if (missingFiles().has(p.descriptionUrl ?? '')) { <small class="zb-gone" data-file-missing>{{ 'File not received' | t: 'staff.saDetails.basic.fileNotReceived' }}</small> }</a>
+                } @else if (p.descriptionKind === 'image') {
+                  <button type="button" class="zb-shot" data-shot (click)="openImage(p.descriptionUrl)"><img [src]="p.descriptionUrl" [alt]="'Product description' | t: 'staff.saDetails.basic.productDescription.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: null }" /></button>
+                } @else { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
+              } @else {
+                <ng-container [ngTemplateOutlet]="saProductFiles" [ngTemplateOutletContext]="{ $implicit: p.descriptionPhotos ?? [], alt: ('Product description' | t: 'staff.saDetails.basic.productDescription.alt'), kind: 'description' }" />
+              }
+            }
+          </ng-template>
+          <!-- 2026-12-29 (approved design): a product's check in its own block: the desktop assessor's verdict, or the site assessor's. -->
+          <ng-template #saProductCheck let-b let-side="side">
+            @let own = blockProduct(b, side);
+            @let p = side === 'sa' ? (blockProduct(b, 'da') ?? own) : own;
+            @if (!p || (side === 'sa' && !saCaptured())) {
+              <span class="zb-muted">—</span>
+            } @else {
+              @let verdict = side === 'da' ? p.isVerified : p.isSaVerified;
+              <div class="zb-line" [attr.data-block-check]="side">
+                @if (verdict) { <span class="uv-chip" [class.good]="verdict === 'Yes'" [class.bad]="verdict === 'No'">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: verdict } }}</span> }
+                @else { <span class="zb-muted">{{ side === 'da' ? '—' : ('Not checked at site yet' | t: 'staff.saDetails.basic.notPhotographed.notChecked') }}</span> }
+                @if (verdict || (side === 'da' ? p.assessorRemarks : p.saAssessorRemarks)) { <p>{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: (side === 'da' ? p.assessorRemarks : p.saAssessorRemarks) || '—' } }}</p> }
+                <!-- Not for a product only the ZED SA app has (source 'sa'): the API's product remarks are the declared products'. -->
+                @if (side === 'sa' && canAssess() && p.source === 'da') {
+                  <button type="button" class="btn btn-dark btn-sm sa-validate-product" [disabled]="sa()?.busy()"
+                    (click)="sa()?.openValidate('product', p.id, p.productName ?? '', p.isSaVerified, p.saAssessorRemarks)">{{ p.isSaVerified ? ('Edit' | t: 'staff.saDetails.assessor.editButton') : ('Validate' | t: 'staff.saDetails.assessor.validateButton') }}</button>
+                }
+                @if (side === 'sa' && canAssess() && b.sa?.source === 'sa') {
+                  <button type="button" class="btn btn-outline-primary btn-sm sa-edit-product" [disabled]="sa()?.busy()" (click)="sa()?.openProductDetails(b)">{{ 'Edit details' | t: 'staff.basicCompare.products.editButton' }}</button>
+                }
+                @if (side === 'sa' && review().editRemarks && p.source === 'da' && (p.photos.length || p.isSaVerified)) {
+                  <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p.id, p.saAssessorRemarks)" />
+                }
+              </div>
+            }
+          </ng-template>
           <!-- The products of one side: the app's columns, then the verdict and remarks of each product. -->
           <!-- 2026-12-11 (the user, approved design v4): the Site column lists only the products captured during the onsite assessment;
                both lists under a caption, with the same columns, so the two tables line up; each photo carries where it was taken. -->
@@ -405,26 +471,8 @@
                                 @switch (c.key) {
                                   @case ('productName') { <b>{{ p.productName || '—' }}</b> }
                                   @case ('exported') { @if (p.exported) { <span class="zb-chip" [class.ok]="p.exported === 'Yes'">{{ p.exported }}</span> } @else { — } }
-                                  @case ('productPhoto') {
-                                    @if (side === 'da') {
-                                      @if (p.photoUrl) { <button type="button" class="zb-shot" data-shot (click)="openImage(p.photoUrl)"><img [src]="p.photoUrl" [alt]="'Product' | t: 'staff.saDetails.basic.product.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: null }" /></button> }
-                                      @else { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
-                                    } @else {
-                                      <ng-container [ngTemplateOutlet]="saProductFiles" [ngTemplateOutletContext]="{ $implicit: p.photos, alt: ('Product' | t: 'staff.saDetails.basic.product.alt'), kind: 'photo' }" />
-                                    }
-                                  }
-                                  @case ('productDescriptionPhoto') {
-                                    @if (side === 'da') {
-                                      @if (p.descriptionKind === 'pdf') {
-                                        <a class="zb-file" [class.zb-file-gone]="missingFiles().has(p.descriptionUrl ?? '')" [href]="p.descriptionUrl" target="_blank" rel="noopener" (click)="openFile($event, p.descriptionUrl)"><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.saDetails.basic.productDescription.link' }}
-                                          @if (missingFiles().has(p.descriptionUrl ?? '')) { <small class="zb-gone" data-file-missing>{{ 'File not received' | t: 'staff.saDetails.basic.fileNotReceived' }}</small> }</a>
-                                      } @else if (p.descriptionKind === 'image') {
-                                        <button type="button" class="zb-shot" data-shot (click)="openImage(p.descriptionUrl)"><img [src]="p.descriptionUrl" [alt]="'Product description' | t: 'staff.saDetails.basic.productDescription.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: null }" /></button>
-                                      } @else { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
-                                    } @else {
-                                      <ng-container [ngTemplateOutlet]="saProductFiles" [ngTemplateOutletContext]="{ $implicit: p.descriptionPhotos ?? [], alt: ('Product description' | t: 'staff.saDetails.basic.productDescription.alt'), kind: 'description' }" />
-                                    }
-                                  }
+                                  @case ('productPhoto') { <ng-container [ngTemplateOutlet]="saProductShot" [ngTemplateOutletContext]="{ $implicit: p, side, kind: 'photo' }" /> }
+                                  @case ('productDescriptionPhoto') { <ng-container [ngTemplateOutlet]="saProductShot" [ngTemplateOutletContext]="{ $implicit: p, side, kind: 'description' }" /> }
                                 }
                               </td>
                             }

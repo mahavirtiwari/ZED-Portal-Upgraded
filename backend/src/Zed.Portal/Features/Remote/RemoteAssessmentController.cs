@@ -279,6 +279,9 @@ public sealed partial class RemoteAssessmentController(
         /// <summary>2026-12-01: the Basic Info tab's rows, as Admin → App Forms sets the unit's form (<see cref="BasicFieldsOf"/>).</summary>
         public IReadOnlyList<BasicField> BasicFields { get; init; } = [];
 
+        /// <summary>2026-12-29 (migration 0303): the details of each product; null on a case paid before (its form asks them once).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ProductDetailsView? ProductDetails { get; init; }
+
         /// <summary>
         /// 2026-12-04: for the lead assessor who may change the case, the version of each answer row of every round ("R{id}",
         /// "C{id}", "P{id}", "E{id}"; <see cref="AnswerVersions"/>; the NC round rows of the site details too), sent back with a save.
@@ -438,6 +441,7 @@ public sealed partial class RemoteAssessmentController(
             SiteTourSections = siteTourGroups,
             BasicFields = await BasicFieldsAsync(zedId, level!, sa[12].Count > 0, sa[0].Count > 0 || daPhotos.Any(p => p.Text("PhotoType") == "SiteExteriorPhotos"),
                 products.Count > 0, ct),
+            ProductDetails = await ProductDetailsAsync(zedId, level!, record!, ct),
             Nc = InNcRound(record!) ? new NcReview(record!.NcCount!.Value, record.CurrentNcStatus == 2) : null,
             ValidityMonths = settings?.ValidityMonths ?? Documents.DocumentLevels.DefaultValidityMonths,
             SurveillanceCount = settings?.Schedule.Count ?? CertLevels.SurveillanceSchedule.Default.Count,
@@ -1610,6 +1614,8 @@ public sealed partial class RemoteAssessmentController(
         var row = sets[0].FirstOrDefault();
         var allowed = row is not null && row.Text("AllowFinalSubmit") == "1";
         var message = row?.Text("ErrorMessage") is { Length: > 0 } m ? m : null;
+        // 2026-12-29 (migration 0303): the details of each product, on a case whose form asks them.
+        if (allowed && await ProductDetailsMissingAsync(zedId, level, record, ct) is { } details) (allowed, message) = (false, details);
         // 2026-11-14 (Onsite surveillance): an onsite visit has no meeting recording (the page offers none), but the
         // surveillance procedure asks for one before its last checks; for a visit those last checks are made here instead.
         if (!allowed && MeetingMode && record.OnsiteVisit && message == RecordingLinkMissing)

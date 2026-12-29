@@ -1327,6 +1327,30 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.basicInfo.bullet.remove": "Remove point",
   // Basic Info: points, box placeholder (Main)
   "app.assessor.basicInfo.bullet.placeholder": "Type or speak (up to 100 characters)",
+  // Basic Info: product page: title (Main)
+  "app.assessor.basicInfo.product.title": "Product {{Number}}",
+  // Basic Info: product page: product heading (Main)
+  "app.assessor.basicInfo.product.band": "Product",
+  // Basic Info: product page: customers heading (Main)
+  "app.assessor.basicInfo.product.customersBand": "Customers of this product",
+  // Basic Info: product page: capacity heading (Main)
+  "app.assessor.basicInfo.product.capacityBand": "Monthly capacity of this product",
+  // Basic Info: products: pencil button (read aloud) (Main)
+  "app.assessor.basicInfo.product.edit": "Edit product",
+  // Basic Info: products: bin button (read aloud) (Main)
+  "app.assessor.basicInfo.product.delete": "Delete product",
+  // Basic Info: products: delete confirmation title (Main)
+  "app.assessor.basicInfo.product.deleteTitle": "Delete product",
+  // Basic Info: products: delete confirmation (Main)
+  "app.assessor.basicInfo.product.deleteMessage": "Delete this product?",
+  // Basic Info: products: product without a name (Main)
+  "app.assessor.basicInfo.product.unnamed": "Product without a name",
+  // Basic Info: products: details still missing in a product (Main)
+  "app.assessor.basicInfo.product.missing": "Please fill in: {{Details}}",
+  // Basic Info: product page: utilisation more than the capacity (Main)
+  "app.assessor.basicInfo.product.aboveCapacity": "The utilisation cannot be more than the capacity ({{Capacity}}).",
+  // Basic Info: product page: saved without a name (toast) (Main)
+  "app.assessor.basicInfo.product.nameFirst": "Please enter the name of the product.",
   // Basic Info: products, entry without a name (Main)
   "app.assessor.basicInfo.productFallback": "ProductDetails",
   // Basic Info: raw materials, entry without a name (Main)

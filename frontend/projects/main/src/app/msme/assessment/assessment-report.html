@@ -118,6 +118,7 @@
                                   <h4 class="bi-head"><span class="bi-ic bi-blue"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'audit' }" /></span>{{ 'Whether 3rd Party Financial Audits are conducted?' | t: 'msme.assessment.basic.auditsLabel' }}</h4>
                                   <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: answers()['AuditsConducted'] }" /></div>
                                 </section>
+                                @if (!b.productDetails) {
                                 <section class="bi-card" data-field="domestic">
                                   <h4 class="bi-head"><span class="bi-ic bi-blue"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'domestic' }" /></span>{{ 'Key Domestic Customers' | t: 'msme.assessment.basic.domesticLabel' }}</h4>
                                   <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: answers()['DomesticCustomers'] }" /></div>
@@ -126,6 +127,7 @@
                                   <h4 class="bi-head"><span class="bi-ic bi-blue"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'globe' }" /></span>{{ 'Key International Customers' | t: 'msme.assessment.basic.internationalLabel' }}</h4>
                                   <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: answers()['InternationalCustomers'] }" /></div>
                                 </section>
+                                }
                               </div>
 
                               <div class="bi-grid bi-g2">
@@ -174,6 +176,7 @@
                                   <h4 class="bi-head"><span class="bi-ic bi-purple"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'energy' }" /></span>{{ 'Energy Source(s) Used' | t: 'msme.assessment.basic.energyLabel' }}</h4>
                                   <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: answers()['EnergySources'] }" /></div>
                                 </section>
+                                @if (!b.productDetails) {
                                 <section class="bi-card" data-field="capacity">
                                   <h4 class="bi-head"><span class="bi-ic bi-purple"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'capacity' }" /></span>{{ 'monthly Manufacturing Capacity' | t: 'msme.assessment.basic.capacityLabel' }}</h4>
                                   <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: joined(answers()['ManufacturingCapacityValue'], answers()['ManufacturingCapacityUnits']) }" /></div>
@@ -182,6 +185,7 @@
                                   <h4 class="bi-head"><span class="bi-ic bi-purple"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'utilization' }" /></span>{{ 'Monthly Utilization' | t: 'msme.assessment.basic.utilizationLabel' }}</h4>
                                   <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: joined(answers()['MonthlyUtilizationValue'], answers()['MonthlyUtilizationUnits']) }" /></div>
                                 </section>
+                                }
                               </div>
                               @if (extraOthers().length) {
                                 <div class="bi-grid bi-g3">
@@ -495,6 +499,13 @@
             <h4 class="bi-head">{{ 'Weather Exported' | t: 'msme.assessment.product.exportedLabel' }}</h4>
             <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: p['Exported'] }" /></div>
           </section>
+          <!-- 2026-12-29: the product's customers, capacity and utilisation, on an application whose form asks them of each product. -->
+          @for (l of productLines(p); track l.key) {
+            <section class="bi-card" [attr.data-detail]="l.key">
+              <h4 class="bi-head">{{ l.label }}</h4>
+              <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: l.da }" /></div>
+            </section>
+          }
           <div class="bi-grid bi-g2">
             <section class="bi-card">
               <h4 class="bi-head">{{ 'Product Photos' | t: 'msme.assessment.product.photosLabel' }}</h4>

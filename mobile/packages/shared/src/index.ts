@@ -39,6 +39,7 @@ export * from './branding/AppBrandingContext';
 export * from './forms/appForms';
 export * from './forms/basicInfoForm';
 export * from './forms/basicInfoPoints';
+export * from './forms/productDetails';
 
 // Forms, UI, navigation
 export * from './forms/validation';
@@ -54,6 +55,7 @@ export * from './ui/components/VoiceInput';
 export * from './speech/dictation';
 export * from './speech/hindiRoman';
 export * from './ui/components/PhotosField';
+export * from './ui/components/ProductList';
 export * from './ui/components/HtmlText';
 export * from './ui/components/CustomFormField';
 export * from './ui/components/RowsFormField';

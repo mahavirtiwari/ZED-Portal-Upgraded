@@ -62,6 +62,17 @@
                 <div class="field-row" [attr.data-field]="f.key">
                   @if (f.type === 'rows') {
                     <span class="field-label">{{ f.label }} @if (f.required) { <span class="req">*</span> }</span>
+                    @if (asCards(f)) {
+                      @for (r of rows(f.key); track $index; let i = $index) {
+                        <div class="row-card" [attr.data-card]="i + 1">
+                          @for (c of cardColumns(f, r); track c.key) {
+                            <label [attr.for]="f.key + '-' + i + '-' + c.key">{{ c.label }} @if (c.required) { <span class="req">*</span> }</label>
+                            <zed-entry-field [field]="c" [inputId]="f.key + '-' + i + '-' + c.key" [disabled]="!editable() || busy()" [value]="r[c.key] ?? null" (valueChange)="setCell(f.key, i, c.key, $event)" />
+                          }
+                          @if (editable()) { <button type="button" class="btn btn-link btn-sm text-danger" (click)="removeRow(f.key, i)">{{ 'Remove' | t: 'msme.entry.field.removeButton' }}</button> }
+                        </div>
+                      }
+                    } @else {
                     <div class="table-responsive">
                       <table class="table table-bordered rows-table">
                         <thead>
@@ -89,6 +100,7 @@
                         </tbody>
                       </table>
                     </div>
+                    }
                     @if (editable() && rows(f.key).length < maxRows) {
                       <button type="button" class="btn btn-outline-primary btn-sm" (click)="addRow(f)">{{ '+ Add' | t: 'msme.entry.rows.addButton' }}</button>
                     }

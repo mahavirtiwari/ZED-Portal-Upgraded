@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { ProductBlock } from '../../staff/case-overview/product-blocks';
 import { splitCertification } from '../shared/levels';
 
 /** Rows keep the procedure's column names (SectionCode, EvidenceName, ...); file columns hold api URLs. */
@@ -23,6 +24,8 @@ export interface AssessmentReport {
   /** PhotoType (Selfie, SiteExteriorPhotos, ProductPhotos, ...), TimeStamp, CreatedDate, AssessorRemarks, FileUrl. */
   photos: Row[];
   esgCheckList: Row[];
+  /** 2026-12-29: the products with the details of each; null on an application paid before (asked once for the unit). */
+  productDetails?: ProductBlock[] | null;
 }
 
 /** One SP_ASSESSMENT_DA_DETAILS_NC round (NC1 ... NC5). */

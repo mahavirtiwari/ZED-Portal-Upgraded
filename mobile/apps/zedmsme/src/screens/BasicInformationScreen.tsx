@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
+  caseFormKey,
   CustomFormField,
   DATA_ERROR,
   htmlToPlain,
@@ -8,11 +9,14 @@ import {
   isNetworkAvailable,
   isNetworkError,
   isSuccess,
+  isProductWise,
   isUnitValuePair,
   MultiRow,
   pairTitle,
   PhotosField,
   plainFieldLabel,
+  productColumns,
+  ProductList,
   REQUIRED,
   RowsFormField,
   ScreenFrame,
@@ -28,7 +32,7 @@ import countries from '../assets/countries.json';
 import { useMsme } from '../app/context';
 import type { MsmeApp } from '../app/MsmeApp';
 import { BI, BulletList, CheckChips, Labelled, NumberBox, QuestionCard, SectionBand, Select, useBasicInfoText, YesNoButtons, type Base } from '../components/BasicInfoCards';
-import { useScreenCapture } from '../components/capture';
+import { randomUuid, useScreenCapture } from '../components/capture';
 import { basicInfoValue, CAPACITY_UNITS, ENERGY_SOURCES, isShown, MSME_BASIC_INFO, stampFormAnswers, validateBasicInformation } from '../forms';
 import {
   certificationDetailsOf,
@@ -43,6 +47,7 @@ import {
 } from '../models';
 import { queueBasicInfo, syncNow } from '../sync/queue';
 import { submitBasicInformation } from '../sync/submissions';
+import { useProductNote, type ProductScreenParams } from './ProductScreen';
 import { ProductDialog, RawMaterialDialog } from './RowInfoDialog';
 
 export { CAPACITY_UNITS, ENERGY_SOURCES };
@@ -50,12 +55,12 @@ export { CAPACITY_UNITS, ENERGY_SOURCES };
 const countryNames = () => (countries as Array<{ name?: string }>).map(c => c.name ?? '').filter(Boolean);
 
 /** The Basic Information form in use (the server's, kept for offline use, else the app's own); re-renders on change. */
-function useBasicInfoForm(app: MsmeApp): FormDefinition {
+function useBasicInfoForm(app: MsmeApp, key: string): FormDefinition {
   useSyncExternalStore(
     l => app.forms.subscribe(l),
     () => app.forms.getRevision(),
   );
-  return app.forms.get(MSME_BASIC_INFO);
+  return app.forms.get(key);
 }
 
 /**
@@ -80,10 +85,24 @@ export function BasicInformationScreen() {
       ? (nav.pop(), ui.toast(updatedText ? htmlToPlain(updatedText.html) : 'Basic Information updated.', { long: true }))
       : nav.replace('EsgChecklist', { certificationType: type });
   const capturer = useScreenCapture('toast');
-  const def = useBasicInfoForm(app);
+  // 2026-12-29: the form as this application was paid with it: the details of each product on a new one, the form before it on others.
+  const formKey = caseFormKey(MSME_BASIC_INFO, app.loginId, type);
+  const refreshForm = () => app.forms.refresh(formKey, () => app.api.getFormDefinition(MSME_BASIC_INFO, app.loginId ? { zedId: app.loginId, certificationType: type } : undefined));
+  const def = useBasicInfoForm(app, formKey);
+  const productNote = useProductNote(productColumns(def));
   // 2026-12-20: the unit and value question's two boxes (Admin → Texts).
   const valueLabel = useBasicInfoText('value', 'Value');
   const unitLabel = useBasicInfoText('unit', 'Unit');
+  const productTexts = {
+    add: useBasicInfoText('product.add', 'Add product'),
+    edit: useBasicInfoText('product.edit', 'Edit product'),
+    delete: useBasicInfoText('product.delete', 'Delete product'),
+    deleteTitle: useBasicInfoText('product.deleteTitle', 'Delete product'),
+    deleteMessage: useBasicInfoText('product.deleteMessage', 'Delete this product?'),
+    yes: useBasicInfoText('yes', 'Yes'),
+    no: useBasicInfoText('no', 'No'),
+    unnamed: useBasicInfoText('product.unnamed', 'Product without a name'),
+  };
 
   // The details' basic information is created on first visit and edited in place, as before.
   const info: BasicInformation | null = useMemo(() => {
@@ -101,10 +120,20 @@ export function BasicInformationScreen() {
 
   // A newer definition is asked for when the screen opens online (the kept one is shown meanwhile).
   useEffect(() => {
-    isNetworkAvailable()
-      .then(online => (online ? app.forms.refresh(MSME_BASIC_INFO, () => app.api.getFormDefinition(MSME_BASIC_INFO)) : false))
-      .catch(() => undefined);
-  }, [app]);
+    (async () => {
+      if (!app.forms.isFromServer(formKey)) await app.forms.load([formKey]);
+      if (!(await isNetworkAvailable())) return;
+      // The first time, the unit waits for its own form, so that nothing is typed into another one.
+      const first = !app.forms.isFromServer(formKey);
+      if (first) ui.showLoading();
+      try {
+        await refreshForm();
+      } finally {
+        if (first) ui.hideLoading();
+      }
+    })().catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app, formKey]);
 
   useEffect(
     () => () => {
@@ -174,7 +203,7 @@ export function BasicInformationScreen() {
       } else if (r.errorMessage) {
         ui.toast(r.errorMessage, { long: true });
         // The Admin changed the form since it was loaded: the new one is shown to be filled in again.
-        if (isFormChangedRefusal(r.errorMessage)) await app.forms.refresh(MSME_BASIC_INFO, () => app.api.getFormDefinition(MSME_BASIC_INFO));
+        if (isFormChangedRefusal(r.errorMessage)) await refreshForm();
       }
     } else {
       // Offline: as before the checklist opens; new, the basic information is queued for when the network returns.
@@ -215,6 +244,19 @@ export function BasicInformationScreen() {
     />
   );
   const optionsOf = (f: FormField) => (f.options?.length ? f.options : f.optionsSource === 'countries' ? countryNames() : []);
+
+  /** 2026-12-29: a product on its own page; an existing one is replaced in place, a new one is added at the end. */
+  const openProduct = (row: ProductDetails | null) => {
+    const list = info.productDetailsList;
+    const params: ProductScreenParams = {
+      number: row ? list.findIndex(p => p.id === row.id) + 1 : list.length + 1,
+      product: row ?? { id: randomUuid() },
+      columns: productColumns(def),
+      onSubmit: p =>
+        change(b => (b.productDetailsList = b.productDetailsList.some(x => x.id === p.id) ? b.productDetailsList.map(x => (x.id === p.id ? p : x)) : [...b.productDetailsList, p]), 'productDetailsList', true),
+    };
+    nav.push('ProductDetails', params);
+  };
 
   /** One question in its card: the number chip, the label (red * when required), the help and the control. */
   const renderField = (f: FormField, number: number) => {
@@ -300,6 +342,20 @@ export function BasicInformationScreen() {
           />
         );
       case 'productDetailsList':
+        if (isProductWise(def))
+          return (
+            <Labelled {...wrapped}>
+              <ProductList
+                rows={info.productDetailsList}
+                noteOf={productNote}
+                onAdd={() => openProduct(null)}
+                onEdit={openProduct}
+                onDelete={row => change(b => (b.productDetailsList = b.productDetailsList.filter(p => p.id !== row.id)), f.key, true)}
+                look={PRODUCT_LOOK}
+                texts={productTexts}
+              />
+            </Labelled>
+          );
         return (
           <Labelled {...base}>
             <MultiRow
@@ -409,6 +465,7 @@ export function BasicInformationScreen() {
   // The visible questions by section in the form's order, numbered 1, 2, … without gaps; a unit drop-down followed by its value is one card.
   const answeredOf = (f: FormField) => {
     const v = f.custom ? info.customAnswers?.[f.key] : f.key === 'monthlyUtilizationUnits' ? unitValue(f) : basicInfoValue(info, f);
+    if (f.key === 'productDetailsList' && isProductWise(def)) return info.productDetailsList.length > 0 && info.productDetailsList.every(p => productNote(p) == null);
     return Array.isArray(v) ? v.length > 0 : v != null && String(v).trim() !== '';
   };
   const groups = [
@@ -484,6 +541,9 @@ export function BasicInformationScreen() {
     </ScreenFrame>
   );
 }
+
+/** The product list in this app's colours. */
+const PRODUCT_LOOK = { button: BI.chipText, edit: BI.chipText, editBackground: BI.chip, text: BI.text, border: BI.border };
 
 const asText = (v: unknown) => (v == null ? '' : Array.isArray(v) ? v.join(', ') : String(v));
 const asList = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typeof v === 'string' && v ? v.split(', ') : []);

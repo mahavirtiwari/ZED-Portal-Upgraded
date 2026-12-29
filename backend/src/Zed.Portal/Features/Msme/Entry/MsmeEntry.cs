@@ -114,7 +114,12 @@ public static class MsmeEntry
 
 public sealed record EntryFile(string Id, string Url, bool IsPdf);
 
-public sealed record EntryProduct(string? ProductName, string? Exported, EntryFile? ProductPhoto, EntryFile? ProductDescriptionPhoto);
+public sealed record EntryProduct(string? ProductName, string? Exported, EntryFile? ProductPhoto, EntryFile? ProductDescriptionPhoto)
+{
+    /// <summary>2026-12-29 (migration 0303): the product's customers, capacity and utilisation by column key, on a form that asks them.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, string>? Details { get; init; }
+}
 
 public sealed record EntryRawMaterial(string? RawMaterialName, string? RawMaterialPercentage, string? CountryName);
 

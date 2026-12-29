@@ -89,7 +89,11 @@ public sealed class AppFormValuesController(ISqlExecutor db, AppForms forms, Por
         public IReadOnlyList<string>? PhotoUrls { get; init; }
     }
 
-    public sealed record BasicInfo(IReadOnlyList<BasicForm> Forms, IReadOnlyDictionary<string, IReadOnlyDictionary<string, BasicValue>> Values);
+    public sealed record BasicInfo(IReadOnlyList<BasicForm> Forms, IReadOnlyDictionary<string, IReadOnlyDictionary<string, BasicValue>> Values)
+    {
+        /// <summary>2026-12-29 (migration 0303): the products with the details of each; null on a case paid before (asked once for the unit).</summary>
+        public IReadOnlyList<ProductBlock>? Products { get; init; }
+    }
 
     /// <summary>
     /// 2026-12-02 (the user approved the Basic information tab built from App Forms, the desktop and site answers side by
@@ -109,9 +113,11 @@ public sealed class AppFormValuesController(ISqlExecutor db, AppForms forms, Por
         var rows = await forms.Store.ValuesAsync(zedId, level, ct);
         var result = new List<BasicForm>();
         var values = new Dictionary<string, IReadOnlyDictionary<string, BasicValue>>(StringComparer.OrdinalIgnoreCase);
+        var both = new Dictionary<string, EffectiveAppForm>(StringComparer.OrdinalIgnoreCase);
         foreach (var key in new[] { AppFormCatalogue.MsmeBasicInfo, AppFormCatalogue.AssessorBasicInfo })
         {
             if (await forms.GetAsync(host.System, key, ct, unit) is not { } form) continue;
+            both[key] = form;
             static BasicField Field(AppField f) => new(f.Key, f.Label, f.Type, f.Custom, f.When,
                 f.Columns?.Where(c => c.Active).Select(Field).ToList());
             result.Add(new BasicForm(form.Spec.Key, form.Spec.Name, form.Spec.App, form.Spec.Sections.FirstOrDefault()?.Label ?? form.Spec.Name,
@@ -133,7 +139,10 @@ public sealed class AppFormValuesController(ISqlExecutor db, AppForms forms, Por
             }
             values[key] = answers;
         }
-        return new BasicInfo(result, values);
+        return new BasicInfo(result, values)
+        {
+            Products = await ProductBlocks.ReadAsync(db, both.GetValueOrDefault(AppFormCatalogue.MsmeBasicInfo), both.GetValueOrDefault(AppFormCatalogue.AssessorBasicInfo), zedId, level, ct),
+        };
     }
 
     /// <summary>

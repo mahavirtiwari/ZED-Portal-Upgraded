@@ -42,6 +42,8 @@ export type FormDefinition = {
   /** 2026-12-23: help: the Admin's note for the section; custom: a section the Admin added. */
   sections: Array<{ key: string; label: string; help?: string | null; custom?: boolean }>;
   fields: FormField[];
+  /** 2026-12-29: the customers, capacity and utilisation are asked of each product (productDetails.ts), not once for the unit. */
+  productWise?: boolean;
   version: string;
   updatedOn?: string | null;
 };
@@ -91,6 +93,15 @@ export function isFieldShown(field: FormField, valueOf: (key: string) => unknown
     return Array.isArray(rows) && rows.some(r => sameAnswer(valueAtPath(r, column), w.equals));
   }
   return sameAnswer(valueOf(w.field), w.equals);
+}
+
+/**
+ * A column of a repeating entry: its `when` (`rows/column`) looks at the same entry, e.g. the international customers only of a
+ * product that is exported.
+ */
+export function isColumnAsked(column: FormField, row: unknown): boolean {
+  const w = column.when;
+  return !w || sameAnswer(valueAtPath(row, w.field.substring(w.field.indexOf('/') + 1)), w.equals);
 }
 
 const WHOLE = /^-?\d{1,18}$/;
@@ -157,7 +168,7 @@ export function validateForm(def: FormDefinition, valueOf: (field: FormField) =>
         errors.set(f.key, `${f.label}: at most ${f.maxItems}.`);
         continue;
       }
-      const missing = (f.columns ?? []).find(c => c.required && rows.some(r => !isAnswered(valueAtPath(r, c.key))));
+      const missing = (f.columns ?? []).find(c => c.required && rows.some(r => isColumnAsked(c, r) && !isAnswered(valueAtPath(r, c.key))));
       if (missing) {
         errors.set(f.key, `Please fill in ${missing.label} for every entry of ${f.label}.`);
         continue;

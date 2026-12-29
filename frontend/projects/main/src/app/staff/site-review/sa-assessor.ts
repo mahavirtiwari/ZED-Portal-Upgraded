@@ -8,6 +8,8 @@ import { TextPipe, t } from '../../content/page-text';
 import { text } from '../assessment/assessment-shared';
 import { Checkpoint, CheckpointDialog, CheckpointSaveRequest, checkpointsOf, withSiteApp } from '../assessment/checkpoint-dialog';
 import { CheckpointAnswerSave } from '../assessment/cp-answer';
+import { ProductBlock } from '../case-overview/product-blocks';
+import { ProductDetailsDialog } from '../case-overview/product-details-dialog';
 import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
 import { isMulti, items, shown } from '../remote/basic-info-rows';
 import { BasicField, FinalSubmitCheck, RemoteApi, RemoteDetails, Row, appConformanceNo } from '../remote/remote.api';
@@ -31,11 +33,16 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-sa-assessor',
-  imports: [FormsModule, CheckpointDialog, SubmitChecklist, ContentTextComponent, TextPipe, SubmitSummaryPanel],
+  imports: [FormsModule, ProductDetailsDialog, CheckpointDialog, SubmitChecklist, ContentTextComponent, TextPipe, SubmitSummaryPanel],
   template: `
     @if (checkpointEdit(); as e) {
       <zed-checkpoint-dialog [title]="e.title" [checkpoints]="e.checkpoints" stage="Site" [busy]="busy()" [error]="modalError()"
         (saved)="saveCheckpoints($event)" (closed)="checkpointEdit.set(null)" />
+    }
+
+    @if (productEdit(); as b) {
+      <zed-product-details-dialog [block]="b" [target]="{ side: b.sa!, own: true }" [fields]="remote()?.productDetails?.fields ?? []" [busy]="busy()" [error]="modalError()"
+        (saved)="saveProductDetails(b, $event)" (closed)="productEdit.set(null)" />
     }
 
     @if (choice(); as c) {
@@ -202,6 +209,7 @@ export class SaAssessor {
   protected readonly textEdit = signal<TextEdit | null>(null);
   protected readonly checkpointEdit = signal<{ id: number; checkpoints: Checkpoint[]; title: string } | null>(null);
   protected readonly finalSubmit = signal<FinalSubmitEdit | null>(null);
+  protected readonly productEdit = signal<ProductBlock | null>(null);
 
   private readonly msme = computed<Row>(() => this.remote()?.msme ?? {});
   /** Products and requirements marked "No" (the final submit pop-up); in an NC round, the round's. */
@@ -310,6 +318,17 @@ export class SaAssessor {
       kind: 'basicInfo', id: null, column: field.sa, title: field.label, value, yesNo: field.type === 'yesno', field,
       unit: field.da ? shown(field, text(this.msme(), field.da)) : '', picked: isMulti(field) ? items(value) : undefined,
     });
+  }
+
+  /** 2026-12-29: the details the ZED SA app captured of a product, corrected by the lead assessor. */
+  openProductDetails(b: ProductBlock): void {
+    if (b.sa?.source !== 'sa') return;
+    this.modalError.set('');
+    this.productEdit.set(b);
+  }
+
+  protected saveProductDetails(b: ProductBlock, values: Record<string, string>): void {
+    void this.run(this.api.productDetails(this.zedId(), this.certification(), 'sa', b.sa!.id, values), () => this.productEdit.set(null));
   }
 
   protected answerOptions(e: TextEdit): string[] {

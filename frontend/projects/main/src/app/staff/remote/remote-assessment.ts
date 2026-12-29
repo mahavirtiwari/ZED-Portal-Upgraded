@@ -19,6 +19,8 @@ import { FormChecksPanel } from '../assessment/form-checks';
 import { AppFormValuesPanel } from '../assessment/app-form-values';
 import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveRequest, CheckpointValue, checkpointsOf } from '../assessment/checkpoint-dialog';
 import { SaNcProduct, SaNcRound, SiteReviewApi } from '../site-review/site-review.api';
+import { ProductBlock, ProductSide } from '../case-overview/product-blocks';
+import { ProductDetailsDialog } from '../case-overview/product-details-dialog';
 import { BasicFilter, BasicStatus, basicRows, filtered, isMulti, items, shown } from './basic-info-rows';
 import { BasicField, FinalSubmitCheck, MAX_RECORDING_LINKS, Meeting, PhotoTarget, RemoteApi, RemoteDetails, RemotePhoto, RemoteStart, Row, Selfie, appConformanceNo } from './remote.api';
 import { RequirementVideo } from '../../msme/shared/requirement-video';
@@ -134,7 +136,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [CoPartLine, RemoteStartCard, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard, AssessorNote, AssessorFinal, PunchCard, DatesPipe, DashIcon],
+  imports: [CoPartLine, RemoteStartCard, ProductDetailsDialog, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard, AssessorNote, AssessorFinal, PunchCard, DatesPipe, DashIcon],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, FREE_TEXT_STYLES, NC_LOG_STYLES],
   styleUrl: './remote-assessment.css',
@@ -273,6 +275,8 @@ export class RemoteAssessmentPage {
   protected readonly choice = signal<Choice | null>(null);
   protected readonly checkpointEdit = signal<{ id: number; checkpoints: Checkpoint[]; title: string } | null>(null);
   protected readonly textEdit = signal<TextEdit | null>(null);
+  /** 2026-12-29: the product whose details the remote assessor captures; own: the assessor's saved answers (else the form opens empty). */
+  protected readonly productEdit = signal<{ block: ProductBlock; target: { side: ProductSide; own: boolean } } | null>(null);
   protected readonly fromTourFor = signal<number | null>(null);
   protected readonly finalSubmit = signal<FinalSubmitEdit | null>(null);
   protected participant: Record<string, { name: string; designation: string }> = {
@@ -1045,6 +1049,19 @@ export class RemoteAssessmentPage {
   protected openMeetingComments(meeting: Meeting): void {
     this.modalError.set('');
     this.textEdit.set({ kind: 'meeting', id: meeting.id, column: '', title: t('staff.remote.text.meeting.title', 'Meeting Comments'), value: meeting.comments ?? '', yesNo: false });
+  }
+
+  protected openProductDetails(block: ProductBlock): void {
+    const own = block.sa?.source === 'da' ? block.sa : null;
+    const side = own ?? block.da;
+    if (!side) return;
+    this.modalError.set('');
+    this.productEdit.set({ block, target: { side, own: !!own } });
+  }
+
+  protected saveProductDetails(values: Record<string, string>): void {
+    const e = this.productEdit();
+    if (e) void this.run(this.api.productDetails(this.zedId, this.certification, 'da', e.target.side.id, values), () => this.productEdit.set(null));
   }
 
   protected async saveText(): Promise<void> {

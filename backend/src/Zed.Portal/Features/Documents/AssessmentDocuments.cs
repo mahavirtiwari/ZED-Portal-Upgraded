@@ -27,9 +27,10 @@ public sealed class AssessmentDocuments(
     IWebHostEnvironment env,
     IOptions<PortalOptions> portal,
     ILogger<AssessmentDocuments> log,
-    Zed.Core.Maintenance.IMainSettings mainSettings) : IAssessmentDocuments
+    Zed.Core.Maintenance.IMainSettings mainSettings,
+    Zed.Core.Forms.AppForms? forms = null) : IAssessmentDocuments
 {
-    private readonly DocumentRenderer _renderer = new(env, portal, log, mainSettings);
+    private readonly DocumentRenderer _renderer = new(env, portal, log, mainSettings, forms);
 
     public Task<DocumentFile> IssueCertificateAsync(string zedId, string certification, CancellationToken ct)
     {
@@ -95,7 +96,8 @@ public sealed class AssessmentDocuments(
 /// </summary>
 /// <param name="mainSettings">2026-12-13 (Admin audit follow-up): main's settings for the links (Admin → Links); without them the
 /// links are read from the certificate's own database, as before.</param>
-public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOptions> portal, ILogger log, Zed.Core.Maintenance.IMainSettings? mainSettings = null)
+public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOptions> portal, ILogger log, Zed.Core.Maintenance.IMainSettings? mainSettings = null,
+    Zed.Core.Forms.AppForms? forms = null)
 {
     private readonly DocumentStorage _storage = new(env, portal);
 
@@ -568,6 +570,21 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
             NcCount = milestone,
         }, ct);
 
+    /// <summary>2026-12-29 (migration 0303): the details of each product; null when the case's form asks them once for the unit.</summary>
+    private async Task<IReadOnlyList<ReportPageProductDetails>?> ProductDetailsAsync(ISqlExecutor db, string zedId, string level, bool surveillance, CancellationToken ct)
+    {
+        if (forms is null) return null;
+        try
+        {
+            return await ReportPages.ProductDetailsAsync(db, forms, zedId, level, surveillance, visit: true, ct);
+        }
+        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        {
+            log.LogInformation("Report of {ZedId}: product details not read ({Reason})", zedId, ex.GetType().Name);
+            return null;
+        }
+    }
+
     private async Task<byte[]> AssessmentReportPdfAsync(ISqlExecutor db, string zedId, string level, bool surveillance, CancellationToken ct)
     {
         var sets = await AssessmentSetsAsync(db, zedId, level, log, ct);
@@ -587,7 +604,7 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         // 2026-12-03 (migration 0126): parameters and requirements by the number they are shown as.
         var numbers = await Zed.Core.Assessment.ParameterNumbers.LoadAsync(db, "dbo", level, log, ct);
         return AssessmentReport.Render(sets, new AssessmentReport.Assets(cover, header, about, badge, lastPage, map), photos, surveillance,
-            settings?.ValidityMonths ?? DocumentLevels.DefaultValidityMonths, numbers);
+            settings?.ValidityMonths ?? DocumentLevels.DefaultValidityMonths, numbers, await ProductDetailsAsync(db, zedId, level, surveillance, ct));
     }
 
     /// <summary>

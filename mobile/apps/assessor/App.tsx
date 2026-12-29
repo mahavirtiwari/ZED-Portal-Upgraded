@@ -12,6 +12,7 @@ import { AlertScreen, AllocationScreen } from './src/screens/AllocationScreens';
 import { AssessmentDetailScreen } from './src/screens/AssessmentDetailScreen';
 import { AttendanceScreen } from './src/screens/AttendanceScreens';
 import { BasicInfoRowScreen, BasicInformationScreen } from './src/screens/BasicInfoScreens';
+import { ProductScreen } from './src/screens/ProductScreen';
 import { NewEvidenceScreen, NewSitePhotoScreen, SiteTourScreen } from './src/screens/EvidenceScreens';
 import { CheckpointFlowScreen } from './src/screens/CheckpointFlowScreen';
 import { FinalCommentsScreen } from './src/screens/FinalCommentsScreen';
@@ -73,6 +74,8 @@ export const SCREENS: ScreenMap = {
   NewSitePhoto: withAssessment(NewSitePhotoScreen),
   BasicInformation: withAssessment(BasicInformationScreen),
   BasicInfoRow: withAssessment(BasicInfoRowScreen),
+  // 2026-12-29: one product with all its details.
+  ProductDetails: withAssessment(ProductScreen),
   FinalComments: withAssessment(FinalCommentsScreen),
   SubmitParameters: withAssessment(SubmitParametersScreen),
   Attendance: withAssessment(AttendanceScreen),

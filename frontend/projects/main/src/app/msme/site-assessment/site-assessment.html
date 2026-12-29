@@ -67,7 +67,7 @@
           <div class="alert alert-warning" role="alert">{{ 'The App Forms could not be loaded.' | t: 'staff.saDetails.basic.formsFailed' }}
             <button type="button" class="btn btn-dark btn-sm ms-2" (click)="loadBasicInfo()">{{ 'Try again' | t: 'staff.saDetails.basic.formsRetry' }}</button></div>
         } @else if (basicInfo()) {
-          <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsAll()" [saCaptured]="saCaptured()">
+          <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsAll()" [saCaptured]="saCaptured()" [products]="productBlocks()">
             <ng-template zedBasicCell="siteExteriorPhotos" side="da">
               <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: d.daSiteExterior ?? [], alt: ('Site exterior' | t: 'staff.saDetails.exterior.alt'), kind: 'da-exterior' }" />
             </ng-template>
@@ -75,6 +75,18 @@
               @if (d.saSiteExterior?.length) {
                 <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: d.saSiteExterior, alt: ('Site exterior' | t: 'staff.saDetails.exterior.alt'), kind: 'sa-exterior' }" />
               } @else { <span class="zb-muted">{{ saCaptured() ? ('Not asked' | t: 'staff.basicCompare.notAsked') : ('Not captured yet' | t: 'staff.basicCompare.notCaptured') }}</span> }
+            </ng-template>
+            <ng-template zedProductPart="photos" side="da" let-b>
+              @if (blockProduct(b, 'da'); as p) {
+                <ng-container [ngTemplateOutlet]="productShot" [ngTemplateOutletContext]="{ $implicit: p, side: 'da', kind: 'photo' }" />
+                <ng-container [ngTemplateOutlet]="productShot" [ngTemplateOutletContext]="{ $implicit: p, side: 'da', kind: 'description' }" />
+              }
+            </ng-template>
+            <ng-template zedProductPart="photos" side="sa" let-b>
+              @if (blockProduct(b, 'sa'); as p) {
+                <ng-container [ngTemplateOutlet]="productShot" [ngTemplateOutletContext]="{ $implicit: p, side: 'sa', kind: 'photo' }" />
+                <ng-container [ngTemplateOutlet]="productShot" [ngTemplateOutletContext]="{ $implicit: p, side: 'sa', kind: 'description' }" />
+              }
             </ng-template>
             <ng-template zedBasicCell="productDetailsList" side="da" let-row><ng-container [ngTemplateOutlet]="productsCell" [ngTemplateOutletContext]="{ $implicit: row, side: 'da' }" /></ng-template>
             <ng-template zedBasicCell="productDetailsList" side="sa" let-row><ng-container [ngTemplateOutlet]="productsCell" [ngTemplateOutletContext]="{ $implicit: row, side: 'sa' }" /></ng-template>
@@ -100,6 +112,27 @@
         </div>
       </ng-template>
 
+      <!-- One picture of a product on one side: of the product, or of its label / description. -->
+      <ng-template #productShot let-p let-side="side" let-kind="kind">
+        @if (kind === 'photo') {
+          @if (side === 'da') {
+            <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: p.productPhoto ? [{ src: p.productPhoto }] : [], alt: ('Product' | t: 'staff.saDetails.basic.product.alt'), kind: 'product' }" />
+          } @else {
+            <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: p.photos, alt: ('Product' | t: 'staff.saDetails.basic.product.alt'), kind: 'product' }" />
+          }
+        } @else {
+          @if (side === 'da') {
+            @if (p.productDescriptionKind === 'pdf' && p.productDescriptionPhoto) {
+              <a class="zb-file" [href]="p.productDescriptionPhoto" target="_blank" rel="noopener" data-pdf><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.saDetails.basic.productDescription.link' }}</a>
+            } @else {
+              <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: p.productDescriptionKind === 'image' && p.productDescriptionPhoto ? [{ src: p.productDescriptionPhoto }] : [], alt: ('Product description' | t: 'staff.saDetails.basic.productDescription.alt'), kind: 'description' }" />
+            }
+          } @else {
+            <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: p.descriptionPhotos ?? [], alt: ('Product description' | t: 'staff.saDetails.basic.productDescription.alt'), kind: 'description' }" />
+          }
+        }
+      </ng-template>
+
       <!-- The products of one side, as the staff site page: a full-width table, numbered, each product in one row with its
            pictures; the Site column lists the products seen at the unit, then the declared ones not photographed there. -->
       <ng-template #productsCell let-row let-side="side">
@@ -119,24 +152,8 @@
                       @switch (c.key) {
                         @case ('productName') { <b>{{ p.productName || '—' }}</b> }
                         @case ('exported') { @if (p.exported) { <span class="zb-chip" [class.ok]="p.exported === 'Yes'">{{ p.exported }}</span> } @else { — } }
-                        @case ('productPhoto') {
-                          @if (side === 'da') {
-                            <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: p.productPhoto ? [{ src: p.productPhoto }] : [], alt: ('Product' | t: 'staff.saDetails.basic.product.alt'), kind: 'product' }" />
-                          } @else {
-                            <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: p.photos, alt: ('Product' | t: 'staff.saDetails.basic.product.alt'), kind: 'product' }" />
-                          }
-                        }
-                        @case ('productDescriptionPhoto') {
-                          @if (side === 'da') {
-                            @if (p.productDescriptionKind === 'pdf' && p.productDescriptionPhoto) {
-                              <a class="zb-file" [href]="p.productDescriptionPhoto" target="_blank" rel="noopener" data-pdf><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.saDetails.basic.productDescription.link' }}</a>
-                            } @else {
-                              <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: p.productDescriptionKind === 'image' && p.productDescriptionPhoto ? [{ src: p.productDescriptionPhoto }] : [], alt: ('Product description' | t: 'staff.saDetails.basic.productDescription.alt'), kind: 'description' }" />
-                            }
-                          } @else {
-                            <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: p.descriptionPhotos ?? [], alt: ('Product description' | t: 'staff.saDetails.basic.productDescription.alt'), kind: 'description' }" />
-                          }
-                        }
+                        @case ('productPhoto') { <ng-container [ngTemplateOutlet]="productShot" [ngTemplateOutletContext]="{ $implicit: p, side, kind: 'photo' }" /> }
+                        @case ('productDescriptionPhoto') { <ng-container [ngTemplateOutlet]="productShot" [ngTemplateOutletContext]="{ $implicit: p, side, kind: 'description' }" /> }
                         @default { — }
                       }
                     </td>

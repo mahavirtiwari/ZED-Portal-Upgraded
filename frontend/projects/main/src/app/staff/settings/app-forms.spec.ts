@@ -32,7 +32,8 @@ describe('AppFormsPage', () => {
         updatedBy: 'ADMIN1', updatedOn: '2026-11-18T23:22:10' }),
       field('productDetailsList', 'Products', {
         type: 'rows', order: 20,
-        columns: [field('productDetailsList/productName', 'Name of Product manufactured'), field('productDetailsList/productPhoto', 'Product Photo', { type: 'photo', enabled: false })],
+        columns: [field('productDetailsList/productName', 'Name of Product manufactured'), field('productDetailsList/productPhoto', 'Product Photo', { type: 'photo', enabled: false }),
+          field('productDetailsList/internationalCustomers', 'Key International Customers', { shownWhen: 'Whether Exported? is Yes' })],
       }),
       field('cf_sector', 'Sector', { type: 'dropdown', custom: true, order: 25, options: ['Auto', 'Textile'], standardLabel: null, standardRequired: null, customised: true }),
       field('internationalCustomers', 'Key International Customers', { order: 30, active: false, shownWhen: 'Whether Exported? is Yes' }),

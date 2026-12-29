@@ -4,6 +4,7 @@ import { Component, Directive, ElementRef, Injectable, TemplateRef, computed, co
 import { firstValueFrom } from 'rxjs';
 import { withApiBase } from '../../api-base';
 import { TextPipe, t } from '../../content/page-text';
+import { PRODUCT_DETAIL_KEYS, ProductBlock, ProductLine, ProductPart, ProductPartTemplate } from './product-blocks';
 
 /**
  * 2026-12-02 (the user approved the Basic information tab rebuilt from App Forms): only what the apps captured, in the App
@@ -47,6 +48,8 @@ export interface BasicInfo {
   forms: BasicForm[];
   /** Per form, the answers to the Admin's own fields by key. */
   values: Record<string, Record<string, BasicValue>>;
+  /** 2026-12-29: the products with the details of each; null on a case paid before (its answers are once for the unit). */
+  products?: ProductBlock[] | null;
 }
 
 export const MSME_FORM = 'msme.basicInfo';
@@ -201,7 +204,7 @@ export function basicRows(info: BasicInfo | null, da: BasicSideData, sa: BasicSi
       }
     }
     // A long column label ("Product Label/Description Photo") may wrap after its "/" (never inside a word).
-    const columns = (d?.columns ?? s?.columns ?? []).map((c) => ({ ...c, label: c.label.replace(/\//g, '/' + String.fromCharCode(0x200b)) }));
+    const columns = (d?.columns ?? s?.columns ?? []).filter((c) => key !== 'productDetailsList' || !PRODUCT_DETAIL_KEYS.includes(c.key)).map((c) => ({ ...c, label: c.label.replace(/\//g, '/' + String.fromCharCode(0x200b)) }));
     return { no: 0, key, label: field.label, type: field.type, custom: field.custom, columns,
       da: daCell, sa: saCell, differs };
   })
@@ -343,7 +346,50 @@ export function tidyCountry(v: string): string {
                    materials as one full-width block per side (Desktop, then Site); the other sections as one table, Question |
                    Desktop | Site. The side's heading once (the block's head, the table's column, the strip over the boxes). -->
               @let lay = layout(g);
-              @if (lay === 'table') {
+              @if (g.id === 'products' && products(); as list) {
+                <!-- 2026-12-29 (the user, approved design): one block per product with all its details, the applicant's beside the
+                     assessor's; the page draws the photos and the check of each side. -->
+                <div class="zb-body">
+                  @if (list.length) {
+                    <table class="zb-qa zb-pb" data-product-blocks>
+                      <thead><tr>
+                        <th class="zb-qa-q">{{ 'Detail' | t: 'staff.basicCompare.products.detail' }}</th>
+                        @for (sd of allSides(); track sd) { <th [hidden]="!sides().includes(sd)" class="zb-pb-th" [class.zb-side]="bothSides()">{{ sd === 'da' ? ('Desktop (applicant)' | t: 'staff.basicCompare.products.desktop') : ('Site (assessor)' | t: 'staff.basicCompare.products.site') }}</th> }
+                      </tr></thead>
+                      @for (b of list; track b.no) {
+                        <tbody [attr.data-product-block]="b.no">
+                          <tr class="zb-pb-h"><th [attr.colspan]="1 + sides().length" scope="rowgroup">{{ 'Product {number}: {name}' | t: 'staff.basicCompare.products.title' : { number: b.no, name: b.name || '—' } }}</th></tr>
+                          @for (l of b.lines; track l.key) {
+                            <tr [attr.data-line]="l.key">
+                              <td class="zb-qlabel">{{ l.label }}</td>
+                              @for (sd of allSides(); track sd) {
+                                <td [hidden]="!sides().includes(sd)" class="zb-a" [attr.data-label]="sd === 'da' ? ('Desktop (applicant)' | t: 'staff.basicCompare.products.desktop') : ('Site (assessor)' | t: 'staff.basicCompare.products.site')">
+                                  @if (sd === 'sa' && !saCaptured()) { <span class="zb-muted" data-pending>{{ 'Not captured yet' | t: 'staff.basicCompare.notCaptured' }}</span> }
+                                  @else if (!b[sd]) { <span class="zb-muted" data-missing>{{ sd === 'da' ? ('Not entered by the applicant' | t: 'staff.basicCompare.products.notEntered') : ('Not captured at the site' | t: 'staff.basicCompare.products.notAtSite') }}</span> }
+                                  @else if (!lineAsked(l, sd)) { <span class="zb-muted">{{ 'Not asked' | t: 'staff.basicCompare.notAsked' }}</span> }
+                                  @else if (l.key === 'photos' && part('photos', sd); as tpl) { <ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{ $implicit: b }" /> }
+                                  @else if (yesNo(l[sd] ?? '')) { <span class="zb-chip" [class.ok]="yesNo(l[sd] ?? '') === 'yes'">{{ l[sd] }}</span> }
+                                  @else { <span class="zb-text zed-lines">{{ l[sd] || '—' }}</span> }
+                                </td>
+                              }
+                            </tr>
+                          }
+                          @if (part('check', 'da') || part('check', 'sa')) {
+                            <tr data-line="check">
+                              <td class="zb-qlabel">{{ 'Check' | t: 'staff.basicCompare.products.check' }}</td>
+                              @for (sd of allSides(); track sd) {
+                                <td [hidden]="!sides().includes(sd)" class="zb-a">
+                                  @if (part('check', sd); as tpl) { <ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{ $implicit: b }" /> } @else { <span class="zb-muted">—</span> }
+                                </td>
+                              }
+                            </tr>
+                          }
+                        </tbody>
+                      }
+                    </table>
+                  } @else { <span class="zb-muted">{{ 'No products given.' | t: 'staff.basicCompare.products.empty' }}</span> }
+                </div>
+              } @else if (lay === 'table') {
                 <div class="zb-body">
                   <table class="zb-qa" [attr.data-qa]="g.id">
                     <thead><tr>
@@ -567,7 +613,10 @@ export class BasicCompare {
   readonly saTitle = input('');
   /** 2026-12-15: the dots of the list, by question key (the page knows which photos are validated). */
   readonly marks = input<Partial<Record<string, BasicMark>>>({});
+  /** 2026-12-29: the products one block each (a case whose form asks the details of each product); null: the page's own list. */
+  readonly products = input<ProductBlock[] | null>(null);
   private readonly cells = contentChildren(BasicCellTemplate);
+  private readonly parts = contentChildren(ProductPartTemplate);
   private readonly host = inject(ElementRef<HTMLElement>);
 
   /** 2026-12-15: the sections (approved design). */
@@ -703,6 +752,14 @@ export class BasicCompare {
 
   protected custom(key: string, side: string): TemplateRef<unknown> | null {
     return this.byKey().get(`${side}:${key}`) ?? null;
+  }
+
+  protected part(part: ProductPart, side: 'da' | 'sa'): TemplateRef<unknown> | null {
+    return this.parts().find((p) => p.part() === part && p.side() === side)?.template ?? null;
+  }
+
+  protected lineAsked(l: ProductLine, side: 'da' | 'sa'): boolean {
+    return side === 'da' ? l.daAsked : l.saAsked;
   }
 
   /** The columns of a standard repeating field shown as text (name, exported; raw material, %, countries). */

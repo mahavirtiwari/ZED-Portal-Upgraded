@@ -2,13 +2,13 @@
 // the standard wording (the legacy app's own), shown until the server's Admin texts arrive. Do not edit.
 export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Certification payment: disclaimer (MainAndSurveillance)
-  "app.msme.certification.payment.disclaimer": "<p>This disclaimer/declaration governs the use of the MSME Standard, various documents, reports and any content therein. The following is accepted in full by the User/applicant Unit:</p><ol><li>By agreeing to proceed and make relevant payment it is assumed that the applicant has read &amp; understood the Scheme Guidelines &amp; the provisions contained therein and is participating in this voluntary scheme on their own volition.</li><li>The applicant has read and understood the requirements of the Certification Level for which the payment is being made and take full responsibility for any non-conformities that may occur during the Certification process.</li><li>The amount once remitted is non-refundable, non-adjustable &amp; non-transferable irrespective of the outcome of the Certification process.</li><li>Submission of relevant documents/evidences/responses in a timely manner is essential and non-conformance to timelines may result in forfeiture of any amount paid.</li><li>The “Joining Reward” (Rs. 10,000/-) will be unlocked only once and can be applied for any Certification Level. Once availed, the Joining Reward cannot be reverted, reinstated or reused in any manner.</li><li>The final payment being made is only the “beneficiary contribution”; the subsidies applicable for this Certification Level is pre-applied.</li><li>Mere submission of relevant payment does not guarantee a Certification. The Certification will only be accorded after completion of due process and closure of all non-conformities, if any, within the stipulated time.</li></ol>",
+  "app.msme.certification.payment.disclaimer": "<p>This disclaimer/declaration governs the use of the MSME Standard, various documents, reports and any content therein. The following is accepted in full by the User/applicant Unit:</p><ol><li>By agreeing to proceed and make relevant payment it is assumed that the applicant has read &amp; understood the Scheme Guidelines &amp; the provisions contained therein and is participating in this voluntary scheme on their own volition.</li><li>The applicant has read and understood the requirements of the Certification Level for which the payment is being made and take full responsibility for any non-conformities that may occur during the Certification process.</li><li>The amount once remitted is non-refundable, non-adjustable &amp; non-transferable irrespective of the outcome of the Certification process.</li><li>Submission of relevant documents/evidences/responses in a timely manner is essential and non-conformance to timelines may result in forfeiture of any amount paid.</li><li>The “Joining Reward” ({{RewardAmount}}) will be unlocked only once and can be applied for any Certification Level, within 1 year from the date of registration. Once availed, the Joining Reward cannot be reverted, reinstated or reused in any manner.</li><li>The final payment being made is only the “beneficiary contribution”; the subsidies applicable for this Certification Level is pre-applied.</li><li>Mere submission of relevant payment does not guarantee a Certification. The Certification will only be accorded after completion of due process and closure of all non-conformities, if any, within the stipulated time.</li></ol>",
   // Certification payment: instructions (MainAndSurveillance)
   "app.msme.certification.payment.instructions": "<ol><li>After making the payment, the applicant MSME would need to submit necessary information/documents on the “Basic Information &amp; Document Upload” section.</li><li>During the process of “Basic Information and Document Upload”, most relevant information and evidences should be provided/uploaded.</li><li>The desktop assessor will not attempt to ensure the accuracy of information/documents provided and the conclusions of this process will be derived solely from the information provided by the applicant.</li><li>It is expected that the applicants honestly upload the relevant documents/evidences. Information not disclosed or erroneously uploaded by the applicant may lead to non-conformities.</li><li>After the completion of the Basic Information and Document Upload process, a desktop verification of the documents uploaded will be done. Thereafter, the way forward will be provided to the MSME via email.</li><li>Please download the Mobile Application from Google Playstore as and when prompted.</li><li>Please download the User Manual from “My Documents” for detailed instructions &amp; guidance on “Basic Information &amp; Document Upload”.</li></ol>",
   // Payment: joining reward note (MainAndSurveillance)
-  "app.msme.payment.joiningReward.note": "*Applicable only on one certification (either Bronze or Silver or Gold)",
+  "app.msme.payment.joiningReward.note": "*Applicable only on one certification (either Bronze or Silver or Gold), within 1 year from the date of registration",
   // Payment: balance joining reward note (Bronze) (MainAndSurveillance)
-  "app.msme.payment.joiningReward.bronzeNote": "*The balance joining reward i. e. Rs. 2000/- will be adjusted towards \"Surveillance Assessment\" after 18 months of the certification. The validity of availing the balance joining reward i.e. Rs. 2000/- (cost of surveillance assessment of Bronze) will be till the surveillance is done.",
+  "app.msme.payment.joiningReward.bronzeNote": "*The joining reward is used once, on this payment. No balance is kept for the Surveillance Assessment.",
   // Payment: success message (MainAndSurveillance)
   "app.msme.payment.success": "<p>Your payment towards ZED Certification is successful.</p><p>You can now start \"{{Certification}} Certification\" from your Dashboard</p>",
   // Payment: failure message (MainAndSurveillance)
@@ -33,22 +33,40 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.registration.emailNote": "NOTE: Your ZED ID &amp; Password along with your ZED Pledge Certificate will be sent on this Email ID.",
   // Registration: e-mail OTP sent (Main)
   "app.msme.registration.otpSent": "OTP is successfully sent to {{Email}}, if not received, please check your junk/spam.",
+  // Registration: contact person: heading (Main)
+  "app.msme.registration.contact.title": "Contact person details",
+  // Registration: contact person: name label (Main)
+  "app.msme.registration.contact.nameLabel": "CONTACT PERSON NAME",
+  // Registration: contact person: designation label (Main)
+  "app.msme.registration.contact.designationLabel": "DESIGNATION",
+  // Registration: contact person: mobile label (Main)
+  "app.msme.registration.contact.mobileLabel": "MOBILE NUMBER",
+  // Registration: contact person: e-mail label (Main)
+  "app.msme.registration.contact.emailLabel": "EMAIL ID",
+  // Registration: contact person: confirm e-mail label (Main)
+  "app.msme.registration.contact.confirmEmailLabel": "CONFIRM EMAIL ID",
+  // Registration: contact person: name missing (Main)
+  "app.msme.registration.contact.nameRequired": "Please enter the contact person name.",
+  // Registration: contact person: designation missing (Main)
+  "app.msme.registration.contact.designationRequired": "Please enter the designation of the contact person.",
+  // Registration: contact person: summary heading (Main)
+  "app.msme.registration.contact.summaryTitle": "Contact Person",
   // Registration: success (Main)
-  "app.msme.registration.success": "<p>Congratulations! You can now avail:</p><ul><li>Joining reward of Rs. 10,000/- for ZED Certification</li></ul><p>What next?</p><ul><li>Check your email for Pledge Certificate and ZED ID/Password.</li><li>If you did not receive any email, please check in Spam/Junk folder.</li><li>Use the received ZED ID and Password to login again.</li></ul>",
+  "app.msme.registration.success": "<p>Congratulations! You can now avail:</p><ul><li>Joining reward ({{RewardAmount}}) for ZED Certification, within 1 year from the date of registration</li></ul><p>What next?</p><ul><li>Check your email for Pledge Certificate and ZED ID/Password.</li><li>If you did not receive any email, please check in Spam/Junk folder.</li><li>Use the received ZED ID and Password to login again.</li></ul>",
   // Dashboard: ZED certification steps (Main)
-  "app.msme.dashboard.certificationSteps": "<ol><li><b>Basic Information &amp; Document Upload</b><br>Provide Processes &amp; Systems information</li><li><b>Desktop Verification</b><br>Desktop verification of documents uploaded. Bronze level applicants will receive certification after this step.</li><li><b>Remote/Onsite Assessment</b><br>Applicable only for Silver &amp; Gold Certification.</li><li><b>Certification</b><br>After conforming to relevant requirements, download your Certificate and Report from your dashboard.</li><li><b>Avail Incentives</b><br>Various incentives will be unlocked and available under \"My Incentives\"</li></ol>",
+  "app.msme.dashboard.certificationSteps": "<ol><li><b>Basic Information &amp; Document Upload</b><br>Provide Processes &amp; Systems information</li><li><b>Desktop Verification</b><br>Desktop verification of documents uploaded. {{DesktopCertified}}</li><li><b>Remote/Onsite Assessment</b><br>{{VisitNote}}</li><li><b>Certification</b><br>After conforming to relevant requirements, download your Certificate and Report from your dashboard.</li><li><b>Avail Incentives</b><br>Various incentives will be unlocked and available under \"My Incentives\"</li></ol>",
   // My Certifications: Bronze level information (Main)
-  "app.msme.dashboard.levelInfo.bronze": "<ul><li>This level has 5 parameters, which need to be conformed to, for achieving a Certification.</li><li>The certification cost is Rs. 10,000/- inclusive of taxes, subsidy, as applicable.</li></ul>",
+  "app.msme.dashboard.levelInfo.bronze": "<ul><li>This level has {{Parameters}} parameters, which need to be conformed to, for achieving a Certification.</li><li>The certification cost is {{Fee}} inclusive of taxes; subsidy, as applicable.</li></ul>",
   // My Certifications: Silver level information (Main)
-  "app.msme.dashboard.levelInfo.silver": "<ul><li>This level has 14 parameters, which need to be conformed to, for achieving a Certification.</li><li>The certification cost is Rs. 40,000/- inclusive of taxes; subsidy, as applicable.</li></ul>",
+  "app.msme.dashboard.levelInfo.silver": "<ul><li>This level has {{Parameters}} parameters, which need to be conformed to, for achieving a Certification.</li><li>The certification cost is {{Fee}} inclusive of taxes; subsidy, as applicable.</li></ul>",
   // My Certifications: Gold level information (Main)
-  "app.msme.dashboard.levelInfo.gold": "<ul><li>This level has 20 parameters, which need to be conformed to, for achieving a Certification.</li><li>The certification cost is Rs. 90,000/- inclusive of taxes; subsidy, as applicable.</li></ul>",
+  "app.msme.dashboard.levelInfo.gold": "<ul><li>This level has {{Parameters}} parameters, which need to be conformed to, for achieving a Certification.</li><li>The certification cost is {{Fee}} inclusive of taxes; subsidy, as applicable.</li></ul>",
   // Dashboard: My Certifications information (Main)
   "app.msme.dashboard.info.myCertifications": "<p>Please read the complete instructions and requirements before applying for any Certification Level. These are available under \"My Documents\".</p>",
   // Dashboard: My Incentives information (Main)
-  "app.msme.dashboard.info.myIncentives": "<p>The Joining Reward incentive is available to any applicant which has taken the ZED Pledge. All other incentives &amp; benefits will be activated after attaining the respective Certification Level (Bronze, Silver or Gold). Complete list is available under \"My Documents\".</p>",
+  "app.msme.dashboard.info.myIncentives": "<p>The Joining Reward incentive is available to any applicant which has taken the ZED Pledge, within 1 year from the date of registration. All other incentives &amp; benefits will be activated after attaining the respective Certification Level (Bronze, Silver or Gold). Complete list is available under \"My Documents\".</p>",
   // My Incentives: how to avail the joining reward (Main)
-  "app.msme.incentives.joiningReward.availInfo": "<p>Kindly apply for any of the ZED Certification levels (Bronze, Silver, Gold) to avail Joining Reward</p>",
+  "app.msme.incentives.joiningReward.availInfo": "<p>Kindly apply for any of the ZED Certification levels (Bronze, Silver, Gold) within 1 year from the date of registration to avail Joining Reward</p>",
   // Assessment: undertaking page heading (Main)
   "app.msme.assessment.complianceUndertaking.title": "Undertaking of Compliances",
   // Assessment: undertaking box heading (Main)
@@ -59,6 +77,96 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.assessment.requirementsAccepted.checkbox": "I have read the certification requirements and are following all the requirements to the fullest extent possible.",
   // Evidences: ZED Facilitator question (Main)
   "app.msme.evidences.facilitator.question": "Were you assisted by a ZED Facilitator?",
+  // Evidences: final submit card heading (Main)
+  "app.msme.evidences.facilitator.title": "Before you submit",
+  // Evidences: ZED Facilitator question help (Main)
+  "app.msme.evidences.facilitator.help": "If yes, you choose the assessment agency. If no, an agency is allotted automatically.",
+  // Evidences: ZED Facilitator answer Yes (Main)
+  "app.msme.evidences.facilitator.yes": "Yes",
+  // Evidences: ZED Facilitator answer No (Main)
+  "app.msme.evidences.facilitator.no": "No",
+  // Evidences: agency allotted automatically (answer No) (Main)
+  "app.msme.evidences.facilitator.autoAllotNote": "An assessment agency will be allotted to your application automatically after Final Submit.",
+  // Evidences: assessment agency label (Main)
+  "app.msme.evidences.agency.label": "Assessment agency",
+  // Evidences: number of agencies (Main)
+  "app.msme.evidences.agency.count": "{{Count}} agencies",
+  // Evidences: number of agencies (one) (Main)
+  "app.msme.evidences.agency.countOne": "1 agency",
+  // Evidences: agency search box hint (Main)
+  "app.msme.evidences.agency.search": "Search by name or code",
+  // Evidences: chosen agency line (Main)
+  "app.msme.evidences.agency.chosen": "Your application will go to {{Name}} ({{Code}}).",
+  // Evidences: agencies loading (Main)
+  "app.msme.evidences.agency.loading": "Loading the agencies…",
+  // Evidences: agencies try again (Main)
+  "app.msme.evidences.agency.retry": "Tap to try again.",
+  // Evidences: no agency can take the application (Main)
+  "app.msme.evidences.agency.none": "No agency can take this application now.",
+  // Evidences: no agency matches the search (Main)
+  "app.msme.evidences.agency.noMatch": "No agency matches the search.",
+  // Evidences: agencies need the internet (Main)
+  "app.msme.evidences.agency.offline": "Please connect to the Internet to see the agencies.",
+  // Evidences: agencies could not be loaded (Main)
+  "app.msme.evidences.agency.loadFailed": "The agencies could not be loaded.",
+  // Remote assessment: submit button (Main)
+  "app.msme.remote.submit": "Submit",
+  // Remote assessment: submitted message (Main)
+  "app.msme.remote.submitted": "Remote assessment details submitted.",
+  // Basic Information: utilization unit note (MainAndSurveillance)
+  "app.msme.basicInfo.utilizationNote": "The utilization is in the same unit as the manufacturing capacity.",
+  // Basic Information: updated message (MainAndSurveillance)
+  "app.msme.basicInfo.updated": "Basic Information updated.",
+  // Basic Information: utilization more than the capacity (MainAndSurveillance)
+  "app.msme.basicInfo.utilizationAboveCapacity": "The monthly utilization cannot be more than the monthly manufacturing capacity.",
+  // Basic Information: section progress, questions answered (MainAndSurveillance)
+  "app.msme.basicInfo.answered": "{{Answered}} of {{Total}}",
+  // Basic Information: unit and value question, value label (MainAndSurveillance)
+  "app.msme.basicInfo.value": "Value",
+  // Basic Information: unit and value question, unit label (MainAndSurveillance)
+  "app.msme.basicInfo.unit": "Unit",
+  // Basic Information: drop-down placeholder (MainAndSurveillance)
+  "app.msme.basicInfo.selectPlaceholder": "Select",
+  // Basic Information: choose from the list (dialog title) (MainAndSurveillance)
+  "app.msme.basicInfo.pickTitle": "Select one",
+  // Basic Information: Yes button (MainAndSurveillance)
+  "app.msme.basicInfo.yes": "Yes",
+  // Basic Information: No button (MainAndSurveillance)
+  "app.msme.basicInfo.no": "No",
+  // Basic Information: points, Add more button (MainAndSurveillance)
+  "app.msme.basicInfo.bullet.addMore": "Add more",
+  // Basic Information: points, remove a point (MainAndSurveillance)
+  "app.msme.basicInfo.bullet.remove": "Remove point",
+  // Basic Information: points, box placeholder (MainAndSurveillance)
+  "app.msme.basicInfo.bullet.placeholder": "Type or speak (up to 100 characters)",
+  // Basic Information: product page: title (MainAndSurveillance)
+  "app.msme.basicInfo.product.title": "Product {{Number}}",
+  // Basic Information: product page: product heading (MainAndSurveillance)
+  "app.msme.basicInfo.product.band": "Product",
+  // Basic Information: product page: customers heading (MainAndSurveillance)
+  "app.msme.basicInfo.product.customersBand": "Customers of this product",
+  // Basic Information: product page: capacity heading (MainAndSurveillance)
+  "app.msme.basicInfo.product.capacityBand": "Monthly capacity of this product",
+  // Basic Information: product page: save button (MainAndSurveillance)
+  "app.msme.basicInfo.product.save": "Save product",
+  // Basic Information: products: add button (MainAndSurveillance)
+  "app.msme.basicInfo.product.add": "Add product",
+  // Basic Information: products: pencil button (read aloud) (MainAndSurveillance)
+  "app.msme.basicInfo.product.edit": "Edit product",
+  // Basic Information: products: bin button (read aloud) (MainAndSurveillance)
+  "app.msme.basicInfo.product.delete": "Delete product",
+  // Basic Information: products: delete confirmation title (MainAndSurveillance)
+  "app.msme.basicInfo.product.deleteTitle": "Delete product",
+  // Basic Information: products: delete confirmation (MainAndSurveillance)
+  "app.msme.basicInfo.product.deleteMessage": "Delete this product?",
+  // Basic Information: products: product without a name (MainAndSurveillance)
+  "app.msme.basicInfo.product.unnamed": "Product without a name",
+  // Basic Information: products: details still missing in a product (MainAndSurveillance)
+  "app.msme.basicInfo.product.missing": "Please fill in: {{Details}}",
+  // Basic Information: product page: utilisation more than the capacity (MainAndSurveillance)
+  "app.msme.basicInfo.product.aboveCapacity": "The utilisation cannot be more than the capacity ({{Capacity}}).",
+  // Basic Information: product page: saved without a name (toast) (MainAndSurveillance)
+  "app.msme.basicInfo.product.nameFirst": "Please enter the name of the product.",
   // Handholding payment: Consultant Organisation question (milestone 1) (Main)
   "app.msme.handholding.payment.coQuestion": "Did any Consultant Organisation assist you?",
   // Handholding payment: disclaimer (Main)
@@ -73,8 +181,172 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.evidences.finalSubmit.confirm": "I confirm that all information and documents/photos submitted pertain to the selected unit only.",
   // Certification: read-only message (MainAndSurveillance)
   "app.msme.certification.readOnly": "To view Basic Information &amp; Documents uploaded, please login through the web module.",
+  // My Documents: document could not be opened (Main)
+  "app.msme.documents.openFailed": "This document could not be opened right now. Please try again later.",
+  // My Documents: document needs a new sign-in (Main)
+  "app.msme.documents.signInAgain": "This document could not be opened with your current sign-in. Please sign out, sign in again and try once more.",
+  // My Incentives: incentive schemes need a new sign-in (Main)
+  "app.msme.incentives.signInAgain": "Your incentive applications could not be loaded with your current sign-in. Please sign out, sign in again and try once more.",
+  // Certification: report could not be opened (Main)
+  "app.msme.report.openFailed": "The report could not be opened right now. Please try again.",
+  // Certification: report needs a new sign-in (Main)
+  "app.msme.report.signInAgain": "The report could not be opened with your current sign-in. Please sign out, sign in again and try once more.",
   // Non-conformances: what is a non-conformance (MainAndSurveillance)
   "app.msme.nc.whatIsNc": "<p>What is <b>Non-Conformance</b>?</p><p>Any deviation from the requirements of each parameter, as mentioned in the ZED Standard, will be a Non-Conformance (NC). The status of action taken by you on the NC(s) will be as follows:</p>",
+  // Requirements: checkpoints heading inside a requirement (MainAndSurveillance)
+  "app.msme.requirements.checkpointsLabel": "Checkpoints ({{Count}})",
+  // Non-conformances: View NC (opens a requirement's NC) (MainAndSurveillance)
+  "app.msme.nc.viewNc": "View NC",
+  // Non-conformances: requirement still open (MainAndSurveillance)
+  "app.msme.nc.statusOpen": "Open",
+  // Non-conformances: requirement answered (MainAndSurveillance)
+  "app.msme.nc.statusSubmitted": "Submitted",
+  // NC list: heading (MainAndSurveillance)
+  "app.msme.nc.list.heading": "Close your non-conformances",
+  // NC list: line below the heading (MainAndSurveillance)
+  "app.msme.nc.list.lead": "For each NC below, take photos of the evidence with the camera and write a short comment.",
+  // NC list: line below the heading when every NC has a reply (MainAndSurveillance)
+  "app.msme.nc.list.leadDone": "Every NC has a reply. Check them once, then close.",
+  // NC list: progress (NCs replied of all) (MainAndSurveillance)
+  "app.msme.nc.list.progress": "{{Done}} of {{Total}} NCs replied",
+  // NC list: progress when every NC has a reply (MainAndSurveillance)
+  "app.msme.nc.list.allReplied": "All {{Total}} NCs replied",
+  // NC list: NCs still to reply (MainAndSurveillance)
+  "app.msme.nc.list.left": "{{Left}} NCs still need your reply",
+  // NC list: one NC still to reply (MainAndSurveillance)
+  "app.msme.nc.list.leftOne": "1 NC still needs your reply",
+  // NC list: every NC replied (MainAndSurveillance)
+  "app.msme.nc.list.ready": "Ready to close",
+  // NC list: round and last day (MainAndSurveillance)
+  "app.msme.nc.list.due": "Round {{Round}} · reply by {{Date}} ({{Days}} days left)",
+  // NC list: round, last day is today (MainAndSurveillance)
+  "app.msme.nc.list.dueToday": "Round {{Round}} · reply by {{Date}} (last day)",
+  // NC list: round, last day passed (MainAndSurveillance)
+  "app.msme.nc.list.duePassed": "Round {{Round}} · the reply date {{Date}} has passed",
+  // NC list: close button (MainAndSurveillance)
+  "app.msme.nc.list.close": "Close Non-Conformance",
+  // NC list: why close is not yet possible (MainAndSurveillance)
+  "app.msme.nc.list.closeWaiting": "Reply to all {{Total}} NCs to close them ({{Left}} left)",
+  // NC list: line below the close button (MainAndSurveillance)
+  "app.msme.nc.list.closeHint": "After closing, the assessor checks your replies",
+  // NC list: closed toast (MainAndSurveillance)
+  "app.msme.nc.list.closed": "Closed successfully",
+  // NC list: checkpoint number (MainAndSurveillance)
+  "app.msme.nc.node.checkpoint": "Checkpoint {{No}}",
+  // NC list: an NC on the whole requirement (checkpoints not known) (MainAndSurveillance)
+  "app.msme.nc.node.whole": "Whole requirement",
+  // NC list: chip, reply needed (MainAndSurveillance)
+  "app.msme.nc.node.replyNeeded": "Reply needed",
+  // NC list: chip, replied (MainAndSurveillance)
+  "app.msme.nc.node.replied": "✓ Replied",
+  // NC list: chip, saved on the phone, not yet sent (MainAndSurveillance)
+  "app.msme.nc.node.saved": "Saved, not sent",
+  // NC list: conformance label (MainAndSurveillance)
+  "app.msme.nc.node.conformance": "Conformance:",
+  // NC list: conformance No (MainAndSurveillance)
+  "app.msme.nc.node.answerNo": "No",
+  // NC list: conformance Partial (MainAndSurveillance)
+  "app.msme.nc.node.answerPartial": "Partial",
+  // NC list: no reply yet (MainAndSurveillance)
+  "app.msme.nc.node.noReply": "No reply yet",
+  // NC list: reply summary (photos, comment) (MainAndSurveillance)
+  "app.msme.nc.node.summary": "{{Photos}} photos · comment added",
+  // NC list: reply summary (one photo, comment) (MainAndSurveillance)
+  "app.msme.nc.node.summaryOne": "1 photo · comment added",
+  // NC list: reply saved on the phone, sent when online (MainAndSurveillance)
+  "app.msme.nc.node.summarySaved": "Saved on the phone; sent when you are online",
+  // NC list: reply button (MainAndSurveillance)
+  "app.msme.nc.node.reply": "Reply",
+  // NC list: view / edit button (MainAndSurveillance)
+  "app.msme.nc.node.viewEdit": "View / edit",
+  // NC reply: previous NC (MainAndSurveillance)
+  "app.msme.nc.reply.previous": "‹ Previous",
+  // NC reply: next NC (MainAndSurveillance)
+  "app.msme.nc.reply.next": "Next ›",
+  // NC reply: which NC of all (MainAndSurveillance)
+  "app.msme.nc.reply.position": "NC {{No}} of {{Total}}",
+  // NC reply: section 1 heading (MainAndSurveillance)
+  "app.msme.nc.reply.found": "What the assessor found",
+  // NC reply: assessor's remark label (MainAndSurveillance)
+  "app.msme.nc.reply.remark": "Assessor's remark",
+  // NC reply: section 2 heading (MainAndSurveillance)
+  "app.msme.nc.reply.howTo": "How to close it",
+  // NC reply: template download button (MainAndSurveillance)
+  "app.msme.nc.reply.download": "Download",
+  // NC reply: video button (MainAndSurveillance)
+  "app.msme.nc.reply.watch": "Watch how to close it",
+  // NC reply: section 3 heading (MainAndSurveillance)
+  "app.msme.nc.reply.yours": "Your reply",
+  // NC reply: photos label (MainAndSurveillance)
+  "app.msme.nc.reply.photos": "Photos of the evidence",
+  // NC reply: photos taken of the most (MainAndSurveillance)
+  "app.msme.nc.reply.photoCount": "{{Count}} of {{Max}}",
+  // NC reply: camera button (MainAndSurveillance)
+  "app.msme.nc.reply.takePhoto": "📷 Take photo with camera",
+  // NC reply: camera hint (MainAndSurveillance)
+  "app.msme.nc.reply.photoHint": "Taken live with the camera; date, time and location are stamped on each photo.",
+  // NC reply: add photo tile (MainAndSurveillance)
+  "app.msme.nc.reply.addPhoto": "Add",
+  // NC reply: camera opening (MainAndSurveillance)
+  "app.msme.nc.reply.opening": "Opening…",
+  // NC reply: comment label (MainAndSurveillance)
+  "app.msme.nc.reply.comment": "Your comment",
+  // NC reply: back button (MainAndSurveillance)
+  "app.msme.nc.reply.back": "Back",
+  // NC reply: save button (MainAndSurveillance)
+  "app.msme.nc.reply.save": "Save reply",
+  // NC reply: line below the buttons (how the reply is sent) (MainAndSurveillance)
+  "app.msme.nc.reply.hint": "Sent now; kept on the phone and sent later when offline",
+  // NC reply: no photo yet (MainAndSurveillance)
+  "app.msme.nc.reply.needPhoto": "Please take at least one photo of the evidence with the camera.",
+  // NC reply: no comment yet (MainAndSurveillance)
+  "app.msme.nc.reply.needComment": "Please write your comment.",
+  // NC reply: sent toast (MainAndSurveillance)
+  "app.msme.nc.reply.sent": "Reply sent",
+  // NC photo field: the photos found not valid (MainAndSurveillance)
+  "app.msme.nc.field.previousPhotos": "Photos found not valid: {{Value}}",
+  // NC photo field: new photos already sent (MainAndSurveillance)
+  "app.msme.nc.field.sentPhotos": "New photos sent: {{Count}}. Take them again to replace them.",
+  // NC photo field: no photo yet (MainAndSurveillance)
+  "app.msme.nc.field.needPhoto": "Please take at least one photo with the camera.",
+  // NC photo field: more photos than the field takes (MainAndSurveillance)
+  "app.msme.nc.field.tooMany": "Please keep at most {{Max}} photos.",
+  // NC photo field: no internet connection (MainAndSurveillance)
+  "app.msme.nc.field.offline": "Please connect to the internet to send these photos.",
+  // NC photo field: sent toast (MainAndSurveillance)
+  "app.msme.nc.field.sent": "Photos sent",
+  // NC photo field: line below the buttons (how the photos are sent) (MainAndSurveillance)
+  "app.msme.nc.field.hint": "Sent now; this needs the internet connection",
+  // NC help: heading (Main)
+  "app.msme.nc.help.heading": "Help to close this NC",
+  // NC help: purpose label (Main)
+  "app.msme.nc.help.purposeLabel": "Purpose",
+  // NC help: watch requirement video button (Main)
+  "app.msme.nc.help.videoButton": "Watch requirement video",
+  // NC help: answer No (Main)
+  "app.msme.nc.help.answerNo": "No",
+  // NC help: answer Partial (Main)
+  "app.msme.nc.help.answerPartial": "Partial",
+  // NC help: assessor's remark label (Main)
+  "app.msme.nc.help.remarkLabel": "Assessor's remark",
+  // NC help: what to do label (Main)
+  "app.msme.nc.help.whatToDoLabel": "What to do",
+  // NC help: suggested template label (one) (Main)
+  "app.msme.nc.help.templateLabel": "Suggested template",
+  // NC help: suggested templates label (several) (Main)
+  "app.msme.nc.help.templatesLabel": "Suggested templates",
+  // NC help: template download button (Main)
+  "app.msme.nc.help.downloadButton": "Download",
+  // NC help: template download needs the internet (Main)
+  "app.msme.nc.help.downloadOffline": "Please connect to the internet to download the template.",
+  // NC help: template could not be downloaded (Main)
+  "app.msme.nc.help.downloadFailed": "The template could not be downloaded right now. Please try again.",
+  // NC help: template downloaded but not opened (Main)
+  "app.msme.nc.help.openFailed": "The template was downloaded, but no app on this phone can open it.",
+  // NC help: video needs the internet (Main)
+  "app.msme.nc.help.videoOffline": "Please connect to the internet to watch the video.",
+  // NC help: video needs a newer app (Main)
+  "app.msme.nc.help.updateApp": "Please update the ZED MSME app to watch this video.",
   // Offline: banner (MainAndSurveillance)
   "app.msme.offline.note": "You are offline, don’t forget to Sync your information once you are connected to Internet again.",
   // Offline: evidence not synced (MainAndSurveillance)
@@ -89,4 +361,408 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.voice.failed": "Voice typing could not start, please try again.",
   // Voice typing: text cut to the box's limit (MainAndSurveillance)
   "app.msme.voice.cut": "Only part of what you said was added: this box takes up to {{Max}} characters.",
+  // Incentive schemes: My Incentives: state: open (Main)
+  "app.msme.incentiveSchemes.list.state.open": "Open",
+  // Incentive schemes: My Incentives: state: in progress (Main)
+  "app.msme.incentiveSchemes.list.state.progress": "In progress",
+  // Incentive schemes: My Incentives: state: on hold (Main)
+  "app.msme.incentiveSchemes.list.state.onhold": "On hold",
+  // Incentive schemes: My Incentives: state: availed (Main)
+  "app.msme.incentiveSchemes.list.state.availed": "Availed",
+  // Incentive schemes: My Incentives: state: locked (Main)
+  "app.msme.incentiveSchemes.list.state.locked": "Locked",
+  // Incentive schemes: My Incentives: not available (Main)
+  "app.msme.incentiveSchemes.list.notEligible": "Not yet available for your unit",
+  // Incentive schemes: My Incentives: not certified (Main)
+  "app.msme.incentiveSchemes.list.notCertified": "Unlocks once your unit is certified",
+  // Incentive schemes: My Incentives: earlier application in progress (Main)
+  "app.msme.incentiveSchemes.list.legacyInProgress": "Your earlier application for this benefit is still in progress. You can follow it on the ZED portal.",
+  // Incentive schemes: My Incentives: schemes not loaded (Main)
+  "app.msme.incentiveSchemes.list.loadFailed": "The incentive schemes could not be loaded. Pull down or open My Incentives again to retry.",
+  // Incentive schemes: Locked: not eligible for benefits (Main)
+  "app.msme.incentiveSchemes.locked.notEligible": "You are not eligible for benefits. Please contact ZED team.",
+  // Incentive schemes: Locked: not certified (Main)
+  "app.msme.incentiveSchemes.locked.notCertified": "Opens after your unit is ZED certified",
+  // Incentive schemes: Locked: not certified at the levels (Main)
+  "app.msme.incentiveSchemes.locked.notCertifiedLevels": "Opens after {{Levels}} certification",
+  // Incentive schemes: Locked: level not covered (Main)
+  "app.msme.incentiveSchemes.locked.levelNotCovered": "For units certified at {{Levels}}",
+  // Incentive schemes: Locked: after handholding (Main)
+  "app.msme.incentiveSchemes.locked.handholding": "Opens once your Handholding support is completed",
+  // Incentive schemes: Locked: financial assistance blocked (Main)
+  "app.msme.incentiveSchemes.locked.financialBlocked": "Financial assistance is not available for your unit. Please contact ZED team.",
+  // Incentive schemes: Locked: certificate suspended (Main)
+  "app.msme.incentiveSchemes.locked.suspended": "Your highest certificate is suspended or withdrawn. The scheme opens again once it is active.",
+  // Incentive schemes: Locked: not set up for the unit (Main)
+  "app.msme.incentiveSchemes.locked.notGraded": "This scheme is not yet set up for your unit's certification or size. Please contact ZED team.",
+  // Incentive schemes: Locked: earlier application in progress (Main)
+  "app.msme.incentiveSchemes.locked.legacyInProgress": "Your earlier application for this benefit is still in progress. It continues on its own page.",
+  // Incentive schemes: Locked: not taking applications (Main)
+  "app.msme.incentiveSchemes.locked.closed": "This scheme is not taking new applications now.",
+  // Incentive schemes: Page: availed (Main)
+  "app.msme.incentiveSchemes.availed": "You have availed this scheme for your current certification.",
+  // Incentive schemes: Page: on hold (Main)
+  "app.msme.incentiveSchemes.onHold": "The application is on hold.",
+  // Incentive schemes: Page: on hold: certificate suspended (Main)
+  "app.msme.incentiveSchemes.hold.suspended": "Your certificate is suspended; the ZED team will resume or close the application.",
+  // Incentive schemes: Page: on hold: certificate withdrawn (Main)
+  "app.msme.incentiveSchemes.hold.withdrawn": "Your certificate is withdrawn; the ZED team will resume or close the application.",
+  // Incentive schemes: Page: on hold: other (Main)
+  "app.msme.incentiveSchemes.hold.other": "The ZED team will resume or close the application.",
+  // Incentive schemes: Status: draft (Main)
+  "app.msme.incentiveSchemes.status.draft": "Draft",
+  // Incentive schemes: Status: submitted (Main)
+  "app.msme.incentiveSchemes.status.submitted": "Submitted",
+  // Incentive schemes: Status: desktop verification (Main)
+  "app.msme.incentiveSchemes.status.desktop": "Desktop verification",
+  // Incentive schemes: Status: correction (Main)
+  "app.msme.incentiveSchemes.status.correction": "Correction",
+  // Incentive schemes: Status: agency QC (Main)
+  "app.msme.incentiveSchemes.status.qc": "Agency QC",
+  // Incentive schemes: Status: approved (Main)
+  "app.msme.incentiveSchemes.status.approved": "Approved",
+  // Incentive schemes: Status: paid (Main)
+  "app.msme.incentiveSchemes.status.paid": "Paid",
+  // Incentive schemes: Status: rejected (Main)
+  "app.msme.incentiveSchemes.status.rejected": "Rejected",
+  // Incentive schemes: Status: on hold (Main)
+  "app.msme.incentiveSchemes.status.onHold": "On hold",
+  // Incentive schemes: Steps: disclaimer (Main)
+  "app.msme.incentiveSchemes.step.disclaimer": "Disclaimer",
+  // Incentive schemes: Steps: instructions (Main)
+  "app.msme.incentiveSchemes.step.instructions": "Instructions",
+  // Incentive schemes: Steps: confirm unit (Main)
+  "app.msme.incentiveSchemes.step.unit": "Confirm unit",
+  // Incentive schemes: Steps: bank account (Main)
+  "app.msme.incentiveSchemes.step.bank": "Bank account",
+  // Incentive schemes: Steps: review and submit (Main)
+  "app.msme.incentiveSchemes.step.summary": "Review &amp; submit",
+  // Incentive schemes: Steps: step of steps (Main)
+  "app.msme.incentiveSchemes.step.of": "Step {{Step}} of {{Total}}",
+  // Incentive schemes: Disclaimer: consent (checkbox) (Main)
+  "app.msme.incentiveSchemes.disclaimer.consent": "I have read and understood the disclaimer and accept it.",
+  // Incentive schemes: Unit: heading (Main)
+  "app.msme.incentiveSchemes.unit.title": "Confirm your unit",
+  // Incentive schemes: Unit: enterprise (Main)
+  "app.msme.incentiveSchemes.unit.enterprise": "Enterprise",
+  // Incentive schemes: Unit: ZED ID (Main)
+  "app.msme.incentiveSchemes.unit.zedId": "ZED ID",
+  // Incentive schemes: Unit: Udyam number (Main)
+  "app.msme.incentiveSchemes.unit.udyam": "Udyam number",
+  // Incentive schemes: Unit: enterprise size (Main)
+  "app.msme.incentiveSchemes.unit.size": "Enterprise size",
+  // Incentive schemes: Unit: unit (Main)
+  "app.msme.incentiveSchemes.unit.unit": "Unit",
+  // Incentive schemes: Unit: activity (Main)
+  "app.msme.incentiveSchemes.unit.activity": "Activity",
+  // Incentive schemes: Unit: address (Main)
+  "app.msme.incentiveSchemes.unit.address": "Address",
+  // Incentive schemes: Unit: confirm (checkbox) (Main)
+  "app.msme.incentiveSchemes.unit.confirm": "I confirm that the unit details above are correct and the claim is for this unit.",
+  // Incentive schemes: Buttons: back (Main)
+  "app.msme.incentiveSchemes.button.back": "Back",
+  // Incentive schemes: Buttons: proceed (Main)
+  "app.msme.incentiveSchemes.button.proceed": "Proceed",
+  // Incentive schemes: Buttons: accept and proceed (Main)
+  "app.msme.incentiveSchemes.button.accept": "Accept &amp; proceed",
+  // Incentive schemes: Buttons: save and proceed (Main)
+  "app.msme.incentiveSchemes.button.saveProceed": "Save &amp; proceed",
+  // Incentive schemes: Buttons: submit application (Main)
+  "app.msme.incentiveSchemes.button.submit": "Submit application",
+  // Incentive schemes: Buttons: apply again (Main)
+  "app.msme.incentiveSchemes.button.applyAgain": "Apply again",
+  // Incentive schemes: Buttons: retry (Main)
+  "app.msme.incentiveSchemes.button.retry": "Retry",
+  // Incentive schemes: Buttons: back to My Incentives (Main)
+  "app.msme.incentiveSchemes.button.done": "Back to My Incentives",
+  // Incentive schemes: Add more: count (Main)
+  "app.msme.incentiveSchemes.items.count": "{{Count}} of up to {{Max}}",
+  // Incentive schemes: Add more: item without a name (Main)
+  "app.msme.incentiveSchemes.items.item": "Item",
+  // Incentive schemes: Add more: documents of an item (Main)
+  "app.msme.incentiveSchemes.items.docs": "{{Count}} document(s)",
+  // Incentive schemes: Add more: edit (Main)
+  "app.msme.incentiveSchemes.items.edit": "Edit",
+  // Incentive schemes: Add more: remove (Main)
+  "app.msme.incentiveSchemes.items.remove": "Remove",
+  // Incentive schemes: Add more: cancel (Main)
+  "app.msme.incentiveSchemes.items.cancel": "Cancel",
+  // Incentive schemes: Add more: save item (Main)
+  "app.msme.incentiveSchemes.items.save": "Save item",
+  // Incentive schemes: Add more: add button (Main)
+  "app.msme.incentiveSchemes.items.add": "+ Add more {{Section}}",
+  // Incentive schemes: Add more: choose (no label) (Main)
+  "app.msme.incentiveSchemes.items.pickLabel": "Choose",
+  // Incentive schemes: Add more: an entry (Main)
+  "app.msme.incentiveSchemes.items.pickFallback": "an entry",
+  // Incentive schemes: Fields: choose one (Main)
+  "app.msme.incentiveSchemes.field.select": "-Select-",
+  // Incentive schemes: Fields: yes (Main)
+  "app.msme.incentiveSchemes.field.yes": "Yes",
+  // Incentive schemes: Fields: no (Main)
+  "app.msme.incentiveSchemes.field.no": "No",
+  // Incentive schemes: Fields: found not valid (Main)
+  "app.msme.incentiveSchemes.field.notValid": "Not valid",
+  // Incentive schemes: Fields: a PDF document (Main)
+  "app.msme.incentiveSchemes.field.pdf": "PDF document {{Number}}",
+  // Incentive schemes: Fields: an image (Main)
+  "app.msme.incentiveSchemes.field.image": "Image {{Number}}",
+  // Incentive schemes: Fields: no file (Main)
+  "app.msme.incentiveSchemes.field.noFile": "No file uploaded",
+  // Incentive schemes: Fields: upload button (Main)
+  "app.msme.incentiveSchemes.field.upload": "+ Upload",
+  // Incentive schemes: Fields: uploading (Main)
+  "app.msme.incentiveSchemes.field.uploading": "Uploading…",
+  // Incentive schemes: Fields: photo hint (Main)
+  "app.msme.incentiveSchemes.field.photoHint": "JPG / PNG up to 5 MB, up to {{Count}} file(s)",
+  // Incentive schemes: Fields: document hint (Main)
+  "app.msme.incentiveSchemes.field.documentHint": "PDF / JPG / PNG up to 5 MB, up to {{Count}} file(s)",
+  // Incentive schemes: Fields: a photo only (Main)
+  "app.msme.incentiveSchemes.field.photoError": "Please upload a photo (JPG / PNG).",
+  // Incentive schemes: Fields: add document (sheet title) (Main)
+  "app.msme.incentiveSchemes.field.sheetTitle": "Add document",
+  // Incentive schemes: Fields: add document (sheet note) (Main)
+  "app.msme.incentiveSchemes.field.sheetSubtitle": "Choose how to add this document",
+  // Incentive schemes: Fields: take photo (Main)
+  "app.msme.incentiveSchemes.field.takePhoto": "Take Photo",
+  // Incentive schemes: Fields: pick photo (Main)
+  "app.msme.incentiveSchemes.field.pickPhoto": "Pick Photo from Gallery",
+  // Incentive schemes: Fields: pick PDF (Main)
+  "app.msme.incentiveSchemes.field.pickPdf": "Pick PDF from Gallery",
+  // Incentive schemes: Fields: cancel (Main)
+  "app.msme.incentiveSchemes.field.cancel": "Cancel",
+  // Incentive schemes: Fields: camera hint (Main)
+  "app.msme.incentiveSchemes.field.cameraHint": "Use the camera now",
+  // Incentive schemes: Fields: gallery hint (Main)
+  "app.msme.incentiveSchemes.field.galleryHint": "JPG or PNG",
+  // Incentive schemes: Fields: PDF hint (Main)
+  "app.msme.incentiveSchemes.field.pdfHint": "One PDF file",
+  // Incentive schemes: Fields: upload failed (Main)
+  "app.msme.incentiveSchemes.field.uploadFailed": "The document could not be uploaded. Please try again.",
+  // Incentive schemes: Fields: document not opened (Main)
+  "app.msme.incentiveSchemes.field.openFailed": "The document could not be opened. Please try again.",
+  // Incentive schemes: Fields: dates allowed from the registration in ZED (Main)
+  "app.msme.incentiveSchemes.field.dateFromRegistration": "From your ZED registration date ({{From}}) to {{To}}",
+  // Incentive schemes: Fields: dates allowed from the registration in ZED, no last date (Main)
+  "app.msme.incentiveSchemes.field.dateSinceRegistration": "On or after your ZED registration date ({{From}})",
+  // Incentive schemes: Fields: date outside the allowed days (Main)
+  "app.msme.incentiveSchemes.field.dateOutsideRegistration": "Please choose a date from your ZED registration date ({{From}}) to {{To}}.",
+  // Incentive schemes: Fields: date before the registration in ZED, no last date (Main)
+  "app.msme.incentiveSchemes.field.dateBeforeRegistration": "Please choose a date on or after your ZED registration date ({{From}}).",
+  // Incentive schemes: Fields: the word today in the allowed days (Main)
+  "app.msme.incentiveSchemes.field.dateToday": "today",
+  // Incentive schemes: Fields: date placeholder (Main)
+  "app.msme.incentiveSchemes.field.datePlaceholder": "Choose a date",
+  // Incentive schemes: Fields: characters (Main)
+  "app.msme.incentiveSchemes.field.count": "{{Count}} / {{Max}}",
+  // Incentive schemes: Bank: heading (Main)
+  "app.msme.incentiveSchemes.bank.title": "Account details of reimbursement",
+  // Incentive schemes: Bank: account number (Main)
+  "app.msme.incentiveSchemes.bank.accountNo": "Account No.",
+  // Incentive schemes: Bank: account number again (Main)
+  "app.msme.incentiveSchemes.bank.accountAgain": "Re-Enter Account No.",
+  // Incentive schemes: Bank: IFSC (Main)
+  "app.msme.incentiveSchemes.bank.ifsc": "IFSC Code",
+  // Incentive schemes: Bank: bank name (Main)
+  "app.msme.incentiveSchemes.bank.bank": "Name of the Bank",
+  // Incentive schemes: Bank: branch address (Main)
+  "app.msme.incentiveSchemes.bank.branch": "Branch Address",
+  // Incentive schemes: Bank: bank and branch (summary) (Main)
+  "app.msme.incentiveSchemes.bank.bankBranch": "Bank / branch",
+  // Incentive schemes: Bank: cancelled cheque (Main)
+  "app.msme.incentiveSchemes.bank.cheque": "Cancelled cheque copy",
+  // Incentive schemes: Bank: numbers differ (Main)
+  "app.msme.incentiveSchemes.bank.mismatch": "Account Numbers must match.",
+  // Incentive schemes: Errors: disclaimer (Main)
+  "app.msme.incentiveSchemes.error.consent": "Please accept the disclaimer.",
+  // Incentive schemes: Errors: unit (Main)
+  "app.msme.incentiveSchemes.error.unit": "Please confirm the unit details.",
+  // Incentive schemes: Errors: item being edited (Main)
+  "app.msme.incentiveSchemes.error.unsaved": "Please save or cancel the item you are editing.",
+  // Incentive schemes: Errors: at least (Main)
+  "app.msme.incentiveSchemes.error.minItems": "Please add at least {{Count}}.",
+  // Incentive schemes: Errors: choose (Main)
+  "app.msme.incentiveSchemes.error.pick": "Please choose {{Label}}.",
+  // Incentive schemes: Errors: required field (Main)
+  "app.msme.incentiveSchemes.error.required": "Please fill in \"{{Label}}\".",
+  // Incentive schemes: Errors: bank details (Main)
+  "app.msme.incentiveSchemes.error.bankRequired": "Please enter the account details.",
+  // Incentive schemes: Errors: account number (Main)
+  "app.msme.incentiveSchemes.error.accountNo": "Please enter a valid account number (9 to 18 digits).",
+  // Incentive schemes: Errors: account numbers differ (Main)
+  "app.msme.incentiveSchemes.error.accountMismatch": "Account Number and Re-Enter Account Number must match.",
+  // Incentive schemes: Errors: IFSC (Main)
+  "app.msme.incentiveSchemes.error.ifsc": "Invalid IFSC Code format. Please enter the correct 11-digit code.",
+  // Incentive schemes: Errors: cancelled cheque (Main)
+  "app.msme.incentiveSchemes.error.cheque": "Please upload the cancelled cheque.",
+  // Incentive schemes: Errors: declaration (Main)
+  "app.msme.incentiveSchemes.error.declaration": "Please accept the declaration.",
+  // Incentive schemes: Errors: page not loaded (Main)
+  "app.msme.incentiveSchemes.error.load": "The scheme could not be loaded. Check your internet connection and try again.",
+  // Incentive schemes: Errors: offline (Main)
+  "app.msme.incentiveSchemes.error.offline": "Please connect to the internet to continue.",
+  // Incentive schemes: Errors: request failed (Main)
+  "app.msme.incentiveSchemes.error.failed": "Something went wrong. Please try again.",
+  // Incentive schemes: Review: heading (Main)
+  "app.msme.incentiveSchemes.summary.title": "Review &amp; submit",
+  // Incentive schemes: Answers: nothing added (Main)
+  "app.msme.incentiveSchemes.answers.none": "Nothing added.",
+  // Incentive schemes: Answers: view a document (Main)
+  "app.msme.incentiveSchemes.answers.view": "View {{Number}}",
+  // Incentive schemes: Claim: heading (Main)
+  "app.msme.incentiveSchemes.claim.title": "Your claim",
+  // Incentive schemes: Claim: claimed (Main)
+  "app.msme.incentiveSchemes.claim.claimed": "Claimed: ₹ {{Amount}}",
+  // Incentive schemes: Claim: eligible (Main)
+  "app.msme.incentiveSchemes.claim.eligible": "Eligible: ₹ {{Amount}}",
+  // Incentive schemes: Claim: share and cap (Main)
+  "app.msme.incentiveSchemes.claim.grade": "{{Share}}% of the claim, up to ₹ {{Max}}",
+  // Incentive schemes: Claim: approved (Main)
+  "app.msme.incentiveSchemes.claim.approved": "Approved: ₹ {{Amount}}",
+  // Incentive schemes: Claim: level (Main)
+  "app.msme.incentiveSchemes.claim.level": "Claim for: {{Level}}",
+  // Incentive schemes: Claim: open since (Main)
+  "app.msme.incentiveSchemes.claim.openedOn": "Open since {{Date}}",
+  // Incentive schemes: Application: heading (Main)
+  "app.msme.incentiveSchemes.application.title": "Your application",
+  // Incentive schemes: Application: number (Main)
+  "app.msme.incentiveSchemes.application.number": "Application no. {{Id}}",
+  // Incentive schemes: Application: submitted (Main)
+  "app.msme.incentiveSchemes.application.submitted": "Your application has been submitted.",
+  // Incentive schemes: Rejected: heading (Main)
+  "app.msme.incentiveSchemes.rejected.title": "Your application was rejected.",
+  // Incentive schemes: Rejected: reason (Main)
+  "app.msme.incentiveSchemes.rejected.reason": "Reason: {{Reason}}",
+  // Incentive schemes: Correction: what to do (Main)
+  "app.msme.incentiveSchemes.correction.intro": "Please correct the answers marked below and submit the corrections by {{Date}}.",
+  // Incentive schemes: Correction: date passed (Main)
+  "app.msme.incentiveSchemes.correction.closed": "The date for the corrections has passed.",
+  // Incentive schemes: Correction: save (Main)
+  "app.msme.incentiveSchemes.correction.save": "Save",
+  // Incentive schemes: Correction: saved (Main)
+  "app.msme.incentiveSchemes.correction.saved": "Saved.",
+  // Incentive schemes: Correction: submit (Main)
+  "app.msme.incentiveSchemes.correction.submit": "Submit corrections",
+  // Incentive schemes: Correction: submitted (Main)
+  "app.msme.incentiveSchemes.correction.submitted": "Your corrections have been submitted.",
+  // Incentive schemes: History: heading (Main)
+  "app.msme.incentiveSchemes.history.title": "Earlier applications",
+  // Incentive schemes: History: one application (Main)
+  "app.msme.incentiveSchemes.history.row": "{{Date}} · {{Status}}",
+  // Incentive schemes: History: amount (Main)
+  "app.msme.incentiveSchemes.history.amount": "₹ {{Amount}}",
+  // Incentive schemes: History: reason (Main)
+  "app.msme.incentiveSchemes.history.reason": "Reason: {{Reason}}",
+  // Feedback: home card: title (Main)
+  "app.msme.feedback.home.title": "Your feedback",
+  // Feedback: home card: text (Main)
+  "app.msme.feedback.home.text": "Tell us how it went: {{Count}} waiting",
+  // Feedback: answer screen: title (Main)
+  "app.msme.feedback.answer.title": "Your feedback",
+  // Feedback: answer screen: introduction (Main)
+  "app.msme.feedback.answer.intro": "It takes a few seconds and helps us improve.",
+  // Feedback: answer screen: thanks (Main)
+  "app.msme.feedback.answer.thanks": "Thank you for your feedback.",
+  // Feedback: answer screen: nothing to answer (Main)
+  "app.msme.feedback.answer.none": "Nothing to answer just now. Thank you.",
+  // Feedback: step: assessment completed (Main)
+  "app.msme.feedback.step.assessment": "Assessment completed",
+  // Feedback: step: certificate issued (Main)
+  "app.msme.feedback.step.certificate": "Certificate issued",
+  // Feedback: step: handholding milestone completed (Main)
+  "app.msme.feedback.step.milestone": "Handholding milestone completed",
+  // Feedback: step: surveillance done (Main)
+  "app.msme.feedback.step.surveillance": "Surveillance done",
+  // Feedback: step: incentive paid (Main)
+  "app.msme.feedback.step.incentive": "Incentive paid",
+  // Feedback: about: a level's certification (Main)
+  "app.msme.feedback.about.level": "{{Level}} certification",
+  // Feedback: about: a handholding milestone (Main)
+  "app.msme.feedback.about.milestone": "Milestone {{Milestone}} of {{Level}} handholding",
+  // Feedback: about: a level's surveillance (Main)
+  "app.msme.feedback.about.surveillance": "{{Level}} surveillance",
+  // Feedback: card: reason ticks heading (Main)
+  "app.msme.feedback.card.reasons": "What stood out? (optional)",
+  // Feedback: card: comment label (Main)
+  "app.msme.feedback.card.comment": "Comment (optional)",
+  // Feedback: card: 1 star (Main)
+  "app.msme.feedback.card.star1": "Very poor",
+  // Feedback: card: 2 stars (Main)
+  "app.msme.feedback.card.star2": "Poor",
+  // Feedback: card: 3 stars (Main)
+  "app.msme.feedback.card.star3": "Average",
+  // Feedback: card: 4 stars (Main)
+  "app.msme.feedback.card.star4": "Good",
+  // Feedback: card: 5 stars (Main)
+  "app.msme.feedback.card.star5": "Excellent",
+  // Feedback: card: a star (read aloud) (Main)
+  "app.msme.feedback.card.starLabel": "{{Count}} of 5 stars",
+  // Feedback: card: Submit button (Main)
+  "app.msme.feedback.card.submit": "Submit feedback",
+  // Feedback: card: no stars chosen (Main)
+  "app.msme.feedback.card.pickStars": "Please choose from 1 to 5 stars.",
+  // Feedback: card: optional question mark (Main)
+  "app.msme.feedback.card.optional": "(optional)",
+  // Feedback: card: Yes answer (Main)
+  "app.msme.feedback.card.yes": "Yes",
+  // Feedback: card: No answer (Main)
+  "app.msme.feedback.card.no": "No",
+  // Feedback: card: a required question not answered (Main)
+  "app.msme.feedback.card.answerRequired": "Please answer: {{Question}}",
+  // Feedback: card: comment box hint (Main)
+  "app.msme.feedback.card.commentPlaceholder": "Tell us more",
+  // Feedback: not loaded (Main)
+  "app.msme.feedback.error.load": "Could not be loaded. Tap to try again.",
+  // Feedback: not sent (Main)
+  "app.msme.feedback.error.failed": "Could not be sent. Please try again.",
+  // Feedback: offline (Main)
+  "app.msme.feedback.error.offline": "You are offline. Please try again when you are connected.",
+  // Feedback: tab: forms still to answer (Main)
+  "app.msme.feedback.tab.give": "To give",
+  // Feedback: tab: feedback given (Main)
+  "app.msme.feedback.tab.given": "Given",
+  // Feedback: list: asked on (date) (Main)
+  "app.msme.feedback.list.asked": "Asked on {{Date}}",
+  // Feedback: list: open the form (Main)
+  "app.msme.feedback.list.give": "Give feedback",
+  // Feedback: form: required questions answered (Main)
+  "app.msme.feedback.card.progress": "{{Done}} of {{Total}} required questions answered",
+  // Feedback: form: several choices hint (Main)
+  "app.msme.feedback.card.chooseAll": "Choose all that apply",
+  // Feedback: Given tab: introduction (Main)
+  "app.msme.feedback.given.intro": "Read only. Tap one to see your answers.",
+  // Feedback: Given tab: nothing given (Main)
+  "app.msme.feedback.given.none": "You have not given any feedback yet.",
+  // Feedback: Given tab: given on (date) (Main)
+  "app.msme.feedback.given.on": "Given on {{Date}}",
+  // Feedback: Given tab: open one (Main)
+  "app.msme.feedback.given.view": "View",
+  // Feedback: given: asked on label (Main)
+  "app.msme.feedback.given.askedOn": "Asked on",
+  // Feedback: given: given on label (Main)
+  "app.msme.feedback.given.givenOn": "Given on",
+  // Feedback: given: where it was given label (Main)
+  "app.msme.feedback.given.channel": "Given in",
+  // Feedback: given: rating of the first form (Main)
+  "app.msme.feedback.given.overall": "Your rating",
+  // Feedback: given: optional question left blank (Main)
+  "app.msme.feedback.given.notAnswered": "Not answered",
+  // Feedback: given: read only note (Main)
+  "app.msme.feedback.given.readOnly": "Feedback can't be changed once it is given.",
+  // Feedback: given: Close button (Main)
+  "app.msme.feedback.given.close": "Close",
+  // Feedback: given in: web (Main)
+  "app.msme.feedback.channel.web": "Web",
+  // Feedback: given in: app (Main)
+  "app.msme.feedback.channel.app": "ZED MSME app",
+  // Feedback: given in: e-mail link (Main)
+  "app.msme.feedback.channel.email": "E-mail link",
+  // Feedback: module: certification (Main)
+  "app.msme.feedback.module.certification": "Certification",
+  // Feedback: module: handholding (Main)
+  "app.msme.feedback.module.handholding": "Handholding",
+  // Feedback: module: surveillance (Main)
+  "app.msme.feedback.module.surveillance": "Surveillance",
+  // Feedback: module: incentives (Main)
+  "app.msme.feedback.module.incentives": "Incentives",
 };

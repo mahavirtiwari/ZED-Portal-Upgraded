@@ -58,7 +58,7 @@ export async function submitBasicInformation(app: MsmeApp, type: CertificationTy
   // not sent; the selfie is checked only while the form asks for it.
   const omitted = new Set(info.omittedFields ?? []);
   const optional = new Set(info.optionalFields ?? []);
-  const form = info.formVersion ? { customFields: info.customFields ?? {}, formVersion: info.formVersion } : undefined;
+  const form = info.formVersion ? { customFields: info.customFields ?? {}, formVersion: info.formVersion, productWise: info.productWise === true } : undefined;
   for (const k of LOCAL_FORM_PROPERTIES) delete (copy as Record<string, unknown>)[k];
   let finalResponse: BaseServiceResponse | null = null;
   try {

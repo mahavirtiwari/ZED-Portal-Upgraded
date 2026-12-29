@@ -42,6 +42,8 @@ public sealed partial class MsmeEntryController(
     ILogger<MsmeEntryController> log) : MsmeApiController
 {
     public const string NotOpen = "This certification is not open for entering details: it is not paid for, or it has already been submitted.";
+    /// <summary>2026-12-29 (migration 0303): a form that asks the details of each product is filled in the app only.</summary>
+    public const string InApp = "Please fill in the Basic Information of this certification in the ZED MSME app.";
     public const string SaveBasicInfoFirst = "Please save the basic information first.";
     public const string GenericError = "An error has occurred, please try again later.";
 
@@ -90,6 +92,9 @@ public sealed partial class MsmeEntryController(
         var key = new { ZedId, Level = level };
         var answers = (await db.QuerySqlAsync<AnswersRow>(AnswersSql, key, ct)).FirstOrDefault();
         var products = await db.QuerySqlAsync<ProductRow>(ProductsSql, key, ct);
+        // 2026-12-29 (migration 0303): the details of each product, in the products' order (both read by Id).
+        var details = form.ProductWise
+            ? (await ProductBlocks.RowsAsync(db, ZedId, level, ct)).Where(r => r.Source == "da").Select(r => r.Own().Values).ToList() : null;
         var raw = await db.QuerySqlAsync<RawMaterialRow>(RawMaterialsSql, key, ct);
         var site = await db.QuerySqlAsync<PhotoRow>(SitePhotosSql, key, ct);
         var custom = (await forms.Store.ValuesAsync(ZedId, level, ct))
@@ -101,8 +106,9 @@ public sealed partial class MsmeEntryController(
 
         var saved = new EntrySaved(
             Answers(answers),
-            products.Select(p => new EntryProduct(p.ProductName, p.Exported,
-                File(level, MsmeEntry.BasicInfoFolder, p.ProductPhoto), File(level, MsmeEntry.BasicInfoFolder, p.ProductDescriptionPhoto))).ToList(),
+            products.Select((p, i) => new EntryProduct(p.ProductName, p.Exported,
+                File(level, MsmeEntry.BasicInfoFolder, p.ProductPhoto), File(level, MsmeEntry.BasicInfoFolder, p.ProductDescriptionPhoto))
+                { Details = details?.ElementAtOrDefault(i)?.Where(v => AppFormProducts.Keys.Contains(v.Key)).ToDictionary(v => v.Key, v => v.Value) }).ToList(),
             raw.Select(m => new EntryRawMaterial(m.RawMaterialName, m.Percentage, m.CountryName)).ToList(),
             site.Select(p => File(level, MsmeEntry.SiteExteriorFolder, $"{p.PhotoId}.{(p.PhotoExtension == "pdf" ? "pdf" : "jpg")}"))
                 .OfType<EntryFile>().ToList(),
@@ -171,6 +177,7 @@ public sealed partial class MsmeEntryController(
         if (req is null) return this.Problem400("The details could not be read. Please try again.");
 
         var form = await FormAsync(level, ct);
+        if (form.ProductWise) return this.Problem400(InApp);
         var latitude = MsmeEntry.Coordinate(req.Latitude, 90);
         var longitude = MsmeEntry.Coordinate(req.Longitude, 180);
         var files = Request.HasFormContentType ? Request.Form.Files : null;

@@ -35,6 +35,7 @@ import { IncentiveSchemeScreen } from './src/screens/IncentiveSchemeScreen';
 import { MyDocumentsScreen } from './src/screens/MyDocumentsScreen';
 import { ChangePasswordScreen, ForgotPasswordScreen } from './src/screens/PasswordScreens';
 import { RegistrationScreen } from './src/screens/RegistrationScreen';
+import { ProductScreen } from './src/screens/ProductScreen';
 import { RemoteAssessmentDetailsScreen, RemoteAssessmentInitialScreen } from './src/screens/RemoteAssessmentScreens';
 
 export const SCREENS: ScreenMap = {
@@ -54,6 +55,8 @@ export const SCREENS: ScreenMap = {
   Compliance: ComplianceScreen,
   CertificationRequirements: CertificationRequirementsScreen,
   BasicInformation: BasicInformationScreen,
+  // 2026-12-29: one product of the Basic Information with all its details.
+  ProductDetails: ProductScreen,
   EsgChecklist: EsgChecklistScreen,
   Evidences: EvidencesScreen,
   NonConformances: NonConformancesScreen,

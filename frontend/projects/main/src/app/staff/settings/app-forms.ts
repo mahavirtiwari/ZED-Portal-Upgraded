@@ -334,6 +334,7 @@ const TYPE_GLYPHS: Record<string, string> = {
                     <td class="column-cell">↳ {{ c.label }}
                       @if (c.standardLabel && c.standardLabel !== c.label) { <small class="field-note">{{ 'Standard: {label}' | t: 'staff.appForms.row.standardNote' : { label: c.standardLabel } }}</small> }
                       @if (c.help) { <small class="field-help">{{ c.help }}</small> }
+                      @if (c.shownWhen) { <small class="field-note"><span class="cond">{{ 'IF' | t: 'staff.appForms.row.ifChip' }}</span> {{ 'Asked when {condition}' | t: 'staff.appForms.row.askedWhenNote' : { condition: c.shownWhen } }}</small> }
                       @if (c.updatedOn) { <small class="changed-on">{{ c.updatedBy ? ('Changed {date} by {name}' | t: 'staff.appForms.row.changedByNote' : { date: (c.updatedOn | indianTime), name: c.updatedBy }) : ('Changed {date}' | t: 'staff.appForms.row.changedNote' : { date: (c.updatedOn | indianTime) }) }}</small> }
                     </td>
                     <td><span class="type-name">{{ typeName(c) }}</span></td>

@@ -60,7 +60,7 @@ public sealed partial class MsmeController
         var cert = CertificationSegment(request.certificationType);
         // Admin → App Forms: the Admin's fields (customFields) and, for builds that name the formVersion, the required fields.
         var appForm = await AppFormSubmission.CheckAsync(HttpContext, AppFormCatalogue.MsmeBasicInfo, PortalSystem.Main,
-            request.customFields, request.formVersion, AppFormSubmission.Answers(info), ct, request.userName, request.certificationType);
+            request.customFields, request.formVersion, AppFormSubmission.Answers(info), ct, request.userName, request.certificationType, request.productWise);
         if (appForm.Error is { } formError) return Fail(formError);
 
         var uploads = new Uploads(Storage);
@@ -69,6 +69,7 @@ public sealed partial class MsmeController
         var sitePhotos = PhotoTable();
         var selfie = PhotoTable();
         var products = Table("ProductName", "Exported", "ProductPhoto", "ProductDescriptionPhoto");
+        var details = new List<(IProductAnswers Product, string? Photo, string? DescriptionPhoto)>();
         var rawMaterials = Table("Name", "Percentage", "CountryName");
 
         if (info.assessorSelfie is not null) CollectPhotos(uploads, [info.assessorSelfie], zedId, cert, "Selfie", selfie);
@@ -85,9 +86,10 @@ public sealed partial class MsmeController
                 AddPhotoRow(descriptionPhotos, dp.photoId, dp.name, dp.timeStamp, dp.latitude, dp.longitude, dp.isPdf ? "pdf" : "jpg");
             else p.productDescriptionPhoto = new PhotoInformation();
 
-            products.Rows.Add(p.productName, p.exported,
-                p.productPhoto.photoId + (p.productPhoto.isPdf ? ".pdf" : ".jpg"),
-                p.productDescriptionPhoto.photoId + (p.productDescriptionPhoto.isPdf ? ".pdf" : ".jpg"));
+            var photoFile = p.productPhoto.photoId + (p.productPhoto.isPdf ? ".pdf" : ".jpg");
+            var descriptionFile = p.productDescriptionPhoto.photoId + (p.productDescriptionPhoto.isPdf ? ".pdf" : ".jpg");
+            products.Rows.Add(p.productName, p.exported, photoFile, descriptionFile);
+            details.Add((p, photoFile, descriptionFile));
         }
         foreach (var m in info.rawMaterialsList ?? [])
             if (m is not null) rawMaterials.Rows.Add(m.rawMaterialName, m.rawMaterialPercentage, m.countryName);
@@ -99,16 +101,17 @@ public sealed partial class MsmeController
         args.Add("ZedId", zedId);
         args.Add("CertificationType", cert);
         args.Add("AuditsConducted", info.auditsConducted);
-        args.Add("DomesticCustomers", info.domesticCustomers);
-        args.Add("InternationalCustomers", info.internationalCustomers);
+        // 2026-12-29: on a form with the details of each product these belong to the products (SaveProductsAsync), not to the unit.
+        args.Add("DomesticCustomers", appForm.UnitDomesticCustomers(info.domesticCustomers));
+        args.Add("InternationalCustomers", appForm.UnitAnswer(info.internationalCustomers));
         args.Add("RawMaterialImported", info.rawMaterialImported);
         args.Add("OutsourcedProcesses", info.outsourcedProcesses);
         args.Add("EnergySources", string.Join(",", info.energySources ?? []));
-        args.Add("ManufacturingCapacityUnits", info.monthlyManufacturingCapacityUnits);
-        args.Add("ManufacturingCapacityValue", info.monthlyManufacturingCapacityValue);
+        args.Add("ManufacturingCapacityUnits", appForm.UnitAnswer(info.monthlyManufacturingCapacityUnits));
+        args.Add("ManufacturingCapacityValue", appForm.UnitAnswer(info.monthlyManufacturingCapacityValue));
         // New (2026-11-07): the utilization is in the capacity's unit (the app sets both from the capacity unit).
-        args.Add("MonthlyUtilizationUnits", string.IsNullOrWhiteSpace(info.monthlyManufacturingCapacityUnits) ? info.monthlyUtilizationUnits : info.monthlyManufacturingCapacityUnits);
-        args.Add("MonthlyUtilizationValue", info.monthlyUtilizationValue);
+        args.Add("MonthlyUtilizationUnits", appForm.UnitAnswer(string.IsNullOrWhiteSpace(info.monthlyManufacturingCapacityUnits) ? info.monthlyUtilizationUnits : info.monthlyManufacturingCapacityUnits));
+        args.Add("MonthlyUtilizationValue", appForm.UnitAnswer(info.monthlyUtilizationValue));
         AddTable(args, "ProductPhotos", productPhotos, "DynamicPhotoList2");
         AddTable(args, "ProductDescriptionPhotos", descriptionPhotos, "DynamicPhotoList2");
         AddTable(args, "SiteExteriorPhotos", sitePhotos, "DynamicPhotoList2");
@@ -117,6 +120,7 @@ public sealed partial class MsmeController
         AddTable(args, "RawMaterialList", rawMaterials, "RawMaterial");
 
         var error = await TryExecuteAsync("SP_APP_MSME_INSERT_BASIC_INFO", args, ct);
+        if (error is null && !await appForm.SaveProductsAsync(db, ProductAnswers.MsmeTable, zedId, cert, details, log, ct)) error = GenericError;
         if (error is null && !await appForm.SaveAsync(zedId, cert, zedId, log, ct)) error = GenericError;
         return LegacyJson(error is null ? new ServiceResponse { status = "1" } : ServiceResponse.Fail(error));
     }

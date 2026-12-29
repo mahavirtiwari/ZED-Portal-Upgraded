@@ -3,7 +3,7 @@
  * names Gson writes. The whole LoginResponse, offline work included, is kept as this JSON in QCI_MSME_DB.LoginData,
  * so the names must stay as they are for data saved by the legacy app to be read after the update.
  */
-import { parseLegacyDate, type BaseServiceResponse, type PhotoData } from '@zed/shared';
+import { parseLegacyDate, type BaseServiceResponse, type PhotoData, type ProductAnswers } from '@zed/shared';
 import { BUILT_IN_BASIC_INFO, validateBasicInformation } from './forms';
 
 export type CertificationType = 'Bronze' | 'Silver' | 'Gold';
@@ -153,7 +153,7 @@ export type ProductDetails = {
   exported?: string | null;
   productPhoto?: PhotoData | null;
   productDescriptionPhoto?: PhotoData | null;
-};
+} & ProductAnswers;
 
 export type ProductDetailsNc = ProductDetails & {
   productId?: string | null;
@@ -196,6 +196,8 @@ export type BasicInformation = {
   formVersion?: string | null;
   omittedFields?: string[] | null;
   optionalFields?: string[] | null;
+  /** 2026-12-29: the form filled in asked the details of each product (true) or once for the unit (false). */
+  productWise?: boolean | null;
 };
 
 export function newBasicInformation(): BasicInformation {

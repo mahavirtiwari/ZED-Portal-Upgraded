@@ -26,6 +26,7 @@ export interface SitePhoto {
 }
 
 export interface SiteProduct {
+  id?: number;
   productName: string | null;
   exported: string | null;
   /** DA upload (product photo), or null. */

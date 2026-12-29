@@ -29,6 +29,12 @@ public sealed record ReportPageProfile(string Activity, string EnterpriseType, I
 public sealed record ReportPageBasic(string Label, string Unit, string? Assessor);
 
 /// <summary>
+/// 2026-12-29 (migration 0303): a product with all its details, the unit's beside the assessor's. <paramref name="InUnit"/> /
+/// <paramref name="InVisit"/> false: that side has no such product.
+/// </summary>
+public sealed record ReportPageProductDetails(int No, string Name, IReadOnlyList<ReportPageBasic> Rows, bool InUnit, bool InVisit);
+
+/// <summary>
 /// A step of the assessment journey. <c>Kind</c>: submitted, Desktop, Remote, Onsite, nc (with its <c>Round</c>), certified, rejected,
 /// surveillance (completed) or draft; the page words it (Admin → Texts).
 /// </summary>
@@ -211,20 +217,23 @@ public sealed partial class ReportPages
     /// The Basic Information answers, worded as Admin → App Forms words the unit's form: the unit's answer and, when the case had a
     /// remote or onsite step, the assessor's (the Sa columns). A question neither side answered is left out.
     /// </summary>
-    private async Task<IReadOnlyList<ReportPageBasic>> BasicInfoAsync(ISqlExecutor db, string recordId, string level, bool surveillance,
-        ReportCase c, bool visit, CancellationToken ct)
+    private async Task<(IReadOnlyList<ReportPageBasic> Basic, IReadOnlyList<ReportPageProductDetails>? Products)> BasicInfoAsync(ISqlExecutor db, string recordId,
+        string level, bool surveillance, ReportCase c, bool visit, CancellationToken ct)
     {
-        if (c.Certification is null) return [];
+        if (c.Certification is null) return ([], null);
         var fields = DefaultBasicFields.ToList();
+        IReadOnlyList<ReportPageProductDetails>? products = null;
         if (_forms is not null)
         {
             try
             {
-                var unit = await AppFormUnit.ForAsync(db, AssessmentInput.BaseZedId(recordId), level, ct);
+                var unit = await AppFormUnit.ForAsync(db, recordId, level, ct);
                 if (await _forms.GetAsync(surveillance ? PortalSystem.Surveillance : PortalSystem.Main, AppFormCatalogue.MsmeBasicInfo, ct, unit) is { } form)
                 {
                     var own = form.Fields.Where(f => !f.Custom && AppFormStandardAnswers.Columns.ContainsKey(f.Key)).Select(f => (f.Key, f.Label)).ToList();
                     if (own.Count > 0) fields = own;
+                    // 2026-12-29: a case whose form asks the details of each product; one paid before keeps the rows above.
+                    if (form.ProductWise) products = await ProductDetailsAsync(db, _forms, recordId, level, surveillance, visit, ct);
                 }
             }
             catch (Exception ex) when (ex is DbException or InvalidOperationException)
@@ -241,8 +250,28 @@ public sealed partial class ReportPages
             if (unitAnswer.Length == 0 && string.IsNullOrEmpty(assessor)) continue;
             rows.Add(new ReportPageBasic(label, unitAnswer, assessor));
         }
-        return rows;
+        return (rows, products);
     }
+
+    /// <summary>The products of a case whose form asks the details of each; null on one paid before migration 0303.</summary>
+    internal static async Task<IReadOnlyList<ReportPageProductDetails>?> ProductDetailsAsync(ISqlExecutor db, AppForms forms, string recordId, string level,
+        bool surveillance, bool visit, CancellationToken ct)
+    {
+        var system = surveillance ? PortalSystem.Surveillance : PortalSystem.Main;
+        var unit = await AppFormUnit.ForAsync(db, recordId, level, ct);
+        if (await forms.GetAsync(system, AppFormCatalogue.MsmeBasicInfo, ct, unit) is not { ProductWise: true } form) return null;
+        var rows = await ProductBlocks.RowsAsync(db, recordId, level, ct);
+        // The ZED SA app's own form at an onsite visit; a remote assessor answers the unit's questions.
+        var assessor = rows.Any(r => r.Source == "sa") ? await forms.GetAsync(system, AppFormCatalogue.AssessorBasicInfo, ct, unit) : null;
+        return ProductDetails(ProductBlocks.Build(rows, form, assessor ?? form), visit);
+    }
+
+    /// <summary>The products of the report: those of the desktop answers, and at a visit those of the assessor too.</summary>
+    internal static List<ReportPageProductDetails> ProductDetails(IReadOnlyList<ProductBlock> blocks, bool visit) =>
+        blocks.Where(b => visit || b.Da is not null).Select((b, i) => new ReportPageProductDetails(i + 1, b.Name,
+            b.Lines.Where(l => (b.Da is not null && l.DaAsked) || (visit && b.Sa is not null && l.SaAsked))
+                .Select(l => new ReportPageBasic(l.Label, l.Da ?? "", visit ? l.Sa : null)).ToList(),
+            b.Da is not null, visit && b.Sa is not null)).ToList();
 
     /// <summary>"Electricity,Diesel" → "Electricity, Diesel".</summary>
     private static string Shown(string value) =>

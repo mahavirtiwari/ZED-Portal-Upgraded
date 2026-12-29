@@ -172,7 +172,7 @@
             <div class="alert alert-warning" role="alert">{{ 'The App Forms could not be loaded.' | t: 'staff.daDetails.basic.formsFailed' }}
               <button type="button" class="btn btn-link btn-sm" (click)="loadBasicInfo()">{{ 'Try again' | t: 'staff.daDetails.basic.formsRetry' }}</button></div>
           } @else if (basicInfo(); as bi) {
-            <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsShown()" [showSa]="showSiteColumn()" [saCaptured]="saCaptured()" [marks]="basicMarks()">
+            <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsShown()" [showSa]="showSiteColumn()" [saCaptured]="saCaptured()" [marks]="basicMarks()" [products]="productBlocks()">
               <!-- 2026-12-15 (the user, approved "all the sections of basic information" design): 200 px photos with when they
                    were taken, the decision in one tinted box (To check / Accepted / Not accepted, the remark, Accept / Not accept or
                    Change), each product as its own small card. -->
@@ -222,56 +222,65 @@
               <ng-template zedBasicCell="productDetailsList" side="da" let-row>
                 @if (d.products.length) {
                   @for (p of d.products; track t(p, 'Id')) {
-                    @let pRaised = t(p, 'IsVerified') === 'No';
                     <div class="zb-prod" data-product>
                       <div class="zb-prod-h"><b>{{ t(p, 'ProductName') || '—' }}</b>
                         @if (t(p, 'Exported')) { <span class="zb-chip">{{ 'Exported: {value}' | t: 'staff.daDetails.basic.exported' : { value: t(p, 'Exported') } }}</span> }</div>
-                      <div class="zb-pics">
-                        <figure class="zb-fig">
-                          @if (t(p, 'PhotoUrl')) {
-                            <button type="button" class="zb-pic bi-img" (click)="openImage(p['PhotoUrl'], 'ProductPhoto', p)"><img [src]="t(p, 'PhotoUrl')" [alt]="'Product' | t: 'staff.daDetails.basic.product.alt'" /></button>
-                          } @else { <span class="zb-pic zb-nopic">—</span> }
-                          <figcaption>{{ 'Product photo' | t: 'staff.daDetails.basic.productPhoto' }}</figcaption>
-                        </figure>
-                        <figure class="zb-fig">
-                          @if (t(p, 'DescriptionKind') === 'pdf') {
-                            <a class="zb-pic zb-pdf" [class.opened]="f(p, 'DescriptionOpened')" [href]="t(p, 'DescriptionUrl')" target="_blank" rel="noopener" (click)="markOpened('ProductDescriptionPhoto', p)"><span class="pdf-tag">PDF</span>{{ 'View PDF' | t: 'staff.daDetails.basic.viewPdfLink' }}</a>
-                          } @else if (t(p, 'DescriptionKind') === 'image') {
-                            <button type="button" class="zb-pic bi-img" (click)="openImage(p['DescriptionUrl'], 'ProductDescriptionPhoto', p)"><img [src]="t(p, 'DescriptionUrl')" [alt]="'Product description' | t: 'staff.daDetails.basic.description.alt'" /></button>
-                          } @else { <span class="zb-pic zb-nopic">—</span> }
-                          <figcaption>{{ 'Label / description photo' | t: 'staff.daDetails.basic.descriptionPhoto' }}</figcaption>
-                        </figure>
-                      </div>
-                      @if (!previewMode()) {
-                        <div class="zb-decide" [attr.data-v]="t(p, 'IsVerified') || 'todo'" data-decide>
-                          @if (t(p, 'IsVerified')) {
-                            <span class="zb-dchip">{{ pRaised ? ('Not accepted' | t: 'staff.daDetails.basic.decide.notAccepted') : ('Accepted' | t: 'staff.daDetails.basic.decide.accepted') }}</span>
-                            <p><b>@if (isAssessorRole()) { {{ 'Your remark:' | t: 'staff.daDetails.basic.decide.yourRemark' }} } @else { {{ 'Assessor\'s remark:' | t: 'staff.daDetails.basic.decide.assessorRemark' }} }</b> {{ t(p, 'AssessorRemarks') || ('No remarks recorded' | t: 'staff.daDetails.basic.noRemarks.text') }}</p>
-                            @if (pRaised && ncTabs().length) { <button type="button" class="bi-nc" (click)="openNc('round', 1)">{{ 'Raised in NC 1' | t: 'staff.daDetails.basic.raisedNc1Button' }}</button> }
-                            @if (review().editRemarks) {
-                              <input type="button" [value]="'Edit Remarks' | t: 'staff.daDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p)" />
-                            }
-                            @if (canChange(0)) { <input type="button" [value]="'Change' | t: 'staff.daDetails.basic.decide.change'" class="btn btn-dark btn-sm" data-change (click)="editProduct(p)" /> }
-                          } @else {
-                            <span class="zb-dchip">{{ 'To check' | t: 'staff.daDetails.basic.decide.toCheck' }}</span>
-                            @if (canChange(0) && f(p, 'ProductOpened') && f(p, 'DescriptionOpened')) {
-                              <p>{{ 'Do the photos show this product and its label?' | t: 'staff.daDetails.basic.decide.productAsk' }}</p>
-                              <input type="button" [value]="'Accept' | t: 'staff.daDetails.basic.decide.accept'" class="btn btn-primary btn-sm" data-accept [disabled]="busy()" (click)="acceptProduct(p)" />
-                              <input type="button" [value]="'Not accept…' | t: 'staff.daDetails.basic.decide.reject'" class="btn btn-danger btn-sm" data-reject [disabled]="busy()" (click)="rejectProduct(p)" />
-                            } @else if (canChange(0)) {
-                              <p>{{ 'Open both photos to decide.' | t: 'staff.daDetails.basic.decide.openFirst' }}</p>
-                            }
-                          }
-                        </div>
-                      }
+                      <ng-container [ngTemplateOutlet]="daProductPics" [ngTemplateOutletContext]="{ $implicit: p }" />
+                      <ng-container [ngTemplateOutlet]="daProductCheck" [ngTemplateOutletContext]="{ $implicit: p }" />
                     </div>
                   }
                 } @else { <span class="zb-muted">{{ 'No products given.' | t: 'staff.daDetails.basic.products.empty' }}</span> }
               </ng-template>
+              <!-- 2026-12-29 (approved design): one block per product; its photos and its check on the desktop side. -->
+              <ng-template zedProductPart="photos" side="da" let-b>@if (blockProduct(b); as p) { <ng-container [ngTemplateOutlet]="daProductPics" [ngTemplateOutletContext]="{ $implicit: p }" /> }</ng-template>
+              <ng-template zedProductPart="check" side="da" let-b>@if (blockProduct(b); as p) { <ng-container [ngTemplateOutlet]="daProductCheck" [ngTemplateOutletContext]="{ $implicit: p }" /> } @else { <span class="zb-muted">—</span> }</ng-template>
               <ng-template zedBasicCell="productDetailsList" side="sa">
                 <span class="zb-muted">{{ saCaptured() ? ('Product photos are on the site review page.' | t: 'staff.daDetails.basic.saProductsNote') : ('Not captured yet' | t: 'staff.basicCompare.notCaptured') }}</span>
               </ng-template>
             </zed-basic-compare>
+            <ng-template #daProductPics let-p>
+              <div class="zb-pics">
+                <figure class="zb-fig">
+                  @if (t(p, 'PhotoUrl')) {
+                    <button type="button" class="zb-pic bi-img" (click)="openImage(p['PhotoUrl'], 'ProductPhoto', p)"><img [src]="t(p, 'PhotoUrl')" [alt]="'Product' | t: 'staff.daDetails.basic.product.alt'" /></button>
+                  } @else { <span class="zb-pic zb-nopic">—</span> }
+                  <figcaption>{{ 'Product photo' | t: 'staff.daDetails.basic.productPhoto' }}</figcaption>
+                </figure>
+                <figure class="zb-fig">
+                  @if (t(p, 'DescriptionKind') === 'pdf') {
+                    <a class="zb-pic zb-pdf" [class.opened]="f(p, 'DescriptionOpened')" [href]="t(p, 'DescriptionUrl')" target="_blank" rel="noopener" (click)="markOpened('ProductDescriptionPhoto', p)"><span class="pdf-tag">PDF</span>{{ 'View PDF' | t: 'staff.daDetails.basic.viewPdfLink' }}</a>
+                  } @else if (t(p, 'DescriptionKind') === 'image') {
+                    <button type="button" class="zb-pic bi-img" (click)="openImage(p['DescriptionUrl'], 'ProductDescriptionPhoto', p)"><img [src]="t(p, 'DescriptionUrl')" [alt]="'Product description' | t: 'staff.daDetails.basic.description.alt'" /></button>
+                  } @else { <span class="zb-pic zb-nopic">—</span> }
+                  <figcaption>{{ 'Label / description photo' | t: 'staff.daDetails.basic.descriptionPhoto' }}</figcaption>
+                </figure>
+              </div>
+            </ng-template>
+            <ng-template #daProductCheck let-p>
+              @let pRaised = t(p, 'IsVerified') === 'No';
+              @if (!previewMode()) {
+                <div class="zb-decide" [attr.data-v]="t(p, 'IsVerified') || 'todo'" data-decide>
+                  @if (t(p, 'IsVerified')) {
+                    <span class="zb-dchip">{{ pRaised ? ('Not accepted' | t: 'staff.daDetails.basic.decide.notAccepted') : ('Accepted' | t: 'staff.daDetails.basic.decide.accepted') }}</span>
+                    <p><b>@if (isAssessorRole()) { {{ 'Your remark:' | t: 'staff.daDetails.basic.decide.yourRemark' }} } @else { {{ 'Assessor\'s remark:' | t: 'staff.daDetails.basic.decide.assessorRemark' }} }</b> {{ t(p, 'AssessorRemarks') || ('No remarks recorded' | t: 'staff.daDetails.basic.noRemarks.text') }}</p>
+                    @if (pRaised && ncTabs().length) { <button type="button" class="bi-nc" (click)="openNc('round', 1)">{{ 'Raised in NC 1' | t: 'staff.daDetails.basic.raisedNc1Button' }}</button> }
+                    @if (review().editRemarks) {
+                      <input type="button" [value]="'Edit Remarks' | t: 'staff.daDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p)" />
+                    }
+                    @if (canChange(0)) { <input type="button" [value]="'Change' | t: 'staff.daDetails.basic.decide.change'" class="btn btn-dark btn-sm" data-change (click)="editProduct(p)" /> }
+                  } @else {
+                    <span class="zb-dchip">{{ 'To check' | t: 'staff.daDetails.basic.decide.toCheck' }}</span>
+                    @if (canChange(0) && f(p, 'ProductOpened') && f(p, 'DescriptionOpened')) {
+                      <p>{{ 'Do the photos show this product and its label?' | t: 'staff.daDetails.basic.decide.productAsk' }}</p>
+                      <input type="button" [value]="'Accept' | t: 'staff.daDetails.basic.decide.accept'" class="btn btn-primary btn-sm" data-accept [disabled]="busy()" (click)="acceptProduct(p)" />
+                      <input type="button" [value]="'Not accept…' | t: 'staff.daDetails.basic.decide.reject'" class="btn btn-danger btn-sm" data-reject [disabled]="busy()" (click)="rejectProduct(p)" />
+                    } @else if (canChange(0)) {
+                      <p>{{ 'Open both photos to decide.' | t: 'staff.daDetails.basic.decide.openFirst' }}</p>
+                    }
+                  }
+                </div>
+              }
+            </ng-template>
           }
           @if (surveillance(); as sv) {
             <table class="table table-bordered table-zed" [attr.aria-label]="'Surveillance responses' | t: 'staff.daDetails.surveillance.tableAria'">

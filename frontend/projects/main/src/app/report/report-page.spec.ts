@@ -71,6 +71,10 @@ const base: ReportPage = {
     { label: 'Key Domestic Customers', unit: 'Tata Motors', assessor: 'Tata Motors, Mahindra' },
     { label: 'Energy Source(s) used', unit: 'Electricity, Solar', assessor: 'Solar, Electricity' },
   ],
+  productDetails: [
+    { no: 1, name: 'CNC shafts', inUnit: true, inVisit: true, rows: [{ label: 'Monthly manufacturing capacity', unit: '500 Metric Ton', assessor: '450 Metric Ton' }] },
+    { no: 2, name: 'Pump cover', inUnit: true, inVisit: false, rows: [{ label: 'Monthly manufacturing capacity', unit: '2000 Number', assessor: null }] },
+  ],
   steps: [
     { kind: 'submitted', date: 'October 1, 2026', who: '', round: 0, tone: '' },
     { kind: 'Desktop', date: 'October 9, 2026', who: 'A. Desk', round: 0, tone: '' },
@@ -130,6 +134,10 @@ describe('Report page', () => {
     const { fixture, http, el } = await open({ kind: 'assessment', level: 'Silver' });
     http.expectOne('/api/msme/certification-documents/Silver/report/page').flush(base);
     await settle(fixture);
+    // 2026-12-29: the details of each product, the unit's beside the assessor's.
+    expect([...el.querySelectorAll('.rv-pd .rv-pd-h')].map((x) => x.textContent!.trim())).toEqual(['Product 1: CNC shafts', 'Product 2: Pump cover']);
+    expect([...el.querySelectorAll('.rv-pd tbody tr:last-child td')].map((x) => x.textContent!.trim())).toEqual(
+      ['Monthly manufacturing capacity', '500 Metric Ton', '450 Metric Ton', 'Monthly manufacturing capacity', '2000 Number', 'Not captured at the site']);
 
     expect(el.querySelector('.rp-title')!.textContent).toContain('Assessment Report · ZED Silver');
     expect([...el.querySelectorAll('.rp-toc button')].map((b) => b.textContent!.trim()))
@@ -243,6 +251,8 @@ describe('Report page', () => {
     expect([...el.querySelectorAll('.rv-cp thead th')].map((t) => t.textContent!.trim())).toEqual(['Checkpoint', 'Desktop']);
     expect(el.querySelector('#rv-basic thead')!.textContent).toContain('Input (checked at the desktop assessment)');
     expect(el.querySelector('#rv-basic table .rv-pill')).toBeNull();
+    // 2026-12-29: the details of each product; at a desktop assessment only the unit's.
+    expect([...el.querySelectorAll('.rv-pd [data-product="1"] tr:last-child td')].map((x) => x.textContent!.trim())).toEqual(['Monthly manufacturing capacity', '500 Metric Ton']);
     expect([...el.querySelectorAll('.rv-rq .rv-rbox small')].map((x) => x.textContent!.trim())).toEqual(['Desktop assessor’s remark']);
     expect(el.querySelector('#rv-nc')).toBeNull();
     expect(el.textContent).not.toContain('Onsite');

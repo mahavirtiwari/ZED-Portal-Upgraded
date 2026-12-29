@@ -16,6 +16,7 @@ import { MilestoneBasicInfo } from '../../staff/consultancy/milestones/milestone
 import { MilestoneSiteTour } from '../../staff/consultancy/milestones/milestone-site-tour';
 import type { MilestonePhoto } from '../../staff/consultancy/milestones/milestones.api';
 import { DashIcon } from '../dashboard/dash-icon';
+import { ProductBlock, ProductPartTemplate } from '../../staff/case-overview/product-blocks';
 import { BasicCellTemplate, BasicCompare, BasicInfo, BasicRow, MSME_FORM, SA_COLUMNS, basicRows } from '../../staff/case-overview/basic-compare';
 import { SiteTourCards, SiteTourPhoto } from '../../staff/site-tour-cards';
 import { PhotoMeta, PhotoName, photoTime } from '../../staff/photo-caption';
@@ -33,7 +34,7 @@ export type SiteTab = 'basic' | 'tour' | 'parameters';
 @Component({
   selector: 'zed-msme-site-assessment',
   imports: [RouterLink, NgTemplateOutlet, RequirementVideo, TextPipe, CaseHeader, DashIcon, MilestoneBasicInfo, MilestoneSiteTour,
-    BasicCompare, BasicCellTemplate, SiteTourCards, PhotoMeta, PhotoName, CpCard],
+    BasicCompare, BasicCellTemplate, ProductPartTemplate, SiteTourCards, PhotoMeta, PhotoName, CpCard],
   // 2026-12-18 (the user: "make it similar to the logins design"): a handholding milestone has the staff milestone page's tab bar
   // and cards (UNIT_VIEW_STYLES); 2026-12-21 the Silver / Gold report too (the staff site page's design, read-only).
   styles: [UNIT_VIEW_STYLES],
@@ -121,6 +122,13 @@ export class SiteAssessmentPage {
   /** Both apps' Basic Information forms (labels, order); null until loaded or when they could not be read. */
   protected readonly basicInfo = signal<BasicInfo | null>(null);
   protected readonly basicFailed = signal(false);
+  /** 2026-12-29: the products one block each, on a case whose form asks the details of each product; null: the lists as before. */
+  protected readonly productBlocks = computed<ProductBlock[] | null>(() => this.basicInfo()?.products ?? null);
+  /** The page's own row of a block's product on one side (its photos and check). */
+  protected blockProduct(b: ProductBlock, side: 'da' | 'sa'): SiteProduct | null {
+    const s = b[side];
+    return (s && (this.data()?.products ?? []).find((p) => (p.source ?? 'da') === s.source && Number(p.id) === s.id)) || null;
+  }
   /** The products the unit declared (desktop) and those seen at the unit (added there, or photographed). */
   protected readonly daProducts = computed(() => (this.data()?.products ?? []).filter((p) => (p.source ?? 'da') === 'da'));
   protected readonly siteProducts = computed(() => (this.data()?.products ?? []).filter((p) => p.source === 'sa' || p.photos.length > 0));

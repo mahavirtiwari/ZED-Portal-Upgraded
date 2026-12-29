@@ -2,7 +2,7 @@
  * The site assessor app's models (ZED_SA_Studio models/*, service/*) with the field names Gson writes, so the JSON the
  * legacy app kept in its database and the server's requests and answers stay the same.
  */
-import type { BaseServiceResponse, PhotoData } from '@zed/shared';
+import type { BaseServiceResponse, PhotoData, ProductAnswers } from '@zed/shared';
 
 // Constants (database/Constants.java)
 export const TO_START = 0;
@@ -190,7 +190,7 @@ export type ProductDetails = {
   exported?: string | null;
   productPhoto?: PhotoData | null;
   productDescriptionPhoto?: PhotoData | null;
-};
+} & ProductAnswers;
 
 export type RawMaterialDetails = {
   id: string;
@@ -220,6 +220,8 @@ export type BasicInformation = {
   formVersion?: string | null;
   omittedFields?: string[] | null;
   optionalFields?: string[] | null;
+  /** 2026-12-29: the form filled in asked the details of each product (true) or once for the unit (false). */
+  productWise?: boolean | null;
 };
 
 export function newBasicInformation(): BasicInformation {

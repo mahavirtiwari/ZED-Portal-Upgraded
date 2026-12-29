@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { APP_TOKEN_HEADER, StackNavigator, UiHost } from '@zed/shared';
+import { APP_TOKEN_HEADER, caseFormKey, StackNavigator, UiHost } from '@zed/shared';
+import { BUILT_IN_BASIC_INFO } from '@zed/bronze-surveillance/src/forms';
 import { certificationDetailsOf, surveillanceInfo } from '@zed/bronze-surveillance/src/models';
 import { submitSurveillance } from '@zed/bronze-surveillance/src/sync/submissions';
 import { SCREENS } from '../App';
@@ -159,6 +160,38 @@ describe('Bronze surveillance in ZED SA (2026-11-21)', () => {
     expect(byTestId(r, 'dashboard')).toHaveLength(1);
     expect(byTestId(r, 'my-account')).toHaveLength(1);
     expect(byTestId(r, 'bronze-card').length).toBeGreaterThan(0);
+    act(() => r.unmount());
+  });
+
+  it('a surveillance paid with the details of each product shows the product list and page, sent as such (2026-12-29)', async () => {
+    const s = server();
+    const { app } = await makeApp(s);
+    await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
+    expect(await openBronzeCase(app, app.bronzeCases[0]!, true)).toEqual({ kind: 'open' });
+    const bronze = app.bronze;
+    const col = (key: string, label: string, type: string) => ({ key, label, type, required: true, custom: false, section: 'basic', order: 1 });
+    const form = {
+      ...BUILT_IN_BASIC_INFO,
+      status: '1',
+      version: 'pw',
+      productWise: true,
+      fields: BUILT_IN_BASIC_INFO.fields
+        .filter(f => !/Customers|^monthly/.test(f.key))
+        .map(f => (f.key === 'productDetailsList' ? { ...f, columns: [col('productName', 'Name', 'text'), col('exported', 'Whether Exported?', 'yesNo'), col('domesticCustomers', 'Key Domestic Customers', 'text')] } : f)),
+    };
+    await bronze.forms.refresh(caseFormKey('msme.basicInfo', bronze.loginId, 'Bronze'), async () => form);
+    const r = render(app, 'Bronze.BasicInformation', { certificationType: 'Bronze' });
+    await flush();
+    const tap = async (id: string) => {
+      await act(async () => r.root.findAll(n => n.props.testID === id && typeof n.props.onPress === 'function')[0]!.props.onPress());
+      await flush();
+    };
+    expect(byTestId(r, 'domestic')).toHaveLength(0);
+    await tap('products-add');
+    expect(byTestId(r, 'product-page').length).toBeGreaterThan(0);
+    await act(async () => r.root.findAll(n => n.props.testID === 'product-productName' && typeof n.props.onChangeText === 'function')[0]!.props.onChangeText('Casting'));
+    await tap('product-submit');
+    expect(texts(r)).toEqual(expect.arrayContaining(['Casting', 'Please fill in: Whether Exported?, Key Domestic Customers']));
     act(() => r.unmount());
   });
 

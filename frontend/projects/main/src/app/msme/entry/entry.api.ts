@@ -69,6 +69,8 @@ export interface EntryProduct {
   exported: string | null;
   productPhoto: EntryFile | null;
   productDescriptionPhoto: EntryFile | null;
+  /** 2026-12-29: the product's customers, capacity and utilisation by column key, on a form that asks them of each product. */
+  details?: Record<string, string> | null;
 }
 
 export interface EntryRawMaterial {

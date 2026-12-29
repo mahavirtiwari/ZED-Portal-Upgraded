@@ -63,9 +63,71 @@ public sealed record AppFormFieldSpec(string Key, string Label, string Type, boo
     public IReadOnlyList<AppFormFieldSpec>? Columns { get; init; }
     /// <summary>Systems where the field exists; null: every system of the form.</summary>
     public IReadOnlyList<PortalSystem>? Systems { get; init; }
+    /// <summary>2026-12-29 (<see cref="AppFormProducts"/>): true = only on the form that asks the details of each product, false = only
+    /// on the form before it (cases already paid then); null = both.</summary>
+    public bool? ProductWise { get; init; }
 }
 
 public sealed record AppFormSection(string Key, string Label);
+
+/// <summary>
+/// 2026-12-29 (the user: "Applicant and assessor will capture details for each product"): customers, monthly capacity and its utilisation
+/// are asked of every product (columns of <see cref="List"/>) instead of once for the unit. For new applications only: migration 0303
+/// adds the row <see cref="Marker"/> to the Admin's rows of the form, and a case keeps the rows of its payment
+/// (MsmeCertifications.PaidAppForms), so a case paid before the row was there keeps the form before it, and so does an app that asks for
+/// the form without naming the case (the builds before this one).
+/// </summary>
+public static class AppFormProducts
+{
+    /// <summary>The FieldKey of the row in dbo.V4AppFormFields that switches a form to the details of each product. Never a field.</summary>
+    public const string Marker = "layout:productDetails";
+
+    public const string List = "productDetailsList", Exported = "exported", ProductName = "productName",
+        Domestic = "domesticCustomers", International = "internationalCustomers",
+        CapacityUnits = "monthlyManufacturingCapacityUnits", CapacityValue = "monthlyManufacturingCapacityValue",
+        UtilizationUnits = "monthlyUtilizationUnits", UtilizationValue = "monthlyUtilizationValue";
+
+    /// <summary>The answers that moved from the unit to each product: their keys on both forms.</summary>
+    public static readonly IReadOnlyList<string> Keys = [Domestic, International, CapacityUnits, CapacityValue, UtilizationUnits, UtilizationValue];
+
+    /// <summary>The forms that can ask the details of each product.</summary>
+    public static bool Applies(AppFormSpec spec) => spec.Fields.Any(f => f.Columns?.Any(c => c.ProductWise == true) == true);
+
+    public static bool IsMarker(AppFormFieldRow r) => string.Equals(r.FieldKey, Marker, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The Admin's rows ask the details of each product.</summary>
+    public static bool On(AppFormSpec spec, IEnumerable<AppFormFieldRow> rows) =>
+        Applies(spec) && rows.Any(r => IsMarker(r) && string.Equals(r.FormKey, spec.Key, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The stored column of dbo.MsmeProducts / dbo.SaProducts (0303) behind a detail's key.</summary>
+    public static readonly IReadOnlyDictionary<string, string> Columns = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        [Domestic] = "DomesticCustomers",
+        [International] = "InternationalCustomers",
+        [CapacityUnits] = "ManufacturingCapacityUnits",
+        [CapacityValue] = "ManufacturingCapacityValue",
+        [UtilizationUnits] = "MonthlyUtilizationUnits",
+        [UtilizationValue] = "MonthlyUtilizationValue",
+    };
+
+    /// <summary>
+    /// What is wrong with a product's capacity and utilisation, or null: the utilisation is in the capacity's unit and never above it.
+    /// Checked only between answers that are given.
+    /// </summary>
+    public static string? CapacityError(string product, string? capacityUnits, string? capacityValue, string? utilizationUnits, string? utilizationValue)
+    {
+        static string? T(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+        var (cu, uu) = (T(capacityUnits), T(utilizationUnits));
+        if (cu is not null && uu is not null && !string.Equals(cu, uu, StringComparison.OrdinalIgnoreCase))
+            return $"{product}: the utilisation must be in the unit of the capacity ({cu}).";
+        if (Number(capacityValue) is { } capacity && Number(utilizationValue) is { } used && used > capacity)
+            return $"{product}: the utilisation cannot be more than the capacity ({T(capacityValue)}{(cu is null ? "" : " " + cu)}).";
+        return null;
+    }
+
+    private static decimal? Number(string? v) =>
+        decimal.TryParse(v?.Trim(), System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
+}
 
 /// <summary>A configurable form of an app. <paramref name="Numbered"/>: the app numbers the top-level fields (1, 2, ...).</summary>
 public sealed record AppFormSpec(string Key, string Name, string App, IReadOnlyList<PortalSystem> Systems, bool Numbered,
@@ -157,8 +219,11 @@ public static class AppFormCatalogue
         For(system).FirstOrDefault(f => string.Equals(f.Key, key?.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The form's standard fields on a system (a field limited to other systems is left out).</summary>
-    public static IEnumerable<AppFormFieldSpec> FieldsOn(AppFormSpec form, PortalSystem system) =>
-        form.Fields.Where(f => f.Systems is null || f.Systems.Contains(system));
+    /// <param name="productWise">2026-12-29: the form that asks the details of each product (<see cref="AppFormProducts"/>), else the one before it.</param>
+    public static IEnumerable<AppFormFieldSpec> FieldsOn(AppFormSpec form, PortalSystem system, bool productWise = false) =>
+        form.Fields.Where(f => (f.Systems is null || f.Systems.Contains(system)) && (f.ProductWise ?? productWise) == productWise)
+            .Select(f => f.Columns is { } columns && columns.Any(c => c.ProductWise is not null)
+                ? f with { Columns = columns.Where(c => (c.ProductWise ?? productWise) == productWise).ToList() } : f);
 
     private static IEnumerable<AppFormFieldSpec> UnitQuestions(int first, string productDescriptionPhoto = "Product Label/Description Photo")
     {
@@ -172,11 +237,27 @@ public static class AppFormCatalogue
                 new("exported", "Whether Exported?", AppFieldTypes.YesNo, true, Basic, 20),
                 new("productPhoto", "Product Photo", AppFieldTypes.Photo, true, Basic, 30) { MaxItems = 1 },
                 new("productDescriptionPhoto", productDescriptionPhoto, AppFieldTypes.Photo, true, Basic, 40) { MaxItems = 1 },
+                // 2026-12-29 (the user approved design-mockups/product-details-design.html): the details of each product.
+                new(AppFormProducts.Domestic, "Key Domestic Customers", AppFieldTypes.Text, true, Basic, 50) { ProductWise = true },
+                new(AppFormProducts.International, "Key International Customers", AppFieldTypes.Text, true, Basic, 60)
+                {
+                    ProductWise = true, When = new("productDetailsList" + ColumnSeparator + "exported", "Yes"),
+                },
+                new(AppFormProducts.CapacityUnits, "Monthly manufacturing capacity (unit)", AppFieldTypes.Dropdown, true, Basic, 70)
+                    { ProductWise = true, Options = CapacityUnits },
+                new(AppFormProducts.CapacityValue, "Monthly manufacturing capacity (value)", AppFieldTypes.Number, true, Basic, 80)
+                    { ProductWise = true, MaxLength = 20 },
+                new(AppFormProducts.UtilizationUnits, "Monthly utilisation of the capacity (unit)", AppFieldTypes.Dropdown, true, Basic, 90)
+                    { ProductWise = true, Options = CapacityUnits, Help = "Same unit as the capacity." },
+                new(AppFormProducts.UtilizationValue, "Monthly utilisation of the capacity (value)", AppFieldTypes.Number, true, Basic, 100)
+                    { ProductWise = true, MaxLength = 20, Help = "Not more than the capacity." },
             ],
         };
-        yield return new("domesticCustomers", "Key Domestic Customers", AppFieldTypes.Text, true, Basic, o += 10);
+        // 2026-12-29: asked once for the unit only on the form before the details of each product (ProductWise = false).
+        yield return new("domesticCustomers", "Key Domestic Customers", AppFieldTypes.Text, true, Basic, o += 10) { ProductWise = false };
         yield return new("internationalCustomers", "Key International Customers", AppFieldTypes.Text, true, Basic, o += 10)
         {
+            ProductWise = false,
             Help = "Asked when a product is exported.",
             When = new("productDetailsList" + ColumnSeparator + "exported", "Yes"),
         };
@@ -192,12 +273,12 @@ public static class AppFormCatalogue
             ],
         };
         yield return new("monthlyManufacturingCapacityUnits", "What is the unit monthly manufacturing capacity? (unit)", AppFieldTypes.Dropdown, true, Basic, o += 10)
-            { Options = CapacityUnits };
+            { ProductWise = false, Options = CapacityUnits };
         yield return new("monthlyManufacturingCapacityValue", "Monthly manufacturing capacity (value)", AppFieldTypes.Number, true, Basic, o += 10)
-            { MaxLength = 20 };
+            { ProductWise = false, MaxLength = 20 };
         yield return new("monthlyUtilizationUnits", "What is the monthly utilization of the capacity against the manufacturing capacity? (unit)",
-            AppFieldTypes.Dropdown, true, Basic, o += 10) { Options = CapacityUnits };
-        yield return new("monthlyUtilizationValue", "Monthly utilization (value)", AppFieldTypes.Number, true, Basic, o += 10) { MaxLength = 20 };
+            AppFieldTypes.Dropdown, true, Basic, o += 10) { ProductWise = false, Options = CapacityUnits };
+        yield return new("monthlyUtilizationValue", "Monthly utilization (value)", AppFieldTypes.Number, true, Basic, o += 10) { ProductWise = false, MaxLength = 20 };
         yield return new("outsourcedProcesses", "Processes Outsourced, if any", AppFieldTypes.Text, false, Basic, o += 10);
         yield return new("energySources", "Energy Source(s) used", AppFieldTypes.Checkboxes, true, Basic, o + 10) { Options = EnergySources };
     }

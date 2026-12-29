@@ -1246,7 +1246,7 @@ public sealed partial class SAController(
         if (!st.OpenMeetingSubmitted) return Fail(OpenNotSubmitted + request.zedId);
         // Admin → App Forms: the Admin's fields (customFields) and, for builds that name the formVersion, the required fields.
         var appForm = await AppFormSubmission.CheckAsync(HttpContext, AppFormCatalogue.AssessorBasicInfo, portal.System,
-            request.customFields, request.formVersion, AppFormSubmission.Answers(info), ct, request.zedId, request.certificationType);
+            request.customFields, request.formVersion, AppFormSubmission.Answers(info), ct, request.zedId, request.certificationType, request.productWise);
         if (appForm.Error is { } formError) return Fail(formError);
         // The old code joined the list without a null check and failed here; it may be left out once the Admin made it optional or hid it.
         if (info.energySources is null)
@@ -1258,6 +1258,7 @@ public sealed partial class SAController(
         var productPhotos = PhotoTable();
         var descriptionPhotos = PhotoTable();
         var products = Table("ProductName", "Exported", "ProductPhoto", "ProductDescriptionPhoto");
+        var details = new List<(IProductAnswers Product, string? Photo, string? DescriptionPhoto)>();
         var rawMaterials = Table("Name", "Percentage", "CountryName");
         foreach (var p in info.productDetailsList ?? [])
         {
@@ -1267,9 +1268,10 @@ public sealed partial class SAController(
                 AddPhoto(descriptionPhotos, dp.photoId, "Product Description Photo", dp.timeStamp, dp.latitude, dp.longitude, dp.isPdf ? "pdf" : "jpg");
             var photo = p.productPhoto ?? new PhotoInformation();
             var description = p.productDescriptionPhoto ?? new PhotoInformation();
-            AddRow(products, p.productName, p.exported,
-                photo.photoId + (photo.isPdf ? ".pdf" : ".jpg"),
-                description.photoId + (description.isPdf ? ".pdf" : ".jpg"));
+            var photoFile = photo.photoId + (photo.isPdf ? ".pdf" : ".jpg");
+            var descriptionFile = description.photoId + (description.isPdf ? ".pdf" : ".jpg");
+            AddRow(products, p.productName, p.exported, photoFile, descriptionFile);
+            details.Add((p, photoFile, descriptionFile));
         }
         foreach (var r in info.rawMaterialsList ?? [])
             AddRow(rawMaterials, r.rawMaterialName, r.rawMaterialPercentage, r.countryName);
@@ -1279,15 +1281,16 @@ public sealed partial class SAController(
         args.Add("ZedId", request.zedId);
         args.Add("CertificationType", request.certificationType);
         args.Add("AuditsConducted", info.auditsConducted);
-        args.Add("DomesticCustomers", info.domesticCustomers);
-        args.Add("InternationalCustomers", info.internationalCustomers);
+        // 2026-12-29: on a form with the details of each product these belong to the products (SaveProductsAsync), not to the unit.
+        args.Add("DomesticCustomers", appForm.UnitDomesticCustomers(info.domesticCustomers));
+        args.Add("InternationalCustomers", appForm.UnitAnswer(info.internationalCustomers));
         args.Add("RawMaterialImported", info.rawMaterialImported);
         args.Add("OutsourcedProcesses", info.outsourcedProcesses);
         args.Add("EnergySources", string.Join(",", info.energySources));
-        args.Add("ManufacturingCapacityUnits", info.monthlyManufacturingCapacityUnits);
-        args.Add("ManufacturingCapacityValue", info.monthlyManufacturingCapacityValue);
-        args.Add("MonthlyUtilizationUnits", info.monthlyUtilizationUnits);
-        args.Add("MonthlyUtilizationValue", info.monthlyUtilizationValue);
+        args.Add("ManufacturingCapacityUnits", appForm.UnitAnswer(info.monthlyManufacturingCapacityUnits));
+        args.Add("ManufacturingCapacityValue", appForm.UnitAnswer(info.monthlyManufacturingCapacityValue));
+        args.Add("MonthlyUtilizationUnits", appForm.UnitAnswer(info.monthlyUtilizationUnits));
+        args.Add("MonthlyUtilizationValue", appForm.UnitAnswer(info.monthlyUtilizationValue));
         // The old code sent each photo list only when the *other* list had rows, and an empty list
         // made SqlClient throw; so exactly one empty photo list failed the call. Kept as it was, unless the Admin made the
         // missing photo optional or hid it: then only the list with rows is sent (an omitted table parameter is empty).
@@ -1299,6 +1302,8 @@ public sealed partial class SAController(
         if (products.Rows.Count > 0) args.Add("ProductList", products.AsTableValuedParameter("ProductDetails2"));
         if (rawMaterials.Rows.Count > 0) args.Add("RawMaterialList", rawMaterials.AsTableValuedParameter("RawMaterial"));
         var result = await ExecAsync("SP_APP_SA_INSERT_BASIC_INFO", args, ct);
+        if (result.status == "1" && !await appForm.SaveProductsAsync(db, ProductAnswers.SiteTable, request.zedId ?? "", request.certificationType ?? "", details, log, ct))
+            result = ServiceResponse.Fail(ErrorText);
         if (result.status == "1" && !await appForm.SaveAsync(request.zedId ?? "", request.certificationType ?? "", First(request.saId, request.userName) ?? "", log, ct))
             result = ServiceResponse.Fail(ErrorText);
         return LegacyJson(result);

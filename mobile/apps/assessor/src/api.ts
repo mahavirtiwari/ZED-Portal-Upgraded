@@ -208,7 +208,7 @@ export class SaApi {
   }
 
   /** New: `customFields` and `formVersion` next to `basicInformation` (docs/mobile/APP-FORMS.md). */
-  submitBasicInfo(req: BaseServiceRequest & { basicInformation: BasicInformation }, form?: { customFields: Record<string, unknown>; formVersion: string }) {
+  submitBasicInfo(req: BaseServiceRequest & { basicInformation: BasicInformation }, form?: { customFields: Record<string, unknown>; formVersion: string; productWise?: boolean }) {
     return this.retrofit.postJson<BaseServiceResponse>(this.base + 'SubmitBasicInformation', this.body({ ...req, ...(form ?? {}) }));
   }
 
@@ -312,7 +312,9 @@ export class SaApi {
   }
 
   /** New in V4 (docs/mobile/APP-FORMS.md). */
-  getFormDefinition(form: string) {
-    return this.retrofit.getJson<FormDefinition>(this.host + 'Forms/Definition?form=' + encodeURIComponent(form));
+  getFormDefinition(form: string, unit?: { zedId: string; certificationType: string }) {
+    // 2026-12-29: with the unit, the form as its case was paid with it (the details of each product on a new case).
+    const of = unit ? `&zedId=${encodeURIComponent(unit.zedId)}&certificationType=${encodeURIComponent(unit.certificationType)}` : '';
+    return this.retrofit.getJson<FormDefinition>(this.host + 'Forms/Definition?form=' + encodeURIComponent(form) + of);
   }
 }

@@ -146,6 +146,8 @@
 
   // ------------------------------------------------------------------ basic information
   table.rv-grid, table.rv-cp { width: 100%; border-collapse: collapse; }
+  // 2026-12-29: a product's name over its details.
+  table.rv-pd tr.rv-pd-h td { background: #e3f0f1; font-weight: 700; break-after: avoid; }
   table.rv-grid { margin-bottom: 2mm;
     th { font-size: 7pt; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: #fff; background: var(--rv-teal); text-align: left; padding: 2mm 2.5mm; }
     td { padding: 2.2mm 2.5mm; border-bottom: .6pt solid var(--rv-line-l); vertical-align: top; overflow-wrap: anywhere; }

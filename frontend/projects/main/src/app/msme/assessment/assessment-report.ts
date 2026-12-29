@@ -1,3 +1,4 @@
+import { ProductLine, detailLines } from '../../staff/case-overview/product-blocks';
 import { Component, HostListener, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -79,6 +80,11 @@ export class AssessmentReportView {
   protected readonly preview = signal<string | null>(null);
   protected readonly product = signal<Row | null>(null);
   protected readonly rawMaterial = signal<Row | null>(null);
+  /** 2026-12-29: the customers, capacity and utilisation of a product, on an application whose form asks them of each product. */
+  protected productLines(p: Row): ProductLine[] {
+    const block = this.basic()?.productDetails?.find((b) => b.da?.id === Number(p['Id']));
+    return block ? detailLines(block) : [];
+  }
 
   protected readonly msme = computed<Row>(() => this.unit()?.msme ?? {});
   protected readonly udyam = computed(() => this.unit()?.basicInfo['UdyogAadharNo'] ?? '');

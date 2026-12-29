@@ -369,6 +369,14 @@
                       <td>@if (chipOf(r.status); as c) { <span class="bi-chip" [class.good]="c.tone === 'good'" [class.warn]="c.tone === 'warn'">{{ c.label }}</span> }</td>
                       <td class="bi-act">@if (canAssess()) { <button type="button" class="btn btn-primary btn-sm validate-product" (click)="openProduct(p)">{{ t(p, 'IsSaVerified') ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button> }</td>
                     }
+                    @case ('productLine') {
+                      <!-- 2026-12-29: the details of the product above, the unit's and the remote assessor's own (never filled in from the unit's). -->
+                      <td class="bi-q">{{ r.field.label }}<span class="bi-sub">{{ r.block!.name }}</span></td>
+                      <td><span class="zed-lines">{{ r.line!.da || '—' }}</span></td>
+                      <td>@if (r.line!.sa) { <span class="zed-lines">{{ r.line!.sa }}</span> } @else { <span class="muted">{{ 'Not captured' | t: 'staff.remote.basic.notCaptured' }}</span> }</td>
+                      <td>@if (chipOf(r.status); as c) { <span class="bi-chip" [class.good]="c.tone === 'good'" [class.warn]="c.tone === 'warn'">{{ c.label }}</span> }</td>
+                      <td class="bi-act">@if (canAssess()) { <button type="button" class="btn btn-primary btn-sm edit-product" (click)="openProductDetails(r.block!)">{{ r.line!.sa ? ('Edit' | t: 'staff.remote.editButton') : ('Capture' | t: 'staff.remote.captureButton') }}</button> }</td>
+                    }
                     @default {
                       <td class="bi-q">{{ r.field.label }}@if (r.field.help) { <span class="bi-sub">{{ r.field.help }}</span> }</td>
                       <td>
@@ -997,6 +1005,11 @@
     </div>
   </div>
   <div class="modal-backdrop show"></div>
+}
+
+@if (productEdit(); as e) {
+  <zed-product-details-dialog [block]="e.block" [target]="e.target" [fields]="data()?.productDetails?.fields ?? []" [busy]="busy()" [error]="modalError()"
+    (saved)="saveProductDetails($event)" (closed)="productEdit.set(null)" />
 }
 
 @if (textEdit(); as e) {

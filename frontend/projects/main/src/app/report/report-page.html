@@ -232,6 +232,28 @@
           } @else if (r.unitInfo.length) {
             <table class="rv-grid"><tbody>@for (i of r.unitInfo; track $index) { <tr><td class="rv-no">{{ $index + 1 }}</td><td>{{ i.label }}</td><td class="zed-lines">{{ i.value }}</td></tr> }</tbody></table>
           }
+          @if (r.productDetails?.length) {
+            <h3 class="rv-lbl">{{ 'Details of each product' | t: 'common.report.v3.productDetails' }}</h3>
+            <table class="rv-grid rv-pd">
+              <thead><tr>
+                <th>{{ 'Detail' | t: 'common.report.v3.productDetail' }}</th>
+                <th [class.rv-w-a]="visitStep(r)">{{ 'Unit (ZED MSME app)' | t: 'common.report.v3.unitAnswer' }}</th>
+                @if (visitStep(r); as v) { <th class="rv-w-a">{{ '{step} assessor' | t: 'common.report.v3.stepAssessor' : { step: stepLabel(v) } }}</th> }
+              </tr></thead>
+              @for (p of r.productDetails; track p.no) {
+                <tbody [attr.data-product]="p.no">
+                  <tr class="rv-pd-h"><td [attr.colspan]="visitStep(r) ? 3 : 2">{{ 'Product {number}: {name}' | t: 'common.report.v3.productTitle' : { number: p.no, name: p.name || '—' } }}</td></tr>
+                  @for (b of p.rows; track $index) {
+                    <tr>
+                      <td>{{ b.label }}</td>
+                      <td class="zed-lines">{{ p.inUnit ? (b.unit || '—') : ('Not entered by the applicant' | t: 'common.report.v3.productNotEntered') }}</td>
+                      @if (visitStep(r)) { <td class="rv-va zed-lines">{{ p.inVisit ? (b.assessor || '—') : ('Not captured at the site' | t: 'common.report.v3.productNotAtSite') }}</td> }
+                    </tr>
+                  }
+                </tbody>
+              }
+            </table>
+          }
           @if (r.rawMaterials.length) {
             <h3 class="rv-lbl">{{ 'Imported raw materials' | t: 'common.report.v3.rawMaterials' }}</h3>
             <table class="rv-grid">

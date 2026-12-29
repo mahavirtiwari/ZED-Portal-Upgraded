@@ -1,6 +1,8 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Zed.Core.Data;
+using Zed.Core.Forms;
 using Zed.Core.Http;
 
 namespace Zed.Portal.Features.Msme;
@@ -60,7 +62,18 @@ public sealed class MsmeAssessmentReportController(
 
         var sets = await MsmeAssessment.LoadDesktopAsync(db, ZedId, type, ct);
         if (sets[0].FirstOrDefault() is null) return NotAvailable();
-        return Numbered(MsmeAssessment.Desktop(sets, new AssessmentFileLinks(ZedId, type, MsmeAssessment.DesktopSource)), await NumbersAsync(type, ct));
+        var report = Numbered(MsmeAssessment.Desktop(sets, new AssessmentFileLinks(ZedId, type, MsmeAssessment.DesktopSource)), await NumbersAsync(type, ct));
+        return report with { ProductDetails = await ProductDetailsAsync(type, ct) };
+    }
+
+    /// <summary>2026-12-29 (migration 0303): the unit's own products with the details of each; null on a case paid before.</summary>
+    private async Task<IReadOnlyList<ProductBlock>?> ProductDetailsAsync(string type, CancellationToken ct)
+    {
+        var form = await HttpContext.RequestServices.GetRequiredService<AppForms>()
+            .GetAsync(PortalSystem.Main, AppFormCatalogue.MsmeBasicInfo, ct, await AppFormUnit.ForAsync(db, ZedId, type, ct));
+        return form is { ProductWise: true }
+            ? ProductBlocks.Build((await ProductBlocks.RowsAsync(db, ZedId, type, ct)).Where(r => r.Source == "da" && !r.AssessorOnly).ToList(), form, null)
+            : null;
     }
 
     [HttpGet("{certification}/non-conformances")]
@@ -145,7 +158,10 @@ public sealed record AssessmentReport(
     List<Dictionary<string, object?>> SubOptions,
     List<Dictionary<string, object?>> Evidences,
     List<Dictionary<string, object?>> Photos,
-    List<Dictionary<string, object?>> EsgCheckList);
+    List<Dictionary<string, object?>> EsgCheckList)
+{
+    public IReadOnlyList<ProductBlock>? ProductDetails { get; init; }
+}
 
 public sealed record NonConformanceRound(
     int Number,

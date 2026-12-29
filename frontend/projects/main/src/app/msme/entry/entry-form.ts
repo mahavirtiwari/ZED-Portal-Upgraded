@@ -89,6 +89,7 @@ export function initialValues(state: EntryState): FormValues {
     else values[f.key] = text(saved.answers[f.key]);
   }
   const products = saved.products.map((p): RowValues => ({
+    ...(p.details ?? {}),
     productName: p.productName,
     exported: p.exported,
     productPhoto: slot(p.productPhoto),

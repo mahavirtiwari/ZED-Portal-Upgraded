@@ -166,8 +166,10 @@ export class MsmeApi {
   }
 
   /** New in V4 (docs/mobile/APP-FORMS.md): the Basic Information form as the Admin set it. */
-  getFormDefinition(form: string) {
-    return this.http.getJson<FormDefinition>(this.host + 'Forms/Definition?form=' + encodeURIComponent(form));
+  getFormDefinition(form: string, unit?: { zedId: string; certificationType: string }) {
+    // 2026-12-29: with the unit, the form as its case was paid with it (the details of each product on a new case).
+    const of = unit ? `&zedId=${encodeURIComponent(unit.zedId)}&certificationType=${encodeURIComponent(unit.certificationType)}` : '';
+    return this.http.getJson<FormDefinition>(this.host + 'Forms/Definition?form=' + encodeURIComponent(form) + of);
   }
 
   private req<T extends object>(userName: string, fields: T) {
@@ -206,7 +208,7 @@ export class MsmeApi {
     username: string,
     certificationType: CertificationType,
     basicInformation: BasicInformation,
-    form?: { customFields: Record<string, unknown>; formVersion: string },
+    form?: { customFields: Record<string, unknown>; formVersion: string; productWise?: boolean },
   ) {
     return this.http.postJson<BaseServiceResponse>(
       this.survey + 'SubmitBasicInformation',

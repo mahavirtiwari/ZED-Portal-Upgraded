@@ -1,4 +1,5 @@
 import { text } from '../assessment/assessment-shared';
+import { ProductBlock, ProductLine, detailLines } from '../case-overview/product-blocks';
 import { BasicField, RemoteDetails, Row } from './remote.api';
 
 /**
@@ -20,11 +21,23 @@ export interface BasicRow {
   /** Product rows: the product and its place in the list. */
   product?: Row;
   productIndex?: number;
+  /** 2026-12-29: a detail of the product (its customers, capacity or utilisation), on a case whose form asks them of each product. */
+  block?: ProductBlock;
+  line?: ProductLine;
   status: BasicStatus;
 }
 
 export const SELFIE = 'representativeSelfie', SITE_EXTERIOR = 'siteExteriorPhotos', PRODUCTS = 'productDetailsList',
   RAW_IMPORTED = 'rawMaterialImported', RAW_MATERIALS = 'rawMaterialsList';
+
+/** The key of a product's detail row. */
+export const PRODUCT_LINE = 'productLine';
+
+function lineStatus(l: ProductLine): BasicStatus {
+  const [da, sa] = [(l.da ?? '').trim(), (l.sa ?? '').trim()];
+  if (!sa) return 'capture';
+  return !da ? 'captured' : da.toLowerCase() === sa.toLowerCase() ? 'same' : 'differs';
+}
 
 const MULTI = ['checkboxes', 'multiselect'];
 
@@ -100,7 +113,13 @@ export function basicRows(d: RemoteDetails | null): BasicRow[] {
     else if (f.key === SITE_EXTERIOR) photos.push({ no: 0, group: 'photos', field: f, status: verified(text(d.msme, 'IsSaVerified')) });
     else if (f.type === 'photo') continue;
     else if (f.key === PRODUCTS)
-      d.products.forEach((p, i) => products.push({ no: 0, group: 'products', field: f, product: p, productIndex: i, status: verified(text(p, 'IsSaVerified')) }));
+      d.products.forEach((p, i) => {
+        products.push({ no: 0, group: 'products', field: f, product: p, productIndex: i, status: verified(text(p, 'IsSaVerified')) });
+        const id = Number(text(p, 'Id'));
+        const block = d.productDetails?.blocks.find((b) => b.da?.id === id || (b.sa?.source === 'da' && b.sa.id === id));
+        for (const line of block ? detailLines(block) : [])
+          products.push({ no: 0, group: 'products', field: { ...f, key: PRODUCT_LINE, label: line.label }, product: p, productIndex: i, block, line, status: lineStatus(line) });
+      });
     // The raw materials are listed under "Whether Raw Material is imported?" when the form asks both.
     else if (f.key === RAW_MATERIALS) { if (!hasImported) business.push({ no: 0, group: 'business', field: f, status: 'none' }); }
     else business.push({ no: 0, group: 'business', field: f, status: answerStatus(f, d.msme) });

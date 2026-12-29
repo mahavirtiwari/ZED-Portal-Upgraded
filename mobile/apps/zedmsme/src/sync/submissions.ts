@@ -52,7 +52,7 @@ export async function submitBasicInformation(app: MsmeApp, type: CertificationTy
   // New (Admin forms): the form's answers travel next to basicInformation; standard fields the Admin disabled are
   // not sent.
   const omitted = new Set(info.omittedFields ?? []);
-  const form = info.formVersion ? { customFields: info.customFields ?? {}, formVersion: info.formVersion } : undefined;
+  const form = info.formVersion ? { customFields: info.customFields ?? {}, formVersion: info.formVersion, productWise: info.productWise === true } : undefined;
   for (const k of LOCAL_FORM_PROPERTIES) delete (copy as Record<string, unknown>)[k];
   let finalResponse: BaseServiceResponse | null = null;
   try {

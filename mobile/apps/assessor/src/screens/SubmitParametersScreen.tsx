@@ -4,7 +4,6 @@ import { isFormChangedRefusal, isNetworkAvailable, isSuccess, useNavigation, use
 import { useSa } from '../app/context';
 import { useT, type T } from '../content/texts';
 import { PREFS } from '../db/stores';
-import { ASSESSOR_BASIC_INFO } from '../forms';
 import {
   basicInfoSubmitted,
   checkQuestionsData,
@@ -139,7 +138,7 @@ export function SubmitParametersScreen() {
         ui.toast(t('sync.submitted'));
       } else {
         ui.toast(failure(t, r), { long: true });
-        if (r?.errorMessage && isFormChangedRefusal(r.errorMessage)) await app.forms.refresh(ASSESSOR_BASIC_INFO, () => app.api.getFormDefinition(ASSESSOR_BASIC_INFO));
+        if (r?.errorMessage && isFormChangedRefusal(r.errorMessage)) await app.refreshBasicInfoForm();
       }
     } else {
       // Closing meeting / final comments: the lead's basic information first.

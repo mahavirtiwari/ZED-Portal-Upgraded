@@ -33,6 +33,10 @@ public sealed record ReportPageView(
     IReadOnlyList<ReportPageJourneyStep>? Steps = null, IReadOnlyList<ReportPageRow>? Team = null, IReadOnlyList<ReportPageRemark>? FinalRemarks = null,
     ReportPageCertificate? Certificate = null, ReportPageRejection? Rejection = null)
 {
+    /// <summary>2026-12-29 (migration 0303): the products with the details of each; null on a case paid before (asked once for the unit).</summary>
+    public IReadOnlyList<ReportPageProductDetails>? ProductDetails { get; init; }
+
+
     /// <summary>An earlier milestone's stored PDF (the page shows a note and opens the file).</summary>
     public static ReportPageView Stored(string zedId, string level, int milestone, string pdfUrl) =>
         new(ReportLinks.Milestone, "Handholding Report", AssessmentInput.BaseZedId(zedId), zedId, level, LevelRegistry.NameOf(level), null,
@@ -112,7 +116,7 @@ public sealed record ReportPageVerify(string Url, string QrImage);
 public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<PortalOptions> portal, ReportLinks links, ILogger<ReportPages> log,
     AppFormChecks? formChecks = null, AppForms? appForms = null)
 {
-    private readonly DocumentRenderer _renderer = new(env, portal, log);
+    private readonly DocumentRenderer _renderer = new(env, portal, log, forms: appForms);
     private ILogger<ReportPages> _log => log;
     /// <summary>2026-12-01: the Basic Information questions as Admin → App Forms words them (null in tests: the standard wording).</summary>
     private AppForms? _forms => appForms;
@@ -265,6 +269,7 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
         Add(unitInfo, "Processes outsourced", unit.Text("OutsourcedProcesses"));
         Add(unitInfo, "Energy sources", unit.Text("EnergySources"));
 
+        var (basicInfo, productDetails) = await BasicInfoAsync(db, recordId, level, surveillance, caseRows, visit is not null, ct);
         var mapPath = _renderer.MapPath(surveillance ? "Surveillance/" : "", recordId, level);
         var kind = surveillance ? ReportLinks.Surveillance : ReportLinks.Assessment;
         var title = surveillance ? "Surveillance Assessment Report" : "Assessment Report";
@@ -286,14 +291,15 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
                 : new ReportPageRow(rejected ? "Rejected on" : surveillance ? "Surveillance completed on" : "Certified on", date),
             flow,
             Profile(caseRows, unit.Text("EnterpriseTypee")),
-            await BasicInfoAsync(db, recordId, level, surveillance, caseRows, visit is not null, ct),
+            basicInfo,
             Journey(caseRows, flow, rounds.Count, ncClosed,
                 draft ? "draft" : rejected ? "rejected" : surveillance ? "surveillance" : "certified",
                 draft ? "" : date, certificateNo, draft ? "p" : rejected ? "n" : "y", unit.Text("DesktopAssessorName"), rejection),
             Team(caseRows, flow, certificate?.Row.Text("AssessmentAgency") ?? "", unit.Text("DesktopAssessorName"), Value(verified, "FirstSurveDueDate") ?? ""),
             FinalRemarks(caseRows, flow, unit.Text("AssessorRemarks").Trim()),
             certified ? new ReportPageCertificate(certificateNo, date, Value(verified, "DateOfExpiry") ?? "", Value(verified, "FirstSurveDueDate") ?? "") : null,
-            rejection);
+            rejection)
+        { ProductDetails = productDetails };
     }
 
     // ------------------------------------------------------------------ handholding milestone

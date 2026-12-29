@@ -9,6 +9,7 @@ import { MyCertificationsScreen } from './MyCertificationsScreen';
 import { NcDetailsScreen, NcProductScreen, NcRequirementScreen, NcSitePhotosScreen, NonConformancesScreen } from './NonConformanceScreens';
 import { PaymentScreen } from './PaymentScreen';
 import { PendingUploadsScreen } from './PendingUploadsScreen';
+import { ProductScreen } from './ProductScreen';
 import { RemoteAssessmentDetailsScreen, RemoteAssessmentInitialScreen, SurveillanceScreen } from './SurveillanceScreens';
 
 /**
@@ -22,6 +23,7 @@ export const BRONZE_SCREENS: ScreenMap = {
   MyCertifications: MyCertificationsScreen,
   CertificationOptions: CertificationOptionsScreen,
   BasicInformation: BasicInformationScreen,
+  ProductDetails: ProductScreen,
   EsgChecklist: EsgChecklistScreen,
   Evidences: EvidencesScreen,
   NonConformances: NonConformancesScreen,

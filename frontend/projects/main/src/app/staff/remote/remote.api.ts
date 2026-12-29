@@ -1,3 +1,4 @@
+import { ProductBlock, ProductDetailField } from '../case-overview/product-blocks';
 import type { SiteTourGroup } from '../site-tour-cards';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
@@ -104,6 +105,8 @@ export interface RemoteDetails {
   nc?: { round: number; submitted: boolean } | null;
   /** 2026-12-01: the Basic Info tab's rows, as Admin → App Forms sets the unit's Basic Information form (wording, order, fields asked). */
   basicFields?: BasicField[];
+  /** 2026-12-29: the details of each product and what the assessor answers for it; left out on a case paid before. */
+  productDetails?: { blocks: ProductBlock[]; fields: ProductDetailField[] };
 }
 
 /**
@@ -189,6 +192,10 @@ export class RemoteApi {
 
   basicInfo(zedId: string, certification: string, column: string, value: string): Observable<MessageResponse> {
     return this.http.post<MessageResponse>(`${this.base(zedId, certification)}/basic-info`, { column, value });
+  }
+
+  productDetails(zedId: string, certification: string, source: 'da' | 'sa', id: number, values: Record<string, string>): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base(zedId, certification)}/product-details`, { source, id, values });
   }
 
   conformance(zedId: string, certification: string, id: number, conformance: string, remarks: string): Observable<MessageResponse> {

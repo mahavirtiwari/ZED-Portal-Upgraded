@@ -301,7 +301,7 @@ export async function submitBasicInformation(app: SaApp, info: BasicInformation)
   const { basicInformation, form } = basicInfoForSubmit(info);
   let response: BaseServiceResponse;
   try {
-    response = await app.api.submitBasicInfo({ ...baseRequest(app), basicInformation }, form);
+    response = await app.api.submitBasicInfo({ ...baseRequest(app), basicInformation }, form && { ...form, productWise: info.productWise === true });
   } catch (e) {
     return errorResponse(isNetworkError(e) ? e.message : (e as Error).message || unknownError);
   }

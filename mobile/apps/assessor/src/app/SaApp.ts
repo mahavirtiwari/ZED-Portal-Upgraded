@@ -28,6 +28,7 @@ import { BUILT_IN_TEXTS } from '../content/builtInTexts';
 import { appText, setAppTexts, textsOf } from '../content/texts';
 import { ASSESSMENT_DB_NAME, AssessorStore, MEDIA_DB_NAME, nativePrefs, PREFS, PROTECTED_PREFS, type Prefs } from '../db/stores';
 import { ASSESSOR_BASIC_INFO, BUILT_IN_BASIC_INFO } from '../forms';
+import { caseFormKey } from '@zed/shared';
 import { EVIDENCE_ADDED, EVIDENCE_SITE_TOUR, normalizeDetails, type AssessmentDetails } from '../models';
 import { hasUnsentWork, type AppNotification, type AssessmentSummary, type AssessorProfile, type ReportLinkResponse, type ReportsResponse, type ReportSummary } from '../portfolio';
 import {
@@ -256,6 +257,26 @@ export class SaApp {
       // 2026-11-21: the Bronze steps' own texts (app.msme.*) and Basic Information form, from the surveillance host.
       this.bronze.refreshServerContent(),
     ]);
+  }
+
+  /**
+   * 2026-12-29: the open case's own Basic Information form (kept under its unit and level): the details of each product on a new case,
+   * the form before it on a case paid before; no case open: the form for every unit.
+   */
+  get basicInfoForm(): string {
+    return caseFormKey(ASSESSOR_BASIC_INFO, this.zedId, this.certificationType);
+  }
+
+  /** Asks the server for the open case's form; a failure keeps the last answer. */
+  async refreshBasicInfoForm(): Promise<void> {
+    const key = this.basicInfoForm;
+    const unit = key === ASSESSOR_BASIC_INFO ? undefined : { zedId: this.zedId, certificationType: this.certificationType };
+    await this.forms.refresh(key, () => this.api.getFormDefinition(ASSESSOR_BASIC_INFO, unit));
+  }
+
+  /** The case's form kept on the phone (offline use). */
+  async loadBasicInfoForm(): Promise<void> {
+    if (!this.forms.isFromServer(this.basicInfoForm)) await this.forms.load([this.basicInfoForm]);
   }
 
   // ----- state -----

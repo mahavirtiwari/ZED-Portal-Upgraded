@@ -16,6 +16,10 @@ namespace Zed.Main.MobileApi.Controllers;
 /// </summary>
 internal sealed class AppFormSubmission
 {
+    /// <summary>2026-12-29: a build before the details of each product, on a case that asks them (nothing is stored).</summary>
+    internal const string MsmeNeedsUpdate = "Please update the ZED MSME app to fill in the details of each product of this application.";
+    internal const string AssessorNeedsUpdate = "Please update the ZED SA app to fill in the details of each product of this application.";
+
     internal const string FormChanged = "(The form was changed on the server; please refresh it.)";
 
     private readonly IAppFormStore store;
@@ -40,7 +44,7 @@ internal sealed class AppFormSubmission
     /// fields limited to other levels or NIC sectors are then not asked of it (V4, migration 0030).</param>
     public static async Task<AppFormSubmission> CheckAsync(HttpContext http, string formKey, PortalSystem system,
         IReadOnlyDictionary<string, JsonElement>? customFields, string? formVersion, AppFormAnswers standard, CancellationToken ct,
-        string? zedId = null, string? certificationType = null)
+        string? zedId = null, string? certificationType = null, bool? productWise = null)
     {
         var forms = http.RequestServices.GetRequiredService<AppForms>();
         var unit = string.IsNullOrWhiteSpace(zedId) || string.IsNullOrWhiteSpace(certificationType) ? null
@@ -48,11 +52,21 @@ internal sealed class AppFormSubmission
                 ? await AppFormUnit.AtMilestoneAsync(http.RequestServices.GetRequiredService<ISqlExecutor>(), zedId.Trim(), certificationType, ct)
                 : await AppFormUnit.ForAsync(http.RequestServices.GetRequiredService<ISqlExecutor>(), zedId.Trim(), certificationType, ct);
         var form = await forms.GetAsync(system, formKey, ct, unit) ?? throw new InvalidOperationException($"{formKey} is not a form of {system}.");
-        var strict = !string.IsNullOrWhiteSpace(formVersion);
-        var current = strict && string.Equals(formVersion!.Trim(), form.Version, StringComparison.Ordinal);
+        // 2026-12-29 (migration 0303): the details of each product. A build that does not know them says nothing (productWise null): on a
+        // new case it would lose them silently, so it is refused; on a case paid before, it goes on as it did. A form of the other kind
+        // on screen (loaded before the payment) is refused as changed, so that the app loads the case's form.
+        if (form.ProductWise && productWise is null)
+            return new AppFormSubmission(forms.Store, form, new AppFormCheck(null, new Dictionary<string, string?>()),
+                formKey == AppFormCatalogue.AssessorBasicInfo || system == PortalSystem.Surveillance ? AssessorNeedsUpdate : MsmeNeedsUpdate, unit?.Milestone);
+        if (productWise is { } shown && shown != form.ProductWise)
+            return new AppFormSubmission(forms.Store, form, new AppFormCheck(null, new Dictionary<string, string?>()),
+                (form.ProductWise ? "Customers and monthly capacity are now filled in for each product. Please check your products and submit again. "
+                    : "Customers and monthly capacity are filled in once for this application. Please check the form and submit again. ") + FormChanged, unit?.Milestone);
+        var strict = form.ProductWise || !string.IsNullOrWhiteSpace(formVersion);
+        var current = strict && string.Equals(formVersion?.Trim(), form.Version, StringComparison.Ordinal);
         // 2026-12-23: an app that loads the form without the unit has the Admin's form of today on screen, the case the one of its payment:
         // what that app did not ask for (a field or section switched off since) is not required of it.
-        if (strict && !current && unit is not null && await forms.GetWithoutUnitAsync(system, formKey, ct) is { } today
+        if (strict && !current && !form.ProductWise && unit is not null && await forms.GetWithoutUnitAsync(system, formKey, ct) is { } today
             && string.Equals(formVersion!.Trim(), today.Version, StringComparison.Ordinal))
             form = form.RequiredAsShownBy(today);
         var check = AppFormRules.Check(form, customFields, standard, strict);
@@ -79,6 +93,51 @@ internal sealed class AppFormSubmission
         }
     }
 
+    /// <summary>
+    /// 2026-12-29: the details of each product into the rows the procedure just wrote (only on a form that asks them, and only what it
+    /// asks of that product); false (logged) when the database refused them, so that the app sends the answers again.
+    /// </summary>
+    /// <param name="rows">The products as given to the procedure: name, exported and the two photo files.</param>
+    public async Task<bool> SaveProductsAsync(ISqlExecutor db, string table, string zedId, string certification,
+        IReadOnlyList<(IProductAnswers Product, string? Photo, string? DescriptionPhoto)> rows, ILogger log, CancellationToken ct)
+    {
+        if (!Form.ProductWise) return true;
+        string? Asked(IProductAnswers p, string key, string? value)
+        {
+            if (Form.Find(AppFormProducts.List + AppFormCatalogue.ColumnSeparator + key) is not { Active: true } column) return null;
+            if (column.When is { } when && !string.Equals(p.exported?.Trim(), when.EqualsValue, StringComparison.OrdinalIgnoreCase)) return null;
+            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+        var products = rows.Select(r => new ProductDetailsRow(r.Product.productName, r.Product.exported, r.Photo, r.DescriptionPhoto,
+            Asked(r.Product, AppFormProducts.Domestic, r.Product.domesticCustomers),
+            Asked(r.Product, AppFormProducts.International, r.Product.internationalCustomers),
+            Asked(r.Product, AppFormProducts.CapacityUnits, r.Product.monthlyManufacturingCapacityUnits),
+            Asked(r.Product, AppFormProducts.CapacityValue, r.Product.monthlyManufacturingCapacityValue),
+            Asked(r.Product, AppFormProducts.UtilizationUnits, UtilizationUnits(r.Product)),
+            Asked(r.Product, AppFormProducts.UtilizationValue, r.Product.monthlyUtilizationValue))).ToList();
+        try
+        {
+            if (await ProductAnswers.SaveAsync(db, table, zedId, certification, products, ct)) return true;
+            log.LogError("The details of the products of {ZedId} {Certification} were not stored: a product row was not found in {Table}", zedId, certification, table);
+        }
+        catch (DbException ex)
+        {
+            log.LogError(ex, "Could not store the details of the products of {ZedId} {Certification}", zedId, certification);
+        }
+        return false;
+    }
+
+    /// <summary>The utilisation is in the unit of the product's capacity: an app that leaves it out means that one.</summary>
+    private static string? UtilizationUnits(IProductAnswers p) =>
+        string.IsNullOrWhiteSpace(p.monthlyUtilizationUnits) ? p.monthlyManufacturingCapacityUnits : p.monthlyUtilizationUnits;
+
+    /// <summary>The unit's record of the level: on a form with the details of each product the unit has no answer of its own. The app's final
+    /// submit (SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT) takes a missing DomesticCustomers as "Basic info not submitted", so it is empty, not NULL.</summary>
+    public string? UnitDomesticCustomers(string? sent) => Form.ProductWise ? "" : sent;
+
+    /// <summary>An answer asked once for the unit: none on a form with the details of each product.</summary>
+    public string? UnitAnswer(string? sent) => Form.ProductWise ? null : sent;
+
     /// <summary>A known level in its usual spelling (as the portal reads it back).</summary>
     internal static string Certification(string? value)
     {
@@ -97,7 +156,7 @@ internal sealed class AppFormSubmission
         var a = UnitAnswers(info.auditsConducted, info.domesticCustomers, info.internationalCustomers, info.rawMaterialImported,
             info.outsourcedProcesses, info.energySources, info.monthlyManufacturingCapacityUnits, info.monthlyManufacturingCapacityValue,
             info.monthlyUtilizationUnits, info.monthlyUtilizationValue,
-            products.Select(p => (p.productName, p.exported, p.productPhoto?.photoId, p.productDescriptionPhoto?.photoId)).ToList(),
+            products.Select(p => ((IProductAnswers)p, p.productPhoto?.photoId, p.productDescriptionPhoto?.photoId)).ToList(),
             (info.rawMaterialsList ?? []).Where(m => m is not null).Select(m => (m.rawMaterialName, m.rawMaterialPercentage, m.countryName)).ToList());
         a["siteExteriorPhotos"] = Many(info.siteExteriorPhotos?.Where(p => p is not null).Select(p => p.photoId ?? p.photo));
         a["assessorSelfie"] = AppFormAnswers.One(info.assessorSelfie is { } s ? s.photoId ?? s.photo : null);
@@ -110,12 +169,12 @@ internal sealed class AppFormSubmission
             info.outsourcedProcesses, info.energySources, info.monthlyManufacturingCapacityUnits, info.monthlyManufacturingCapacityValue,
             info.monthlyUtilizationUnits, info.monthlyUtilizationValue,
             (info.productDetailsList ?? []).Where(p => p is not null)
-                .Select(p => (p.productName, p.exported, p.productPhoto?.photoId, p.productDescriptionPhoto?.photoId)).ToList(),
+                .Select(p => ((IProductAnswers)p, p.productPhoto?.photoId, p.productDescriptionPhoto?.photoId)).ToList(),
             (info.rawMaterialsList ?? []).Where(m => m is not null).Select(m => (m.rawMaterialName, m.rawMaterialPercentage, m.countryName)).ToList());
 
     private static AppFormAnswers UnitAnswers(string? audits, string? domestic, string? international, string? rawImported, string? outsourced,
         IEnumerable<string>? energy, string? capacityUnits, string? capacityValue, string? utilizationUnits, string? utilizationValue,
-        IReadOnlyList<(string? Name, string? Exported, string? Photo, string? DescriptionPhoto)> products,
+        IReadOnlyList<(IProductAnswers Row, string? Photo, string? DescriptionPhoto)> products,
         IReadOnlyList<(string? Name, string? Percentage, string? Country)> rawMaterials)
     {
         const char c = AppFormCatalogue.ColumnSeparator;
@@ -132,10 +191,17 @@ internal sealed class AppFormSubmission
             ["monthlyUtilizationUnits"] = AppFormAnswers.One(utilizationUnits),
             ["monthlyUtilizationValue"] = AppFormAnswers.One(utilizationValue),
             ["productDetailsList"] = products.Select(_ => (string?)"row").ToList(),
-            [$"productDetailsList{c}productName"] = products.Select(p => p.Name).ToList(),
-            [$"productDetailsList{c}exported"] = products.Select(p => p.Exported).ToList(),
+            [$"productDetailsList{c}productName"] = products.Select(p => p.Row.productName).ToList(),
+            [$"productDetailsList{c}exported"] = products.Select(p => p.Row.exported).ToList(),
             [$"productDetailsList{c}productPhoto"] = products.Select(p => p.Photo).ToList(),
             [$"productDetailsList{c}productDescriptionPhoto"] = products.Select(p => p.DescriptionPhoto).ToList(),
+            // 2026-12-29: the details of each product (looked at only by the form that asks them).
+            [$"productDetailsList{c}{AppFormProducts.Domestic}"] = products.Select(p => p.Row.domesticCustomers).ToList(),
+            [$"productDetailsList{c}{AppFormProducts.International}"] = products.Select(p => p.Row.internationalCustomers).ToList(),
+            [$"productDetailsList{c}{AppFormProducts.CapacityUnits}"] = products.Select(p => p.Row.monthlyManufacturingCapacityUnits).ToList(),
+            [$"productDetailsList{c}{AppFormProducts.CapacityValue}"] = products.Select(p => p.Row.monthlyManufacturingCapacityValue).ToList(),
+            [$"productDetailsList{c}{AppFormProducts.UtilizationUnits}"] = products.Select(p => UtilizationUnits(p.Row)).ToList(),
+            [$"productDetailsList{c}{AppFormProducts.UtilizationValue}"] = products.Select(p => p.Row.monthlyUtilizationValue).ToList(),
             ["rawMaterialsList"] = rawMaterials.Select(_ => (string?)"row").ToList(),
             [$"rawMaterialsList{c}rawMaterialName"] = rawMaterials.Select(m => m.Name).ToList(),
             [$"rawMaterialsList{c}rawMaterialPercentage"] = rawMaterials.Select(m => m.Percentage).ToList(),

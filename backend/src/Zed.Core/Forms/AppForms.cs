@@ -148,14 +148,15 @@ public sealed record AppFormUnit(string Level, string? NicSector)
 
     /// <summary>
     /// The unit of a request, its sector read from the database (null when it cannot be read), with the case's copy of the
-    /// Admin's rows (<see cref="PaidFields"/>; none when it cannot be read).
+    /// Admin's rows (<see cref="PaidFields"/>; none when it cannot be read). A rejected copy of a record (ZEDMSME000123_R_45) has its
+    /// own copy of the rows; its sector is the unit's.
     /// </summary>
     public static async Task<AppFormUnit> ForAsync(ISqlExecutor db, string zedId, string certificationType, CancellationToken ct)
     {
         string? sector = null;
         try
         {
-            sector = SectorOf((await db.QuerySqlAsync<string?>(SectorSql, new { ZedId = zedId }, ct)).FirstOrDefault());
+            sector = SectorOf((await db.QuerySqlAsync<string?>(SectorSql, new { ZedId = zedId.Split('_')[0] }, ct)).FirstOrDefault());
         }
         catch (SqlException)
         {
@@ -562,6 +563,8 @@ public sealed class EffectiveAppForm
     /// <summary>Top-level fields in display order, disabled ones included.</summary>
     public IReadOnlyList<AppField> Fields { get; }
     public DateTime? UpdatedOn { get; }
+    /// <summary>2026-12-29 (migration 0303): customers, capacity and utilisation are asked of each product (<see cref="AppFormProducts"/>).</summary>
+    public bool ProductWise { get; private init; }
     /// <summary>Changes whenever anything the apps see changes (hash of the definition).</summary>
     public string Version { get; }
 
@@ -599,7 +602,7 @@ public sealed class EffectiveAppForm
     {
         Required = f.Required && shown.IsRequired(f.Key),
         Columns = f.Columns?.Select(c => c with { Required = c.Required && shown.IsRequired(f.Key + AppFormCatalogue.ColumnSeparator + c.Key) }).ToList(),
-    }).ToList(), UpdatedOn);
+    }).ToList(), UpdatedOn) { ProductWise = ProductWise };
 
     private static List<AppSection> SectionsOf(AppFormSpec spec, Dictionary<string, AppFormFieldRow> saved, AppFormUnit? unit)
     {
@@ -631,6 +634,8 @@ public sealed class EffectiveAppForm
     /// </summary>
     public static IEnumerable<AppFormFieldRow> WithoutUnit(AppFormSpec spec, IEnumerable<AppFormFieldRow> rows)
     {
+        // 2026-12-29: only an app that names the case can ask the details of each product; the builds before it do not know them.
+        rows = rows.Where(r => !AppFormProducts.IsMarker(r));
         if (!AppFormSections.Editable(spec)) return rows;
         return rows.Where(r => !r.Custom
             || (!AppFormSections.IsRow(r) && AppFormSections.Milestone(r.Milestones) is null
@@ -642,7 +647,8 @@ public sealed class EffectiveAppForm
     {
         var saved = new Dictionary<string, AppFormFieldRow>(StringComparer.OrdinalIgnoreCase);
         foreach (var r in rows.Where(r => string.Equals(r.FormKey, spec.Key, StringComparison.OrdinalIgnoreCase))) saved[r.FieldKey] = r;
-        var standard = AppFormCatalogue.FieldsOn(spec, system).ToList();
+        var productWise = AppFormProducts.On(spec, saved.Values);
+        var standard = AppFormCatalogue.FieldsOn(spec, system, productWise).ToList();
         var standardKeys = standard.Select(s => s.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var all = SectionsOf(spec, saved, unit);
         var sections = all.Select(s => s.Key).ToList();
@@ -696,11 +702,16 @@ public sealed class EffectiveAppForm
         fields = fields.Select(f =>
         {
             var active = Shown(f, 0);
-            return f with { Active = active, Columns = f.Columns?.Select(c => c with { Active = active && c.Enabled }).ToList() };
+            return f with { Active = active, Columns = f.Columns?.Select(c => c with { Active = active && ColumnShown(f, c) }).ToList() };
         }).ToList();
 
+        // 2026-12-29: on the form with the details of each product a column follows its levels and sectors, and the column it depends on.
+        bool ColumnShown(AppField rowsField, AppField c) => c.Enabled
+            && (!productWise || rowsField.Custom || (c.AppliesTo(unit)
+                && (c.When is null || rowsField.Columns!.FirstOrDefault(x => x.Key == AppFormRules.ColumnOf(rowsField, c.When)) is { Enabled: true } on && on.AppliesTo(unit))));
+
         var updated = saved.Values.Select(r => r.UpdatedOn).Where(d => d is not null).DefaultIfEmpty(null).Max();
-        return new EffectiveAppForm(spec, system, all, fields, updated);
+        return new EffectiveAppForm(spec, system, all, fields, updated) { ProductWise = productWise };
     }
 
     private static AppField FromStandard(AppFormFieldSpec s, AppFormFieldRow? r) => new()
@@ -774,6 +785,8 @@ public sealed class EffectiveAppForm
         foreach (var (k, v) in body) result[k] = v?.DeepClone();
         result["version"] = Version;
         result["updatedOn"] = UpdatedOn?.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+        // 2026-12-29: the details are asked of each product. Not part of the body, so that it never changes a version.
+        if (ProductWise) result["productWise"] = true;
         return result;
     }
 
@@ -994,6 +1007,11 @@ public static partial class AppFormRules
                 if (f.Type == AppFieldTypes.Photo && f.Standard?.MaxItemsLimit is not null && f.MaxItems is { } most && given > most)
                     return Refuse(most == 1 ? $"{f.Label}: one photo at most." : $"{f.Label}: {most} photos at most.");
                 if (f.Type != AppFieldTypes.Rows || f.Columns is null) continue;
+                if (form.ProductWise && f.Key == AppFormProducts.List)
+                {
+                    if (ProductError(f, standard) is { } product) return Refuse(product);
+                    continue;
+                }
                 foreach (var col in f.Columns.Where(col => col.Active && col.Required))
                     if (standard.TryGetValue(f.Key + AppFormCatalogue.ColumnSeparator + col.Key, out var cells) && cells.Any(string.IsNullOrWhiteSpace))
                         return Refuse($"Please fill in {col.Label} for every entry of {f.Label}.");
@@ -1002,6 +1020,55 @@ public static partial class AppFormRules
         return new AppFormCheck(null, values);
 
         static AppFormCheck Refuse(string message) => new(message, new Dictionary<string, string?>());
+    }
+
+    /// <summary>The column of the same entry that a column's condition looks at (<c>rows/column</c>), or null.</summary>
+    internal static string? ColumnOf(AppField rows, AppFieldCondition? when)
+    {
+        var parts = when?.Field.Split(AppFormCatalogue.ColumnSeparator, 2);
+        return parts is { Length: 2 } && string.Equals(parts[0], rows.Key, StringComparison.OrdinalIgnoreCase) ? parts[1] : null;
+    }
+
+    /// <summary>
+    /// 2026-12-29: what is missing or wrong in a product, or null: its required details (a detail asked only for another answer of the
+    /// same product, the international customers of an exported one, is not asked otherwise), its number and choice answers, and the
+    /// utilisation against its own capacity.
+    /// </summary>
+    internal static string? ProductError(AppField products, AppFormAnswers answers)
+    {
+        IReadOnlyList<string?> Cells(string column) => answers.GetValueOrDefault(products.Key + AppFormCatalogue.ColumnSeparator + column) ?? [];
+        string? Cell(string column, int row) => Cells(column).ElementAtOrDefault(row)?.Trim() is { Length: > 0 } v ? v : null;
+        var columns = (products.Columns ?? []).Where(c => c.Active).ToList();
+        for (var i = 0; i < (answers.GetValueOrDefault(products.Key)?.Count ?? 0); i++)
+        {
+            var name = Cell(AppFormProducts.ProductName, i) ?? $"Product {i + 1}";
+            foreach (var c in columns)
+            {
+                if (ColumnOf(products, c.When) is { } on && !Same(Cell(on, i), c.When!.EqualsValue)) continue;
+                var value = Cell(c.Key, i);
+                if (value is null)
+                {
+                    if (c.Required) return $"Please fill in {c.Label} for the product {name}.";
+                    continue;
+                }
+                if (c.Options is { Count: > 0 } options && !options.Contains(value, StringComparer.OrdinalIgnoreCase)) return $"{name}: {c.Label}: please choose from the list.";
+                if (c.Type == AppFieldTypes.Number && !value.All(char.IsAsciiDigit)) return $"{name}: {c.Label}: please enter a whole number.";
+                if (c.MaxLength is { } most && value.Length > most) return $"{name}: {c.Label}: {most} characters at most.";
+            }
+            if (AppFormProducts.CapacityError(name, Cell(AppFormProducts.CapacityUnits, i), Cell(AppFormProducts.CapacityValue, i),
+                    Cell(AppFormProducts.UtilizationUnits, i), Cell(AppFormProducts.UtilizationValue, i)) is { } error) return error;
+        }
+        return null;
+    }
+
+    /// <summary>What is missing or wrong in the details of one product (<see cref="AppFormProducts.Keys"/>; not its name and photos), or null.</summary>
+    /// <param name="values">Its answers by column key, with the product's name and whether it is exported.</param>
+    public static string? ProductDetailsError(EffectiveAppForm form, IReadOnlyDictionary<string, string?> values)
+    {
+        if (form.Find(AppFormProducts.List) is not { Active: true, Columns: { } columns } products) return null;
+        var answers = new AppFormAnswers { [products.Key] = [values.GetValueOrDefault(AppFormProducts.ProductName) ?? ""] };
+        foreach (var (key, value) in values) answers[products.Key + AppFormCatalogue.ColumnSeparator + key] = [value];
+        return ProductError(products with { Columns = columns.Where(c => AppFormProducts.Keys.Contains(c.Key)).ToList() }, answers);
     }
 
     private static bool Same(string? a, string b) => string.Equals(a?.Trim(), b, StringComparison.OrdinalIgnoreCase);

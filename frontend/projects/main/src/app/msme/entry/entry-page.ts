@@ -6,7 +6,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { AlertDialog, AlertMessage, errorAlert, successAlert } from '../shared/alert-dialog';
 import { levelName } from '../shared/levels';
 import { EntryField } from './entry-field';
-import { CellValue, FormValues, emptyRow, initialValues, isShown, missing, sortedFields, toRequest } from './entry-form';
+import { CellValue, FormValues, RowValues, emptyRow, initialValues, isShown, missing, sortedFields, toRequest } from './entry-form';
 import { EntryApi, EntryEvidence, EntryNc, EntryState, FormField, isWebEntryLevel } from './entry.api';
 import { RequirementVideo } from '../shared/requirement-video';
 import { Crumb, PageHead } from '../shared/page-head';
@@ -61,6 +61,7 @@ const MAX_ROWS = 20;
     .help { font-size: 12px; color: #6c757d; display: block; margin-top: 2px; }
     .rows-table td, .rows-table th { vertical-align: top; }
     .rows-table th { font-size: 13px; }
+    .row-card { border: 1px solid #dee2e6; border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; display: grid; gap: 6px; }
     .doc-section { margin-bottom: 18px; }
     .doc-section h5 { background: #f1f4f8; padding: 8px 10px; margin: 0 0 8px; font-size: 15px; }
     .doc-req { margin: 0 0 10px 6px; }
@@ -221,6 +222,16 @@ export class EntryPage implements OnInit {
       const field = this.fields().find((f) => f.key === key);
       return { ...x, rows: { ...x.rows, [key]: rows.length || !field ? rows : [emptyRow(field)] } };
     });
+  }
+
+  /** 2026-12-29: a form that asks the details of each product shows a card per product (ten questions do not fit in a table). */
+  protected asCards(f: FormField): boolean {
+    return (f.columns ?? []).length > 6;
+  }
+
+  /** The questions of one entry: those asked only of an exported product by that product's own answer. */
+  protected cardColumns(f: FormField, r: RowValues): FormField[] {
+    return (f.columns ?? []).filter((c) => !c.when || r[c.when.field.split('/')[1] ?? ''] === c.when.equals);
   }
 
   protected columns(f: FormField): FormField[] {

@@ -74,6 +74,8 @@ public sealed class BasicInformationRequest : BaseServiceRequest
     public Dictionary<string, System.Text.Json.JsonElement>? customFields { get; set; }
     /// <summary>New in V4: version of the form definition the app filled in; when sent, the required fields are enforced.</summary>
     public string? formVersion { get; set; }
+    /// <summary>2026-12-29: the form on screen asked the details of each product (true) or once for the unit (false); a build before it sends nothing.</summary>
+    public bool? productWise { get; set; }
 }
 
 public sealed class BasicInformation
@@ -97,7 +99,7 @@ public sealed class BasicInformation
 }
 
 /// <summary>Models.ProductDetails (request and GetNcDetailsByType response).</summary>
-public sealed class ProductDetails
+public sealed class ProductDetails : Zed.Core.Forms.IProductAnswers
 {
     public int productId { get; set; }
     public string? productName { get; set; }
@@ -108,6 +110,13 @@ public sealed class ProductDetails
     public string? productDescriptionPhotoPath { get; set; }
     public string? assessorRemarks { get; set; }
     public string? msmeRemarks { get; set; }
+    // 2026-12-29 (migration 0303, the form with the details of each product): this product's customers, capacity and utilisation.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? domesticCustomers { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? internationalCustomers { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? monthlyManufacturingCapacityUnits { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? monthlyManufacturingCapacityValue { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? monthlyUtilizationUnits { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? monthlyUtilizationValue { get; set; }
 }
 
 public sealed class RawMaterialDetails

@@ -129,6 +129,9 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db, AppForms forms
         string? ProductDescriptionKind, bool ProductDescriptionOpened,
         IReadOnlyList<Photo> Photos)
     {
+        /// <summary>2026-12-29: the product's row, by which its block of details finds its photos.</summary>
+        public int Id { get; init; }
+
         /// <summary>2026-12-21: "da" a product the unit declared (MsmeProducts), "sa" one the site assessor added (SaProducts).</summary>
         public string Source { get; init; } = "da";
 
@@ -292,7 +295,11 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db, AppForms forms
 
     public sealed record BasicValue(string Value, IReadOnlyList<string>? PhotoUrls);
 
-    public sealed record BasicInfoForms(IReadOnlyList<BasicForm> Forms, IReadOnlyDictionary<string, IReadOnlyDictionary<string, BasicValue>> Values);
+    public sealed record BasicInfoForms(IReadOnlyList<BasicForm> Forms, IReadOnlyDictionary<string, IReadOnlyDictionary<string, BasicValue>> Values)
+    {
+        /// <summary>2026-12-29 (migration 0303): the products with the details of each; null on a case paid before (asked once for the unit).</summary>
+        public IReadOnlyList<ProductBlock>? Products { get; init; }
+    }
 
     /// <summary>
     /// 2026-12-21 (the user: the applicant's site page "not as per instruction"; applicant pages follow the approved staff design):
@@ -316,10 +323,12 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db, AppForms forms
         var rows = await forms.Store.ValuesAsync(zedId, type, ct);
         var result = new List<BasicForm>();
         var values = new Dictionary<string, IReadOnlyDictionary<string, BasicValue>>(StringComparer.OrdinalIgnoreCase);
+        var both = new Dictionary<string, EffectiveAppForm>(StringComparer.OrdinalIgnoreCase);
         foreach (var key in new[] { AppFormCatalogue.MsmeBasicInfo, AppFormCatalogue.AssessorBasicInfo })
         {
             if (await forms.GetAsync(host.System, key, ct, unit) is not { } form) continue;
             var own = key == AppFormCatalogue.MsmeBasicInfo;
+            both[key] = form;
             static BasicField Field(AppField f) => new(f.Key, f.Label, f.Type, f.Custom, f.When, f.Columns?.Where(c => c.Active).Select(Field).ToList());
             result.Add(new BasicForm(form.Spec.Key, form.Spec.Name, form.Spec.App, form.Spec.Sections.FirstOrDefault()?.Label ?? form.Spec.Name,
                 form.Fields.Where(f => f.Active && (own || !f.Custom)).Select(Field).ToList()));
@@ -340,7 +349,10 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db, AppForms forms
             }
             values[key] = answers;
         }
-        return new BasicInfoForms(result, values);
+        return new BasicInfoForms(result, values)
+        {
+            Products = await ProductBlocks.ReadAsync(db, both.GetValueOrDefault(AppFormCatalogue.MsmeBasicInfo), both.GetValueOrDefault(AppFormCatalogue.AssessorBasicInfo), zedId, type, ct),
+        };
     }
 
     /// <summary>Silver/Gold: tabs Basic Info, Site Tour, Parameters.</summary>
@@ -371,10 +383,10 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db, AppForms forms
                     DaFile("BasicInfo", p.Text("ProductPhoto")),
                     kind is null ? null : DaFile("BasicInfo", description),
                     kind, p.Text("ProductDescOpenedTime").Length > 0,
-                    PhotosOfProduct(p)) { DescriptionPhotos = DescriptionsOfProduct(p) };
+                    PhotosOfProduct(p)) { Id = int.TryParse(p.Text("Id"), out var id) ? id : 0, DescriptionPhotos = DescriptionsOfProduct(p) };
             })
             .Concat(sa[9].Select(p => new Product(Str(p, "ProductName"), Str(p, "Exported"), null, null, null, false, PhotosOfProduct(p))
-                { Source = "sa", DescriptionPhotos = DescriptionsOfProduct(p) }))
+                { Id = int.TryParse(p.Text("Id"), out var id) ? id : 0, Source = "sa", DescriptionPhotos = DescriptionsOfProduct(p) }))
             .ToList();
 
         // 2026-12-21: the unit's own site exterior photos (MsmePhotos, ZED MSME app) for the desktop side of Basic information.

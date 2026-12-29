@@ -83,7 +83,7 @@ public sealed class MsmeCertificationDocumentsController(
     {
         var surveillanceLevel = DocumentLevels.SurveillanceLevel(certification);
         if ((surveillanceLevel ?? DocumentLevels.Level(certification)) is not { } level) return this.Problem400("Invalid certification.");
-        var renderer = new DocumentRenderer(env, portal, log);
+        var renderer = new DocumentRenderer(env, portal, log, forms: HttpContext.RequestServices.GetService<Zed.Core.Forms.AppForms>());
 
         if (milestone is not null)
         {

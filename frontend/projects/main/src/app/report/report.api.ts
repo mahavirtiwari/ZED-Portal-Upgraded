@@ -60,6 +60,8 @@ export interface ReportFlow { code: string; label: string; steps: ReportStepName
 export interface ReportNic { digits: string; name: string; code: string; description: string }
 export interface ReportProfile { activity: string; enterpriseType: string; nic: ReportNic[] }
 export interface ReportBasic { label: string; unit: string; assessor: string | null }
+/** 2026-12-29: a product with all its details; inUnit / inVisit false: that side has no such product. */
+export interface ReportProductDetails { no: number; name: string; rows: ReportBasic[]; inUnit: boolean; inVisit: boolean }
 /** kind: submitted, Desktop, Remote, Onsite, nc (round), certified, rejected, surveillance, draft. */
 export interface ReportJourneyStep { kind: string; date: string; who: string; round: number; tone: string }
 /**
@@ -111,6 +113,8 @@ export interface ReportPage {
   flow?: ReportFlow | null;
   profile?: ReportProfile | null;
   basicInfo?: ReportBasic[] | null;
+  /** The products with the details of each; null on a case paid before (its answers are once for the unit). */
+  productDetails?: ReportProductDetails[] | null;
   steps?: ReportJourneyStep[] | null;
   /** label: agency, Desktop, Remote, Onsite, co, surveillanceDue. */
   team?: ReportRow[] | null;

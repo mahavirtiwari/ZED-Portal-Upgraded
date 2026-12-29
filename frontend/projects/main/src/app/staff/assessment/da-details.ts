@@ -24,6 +24,7 @@ import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
 import { ParameterChip, ParameterNav, ParameterProgress, ParameterStatus, parameterChip, parameterComplete, parameterProgress, parameterStatus, requirementStatus } from '../../msme/shared/parameter-status';
 import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
+import { ProductBlock, ProductPartTemplate } from '../case-overview/product-blocks';
 import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicMark, BasicRow, MSME_FORM, SA_COLUMNS, SA_FORM, basicRows } from '../case-overview/basic-compare';
 import { BeforeAccept } from '../case-overview/before-accept';
 import { EsgChecklists, EsgList } from '../case-overview/esg-checklists';
@@ -103,7 +104,7 @@ export function submitToast(status: number, ncAfter: number, reviewing: boolean,
 
 @Component({
   selector: 'zed-staff-da-details',
-  imports: [ExemptionPanel, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel, CpCard, SentBackNoteComponent, PartialRejectionNote, RemarksTrail, AssessorNote, AssessorFinal, DatesPipe],
+  imports: [ExemptionPanel, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, ProductPartTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel, CpCard, SentBackNoteComponent, PartialRejectionNote, RemarksTrail, AssessorNote, AssessorFinal, DatesPipe],
   templateUrl: './da-details.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES, NC_LOG_STYLES],
   styleUrls: ['./da-details.css', './da-details.params.css', './da-details.basic.css', './da-details.nc.css', './da-details.submit.css'],
@@ -351,6 +352,12 @@ export class DaDetailsPage {
   private readonly basicApi = inject(BasicInfoApi);
   protected readonly basicInfo = signal<BasicInfo | null>(null);
   protected readonly basicInfoFailed = signal(false);
+  /** 2026-12-29: the products one block each, on a case whose form asks the details of each product; null: the list as before. */
+  protected readonly productBlocks = computed<ProductBlock[] | null>(() => this.basicInfo()?.products ?? null);
+  /** The page's own row of a block's product (its photos and check). */
+  protected blockProduct(b: ProductBlock): Row | null {
+    return (this.data()?.products ?? []).find((p) => Number(p['Id']) === b.da?.id) ?? null;
+  }
   protected readonly basicForms = [MSME_FORM, SA_FORM];
   /** The flow has a site step (Remote or Onsite): the site column is shown. */
   protected readonly showSiteColumn = computed(() => {
@@ -359,7 +366,7 @@ export class DaDetailsPage {
   });
   /** The site assessor filled the form in (any site answer, or a site raw material). */
   protected readonly saCaptured = computed(() =>
-    SA_COLUMNS.some((c) => text(this.msme(), c).replace(/^-$/, '').trim() !== '') || (this.data()?.rawMaterials ?? []).some((r) => text(r, 'ModeOfAssessment') === 'SA'));
+    SA_COLUMNS.some((c) => text(this.msme(), c).replace(/^-$/, '').trim() !== '') || !!this.productBlocks()?.some((b) => b.sa) || (this.data()?.rawMaterials ?? []).some((r) => text(r, 'ModeOfAssessment') === 'SA'));
   protected readonly basicRowsAll = computed<BasicRow[]>(() => {
     const d = this.data();
     const m = this.msme();

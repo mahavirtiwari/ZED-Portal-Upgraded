@@ -14,6 +14,7 @@ import {
   isBasicInfoFieldShown,
   isFormChangedRefusal,
   isNetworkAvailable,
+  isProductWise,
   isSuccess,
   isUnitValuePair,
   NUMERIC_MAX_LENGTH,
@@ -22,6 +23,8 @@ import {
   percentageFilter,
   PhotosField,
   plainFieldLabel as plainLabel,
+  productColumns,
+  ProductList,
   RowsFormField,
   REQUIRED,
   rowErrors,
@@ -45,11 +48,12 @@ import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
 import { useT } from '../content/texts';
 import { basicInfoSubmitted, submitBasicInformation } from '../flows/submissions';
-import { ASSESSOR_BASIC_INFO, BUILT_IN_BASIC_INFO, CAPACITY_UNITS, ENERGY_SOURCES, STANDARD_KEYS } from '../forms';
+import { BUILT_IN_BASIC_INFO, CAPACITY_UNITS, ENERGY_SOURCES, STANDARD_KEYS } from '../forms';
 import { useSaPhotoCapture } from '../photo/capture';
 import { DATA_ERROR, newBasicInformation, normalizeBasicInformation, Status, YES, type BasicInformation, type ProductDetails, type RawMaterialDetails } from '../models';
 import { C, HeroHeader, Page, z, ZButton, ZIcon, ZScroll, useBottomInset } from '../ui/zed';
 import { randomUuid } from '../util/uuid';
+import { productNote, type ProductScreenParams } from './ProductScreen';
 
 const countryNames = () => (countries as Array<{ name?: string }>).map(c => c.name ?? '').filter(Boolean);
 
@@ -58,7 +62,7 @@ function useForm(app: SaApp): FormDefinition {
     l => app.forms.subscribe(l),
     () => app.forms.getRevision(),
   );
-  return app.forms.get(ASSESSOR_BASIC_INFO);
+  return app.forms.get(app.basicInfoForm);
 }
 
 /** The design's trash icon (delete, in red). */
@@ -81,7 +85,7 @@ const builtInColumns = (key: string) => BUILT_IN_BASIC_INFO.fields.find(f => f.k
 // MultiSelectionPicker, CheckBoxGroup, MultiRow, CustomFormField): the same filters, limits, dialogs and testIDs.
 
 /** Grey full-width band with the section's title in ZED orange. */
-function SectionBand({ title, right }: { title: string; right?: string }) {
+export function SectionBand({ title, right }: { title: string; right?: string }) {
   return (
     <View style={styles.band}>
       <Text style={styles.bandText}>{title.toUpperCase()}</Text>
@@ -90,7 +94,7 @@ function SectionBand({ title, right }: { title: string; right?: string }) {
   );
 }
 
-type Base = {
+export type Base = {
   label?: string | null;
   required?: boolean;
   error?: string | null;
@@ -105,7 +109,7 @@ type Base = {
  * 2026-12-02 (redesign): the question as the Admin wrote it (sentence case, no capitals) after its number chip, with the red
  * required star; the help under it; the control; the field's error under the control.
  */
-function Labelled({ label, required, error, help, heading, number, children, testID }: Base & { children: React.ReactNode }) {
+export function Labelled({ label, required, error, help, heading, number, children, testID }: Base & { children: React.ReactNode }) {
   return (
     <View style={styles.field} testID={testID}>
       {heading ? <Text style={styles.heading}>{heading}</Text> : null}
@@ -132,7 +136,7 @@ function Labelled({ label, required, error, help, heading, number, children, tes
 }
 
 /** TextField: digits only (numeric), a number (decimal) or 0..100 (percentage); multi-line with a counter. */
-function TextBox({
+export function TextBox({
   value,
   onChange,
   numeric,
@@ -181,7 +185,7 @@ function TextBox({
 }
 
 /** YesNo (2026-12-02): two buttons side by side (2026-12-03: apart, with a gap), the chosen one tinted with an orange border and dark orange text. */
-function RadioPair({ value, onChange, ...base }: Base & { value: string | null; onChange: (v: string) => void }) {
+export function RadioPair({ value, onChange, ...base }: Base & { value: string | null; onChange: (v: string) => void }) {
   const t = useT();
   return (
     <Labelled {...base}>
@@ -224,7 +228,7 @@ function DropBox({ text, placeholder, onPress, error, calendar, locked, testID }
 }
 
 /** SelectionPicker: "Pick" dialog with the items and OK/Cancel. */
-function Select({ items, value, onChange, locked, ...base }: Base & { items: string[]; value: string; onChange: (v: string) => void; locked?: string }) {
+export function Select({ items, value, onChange, locked, ...base }: Base & { items: string[]; value: string; onChange: (v: string) => void; locked?: string }) {
   const ui = useUi();
   const t = useT();
   return (
@@ -328,7 +332,7 @@ function CheckGroup({ options, value, onChange, ...base }: Base & { options: str
 /** 2026-12-20: the points helpers moved to @zed/shared (the ZED MSME app enters these answers the same way); kept exported here. */
 export { BULLET_ITEMS, BULLET_MAX, bulletItems, bulletText, isUnitValuePair, pairTitle };
 
-function BulletList({ value, onChange, ...base }: Base & { value: string; onChange: (v: string) => void }) {
+export function BulletList({ value, onChange, ...base }: Base & { value: string; onChange: (v: string) => void }) {
   const t = useT();
   const [items, setItems] = useState<string[]>(() => {
     const kept = bulletItems(value);
@@ -453,6 +457,9 @@ function RowList<T extends { id: string }>({
   );
 }
 
+/** The product list in this app's colours (the button's text is white: the dark orange). */
+const PRODUCT_LOOK = { button: '#A85F08', edit: C.primaryText, editBackground: C.primaryBg, text: C.tPrimary, border: C.border };
+
 const asText = (v: unknown) => (v == null ? '' : Array.isArray(v) ? v.join(', ') : String(v));
 const asList = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typeof v === 'string' && v ? v.split(', ') : []);
 
@@ -565,12 +572,22 @@ export function BasicInformationScreen() {
   const saved = () => setSavedAt(formatDate(new Date(), 'h:mm a'));
 
   useEffect(() => {
-    isNetworkAvailable()
-      .then(online => (online ? app.forms.refresh(ASSESSOR_BASIC_INFO, () => app.api.getFormDefinition(ASSESSOR_BASIC_INFO)) : false))
-      .catch(() => undefined);
+    (async () => {
+      await app.loadBasicInfoForm();
+      if (!(await isNetworkAvailable())) return;
+      // The first time, the assessor waits for the case's own form, so that nothing is typed into another one.
+      const first = !app.forms.isFromServer(app.basicInfoForm);
+      if (first) ui.showLoading();
+      try {
+        await app.refreshBasicInfoForm();
+      } finally {
+        if (first) ui.hideLoading();
+      }
+    })().catch(() => undefined);
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app]);
 
   const change = (apply: (b: BasicInformation) => void, key?: string, immediate = false) => {
@@ -626,7 +643,7 @@ export function BasicInformationScreen() {
         nav.pop();
       } else if (r.errorMessage) {
         ui.toast(r.errorMessage);
-        if (isFormChangedRefusal(r.errorMessage)) await app.forms.refresh(ASSESSOR_BASIC_INFO, () => app.api.getFormDefinition(ASSESSOR_BASIC_INFO));
+        if (isFormChangedRefusal(r.errorMessage)) await app.refreshBasicInfoForm();
       }
     } else {
       ui.alert(
@@ -666,6 +683,20 @@ export function BasicInformationScreen() {
           true,
         ),
     });
+
+  /** 2026-12-29: a product on its own page; an existing one is replaced in place, a new one is added at the end. */
+  const openProduct = (row: ProductDetails | null) => {
+    const list = info.productDetailsList;
+    const params: ProductScreenParams = {
+      number: row ? list.findIndex(p => p.id === row.id) + 1 : list.length + 1,
+      product: row ?? { id: randomUuid() },
+      columns: productColumns(def),
+      onSubmit: p =>
+        change(b => (b.productDetailsList = b.productDetailsList.some(x => x.id === p.id) ? b.productDetailsList.map(x => (x.id === p.id ? p : x)) : [...b.productDetailsList, p]), 'productDetailsList', true),
+    };
+    nav.push('ProductDetails', params);
+  };
+  const noteOf = (p: ProductDetails) => productNote(t, productColumns(def), p);
 
   const renderField = (f: FormField, number: number) => {
     const label = plainLabel(f.label);
@@ -712,6 +743,29 @@ export function BasicInformationScreen() {
           />
         );
       case 'productDetailsList':
+        if (isProductWise(def))
+          return (
+            <Labelled {...base} error={error != null ? '' : null}>
+              <ProductList
+                rows={info.productDetailsList}
+                noteOf={noteOf}
+                onAdd={() => openProduct(null)}
+                onEdit={openProduct}
+                onDelete={row => change(b => (b.productDetailsList = b.productDetailsList.filter(p => p.id !== row.id)), f.key, true)}
+                look={PRODUCT_LOOK}
+                texts={{
+                  add: t('basicInfo.addProduct'),
+                  edit: t('basicInfo.product.edit'),
+                  delete: t('basicInfo.product.delete'),
+                  deleteTitle: t('basicInfo.product.deleteTitle'),
+                  deleteMessage: t('basicInfo.product.deleteMessage'),
+                  yes: t('common.yes'),
+                  no: t('common.no'),
+                  unnamed: t('basicInfo.product.unnamed'),
+                }}
+              />
+            </Labelled>
+          );
         return (
           <RowList
             {...base}
@@ -824,6 +878,7 @@ export function BasicInformationScreen() {
     } else cards.push({ fields: [f], section: f.section ?? null });
   }
   const answeredOf = (f: FormField) => {
+    if (f.key === 'productDetailsList' && isProductWise(def)) return info.productDetailsList.length > 0 && info.productDetailsList.every(p => noteOf(p) == null);
     const v = f.custom ? info.customAnswers?.[f.key] : basicInfoValue(info, f);
     return Array.isArray(v) ? v.length > 0 : v != null && String(v).trim() !== '';
   };

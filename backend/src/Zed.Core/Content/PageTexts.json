@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14159,
+  "count": 14177,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -7421,6 +7421,69 @@
       "page": "report",
       "pageName": "Report",
       "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.productDetail",
+      "standard": "Detail",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.productDetails",
+      "standard": "Details of each product",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.productNotAtSite",
+      "standard": "Not captured at the site",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.productNotEntered",
+      "standard": "Not entered by the applicant",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.productTitle",
+      "standard": "Product {number}: {name}",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "number",
+        "name"
+      ],
       "files": [
         "report/report-page.html"
       ]
@@ -15226,7 +15289,8 @@
       "pageName": "Entry",
       "placeholders": [],
       "files": [
-        "msme/entry/entry-field.ts"
+        "msme/entry/entry-field.ts",
+        "msme/entry/entry-page.html"
       ]
     },
     {
@@ -48847,6 +48911,168 @@
         "staff/assessment/da-details.html",
         "staff/case-overview/basic-compare.ts",
         "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.products.check",
+      "standard": "Check",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.products.desktop",
+      "standard": "Desktop (applicant)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.products.detail",
+      "standard": "Detail",
+      "kind": "label",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.products.editButton",
+      "standard": "Edit details",
+      "kind": "button",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.products.empty",
+      "standard": "No products given.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.products.notAtSite",
+      "standard": "Not captured at the site",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.products.notEntered",
+      "standard": "Not entered by the applicant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.products.over",
+      "standard": "The utilisation cannot be more than the capacity ({capacity}).",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [
+        "capacity"
+      ],
+      "files": [
+        "staff/case-overview/product-details-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.products.perLine",
+      "standard": "One customer per line.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/product-details-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.products.sameUnit",
+      "standard": "Same unit as the capacity.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/product-details-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.products.saveButton",
+      "standard": "Save product",
+      "kind": "button",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/product-details-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.products.site",
+      "standard": "Site (assessor)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.products.title",
+      "standard": "Product {number}: {name}",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [
+        "number",
+        "name"
+      ],
+      "files": [
+        "staff/case-overview/basic-compare.ts",
+        "staff/case-overview/product-details-dialog.ts"
       ]
     },
     {
@@ -136876,6 +137102,7 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
+        "staff/case-overview/product-details-dialog.ts",
         "staff/remote/remote-assessment.html",
         "staff/site-review/sa-assessor.ts"
       ]
@@ -137184,6 +137411,7 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
+        "staff/case-overview/product-details-dialog.ts",
         "staff/remote/remote-assessment.html",
         "staff/site-review/sa-assessor.ts"
       ]

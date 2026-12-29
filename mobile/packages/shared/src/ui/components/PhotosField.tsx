@@ -72,6 +72,7 @@ export function PhotosField({
   askName,
   buttonTitle,
   error,
+  tile = false,
   testID,
 }: {
   label?: string | null;
@@ -88,6 +89,8 @@ export function PhotosField({
   buttonTitle?: string;
   /** 2026-12-09: the field's error next to its label (an Admin's own photo field). */
   error?: string | null;
+  /** 2026-12-29: half the width of a card (two photo fields side by side): the picture over its text and delete button. */
+  tile?: boolean;
   testID?: string;
 }) {
   const ui = useUi();
@@ -147,18 +150,18 @@ export function PhotosField({
         {photos
           .filter(p => p.photoId !== hidden)
           .map(photo => (
-            <View key={photo.photoId} style={styles.row} testID={testID ? `${testID}-photo` : undefined}>
+            <View key={photo.photoId} style={tile ? styles.tile : styles.row} testID={testID ? `${testID}-photo` : undefined}>
               <Pressable onPress={() => viewPhoto(photo)}>
                 {photo.isPdf ? (
-                  <View style={styles.thumb}>
+                  <View style={tile ? styles.tileThumb : styles.thumb}>
                     <Icon icon={sharedIcons.ic_baseline_picture_as_pdf_18} size={48} />
                   </View>
                 ) : (
-                  <Image source={{ uri: fileUri(photo.photoPath ?? '') }} style={styles.thumb} resizeMode="stretch" />
+                  <Image source={{ uri: fileUri(photo.photoPath ?? '') }} style={tile ? styles.tileThumb : styles.thumb} resizeMode={tile ? 'cover' : 'stretch'} />
                 )}
               </Pressable>
               {/* 2026-12-03 (the owner): the name (at most 100 characters), "Captured on <time>", and the coordinates on one line. */}
-              <View style={styles.name}>
+              <View style={tile ? styles.tileText : styles.name}>
                 <Text style={styles.nameText}>{(photo.name != null ? photo.name + '\n' : '') + texts.capturedOn.replace('{{Time}}', photo.timeStamp ?? '')}</Text>
                 {photoCoordinates(photo.latitude, photo.longitude) ? (
                   <Text style={styles.coords} testID={testID ? `${testID}-coords` : undefined}>
@@ -240,6 +243,9 @@ const styles = StyleSheet.create({
   },
   row: { ...shapes.greyRectangle, flexDirection: 'row', alignItems: 'flex-start', margin: dimens.padding1, padding: dimens.padding1 },
   thumb: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  tile: { ...shapes.greyRectangle, padding: 6 },
+  tileThumb: { width: '100%', height: 92, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  tileText: { paddingTop: 6 },
   name: { flex: 1, padding: dimens.padding2 },
   nameText: { color: colors.darkGrey, fontSize: 14 },
   coords: { color: colors.darkGrey, fontSize: 12, marginTop: 2 },

@@ -14,7 +14,7 @@ import { RemarksTarget, ReviewActionsBar, ReviewRemarksDialog } from '../monitor
 import { PartialRejectionNote } from '../monitoring/partial-rejection-note';
 import { NO_REVIEW, RemarksKind } from '../monitoring/review.api';
 import { SaSurveillanceTab, SurveillanceRemarks } from './sa-surveillance';
-import { Row, SaDetails, SaNcProduct, SaNcRound, SaOriginal, SaPhoto, SiteReviewApi, siteLevel } from './site-review.api';
+import { Row, SaDetails, SaNcProduct, SaNcRound, SaOriginal, SaPhoto, SiteReviewApi, siteLevel, SaProduct } from './site-review.api';
 import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ParameterChip, ParameterNav, requirementStatus } from '../../msme/shared/parameter-status';
 import { TextPipe, t } from '../../content/page-text';
@@ -28,6 +28,7 @@ import { QualityObservationsPanel } from '../quality/quality-observations-panel'
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget, requirementTargets } from '../quality/quality.api';
 import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink, placeOf, distanceM, distanceText } from '../case-overview/case-overview';
+import { ProductBlock, ProductPartTemplate } from '../case-overview/product-blocks';
 import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicMark, BasicRow, MSME_FORM, SA_COLUMNS, basicRows } from '../case-overview/basic-compare';
 import { BeforeAccept } from '../case-overview/before-accept';
 import { BulletRemarks, remarkPoints } from '../assessment/bullet-remarks';
@@ -106,7 +107,7 @@ function ncBasicFallback(key: string): BasicRow {
  */
 @Component({
   selector: 'zed-staff-sa-details',
-  imports: [CoPartLine, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard, SentBackNoteComponent, PartialRejectionNote, DatesPipe],
+  imports: [CoPartLine, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, ProductPartTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard, SentBackNoteComponent, PartialRejectionNote, DatesPipe],
   templateUrl: './sa-details.html',
   styles: [DETAILS_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES, NC_BANNER_STYLES, `.zb-prods th { word-break: normal; overflow-wrap: normal; hyphens: none; } .zb-prods .zb-col-no { width: 44px; } .zb-prods td { font-size: 14px; } .zb-pno { font-weight: 700; color: #1b6b72; } .zb-prods .zb-shot { width: 180px; } .zb-shot { aspect-ratio: auto; overflow: visible; background: none; } .zb-shot img { aspect-ratio: 4 / 3; height: auto; border-radius: 8px; } .zb-geo { position: static; background: none; color: #50636b; padding: 4px 0 0; } .zb-geo.zb-nogeo { background: none; } .zb-geo .zb-far { color: #a15c00; } .zb-file { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 180px; border: 1px solid #dfe7ea; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-weight: 600; color: #1f2d33; text-decoration: none; } .zb-file .pdf-tag { background: #c0392b; color: #fff; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 6px; } .zb-file-gone { border-style: dashed; border-color: #d9b46a; background: #fffaf0; } .zb-gone { display: block; color: #8a5a00; font-size: 12px; font-weight: 600; }`],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
@@ -344,6 +345,13 @@ export class SaDetailsPage {
   private readonly basicApi = inject(BasicInfoApi);
   protected readonly basicInfo = signal<BasicInfo | null>(null);
   protected readonly basicInfoFailed = signal(false);
+  /** 2026-12-29: the products one block each, on a case whose form asks the details of each product; null: the lists as before. */
+  protected readonly productBlocks = computed<ProductBlock[] | null>(() => this.assessor()?.productDetails?.blocks ?? this.basicInfo()?.products ?? null);
+  /** The page's own row of a block's product on one side (its photos and check). */
+  protected blockProduct(b: ProductBlock, side: 'da' | 'sa'): SaProduct | null {
+    const s = b[side];
+    return (s && (this.data()?.products ?? []).find((p) => p.source === s.source && Number(p.id) === s.id)) || null;
+  }
   /** The products the unit declared (the site assessor's list adds the ones found at the visit). */
   protected readonly daProducts = computed(() => (this.data()?.products ?? []).filter((p) => p.source === 'da'));
   /**
