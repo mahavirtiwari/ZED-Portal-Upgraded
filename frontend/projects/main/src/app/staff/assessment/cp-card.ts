@@ -189,10 +189,12 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
     .cpr-lab svg { width: 16px; height: 16px; margin-top: 1px; flex: none; }
     .cpr-val { min-width: 0; padding: 11px 16px; border-bottom: 1px solid #e6eeee; font-size: 13.5px; line-height: 1.55; color: var(--zt-ink); overflow-wrap: anywhere; }
     .cpr-kv > :nth-last-child(-n + 2) { border-bottom: 0; }
-    .cpk-evr { display: flex; align-items: center; gap: 12px; max-width: 620px; padding: 10px 12px; border: 1px solid var(--evb); border-radius: 10px; background: var(--ev); }
+    .cpk-evr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 620px; padding: 10px 12px; border: 1px solid var(--evb); border-radius: 10px; background: var(--ev); }
     .cpk-evr + .cpk-evr { margin-top: 6px; }
     .cpr-fi { width: 26px; height: 26px; flex: none; color: var(--c); }
-    .cpk-evn { flex: 1; min-width: 0; font-weight: 400; }
+    /* 2026-12-30: the name keeps at least 180px; with less room the tag and View go to a line below it (names broke every two letters). */
+    .cpk-evn { flex: 1 1 180px; min-width: 0; font-weight: 400; }
+    .cpk-evdo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-left: auto; }
     .cpk-evn b { font-size: 13px; }
     .cpk-evn small { display: block; margin-top: 3px; font-size: 12px; color: #5c7072; }
     .cpk-evn .cpr-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; }
@@ -359,6 +361,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
               }
             }
             @if (e.url) {
+              <span class="cpk-evdo">
               @if (gate() && e.view && e.viewed) { <span class="cpr-tag" data-viewed><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>{{ 'Viewed' | t: 'staff.cpCard.viewed' }}</span> }
               @if (e.photo) {
                 <button type="button" class="cpk-view" [class.cpk-seen]="gate() && e.viewed" (click)="open.emit(e.url); see(e)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>{{ 'View' | t: 'staff.cpCard.view' }}</button>
@@ -369,6 +372,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
               } @else {
                 <a class="cpk-view" [class.cpk-opened]="e.opened" [class.cpk-seen]="gate() && e.viewed" [href]="e.url" target="_blank" rel="noopener" (click)="viewDoc($event, e)">@if (!e.opened) {<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>}{{ e.opened ? ('Opened' | t: 'staff.cpCard.opened') : ('View' | t: 'staff.cpCard.view') }}</a>
               }
+              </span>
             }
           </div>
         } @empty {
