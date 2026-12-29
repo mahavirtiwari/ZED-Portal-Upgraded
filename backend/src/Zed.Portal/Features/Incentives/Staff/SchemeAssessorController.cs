@@ -5,6 +5,8 @@ using Zed.Core.Assessment;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Security;
+using Zed.Portal.Features.Msme.Schemes;
+using Zed.Portal.Features.Staff.Schemes;
 using static Zed.Portal.Features.Incentives.SchemeApplications;
 
 namespace Zed.Portal.Features.Incentives.Staff;
@@ -48,9 +50,46 @@ public sealed class SchemeAssessorController(
         return await SchemeReview.DetailAsync(db, store, c, Base, ActionsOf(c, def), log, ct);
     }
 
+    /// <summary>A document of the claim; its opening is noted (2026-12-30: a document is marked only once its assessor opened it).</summary>
     [HttpGet("{id:int}/files/{name}")]
-    public async Task<IActionResult> File(int id, string name, CancellationToken ct) =>
-        await Mine(id, ct) is { } c ? SchemeReview.File(this, c, name, env, portal.Value) : NotFound();
+    public async Task<IActionResult> File(int id, string name, CancellationToken ct)
+    {
+        if (await Mine(id, ct) is not { } c) return NotFound();
+        var file = SchemeReview.File(this, c, name, env, portal.Value);
+        if (file is not NotFoundResult) await NoteOpenedAsync(db, log, c.Row, UserId, name, ct);
+        return file;
+    }
+
+    [HttpGet("{id:int}/screenshots/{name}")]
+    public async Task<IActionResult> Screenshot(int id, string name, CancellationToken ct) =>
+        await Mine(id, ct) is { } c ? SchemeReview.Screenshot(this, c, name, env, portal.Value) : NotFound();
+
+    public const string OpenFirst = "Please view the document before validating it.";
+    public const string BadScreenshot = "Please upload valid document (PDF / JPG / PNG, less than 2 MB).";
+    public const int MaxSource = 200;
+
+    public sealed record ScreenshotResponse(string Name);
+
+    /// <summary>POST …/{id}/screenshots (multipart: path, file) — a screenshot for the check of the certificate at that path, named in the next save of the checks.</summary>
+    [HttpPost("{id:int}/screenshots")]
+    [RequestSizeLimit(FaVerificationController.MaxScreenshotBytes + 64 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = FaVerificationController.MaxScreenshotBytes + 64 * 1024)]
+    public async Task<ActionResult<ScreenshotResponse>> AddScreenshot(int id, [FromForm] string? path, IFormFile? file, CancellationToken ct)
+    {
+        if (await Mine(id, ct) is not { } c) return NotFound();
+        if (c.Status != Verifying || c.AssessorAcceptedOn is null) return this.Problem400("The application is not open for verification.");
+        var rule = ClaimDocumentRule.Parse(c.Row.DocumentRule);
+        var place = SchemeReview.CheckablesOf(await store.FindAsync(c.Code, ct), c.Row.Answers).FirstOrDefault(p => p.Path == path?.Trim());
+        if (rule is null || place is null || !rule.IsCertificate(place.Section, place.Field)) return this.Problem400("A screenshot is attached to the certificate only.");
+        if (!rule.AllOpened(UserId, FilesAt(c, place))) return this.Problem400(OpenFirst);
+        if (file is null || await FaVerificationController.UploadKind(file, ct) is not { } ext) return this.Problem400(BadScreenshot);
+        return await ValidationShots.SaveAsync(SchemeUploads.StorageRoot(env, portal.Value), c.Id, file, ext, ct) is { } name
+            ? new ScreenshotResponse(name)
+            : this.Problem400("The screenshot could not be saved. Please try again.");
+    }
+
+    private static IReadOnlyList<string> FilesAt(SchemeCase c, SchemeReview.Checkable p) =>
+        SchemeReview.FilesOf(c.Row.Answers.Sections.GetValueOrDefault(p.Section)?.ElementAtOrDefault(p.Index)?.Values.GetValueOrDefault(p.Field));
 
     [HttpPost("{id:int}/accept")]
     public async Task<ActionResult<MessageResponse>> Accept(int id, CancellationToken ct)
@@ -92,10 +131,15 @@ public sealed class SchemeAssessorController(
         }
     }
 
-    public sealed record CheckInput(string? Path, string? Status, string? Remarks);
+    /// <param name="Source">The certificate marked valid: the source of validation (text or a web link).</param>
+    /// <param name="Screenshots">The certificate marked valid: the names <see cref="AddScreenshot"/> gave.</param>
+    public sealed record CheckInput(string? Path, string? Status, string? Remarks, string? Source = null, IReadOnlyList<string>? Screenshots = null);
     public sealed record ChecksRequest(IReadOnlyList<CheckInput>? Checks);
 
-    /// <summary>PUT …/{id}/checks — saves the given checks (Yes, or No with a remark) of the places the assessor checks.</summary>
+    /// <summary>
+    /// PUT …/{id}/checks — saves the given checks (Yes, or No with a remark) of the places the assessor checks. 2026-12-30, claims
+    /// under the document rule: a document only once this assessor opened it; the certificate marked valid with its source and screenshot.
+    /// </summary>
     [HttpPut("{id:int}/checks")]
     public async Task<ActionResult<MessageResponse>> SaveChecks(int id, ChecksRequest req, CancellationToken ct)
     {
@@ -107,6 +151,8 @@ public sealed class SchemeAssessorController(
             var def = await store.FindAsync(c.Code, ct);
             var allowed = SchemeReview.CheckablesOf(def, c.Row.Answers).ToDictionary(x => x.Path, StringComparer.Ordinal);
             var checks = c.Checks;
+            var rule = ClaimDocumentRule.Parse(c.Row.DocumentRule);
+            var root = SchemeUploads.StorageRoot(env, portal.Value);
             foreach (var x in input)
             {
                 var path = x.Path?.Trim() ?? "";
@@ -117,7 +163,21 @@ public sealed class SchemeAssessorController(
                 if (x.Status == SchemeReview.No && remarks is null) return this.Problem400($"\"{place.Label}\": please write what is not valid.");
                 // An automatic rejection copies the remarks into the reason (a varchar column).
                 if (Zed.Core.Data.LegacyText.Problem(remarks, "remark") is { } unsaved) return this.Problem400($"\"{place.Label}\": {unsaved}");
-                checks[path] = new FieldCheck(x.Status, remarks, c.CorrectionRound ?? 0, UserId, DateTime.Now);
+                if (rule is not null && !rule.AllOpened(UserId, FilesAt(c, place))) return this.Problem400($"\"{place.Label}\": {OpenFirst}");
+                string? source = null;
+                List<string>? shots = null;
+                if (x.Status == SchemeReview.Yes && rule?.IsCertificate(place.Section, place.Field) == true && FilesAt(c, place).Count > 0)
+                {
+                    if (x.Source?.Trim().Length > MaxSource) return this.Problem400($"\"{place.Label}\": the source of validation can have at most {MaxSource} characters.");
+                    source = SchemeReview.Text(x.Source, MaxSource);
+                    if (source is null) return this.Problem400($"\"{place.Label}\": please enter the source of validation.");
+                    if (Zed.Core.Data.LegacyText.Problem(source, "source of validation") is { } unsavedSource) return this.Problem400($"\"{place.Label}\": {unsavedSource}");
+                    shots = (x.Screenshots ?? []).Distinct(StringComparer.Ordinal).ToList();
+                    if (shots.Count == 0) return this.Problem400($"\"{place.Label}\": please upload a screenshot of the validation (PDF / JPG / PNG, less than 2 MB).");
+                    if (shots.Count > ValidationShots.MaxFiles) return this.Problem400($"\"{place.Label}\": at most {ValidationShots.MaxFiles} screenshots.");
+                    if (shots.Any(n => ValidationShots.Find(root, c.Id, n) is null)) return this.Problem400($"\"{place.Label}\": the screenshot was not found. Please upload it again.");
+                }
+                checks[path] = new FieldCheck(x.Status, remarks, c.CorrectionRound ?? 0, UserId, DateTime.Now) { Source = source, Screenshots = shots };
             }
             c.FormChecks = FieldCheck.Serialize(checks);
             if (!await SchemeCases.SaveAsync(db, c, ct)) return Changed();

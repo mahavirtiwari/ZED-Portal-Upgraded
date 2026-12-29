@@ -65,6 +65,8 @@ export interface FormField {
   uniqueWith?: string | null;
   /** Whole numbers only (number fields; SchemeDefinition FormField.WholeNumber). */
   wholeNumber?: boolean;
+  /** 2026-12-30: a document that is the certificate: the assessor marks it Valid only with a source of validation and a screenshot. */
+  isCertificate?: boolean;
 }
 
 /** Phase 2 (FormField.CheckStage): checked at the desktop, at the onsite visit, or both. */

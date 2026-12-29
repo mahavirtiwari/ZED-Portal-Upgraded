@@ -247,6 +247,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.schemes.answers.openOffline": "Documents open when you are online.",
   // Scheme visits: Answers: document not opened (Main)
   "app.assessor.schemes.answers.openFailed": "The document could not be opened. Please try again.",
+  // Scheme visits: Answers: a document not opened yet (Main)
+  "app.assessor.schemes.answers.openFirst": "Open the document to mark it.",
   // Scheme visits: Answers: checked count (Main)
   "app.assessor.schemes.answers.checked": "{{Done}} of {{Total}} checked",
   // Scheme visits: Photos: heading (Main)

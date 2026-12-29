@@ -62,7 +62,7 @@ public static class SchemeApplications
         "Id, ZedId, SchemeCode, SchemeLevel, SchemeCertNo, SchemeStatus, VerificationStatus, FormAnswers, FormChecks, ClaimAmount, SharePercent, " +
         "MaxAmount, EligibleAmount, ApprovedAmount, CorrectionRound, CorrectionDueOn, SubmittedOn, DecidedOn, HoldReason, CertificationBodyUserId, " +
         "FinancialAssessorId, AssessorAcceptedOn, ReasonForRejection, ReasonForRejectionAgency, AccountNo, IfscCode, BranchAddress, BankName, " +
-        "CreatedDate, AllotmentType, AllotmentDate, RejectedAgencies, ApproverAmount, ApproverReferenceNo, ApproverDateOfReceiptOfPayment, Comments, DatesCheckedFrom";
+        "CreatedDate, AllotmentType, AllotmentDate, RejectedAgencies, ApproverAmount, ApproverReferenceNo, ApproverDateOfReceiptOfPayment, Comments, DatesCheckedFrom, DocumentRule";
 
     /// <summary>The onsite columns (migration 0106); added to <see cref="Columns"/> by the onsite readers.</summary>
     public const string OnsiteColumns =
@@ -136,6 +136,11 @@ public static class SchemeApplications
         /// server). Null: submitted before that rule, which then never applies to the claim (its corrections neither).
         /// </summary>
         public DateTime? DatesCheckedFrom { get; init; }
+        /// <summary>
+        /// 2026-12-30 (0308): the claim's document rule (<see cref="ClaimDocumentRule"/>), written at the final submit. Null:
+        /// submitted before that rule, which then never applies to the claim (its corrections neither).
+        /// </summary>
+        public string? DocumentRule { get; init; }
         // Phase 2 (read only by the onsite queries, OnsiteColumns; null otherwise).
         public string? OnsiteAgencyId { get; init; }
         public string? OnsiteAssessorId { get; init; }
@@ -170,6 +175,34 @@ public static class SchemeApplications
         public string Status => StatusOf(this);
         public Incentives.FormAnswers Answers => Incentives.FormAnswers.Parse(FormAnswers);
         public Dictionary<string, FieldCheck> Checks => FieldCheck.Parse(FormChecks);
+    }
+
+    /// <summary>
+    /// 2026-12-30: notes that the assessor opened a file of the claim: once per file and person, only for the assessor the claim is
+    /// with (desktop or onsite) and only on a claim under the document rule. One statement, so two files opened together both stay.
+    /// </summary>
+    public const string OpenedSql =
+        "UPDATE dbo.FinancialAssistance SET DocumentRule = JSON_MODIFY(DocumentRule, 'append $.opened', JSON_QUERY(@Entry)) " +
+        "WHERE Id = @Id AND SchemeCode IS NOT NULL AND ISJSON(DocumentRule) = 1 AND " +
+        "((FinancialAssessorId = @UserId AND SchemeStatus IN ('WithAssessor', 'Verifying')) OR (OnsiteAssessorId = @UserId AND SchemeStatus IN ('OnsiteWithAssessor', 'OnsiteVisit'))) " +
+        "AND NOT EXISTS (SELECT 1 FROM OPENJSON(DocumentRule, '$.opened') WITH ([file] varchar(100) '$.file', [by] varchar(50) '$.by') O WHERE O.[file] = @File AND O.[by] = @UserId);";
+
+    /// <summary>Notes the opening (<see cref="OpenedSql"/>); nothing on a claim sent before the rule. A failure never stops the document itself.</summary>
+    public static async Task NoteOpenedAsync(ISqlExecutor db, ILogger log, Row row, string userId, string file, CancellationToken ct)
+    {
+        if (ClaimDocumentRule.Parse(row.DocumentRule) is not { } rule || rule.OpenedOn(userId, file) is not null) return;
+        try
+        {
+            await db.ExecuteSqlAsync(OpenedSql, new
+            {
+                row.Id, UserId = Ansi(userId.Trim(), 50), File = Ansi(file, 100),
+                Entry = JsonSerializer.Serialize(new DocumentOpened(file, userId.Trim(), DateTime.Now), SchemeRules.Json),
+            }, ct);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogError(ex, "The opening of {File} of scheme application {Id} by {UserId} was not saved", file, row.Id, userId);
+        }
     }
 
     public static async Task<IReadOnlyList<Row>> OfUnitAsync(ISqlExecutor db, string zedId, string schemeCode, CancellationToken ct) =>
@@ -293,6 +326,12 @@ public sealed record FormItem
 /// </summary>
 public sealed record FieldCheck(string Status, string? Remarks, int Round, string? By, DateTime? On)
 {
+    /// <summary>2026-12-30: a certificate marked valid: where it was checked (text or a web link), as "Source of Validation" of the old claims.</summary>
+    public string? Source { get; init; }
+
+    /// <summary>2026-12-30: the screenshots of that check (stored names, Staff.ValidationShots).</summary>
+    public IReadOnlyList<string>? Screenshots { get; init; }
+
     public static Dictionary<string, FieldCheck> Parse(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return new();
@@ -301,4 +340,43 @@ public sealed record FieldCheck(string Status, string? Remarks, int Round, strin
     }
 
     public static string Serialize(Dictionary<string, FieldCheck> checks) => JsonSerializer.Serialize(checks, SchemeRules.Json);
+}
+
+/// <summary>A file of a claim the assessor opened from the page or the app.</summary>
+public sealed record DocumentOpened(string File, string By, DateTime On);
+
+/// <summary>
+/// 2026-12-30 (old-versus-new rule 50, the user: "Old rule should be implemented. When we click on document, then only the valid
+/// button will be there"): the document rule of a claim (FinancialAssistance.DocumentRule, migration 0308), written at its final
+/// submit. A document is marked Valid / Not valid only after that assessor opened every file of it (<see cref="Opened"/>, kept by
+/// the server, per stored file name: a replaced document has a new name and is opened again); a certificate
+/// (<see cref="FormField.IsCertificate"/> when the claim was sent) marked valid needs its source of validation and a screenshot.
+/// </summary>
+public sealed record ClaimDocumentRule
+{
+    /// <summary>The certificate fields when the claim was sent, "{section}/{field}" (the Admin's later change is for later claims).</summary>
+    public IReadOnlyList<string> Certificates { get; init; } = [];
+    public IReadOnlyList<DocumentOpened> Opened { get; init; } = [];
+
+    /// <summary>The rule of a claim sent now.</summary>
+    public static string For(SchemeForm form) => JsonSerializer.Serialize(new ClaimDocumentRule
+    {
+        Certificates = form.Sections.SelectMany(s => s.Fields.Where(f => f.IsCertificate).Select(f => $"{s.Key}/{f.Key}")).ToList(),
+    }, SchemeRules.Json);
+
+    /// <summary>Null for a claim sent before the rule.</summary>
+    public static ClaimDocumentRule? Parse(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return JsonSerializer.Deserialize<ClaimDocumentRule>(json, SchemeRules.Json) ?? new(); }
+        catch (JsonException) { return new(); }
+    }
+
+    public bool IsCertificate(string section, string field) => Certificates.Contains($"{section}/{field}", StringComparer.Ordinal);
+
+    /// <summary>When this person opened the file, null when they have not.</summary>
+    public DateTime? OpenedOn(string? userId, string file) =>
+        Opened.FirstOrDefault(o => string.Equals(o.File, file, StringComparison.OrdinalIgnoreCase) && string.Equals(o.By, userId?.Trim(), StringComparison.OrdinalIgnoreCase))?.On;
+
+    public bool AllOpened(string? userId, IEnumerable<string> files) => files.All(f => OpenedOn(userId, f) is not null);
 }

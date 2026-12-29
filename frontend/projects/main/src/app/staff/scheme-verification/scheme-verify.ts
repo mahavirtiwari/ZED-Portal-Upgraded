@@ -7,7 +7,7 @@ import { PageHead } from '../../msme/shared/page-head';
 import { ConfirmAsk, ConfirmDialog } from '../confirm-dialog';
 import { staffCrumbs } from '../staff-crumbs';
 import { ToastService } from '../toast';
-import { CheckEdit, SchemeAnswers, SchemeSummary } from './scheme-parts';
+import { CheckEdit, SchemeAnswers, SchemeSummary, markOf, missingProof } from './scheme-parts';
 import { SchemeDialogs, day, money, schemeAsks } from './scheme-shared';
 import { CheckInput, SchemeDetail, SchemeField, SchemeVerificationApi } from './scheme-verification.api';
 
@@ -38,7 +38,7 @@ import { CheckInput, SchemeDetail, SchemeField, SchemeVerificationApi } from './
         </div>
       }
       <zed-scheme-summary [detail]="d" />
-      <zed-scheme-answers [sections]="d.sections" [earlierClaim]="!d.application.datesCheckedFrom" [editable]="d.actions.check" [(edits)]="edits" />
+      <zed-scheme-answers [sections]="d.sections" [earlierClaim]="!d.application.datesCheckedFrom" [editable]="d.actions.check" [(edits)]="edits" [tried]="tried()" [upload]="upload" />
       @if (d.actions.check) {
         <div class="save-bar sv-bar" [class.is-dirty]="dirty()">
           <span class="me-auto sv-progress" data-progress>
@@ -84,6 +84,9 @@ export class SchemeVerifyPage {
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal('');
+  /** 2026-12-30: a save was refused for the certificate's source or screenshot: they are named at the document. */
+  protected readonly tried = signal(false);
+  protected readonly upload = async (path: string, file: File): Promise<string> => (await firstValueFrom(this.api.addScreenshot(this.id, path, file))).name;
   protected readonly dialogs = new SchemeDialogs(this.toast, () => this.load());
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.schemeVerification.assessor.title', 'Scheme Verification'), link: '..' },
     { label: this.detail()?.application.zedId ?? String(this.id) }));
@@ -95,7 +98,7 @@ export class SchemeVerifyPage {
   /** The marks as shown: saved ones with the page's changes over them. */
   private readonly marks = computed(() => {
     const e = this.edits();
-    return this.fields().map((f) => e[f.path!] ?? (f.check ? { status: f.check.status, remarks: f.check.remarks ?? '' } : null));
+    return this.fields().map((f) => markOf(f, e));
   });
 
   protected readonly dirty = computed(() => Object.keys(this.edits()).length > 0);
@@ -118,6 +121,7 @@ export class SchemeVerifyPage {
     try {
       this.detail.set(await firstValueFrom(this.api.detail('assessor', this.id)));
       this.edits.set({});
+      this.tried.set(false);
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {
@@ -135,7 +139,18 @@ export class SchemeVerifyPage {
       this.error.set(t('staff.schemeVerification.verify.remarkRequired', 'Please write what is not valid for each answer or document marked Not valid.'));
       return false;
     }
-    const checks: CheckInput[] = paths.map((p) => ({ path: p, status: e[p].status, remarks: e[p].status === 'No' ? e[p].remarks.trim() : null }));
+    const unproved = this.fields().find((f) => e[f.path!] && missingProof(f, e[f.path!]));
+    if (unproved) {
+      this.tried.set(true);
+      this.error.set(t('staff.schemeVerification.verify.proofRequired', '{label}: enter the source of validation and upload a screenshot (PDF / JPG / PNG, less than 2 MB) to mark it Valid.', { label: unproved.label }));
+      return false;
+    }
+    const byPath = new Map(this.fields().map((f) => [f.path!, f]));
+    const checks: CheckInput[] = paths.map((p) => {
+      const f = byPath.get(p);
+      const x: CheckInput = { path: p, status: e[p].status, remarks: e[p].status === 'No' || f?.openFirst ? e[p].remarks.trim() || null : null };
+      return f?.isCertificate && x.status === 'Yes' ? { ...x, source: e[p].source.trim(), screenshots: e[p].screenshots.map((s) => s.name) } : x;
+    });
     this.saving.set(true);
     this.error.set('');
     try {

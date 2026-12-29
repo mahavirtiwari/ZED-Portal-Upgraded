@@ -51,6 +51,12 @@ export function day(v: string | null | undefined): string {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+/** A date and time of the API as "20 Nov 2026, 10:15". */
+export function dayTime(v: string | null | undefined): string {
+  const d = new Date(v ?? '');
+  return !v || Number.isNaN(d.getTime()) ? '' : `${day(v)}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
 /** What a pop-up does once confirmed: the server's message (shown as a toast). */
 export type DialogRun = (r: ConfirmResult) => Promise<string>;
 

@@ -197,6 +197,11 @@ public sealed record FormField
     public string? UniqueWith { get; init; }
     /// <summary>2026-11-20 (as the legacy forms, e.g. FA "Validity (years)" 1–100): a number field takes whole numbers only.</summary>
     public bool WholeNumber { get; init; }
+    /// <summary>
+    /// 2026-12-30 (old rule, the FA "Copy of Certificate"): a document that is the certificate itself. Marked valid, it needs the
+    /// source of validation and a screenshot (<see cref="ClaimDocumentRule"/>).
+    /// </summary>
+    public bool IsCertificate { get; init; }
 }
 
 /// <summary>
@@ -452,6 +457,7 @@ public static partial class SchemeRules
                 if (x.WholeNumber && ((x.Min is { } wmin && wmin != decimal.Truncate(wmin)) || (x.Max is { } wmax && wmax != decimal.Truncate(wmax))))
                     return $"\"{x.Label}\": the minimum and maximum of a whole-number field are whole numbers.";
                 if (x.IsClaim && x.Type != "amount") return $"\"{x.Label}\": only an amount can be the claim.";
+                if (x.IsCertificate && x.Type is not ("document" or "photo")) return $"\"{x.Label}\": only a document or photo can be the certificate.";
                 if (x.CheckStage is { } stage && !CheckStages.Contains(stage)) return $"\"{x.Label}\": checked at desktop, onsite or both.";
                 if (x.IsClaim) claims++;
             }

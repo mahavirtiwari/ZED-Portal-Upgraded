@@ -34,7 +34,8 @@ export type SchemeVisitSummary = {
 /** 2026-12-02: `onsiteVerifier` - the assessor does incentive scheme visits (an older server leaves it out). */
 export type SchemeVisitListResponse = BaseServiceResponse & { visits?: SchemeVisitSummary[] | null; onsiteVerifier?: boolean | null };
 
-export type SchemeVisitFile = { name: string; isPdf: boolean };
+/** 2026-12-30: `opened` - this assessor opened it (kept by the server when it is downloaded). */
+export type SchemeVisitFile = { name: string; isPdf: boolean; opened?: boolean | null };
 export type CheckState = { status?: string | null; remarks?: string | null };
 
 export type SchemeVisitAnswer = {
@@ -48,6 +49,8 @@ export type SchemeVisitAnswer = {
   files?: SchemeVisitFile[] | null;
   isClaim?: boolean;
   checkOnsite?: boolean;
+  /** 2026-12-30: a document marked only once the assessor opened all its files (false: a claim sent before that rule, or an older server). */
+  openFirst?: boolean | null;
   desktop?: CheckState | null;
 };
 
@@ -295,6 +298,9 @@ export function visitView(detail: SchemeVisitDetail, draft: SchemeDraft | null):
 }
 
 // ------------------------------------------------------------------ rules
+
+/** 2026-12-30 (old rule, as on the desktop): a document is marked Valid / Not valid only once the assessor opened it. */
+export const mayCheck = (a: SchemeVisitAnswer) => !a.openFirst || (a.files ?? []).every(f => !!f.opened);
 
 /** A 10-digit Indian mobile number (the app's rule: it cannot begin with 0–5). */
 export const isValidMobile = (text: string | null | undefined) => /^[6-9][0-9]{9}$/.test((text ?? '').trim());

@@ -186,6 +186,16 @@ agencies separate too, FA moves to the framework, FA card offers all levels).
   the unit may apply again. The button says so first.
 - An "Auto" rejection reason re-allots only while the scheme's AutoAllot is on (else: Master Admin + waiting mail).
 - The bank account details are checkable (Valid / Not valid → the applicant corrects them).
+- **Documents are opened first** (2026-12-30, old-versus-new rule 50; `ClaimDocumentRule` in `SchemeApplications.cs`, migration 0308,
+  column `dbo.FinancialAssistance.DocumentRule`, written at the final submit; NULL = a claim sent before: checked as before, its
+  corrections too). The server notes who opened which stored file and when, as it serves it to the claim's own assessor (desktop page
+  or ZED SA); Valid / Not valid of a document is offered, and accepted by the server, only once that assessor opened all its files. A
+  replaced document has a new file name, so it is opened again; so does a new assessor. Answers that are not documents need no opening.
+- **The certificate** (`FormField.IsCertificate`, the Admin's tick on a document or photo; FA `certificate_copy` has it from template
+  version 6): marked Valid it needs the source of validation (at most 200 characters, a text or a web link) and 1 to 5 screenshots
+  (PDF / JPG / PNG, under 2 MB, `Uploads/SchemeValidation/{claim}`, served only through the claim's own routes). Which fields are the
+  certificate is kept with the claim when it is sent. The source, remark, screenshots and opening are shown under the document
+  (`zed-check-result`) to the assessor, the agency and the Incentives Master Admin.
 - Hold on suspension / withdrawal also covers **Approved, not paid** applications (resume returns to Approved) and Registration /
   Handholding schemes (the unit's highest certificate decides). A Master Admin resume keeps `HoldReason = "Resumed: …"`, so the
   sweep does not hold it again for the same certificate in the same phase (`SchemeSweep.ResumedFor`).

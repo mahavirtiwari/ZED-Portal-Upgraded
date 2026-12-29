@@ -169,8 +169,17 @@ public static class SchemeReview
     // ----- detail -----
 
     public sealed record Person(string UserId, string? Name);
-    public sealed record FileItem(string Name, string Url, bool IsPdf);
-    public sealed record Check(string Status, string? Remarks, int Round, string? By, DateTime? On);
+    public sealed record FileItem(string Name, string Url, bool IsPdf)
+    {
+        /// <summary>2026-12-30: when the claim's assessor opened it (claims under the document rule).</summary>
+        public DateTime? OpenedOn { get; init; }
+    }
+    public sealed record Check(string Status, string? Remarks, int Round, string? By, DateTime? On)
+    {
+        /// <summary>2026-12-30: a certificate marked valid: its source of validation and the screenshots.</summary>
+        public string? Source { get; init; }
+        public IReadOnlyList<FileItem>? Screenshots { get; init; }
+    }
     public sealed record Field(string Key, string Label, string Type, string? Value, IReadOnlyList<FileItem> Files, string? Path, bool IsClaim, Check? Check)
     {
         /// <summary>2026-12-29: the unit's other claims with this bill number (<see cref="Staff.BillUses"/>), null when none.</summary>
@@ -178,6 +187,12 @@ public static class SchemeReview
 
         /// <summary>2026-12-29: a date that starts on the unit's registration in ZED: that registration day (yyyy-MM-dd), else null.</summary>
         public string? RegisteredOn { get; init; }
+
+        /// <summary>2026-12-30: a document checked only once the assessor opened all its files (false on a claim sent before that rule).</summary>
+        public bool OpenFirst { get; init; }
+
+        /// <summary>2026-12-30: the certificate: marked valid with its source of validation and a screenshot.</summary>
+        public bool IsCertificate { get; init; }
     }
     public sealed record Item(int Index, string? Pick, string? PickName, IReadOnlyList<Field> Fields);
     public sealed record Section(string Key, string Title, bool Repeating, IReadOnlyList<Item> Items);
@@ -321,8 +336,16 @@ public static class SchemeReview
         var assessor = c.Assessor is null ? null : new Person(c.Assessor, (await SchemeCases.UserAsync(db, c.Assessor, ct))?.UserName);
         var checkable = CheckablesOf(def, answers).Select(x => x.Path).ToHashSet(StringComparer.Ordinal);
 
-        FileItem File(string name) => FileOf(fileBase, c.Id, name);
-        Check? CheckOf(string path) => checks.TryGetValue(path, out var x) ? new Check(x.Status, x.Remarks, x.Round, x.By, x.On) : null;
+        var rule = ClaimDocumentRule.Parse(row.DocumentRule);
+
+        FileItem File(string name) => FileOf(fileBase, c.Id, name) with { OpenedOn = rule?.OpenedOn(c.Assessor, name) };
+        Check? CheckOf(string path) => checks.TryGetValue(path, out var x)
+            ? new Check(x.Status, x.Remarks, x.Round, x.By, x.On)
+            {
+                Source = x.Source,
+                Screenshots = x.Screenshots?.Select(n => new FileItem(n, $"{fileBase}/{c.Id}/screenshots/{Uri.EscapeDataString(n)}", SchemeUploads.IsPdf(n))).ToList(),
+            }
+            : null;
 
         // 2026-12-29 (the user): the same bill for another certificate is accepted; the staff see at the bill where else it was used.
         var bills = BillUses.Asked(def) ? await BillUses.ReadAsync(db, [c.ZedId], log, ct) : BillUses.None;
@@ -347,6 +370,8 @@ public static class SchemeReview
                     {
                         UsedIn = f.Unique && f.UniqueWith is not null && bills.Of(def, c.ZedId, c.Id, f.Key, value) is { Count: > 0 } uses ? uses : null,
                         RegisteredOn = SchemeRules.IsFromRegistration(f) ? IsoDay(unit?.RegisteredOn) : null,
+                        OpenFirst = rule is not null && files.Count > 0,
+                        IsCertificate = files.Count > 0 && rule?.IsCertificate(s.Key, f.Key) == true,
                     };
                 }).ToList();
                 shown.Add(new Item(i, items[i].Pick, items[i].PickName, fields));
@@ -360,7 +385,7 @@ public static class SchemeReview
                 var files = FilesOf(kv.Value);
                 var path = PathOf(key, i, kv.Key);
                 return new Field(kv.Key, Words(kv.Key), files.Count > 0 ? "document" : "text", files.Count > 0 ? null : Display(kv.Value),
-                    files.Select(File).ToList(), checkable.Contains(path) ? path : null, false, CheckOf(path));
+                    files.Select(File).ToList(), checkable.Contains(path) ? path : null, false, CheckOf(path)) { OpenFirst = rule is not null && files.Count > 0 };
             }).ToList())).ToList();
             sections.Add(new Section(key, Words(key), items.Count > 1, shown));
         }
@@ -437,6 +462,13 @@ public static class SchemeReview
         var full = SchemeUploads.Find(SchemeUploads.StorageRoot(env, portal), c.ZedId, UploadFolder, name);
         return full is null ? controller.NotFound() : SchemeUploads.Serve(controller, full);
     }
+
+    /// <summary>One of the screenshots saved with the claim's checks (only names a check lists).</summary>
+    internal static IActionResult Screenshot(ControllerBase controller, SchemeCase c, string name, IWebHostEnvironment env, PortalOptions portal) =>
+        c.Checks.Values.Any(x => x.Screenshots?.Contains(name, StringComparer.OrdinalIgnoreCase) == true)
+        && ValidationShots.Find(SchemeUploads.StorageRoot(env, portal), c.Id, name) is { } full
+            ? SchemeUploads.Serve(controller, full)
+            : controller.NotFound();
 
     /// <summary>A reviewer's text: trimmed, at most <paramref name="max"/> characters, no control characters but new lines.</summary>
     public static string? Text(string? value, int max) => Zed.Portal.Features.Staff.Schemes.SchemeRows.CleanText(value, max);

@@ -70,7 +70,7 @@ public sealed class SchemeApplicantService(
         "SchemeLevel = @SchemeLevel, SchemeCertNo = @SchemeCertNo, SharePercent = @SharePercent, MaxAmount = @MaxAmount, " +
         "ClaimAmount = @ClaimAmount, AmountPaid = @AmountPaid, EligibleAmount = @EligibleAmount, " +
         "AccountNo = @AccountNo, IfscCode = @IfscCode, BranchAddress = @BranchAddress, BankName = @BankName, CorrectionRound = 0, " +
-        "DatesCheckedFrom = @DatesCheckedFrom, " +
+        "DatesCheckedFrom = @DatesCheckedFrom, DocumentRule = @DocumentRule, " +
         // 2026-12-30 (rule 64): an onsite visit of an application submitted from now on is the new one (SchemeVisit.Version).
         "VisitVersion = 2 " +
         "WHERE Id = @Id AND ZedId = @ZedId AND SchemeStatus = 'Draft';\n" +
@@ -442,6 +442,7 @@ public sealed class SchemeApplicantService(
                 BranchAddress = SchemeApplications.Ansi(account is null ? null : SchemeInput.Text(account.BranchAddress, 500), 2000),
                 BankName = SchemeApplications.Ansi(account is null ? null : SchemeInput.Text(account.BankName, 200), 200),
                 Documents = DocumentsJson(c, clean), DatesCheckedFrom = SchemeRules.HasRegistrationDate(c.Def.Form) ? c.Facts.RegisteredOn?.Date : null,
+                DocumentRule = ClaimDocumentRule.For(c.Def.Form),
             }, ct)).FirstOrDefault();
             if (updated != 1) return Fail("The application could not be submitted. It may already have been submitted.");
             id = app.Id;

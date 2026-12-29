@@ -153,6 +153,8 @@ public sealed class SchemeVisitFile
 {
     public string? name { get; set; }
     public bool isPdf { get; set; }
+    /// <summary>2026-12-30: this assessor has opened it (kept by the server when the file is sent).</summary>
+    public bool opened { get; set; }
 }
 
 public sealed class SchemeVisitCheckState
@@ -176,6 +178,8 @@ public sealed class SchemeVisitAnswer
     public bool isClaim { get; set; }
     /// <summary>The onsite assessor checks this answer (SchemeApplications.OnsitePlacesOf).</summary>
     public bool checkOnsite { get; set; }
+    /// <summary>2026-12-30: a document the assessor checks only once they opened all its files (false on a claim sent before that rule).</summary>
+    public bool openFirst { get; set; }
     /// <summary>The desktop assessor's check, when it made one.</summary>
     public SchemeVisitCheckState? desktop { get; set; }
 }

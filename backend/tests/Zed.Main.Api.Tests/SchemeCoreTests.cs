@@ -433,6 +433,28 @@ public sealed class SchemeCoreTests
     }
 
     [Fact]
+    public void Version_6_marks_the_copy_of_the_certificate_and_leaves_the_admins_dates()
+    {
+        // 2026-12-30 (rule 50). Stored at version 5, the Admin took the registration limit off the invoice's date since.
+        var fa = SchemeTemplates.FinancialAssistance(SchemeTemplates.FaCode);
+        var v5 = fa with
+        {
+            TemplateVersion = 5,
+            Form = fa.Form with { Sections = fa.Form.Sections.Select(s => s with { Fields = s.Fields.Select(f => f.Key == "invoice_date" ? f with { DateMin = null } : f with { IsCertificate = false }).ToList() }).ToList() },
+        };
+        var up = SchemeTemplates.Upgrade(v5);
+        var fields = up.Form.Sections.SelectMany(s => s.Fields).ToList();
+        Assert.Equal((SchemeTemplates.Version, "certificate_copy", (string?)null),
+            (up.TemplateVersion, Assert.Single(fields, f => f.IsCertificate).Key, fields.Single(f => f.Key == "invoice_date").DateMin));
+        Assert.Null(SchemeRules.Problem(up, Levels));
+        // The Admin takes the mark off at this version: it stays off. Only a document or photo can have it.
+        var off = v5 with { TemplateVersion = SchemeTemplates.Version };
+        Assert.Same(off, SchemeTemplates.Upgrade(off));
+        var wrong = up with { Form = up.Form with { Sections = up.Form.Sections.Select(s => s with { Fields = s.Fields.Select(f => f with { IsCertificate = f.Key == "certificate_no" }).ToList() }).ToList() } };
+        Assert.Contains("only a document or photo can be the certificate", SchemeRules.Problem(wrong, Levels));
+    }
+
+    [Fact]
     public void Version_5_dates_the_certificate_and_the_invoice_from_the_registration()
     {
         // 2026-12-29 (old-versus-new rule 19). Stored at version 4: both dates from 1990 and the earlier disclaimer sentence.

@@ -50,6 +50,11 @@ public sealed class SchemeApplicationsController(
     public async Task<IActionResult> File(int id, string name, CancellationToken ct) =>
         await Find(id, ct) is { } c ? SchemeReview.File(this, c, name, env, portal.Value) : NotFound();
 
+    /// <summary>2026-12-30: a screenshot of the assessor's check of the certificate.</summary>
+    [HttpGet("{id:int}/screenshots/{name}")]
+    public async Task<IActionResult> Screenshot(int id, string name, CancellationToken ct) =>
+        await Find(id, ct) is { } c ? SchemeReview.Screenshot(this, c, name, env, portal.Value) : NotFound();
+
     [HttpGet("{id:int}/onsite-photos/{photoId}")]
     public async Task<IActionResult> Photo(int id, string photoId, CancellationToken ct) =>
         await Find(id, ct) is { } c ? await Onsite.OnsiteReports.PhotoAsync(this, db, c, photoId, env, portal.Value, log, ct) : NotFound();

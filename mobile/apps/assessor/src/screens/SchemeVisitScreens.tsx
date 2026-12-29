@@ -28,6 +28,7 @@ import {
   rejectProblems,
   rupees,
   isValidMobile,
+  mayCheck,
   VALID,
   VISITING,
   visitView,
@@ -537,7 +538,7 @@ export function SchemeVisitScreen() {
                       onRemark={text => setRemarkDrafts(r => ({ ...r, [a.path]: text }))}
                       onRemarkDone={() => saveRemark(a.path)}
                       onCheck={status => check(a.path, status)}
-                      onOpenFile={f => openFile(app, ui, t, id, f.name, f.isPdf)}
+                      onOpenFile={f => void openFile(app, ui, t, id, f.name, f.isPdf).then(ok => (ok && !mayCheck(a) ? load() : undefined)).catch(() => undefined)}
                     />
                   ))}
                   <View style={st.photosHead}>
@@ -740,7 +741,11 @@ function AnswerRow({
       {a.desktop?.status ? (
         <Text style={z.muted}>{t('answers.desktop', { Status: a.desktop.status === VALID ? t('answers.valid') : t('answers.notValid') })}</Text>
       ) : null}
-      {a.checkOnsite ? (
+      {a.checkOnsite && !mayCheck(a) ? (
+        <Text style={z.muted} testID={`scheme-open-first-${a.path}`}>
+          {t('answers.openFirst')}
+        </Text>
+      ) : a.checkOnsite ? (
         <>
           <View style={st.checkRow}>
             {([VALID, NOT_VALID] as const).map(s => {

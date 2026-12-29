@@ -188,6 +188,11 @@ public static partial class SchemeVisitRules
         catch (JsonException) { return []; }
     }
 
+    /// <summary>The files of a place checked at the visit (none when it is not a document or photo).</summary>
+    public static List<string> FilesAt(SchemeDefinition def, FormAnswers answers, SchemeApplications.OnsitePlace p) =>
+        def.Form.Sections.FirstOrDefault(s => s.Key == p.Section)?.Fields.FirstOrDefault(f => f.Key == p.Field)?.Type is "document" or "photo"
+            ? FilesOf(answers.Sections.GetValueOrDefault(p.Section)?.ElementAtOrDefault(p.Index)?.Values.GetValueOrDefault(p.Field)) : [];
+
     /// <summary>An answer as text: a JSON list joined with commas, else the value.</summary>
     public static string? Display(string? value)
     {

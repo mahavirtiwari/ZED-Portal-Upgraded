@@ -410,4 +410,30 @@ describe('the scheme visit screen', () => {
     expect(after).toContain('1 of 2');
     expect(after).toContain('• Tick every checklist item (1 left)');
   });
+
+  // 2026-12-30 (rule 50, as on the desktop): the server keeps the opening when the document is downloaded.
+  it('a document has Valid / Not valid only after it was opened', async () => {
+    let opened = false;
+    const doc = () => ({ path: 'unit/0/bill', field: 'bill', label: 'Bill', type: 'document', files: [{ name: 'b1.pdf', isPdf: true, opened }], checkOnsite: true, openFirst: true });
+    const visit = () => {
+      const d = detail({ status: 'OnsiteVisit', visitStartedOn: '2026-11-20T11:06:00' });
+      return { ...d, sections: d.sections.map(x => (x.key === 'unit' ? { ...x, items: [{ index: 0, title: 'Unit', answers: [doc()] }] } : x)) };
+    };
+    const { app } = await signedIn(server(q => (name(q) === 'Detail' ? { status: '1', visit: visit() } : undefined)));
+    const r = render(app, 'SchemeVisit', { applicationId: ID });
+    await act(async () => undefined);
+    await act(async () => undefined);
+    expect(byTestId(r, 'scheme-open-first-unit/0/bill')).toHaveLength(1);
+    expect(byTestId(r, 'scheme-check-unit/0/bill-valid')).toHaveLength(0);
+    // What is not a document needs no opening.
+    expect(byTestId(r, 'scheme-check-certs/0/body-valid')).toHaveLength(1);
+
+    opened = true;
+    await press(r, 'scheme-file-b1.pdf');
+    await act(async () => undefined);
+    await act(async () => undefined);
+    expect(byTestId(r, 'scheme-open-first-unit/0/bill')).toHaveLength(0);
+    await press(r, 'scheme-check-unit/0/bill-valid');
+    expect(app.schemes.draftOf(ID)!.checks['unit/0/bill']).toEqual({ status: 'Yes', remarks: null });
+  });
 });

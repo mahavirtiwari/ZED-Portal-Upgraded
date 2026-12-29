@@ -59,6 +59,9 @@ export function formatBound(b: Bound): string | null {
                 @if (f.type === 'amount') {
                   <label><input type="checkbox" id="fd-claim" [(ngModel)]="f.isClaim" /> {{ 'Claim amount (adds up to the claim)' | t: 'staff.incentivesAdmin.field.claim' }}</label>
                 }
+                @if (f.type === 'document' || f.type === 'photo') {
+                  <label><input type="checkbox" id="fd-certificate" [(ngModel)]="f.isCertificate" /> {{ 'It is the certificate: to mark it Valid the assessor gives the source of validation and a screenshot' | t: 'staff.incentivesAdmin.field.certificate' }}</label>
+                }
                 @if (canBeUnique()) {
                   <label><input type="checkbox" id="fd-unique" [(ngModel)]="f.unique" />
                     @if (uniqueWith()) { {{ 'Unique together with "{label}": refused only when both were used in an earlier claim of the unit' | t: 'staff.incentivesAdmin.field.uniqueWith' : { label: uniqueWith() } }} }
@@ -260,6 +263,7 @@ export class FieldDialogComponent implements OnInit {
       unique: UNIQUE_TYPES.includes(f.type) && !!f.unique,
       uniqueWith: UNIQUE_TYPES.includes(f.type) ? (f.uniqueWith ?? null) : null,
       wholeNumber: f.type === 'number' && !!f.wholeNumber,
+      isCertificate: isFile && !!f.isCertificate,
       maxFiles: isFile ? (f.maxFiles ?? 1) : null,
       // 5 MB (the most) is the default and not stored.
       maxFileMb: isFile && f.maxFileMb && f.maxFileMb < SCHEME_LIMITS.fileMb ? f.maxFileMb : null,

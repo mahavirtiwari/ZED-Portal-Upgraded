@@ -620,6 +620,8 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         // Sent with both dates on the registration day; nothing more is asked, and the day is noted on the claim.
         await Json(await client.PostAsJsonAsync(fa + "/submit", await SubmitBodyAsync(client, "FA")));
         Assert.False(string.IsNullOrEmpty(FakeSql.Arg(Assert.Single(_submits), "DatesCheckedFrom")));
+        // 2026-12-30 (rule 50): a claim sent now is under the document rule, with its certificate field.
+        Assert.Equal(["certificate/certificate_copy"], ClaimDocumentRule.Parse(FakeSql.Arg(Assert.Single(_submits), "DocumentRule"))!.Certificates);
 
         // Sent back for correction, this new claim keeps the rule.
         var app = _apps.Single();

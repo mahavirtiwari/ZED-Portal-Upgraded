@@ -42,6 +42,8 @@ public sealed partial class SchemeVisitsController(ISqlExecutor db, MobileStorag
     public const string NotStarted = "Please start the visit first (selfie and site photo at the unit).";
     public const string Changed = "The application has changed meanwhile. Please refresh it.";
     public const string GpsRequired = "The photo has no location. Please switch on GPS and take it again.";
+    /// <summary>2026-12-30 (rule 50, as the desktop page): a document is checked only once its assessor opened it.</summary>
+    public const string OpenFirst = "please open the document first, then mark it.";
     public const string PhotoMissing = "The photo was not received. Please take it again.";
     /// <summary>The unit's folder of scheme documents (the applicant's uploads and the onsite photos).</summary>
     public const string Folder = "Schemes";
@@ -283,6 +285,7 @@ public sealed partial class SchemeVisitsController(ISqlExecutor db, MobileStorag
             if (!ContentTypes.TryGetContentType(path, out var type)) type = "application/octet-stream";
             Response.Headers.CacheControl = "private, no-store";
             Response.Headers.XContentTypeOptions = "nosniff";
+            await NoteOpenedAsync(db, log, row, request.saId!, name!, ct);
             return PhysicalFile(path, type);
         }
         log.LogInformation("Scheme document {Name} of application {Id} is missing from storage", name, row.Id);
@@ -454,6 +457,7 @@ public sealed partial class SchemeVisitsController(ISqlExecutor db, MobileStorag
         if (request.checks is { Count: > 0 })
         {
             var places = OnsitePlacesOf(def, row.Answers, row.NewVisit).ToDictionary(x => x.Path, StringComparer.Ordinal);
+            var rule = ClaimDocumentRule.Parse(row.DocumentRule);
             foreach (var c in request.checks)
             {
                 var path = c.path?.Trim() ?? "";
@@ -468,6 +472,7 @@ public sealed partial class SchemeVisitsController(ISqlExecutor db, MobileStorag
                 if (c.remarks?.Trim().Length > SchemeVisitRules.MaxRemarks) return Fail($"\"{place.Label}\": the remark can have at most {SchemeVisitRules.MaxRemarks} characters.");
                 var remark = SchemeVisitRules.Text(c.remarks, SchemeVisitRules.MaxRemarks, lines: true);
                 if (status == SchemeVisitRules.NotValid && remark is null) return Fail($"\"{place.Label}\": please write what is not valid.");
+                if (rule is not null && !rule.AllOpened(request.saId, SchemeVisitRules.FilesAt(def, row.Answers, place))) return Fail($"\"{place.Label}\": {OpenFirst}");
                 checks[OnsiteKey(path)] = new FieldCheck(status, remark, row.CorrectionRound ?? 0, request.saId!.Trim(), DateTime.Now);
             }
         }
@@ -706,6 +711,7 @@ public sealed partial class SchemeVisitsController(ISqlExecutor db, MobileStorag
         var onsitePaths = places.Select(p => p.Path).ToHashSet(StringComparer.Ordinal);
         var items = OnsiteItemsOf(def, answers);
         var (share, max) = SchemeVisitRules.Grade(row, def);
+        var rule = ClaimDocumentRule.Parse(row.DocumentRule);
 
         var sections = new List<SchemeVisitSection>();
         foreach (var s in def.Form.Sections)
@@ -733,9 +739,13 @@ public sealed partial class SchemeVisitsController(ISqlExecutor db, MobileStorag
                         value = isFile ? null : SchemeVisitRules.Display(value),
                         // 2026-12-29: shown under the certificate and invoice dates (they start on it).
                         registeredOn = SchemeRules.IsFromRegistration(f) ? unit.RegisteredOn?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : null,
-                        files = isFile ? SchemeVisitRules.FilesOf(value).Select(n => new SchemeVisitFile { name = n, isPdf = n.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) }).ToList() : null,
+                        files = isFile ? SchemeVisitRules.FilesOf(value).Select(n => new SchemeVisitFile
+                        {
+                            name = n, isPdf = n.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase), opened = rule?.OpenedOn(row.OnsiteAssessorId, n) is not null,
+                        }).ToList() : null,
                         isClaim = f.IsClaim,
                         checkOnsite = checkOnsite,
+                        openFirst = checkOnsite && isFile && rule is not null && SchemeVisitRules.FilesOf(value).Count > 0,
                         desktop = formChecks.TryGetValue(path, out var d) ? new SchemeVisitCheckState { status = d.Status, remarks = d.Remarks } : null,
                     });
                 }

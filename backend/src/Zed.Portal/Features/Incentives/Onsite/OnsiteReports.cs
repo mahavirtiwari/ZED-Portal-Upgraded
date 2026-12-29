@@ -19,7 +19,14 @@ public sealed record OnsitePhoto(string PhotoId, string Kind, string? Title, str
 }
 
 /// <summary>An answer the onsite assessor checks, with its check (Yes / No and the remark) once made.</summary>
-public sealed record OnsiteCheck(string Path, string Label, string? Value, string? Status, string? Remarks, string? By, DateTime? On);
+public sealed record OnsiteCheck(string Path, string Label, string? Value, string? Status, string? Remarks, string? By, DateTime? On)
+{
+    /// <summary>2026-12-30: a document: when the onsite assessor had opened all its files (claims under the document rule).</summary>
+    public DateTime? OpenedOn { get; init; }
+
+    /// <summary>2026-12-30: a document's files (then <see cref="Value"/> is empty: it was the stored names).</summary>
+    public IReadOnlyList<SchemeReview.FileItem> Files { get; init; } = [];
+}
 
 /// <summary>
 /// The onsite stage of a Desktop + Onsite application as the Master Admin and the onsite agency see it: the agency and its assessor,
@@ -101,11 +108,18 @@ public static class OnsiteReports
                 p.TimeStamp, p.Latitude, p.Longitude, p.CreatedDate) { Item = kind == "item" ? slot["onsite/".Length..] : null, Point = kind == "item" ? point.Title : null, NotConfirmed = p.NotConfirmedReal == true };
         }).ToList();
 
+        var rule = ClaimDocumentRule.Parse(row.DocumentRule);
         var places = def is null ? new List<OnsiteCheck>() : OnsitePlacesOf(def, answers, row.NewVisit).Select(pl =>
         {
             var value = answers.Sections.GetValueOrDefault(pl.Section) is { } list && pl.Index < list.Count ? list[pl.Index].Values.GetValueOrDefault(pl.Field) : null;
             var x = checks.GetValueOrDefault(OnsiteKey(pl.Path));
-            return new OnsiteCheck(pl.Path, pl.Label, value, x?.Status, x?.Remarks, x?.By, x?.On);
+            var isFile = def.Form.Sections.First(s => s.Key == pl.Section).Fields.First(f => f.Key == pl.Field).Type is "document" or "photo";
+            var files = isFile ? SchemeReview.FilesOf(value) : [];
+            return new OnsiteCheck(pl.Path, pl.Label, isFile ? null : value, x?.Status, x?.Remarks, x?.By, x?.On)
+            {
+                OpenedOn = files.Count > 0 && rule?.AllOpened(c.OnsiteAssessor, files) == true ? files.Max(f => rule.OpenedOn(c.OnsiteAssessor, f)) : null,
+                Files = files.Select(n => new SchemeReview.FileItem(n, $"{fileBase}/{c.Id}/files/{Uri.EscapeDataString(n)}", SchemeUploads.IsPdf(n))).ToList(),
+            };
         }).ToList();
 
         decimal? eligible = null;

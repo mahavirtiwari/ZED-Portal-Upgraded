@@ -147,4 +147,42 @@ describe('SchemeDetailPage', () => {
     expect(save.request.body).toEqual({ ticks: [{ code: 'TU_DIRECT', desktop: true, onsite: false }] });
     save.flush({ message: 'Scheme verification saved.' });
   });
+
+  // 2026-12-30 (old-versus-new rule 50)
+  it('shows the source, the screenshots, the remark and the opening under a document; only a web address is a link', async () => {
+    const url = '/api/staff/scheme-applications/900';
+    const show = async (source: string) => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [provideRouter([{ path: 'applications/:id', data: { mode: 'admin' }, component: SchemeDetailPage }]), provideHttpClient(), provideHttpClientTesting()],
+      });
+      http = TestBed.inject(HttpTestingController);
+      harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/applications/900', SchemeDetailPage);
+      el = harness.routeNativeElement!;
+      await settle();
+      const d = detail('Qc', {});
+      (d.sections[0].items[0].fields as unknown[]).push({
+        key: 'copy', label: 'Copy of Certificate', type: 'document', value: null, path: 'items/0/copy', isClaim: false, openFirst: true, isCertificate: true,
+        files: [{ name: 'c.pdf', url: `${url}/files/c.pdf`, isPdf: true, openedOn: '2026-12-30T10:15:00' }],
+        check: { status: 'Yes', remarks: 'Matches', round: 0, by: 'DA1', on: null, source, screenshots: [{ name: 's1.png', url: `${url}/screenshots/s1.png`, isPdf: false }] },
+      });
+      http.expectOne(url).flush(d);
+      await settle();
+      return el.querySelector(`a[href="${url}/files/c.pdf"]`)!.closest('tr')!;
+    };
+    const row = await show('https://www.bis.gov.in/check');
+    expect(text(row)).toContain('Opened on 30 Dec 2026, 10:15');
+    expect(text(row)).toContain('Source of Validation: https://www.bis.gov.in/check');
+    expect(text(row)).toContain('Remarks: Matches');
+    const link = row.querySelector('[data-source] a') as HTMLAnchorElement;
+    expect([link.getAttribute('href'), link.rel]).toEqual(['https://www.bis.gov.in/check', 'noopener noreferrer']);
+    expect(row.querySelector(`a[href="${url}/screenshots/s1.png"]`)).not.toBeNull();
+
+    for (const plain of ['BIS website', 'javascript:alert(1)', 'ftp://bis.gov.in/x']) {
+      const r = await show(plain);
+      expect(text(r)).toContain(plain);
+      expect(r.querySelector('[data-source] a')).toBeNull();
+    }
+  });
 });

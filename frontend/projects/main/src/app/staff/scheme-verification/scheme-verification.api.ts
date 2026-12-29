@@ -93,12 +93,17 @@ export interface SchemeCheck {
   round: number;
   by: string | null;
   on: string | null;
+  /** 2026-12-30: a certificate marked valid: where it was checked (text or a web link) and the screenshots. */
+  source?: string | null;
+  screenshots?: SchemeFile[] | null;
 }
 
 export interface SchemeFile {
   name: string;
   url: string;
   isPdf: boolean;
+  /** 2026-12-30: when the claim's assessor opened it. */
+  openedOn?: string | null;
 }
 
 export interface SchemeField {
@@ -115,6 +120,10 @@ export interface SchemeField {
   usedIn?: BillUse[] | null;
   /** 2026-12-29: a date that must be after the unit's registration in ZED: that registration day (yyyy-MM-dd). */
   registeredOn?: string | null;
+  /** 2026-12-30: a document marked only once the assessor opened all its files (false: a claim sent before that rule). */
+  openFirst?: boolean;
+  /** 2026-12-30: the certificate: marked valid with its source of validation and a screenshot. */
+  isCertificate?: boolean;
 }
 
 export interface SchemeItem {
@@ -220,6 +229,9 @@ export interface SchemeOnsiteCheck {
   remarks: string | null;
   by: string | null;
   on: string | null;
+  /** 2026-12-30: a document's files, and when the onsite assessor had opened them all. */
+  files?: SchemeFile[];
+  openedOn?: string | null;
 }
 
 /** Phase 2: the onsite stage of a Desktop + Onsite application (the Master Admin's and the onsite agency's detail). */
@@ -318,6 +330,9 @@ export interface CheckInput {
   path: string;
   status: 'Yes' | 'No';
   remarks: string | null;
+  /** The certificate marked valid: its source of validation and the names of the uploaded screenshots. */
+  source?: string | null;
+  screenshots?: string[];
 }
 
 export interface SchemeTick {
@@ -422,6 +437,14 @@ export class SchemeVerificationApi {
 
   saveChecks(id: number, checks: CheckInput[]): Observable<MessageResponse> {
     return this.http.put<MessageResponse>(`${SCHEME_API.assessor}/${id}/checks`, { checks });
+  }
+
+  /** 2026-12-30: a screenshot for the check of the certificate at the path; its stored name goes with the next save of the checks. */
+  addScreenshot(id: number, path: string, file: File): Observable<{ name: string }> {
+    const body = new FormData();
+    body.append('path', path);
+    body.append('file', file);
+    return this.http.post<{ name: string }>(`${SCHEME_API.assessor}/${id}/screenshots`, body);
   }
 
   /** 2026-12-09: a recommend or reject sends the ids of the ticked items of the officer's final submit checklist. */

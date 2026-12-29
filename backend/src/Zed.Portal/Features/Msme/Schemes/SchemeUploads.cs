@@ -59,10 +59,14 @@ public static partial class SchemeUploads
         Path.GetFullPath(Path.Combine(env.ContentRootPath, portal.StorageRoot));
 
     /// <summary>Saves the upload in the MSME's folder and returns the generated name, or null when the path is refused.</summary>
-    public static async Task<string?> SaveAsync(string storageRoot, string zedId, string folder, IFormFile file, string extension, CancellationToken ct)
+    public static Task<string?> SaveAsync(string storageRoot, string zedId, string folder, IFormFile file, string extension, CancellationToken ct) =>
+        SaveToAsync(storageRoot, Folder(zedId, folder), file, extension, ct);
+
+    /// <summary>As <see cref="SaveAsync"/>, in a folder relative to the storage root.</summary>
+    internal static async Task<string?> SaveToAsync(string storageRoot, string relativeFolder, IFormFile file, string extension, CancellationToken ct)
     {
         var name = NewName(extension);
-        var full = MsmeFilePaths.Resolve(storageRoot, $"{Folder(zedId, folder)}/{name}");
+        var full = MsmeFilePaths.Resolve(storageRoot, $"{relativeFolder}/{name}");
         if (full is null) return null;
         var dir = Path.GetDirectoryName(full)!;
         // Uploads that are never submitted stay in the folder; cap them so one account cannot fill the disk.

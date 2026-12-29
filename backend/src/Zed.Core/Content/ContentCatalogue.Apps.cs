@@ -807,6 +807,7 @@ public static partial class ContentCatalogue
         App("app.assessor.schemes.answers.open", "Scheme visits: Answers: open a document", AssessorApp, Main, "Open"),
         App("app.assessor.schemes.answers.openOffline", "Scheme visits: Answers: document offline", AssessorApp, Main, "Documents open when you are online."),
         App("app.assessor.schemes.answers.openFailed", "Scheme visits: Answers: document not opened", AssessorApp, Main, "The document could not be opened. Please try again."),
+        App("app.assessor.schemes.answers.openFirst", "Scheme visits: Answers: a document not opened yet", AssessorApp, Main, "Open the document to mark it."),
         App("app.assessor.schemes.answers.checked", "Scheme visits: Answers: checked count", AssessorApp, Main, "{{Done}} of {{Total}} checked", "Done", "Total"),
         App("app.assessor.schemes.photos.heading", "Scheme visits: Photos: heading", AssessorApp, Main, "Photos"),
         App("app.assessor.schemes.photos.count", "Scheme visits: Photos: count", AssessorApp, Main, "{{Taken}} taken · {{Min}} to {{Max}} needed", "Taken", "Min", "Max"),

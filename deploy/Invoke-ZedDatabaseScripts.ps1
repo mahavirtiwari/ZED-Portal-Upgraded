@@ -655,6 +655,8 @@ $Migrations = @(
     @{ File = '0309_esg_report_all_questions.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_DYNAMIC_REPORT_ESG_CHECK_LIST:V4 0309') }
     # 0306 (2026-12-30, the user's rule 48): a second Final Submit of the same application, surveillance or NC reply changes nothing.
     @{ File = '0306_final_submit_once.sql'; Dbs = @($Main, $Surv); Markers = @('DEF:dbo.SP_APP_MSME_FINAL_SUBMIT:V4 0306') }
+    # 0308 (2026-12-30, the user on rule 50): scheme claims sent from now on, a document is marked only once its assessor opened it (0306, 0307: other work).
+    @{ File = '0308_scheme_document_rule.sql'; Dbs = @($Main); Markers = @('COL:dbo.FinancialAssistance.DocumentRule') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

@@ -55,6 +55,11 @@ public sealed class SchemeAgencyController(
     public async Task<IActionResult> File(int id, string name, CancellationToken ct) =>
         await Mine(id, ct) is { } c ? SchemeReview.File(this, c, name, env, portal.Value) : NotFound();
 
+    /// <summary>2026-12-30: a screenshot of the assessor's check of the certificate.</summary>
+    [HttpGet("{id:int}/screenshots/{name}")]
+    public async Task<IActionResult> Screenshot(int id, string name, CancellationToken ct) =>
+        await Mine(id, ct) is { } c ? SchemeReview.Screenshot(this, c, name, env, portal.Value) : NotFound();
+
     public sealed record Option(string UserId, string UserName);
 
     /// <summary>GET api/staff/scheme-verification/agency/{id}/assessors — its active assessors ticked "Desktop" for the application's scheme.</summary>

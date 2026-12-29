@@ -1,17 +1,40 @@
-import { Component, input, model } from '@angular/core';
+import { Component, input, model, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { apiErrorMessage } from '@zed/shared';
 import { TextPipe, t } from '../../content/page-text';
 import { BillUsed } from './bill-used';
+import { CheckResult } from './check-result';
 import { RegisteredOn } from './registered-on';
-import { day, money, statusLabel, statusTone } from './scheme-shared';
-import { SchemeDetail, SchemeField, SchemeOnsitePhoto, SchemeOnsiteReport, SchemeSection } from './scheme-verification.api';
+import { day, dayTime, money, statusLabel, statusTone } from './scheme-shared';
+import { SchemeDetail, SchemeField, SchemeFile, SchemeOnsitePhoto, SchemeOnsiteReport, SchemeSection } from './scheme-verification.api';
 import { SchemeVisitView } from './scheme-visit-view';
 
 /** An assessor's mark not yet saved. */
 export interface CheckEdit {
   status: 'Yes' | 'No';
   remarks: string;
+  /** 2026-12-30: the certificate marked valid: its source of validation and its screenshots (one just uploaded has no link yet). */
+  source: string;
+  screenshots: (Pick<SchemeFile, 'name'> & { url: string | null; label?: string })[];
 }
+
+/** The mark of an answer or document as the page shows it: the change made on the page, else the saved check. */
+export function markOf(f: SchemeField, edits: Record<string, CheckEdit>): CheckEdit | null {
+  const e = f.path ? edits[f.path] : undefined;
+  return e ?? (f.check ? { status: f.check.status, remarks: f.check.remarks ?? '', source: f.check.source ?? '', screenshots: f.check.screenshots ?? [] } : null);
+}
+
+/** What the certificate marked valid still needs: its source of validation, a screenshot. */
+export function missingProof(f: SchemeField, m: CheckEdit | null): { source: boolean; screenshot: boolean } | null {
+  if (!f.isCertificate || m?.status !== 'Yes') return null;
+  const source = !m.source.trim();
+  const screenshot = m.screenshots.length === 0;
+  return source || screenshot ? { source, screenshot } : null;
+}
+
+/** A screenshot: at most 2 MB (the server judges the content too), at most five for a check. */
+const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
+const MAX_SCREENSHOTS = 5;
 
 /**
  * The facts of a scheme application (unit, scheme, level, certificate, agency, assessor, status, bank account), its totals
@@ -88,7 +111,7 @@ export class SchemeSummary {
  */
 @Component({
   selector: 'zed-scheme-answers',
-  imports: [FormsModule, TextPipe, BillUsed, RegisteredOn],
+  imports: [FormsModule, TextPipe, BillUsed, CheckResult, RegisteredOn],
   template: `
     @for (s of sections(); track s.key) {
       <section class="zed-card sa" [attr.aria-labelledby]="'sa-' + s.key">
@@ -106,7 +129,10 @@ export class SchemeSummary {
                     <td>
                       @if (f.files.length) {
                         @for (file of f.files; track file.name) {
-                          <a class="sa-file" [href]="file.url" target="_blank" rel="noopener">{{ file.isPdf ? ('View PDF' | t: 'staff.schemeVerification.answers.pdf') : ('View image' | t: 'staff.schemeVerification.answers.image') }} {{ $index + 1 }}</a>
+                          <a class="sa-file" [href]="file.url" target="_blank" rel="noopener" (click)="viewed(file)" (auxclick)="viewed(file)">{{ file.isPdf ? ('View PDF' | t: 'staff.schemeVerification.answers.pdf') : ('View image' | t: 'staff.schemeVerification.answers.image') }} {{ $index + 1 }}</a>
+                        }
+                        @for (file of f.files; track file.name) {
+                          @if (file.openedOn) { <small class="sa-opened">{{ f.files.length > 1 ? ('File {n} opened on {time}' | t: 'staff.schemeVerification.answers.openedFile' : { n: $index + 1, time: dayTime(file.openedOn) }) : ('Opened on {time}' | t: 'staff.schemeVerification.answers.opened' : { time: dayTime(file.openedOn) }) }}</small> }
                         }
                       } @else if (f.type === 'amount' && f.value) {
                         Rs. {{ amount(f.value) }}
@@ -117,7 +143,11 @@ export class SchemeSummary {
                     </td>
                     <td class="sa-check">
                       @if (f.path) {
-                        @if (editable()) {
+                        @if (editable() && !canMark(f)) {
+                          <!-- 2026-12-30 (old rule): a document is marked only once it was opened. -->
+                          @if (f.check) { <zed-check-result [check]="f.check" /> }
+                          <small class="sub d-block" data-open-first>{{ f.check ? ('Open the document to mark it again.' | t: 'staff.schemeVerification.answers.openAgain') : ('Open the document to mark it.' | t: 'staff.schemeVerification.answers.openFirst') }}</small>
+                        } @else if (editable()) {
                           <div class="sa-radios" role="radiogroup" [attr.aria-label]="'Check of {label}' | t: 'staff.schemeVerification.answers.checkAria' : { label: label(s, f) }">
                             <label><input type="radio" [name]="'c-' + f.path" value="Yes" [checked]="mark(f)?.status === 'Yes'" (change)="set(f, 'Yes')" /> {{ 'Valid' | t: 'staff.schemeVerification.answers.valid' }}</label>
                             <label><input type="radio" [name]="'c-' + f.path" value="No" [checked]="mark(f)?.status === 'No'" (change)="set(f, 'No')" /> {{ 'Not valid' | t: 'staff.schemeVerification.answers.notValid' }}</label>
@@ -126,11 +156,32 @@ export class SchemeSummary {
                             <input type="text" class="form-control form-control-sm sa-remark" maxlength="1000" [attr.data-path]="f.path"
                                    [placeholder]="'What is not valid (the unit corrects it)' | t: 'staff.schemeVerification.answers.remarkPlaceholder'"
                                    [attr.aria-label]="'Remark for {label}' | t: 'staff.schemeVerification.answers.remarkAria' : { label: label(s, f) }"
-                                   [ngModel]="mark(f)?.remarks ?? ''" (ngModelChange)="remark(f, $event)" />
+                                   [ngModel]="mark(f)?.remarks ?? ''" (ngModelChange)="patch(f, { remarks: $event ?? '' })" />
+                          } @else if (f.openFirst && mark(f); as m) {
+                            @if (f.isCertificate) {
+                              <label class="sa-lab" [for]="'src-' + f.path">{{ 'Source of Validation' | t: 'staff.schemeVerification.answers.sourceLabel' }}<span class="req">*</span></label>
+                              <input type="text" class="form-control form-control-sm" maxlength="200" [id]="'src-' + f.path" [placeholder]="'Name of the source or its web link' | t: 'staff.schemeVerification.answers.sourcePlaceholder'"
+                                     [ngModel]="m.source" (ngModelChange)="patch(f, { source: $event ?? '' })" />
+                              @if (tried() && !m.source.trim()) { <span class="help-block">{{ 'This is required.' | t: 'staff.schemeVerification.answers.required' }}</span> }
+                              <label class="sa-lab" [for]="'shot-' + f.path">{{ 'Upload Screenshot' | t: 'staff.schemeVerification.answers.screenshotLabel' }}<span class="req">*</span></label>
+                              @for (x of m.screenshots; track x.name) {
+                                <span class="sa-shot">
+                                  @if (x.url) { <a [href]="x.url" target="_blank" rel="noopener">{{ 'Screenshot {n}' | t: 'staff.schemeVerification.answers.screenshot' : { n: $index + 1 } }}</a> } @else { <span>{{ x.label }}</span> }
+                                  <button type="button" class="btn btn-link btn-sm p-0" (click)="removeShot(f, x.name)">{{ 'Remove' | t: 'staff.schemeVerification.answers.removeShot' }}</button>
+                                </span>
+                              }
+                              @if (m.screenshots.length < maxShots) {
+                                <input type="file" class="form-control form-control-sm" accept="application/pdf,image/jpeg,image/png" [id]="'shot-' + f.path" [disabled]="uploading() === f.path" (change)="pickShot(f, $event)" />
+                                <small class="sub d-block">{{ '(Valid file types: PDF/JPG/PNG, file size < 2MB)' | t: 'staff.schemeVerification.answers.fileNote' }}</small>
+                              }
+                              @if (shotError()?.path === f.path) { <span class="help-block" role="alert">{{ shotError()!.text }}</span> }
+                              @else if (tried() && !m.screenshots.length) { <span class="help-block">{{ 'This is required.' | t: 'staff.schemeVerification.answers.required' }}</span> }
+                            }
+                            <label class="sa-lab" [for]="'rem-' + f.path">{{ 'Remarks (optional)' | t: 'staff.schemeVerification.answers.remarksLabel' }}</label>
+                            <input type="text" class="form-control form-control-sm" maxlength="1000" [id]="'rem-' + f.path" [ngModel]="m.remarks" (ngModelChange)="patch(f, { remarks: $event ?? '' })" />
                           }
                         } @else if (f.check) {
-                          <span [class]="'chip ' + (f.check.status === 'Yes' ? 'is-good' : 'is-bad')">{{ f.check.status === 'Yes' ? ('Valid' | t: 'staff.schemeVerification.answers.valid') : ('Not valid' | t: 'staff.schemeVerification.answers.notValid') }}</span>
-                          @if (f.check.remarks) { <small class="d-block">{{ f.check.remarks }}</small> }
+                          <zed-check-result [check]="f.check" />
                         } @else {
                           <span class="sub">{{ 'Not checked' | t: 'staff.schemeVerification.answers.unchecked' }}</span>
                         }
@@ -164,6 +215,9 @@ export class SchemeSummary {
     .sa-radios { display: flex; flex-wrap: wrap; gap: 4px 14px; }
     .sa-radios label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
     .sa-remark { margin-top: 6px; }
+    .sa-opened { display: block; margin-top: 3px; color: #5f6f70; }
+    .sa-lab { display: block; margin: 8px 0 3px; font-weight: 600; }
+    .sa-shot { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; margin-bottom: 4px; overflow-wrap: anywhere; }
     /* On a phone the three columns fit the screen (the page scrolled sideways). */
     @media (max-width: 575.98px) {
       .sa { padding: 14px 10px; }
@@ -179,20 +233,68 @@ export class SchemeAnswers {
   /** The marks changed on the page, by path (not saved yet). */
   readonly edits = model<Record<string, CheckEdit>>({});
 
+  /** 2026-12-30: a save was tried, so what the certificate still needs is named at its field. */
+  readonly tried = input(false);
+  /** 2026-12-30: stores a screenshot for the check at the path and gives its stored name; an error's text is shown at the field. */
+  readonly upload = input<(path: string, file: File) => Promise<string>>();
+
+  /** The files opened on this page (the server notes each opening too and refuses a mark without it). */
+  private readonly openedHere = signal<ReadonlySet<string>>(new Set());
+  protected readonly uploading = signal('');
+  protected readonly shotError = signal<{ path: string; text: string } | null>(null);
+  protected readonly maxShots = MAX_SCREENSHOTS;
+  protected readonly dayTime = dayTime;
+
   protected mark(f: SchemeField): CheckEdit | null {
-    const e = f.path ? this.edits()[f.path] : undefined;
-    return e ?? (f.check ? { status: f.check.status, remarks: f.check.remarks ?? '' } : null);
+    return markOf(f, this.edits());
+  }
+
+  /** 2026-12-30 (old rule): a document is marked Valid / Not valid only once the assessor opened all its files. */
+  protected canMark(f: SchemeField): boolean {
+    return !f.openFirst || f.files.every((x) => !!x.openedOn || this.openedHere().has(x.name));
+  }
+
+  protected viewed(file: SchemeFile): void {
+    this.openedHere.set(new Set([...this.openedHere(), file.name]));
   }
 
   protected set(f: SchemeField, status: 'Yes' | 'No'): void {
     if (!f.path) return;
     const now = this.mark(f);
-    this.edits.set({ ...this.edits(), [f.path]: { status, remarks: status === 'No' ? (now?.remarks ?? '') : '' } });
+    this.edits.set({ ...this.edits(), [f.path]: { status, remarks: status === 'No' ? (now?.remarks ?? '') : '', source: now?.source ?? '', screenshots: now?.screenshots ?? [] } });
   }
 
-  protected remark(f: SchemeField, remarks: string): void {
-    if (!f.path) return;
-    this.edits.set({ ...this.edits(), [f.path]: { status: 'No', remarks: remarks ?? '' } });
+  protected patch(f: SchemeField, change: Partial<CheckEdit>): void {
+    const now = this.mark(f);
+    if (f.path && now) this.edits.set({ ...this.edits(), [f.path]: { ...now, ...change } });
+  }
+
+  protected removeShot(f: SchemeField, name: string): void {
+    this.patch(f, { screenshots: (this.mark(f)?.screenshots ?? []).filter((x) => x.name !== name) });
+  }
+
+  protected async pickShot(f: SchemeField, event: Event): Promise<void> {
+    const box = event.target as HTMLInputElement;
+    const file = box.files?.[0];
+    const path = f.path;
+    const upload = this.upload();
+    if (!file || !path || !upload) return;
+    this.shotError.set(null);
+    if (file.size > MAX_SCREENSHOT_BYTES || !/\.(pdf|jpe?g|png)$/i.test(file.name)) {
+      box.value = '';
+      this.shotError.set({ path, text: t('staff.schemeVerification.answers.fileError', 'Please upload valid document (PDF / JPG / PNG, less than 2 MB).') });
+      return;
+    }
+    this.uploading.set(path);
+    try {
+      const name = await upload(path, file);
+      this.patch(f, { screenshots: [...(this.mark(f)?.screenshots ?? []), { name, url: null, label: file.name }] });
+    } catch (err) {
+      this.shotError.set({ path, text: apiErrorMessage(err) });
+    } finally {
+      this.uploading.set('');
+      box.value = '';
+    }
   }
 
   protected amount(v: string): string {
@@ -279,7 +381,12 @@ const BANK_SECTION = '_bank';
             @for (c of o.checks; track c.path) {
               <tr [class.so-no]="c.status === 'No'">
                 <th scope="row">{{ c.label }}</th>
-                <td>{{ c.value || '–' }}</td>
+                <td>
+                  @for (file of c.files ?? []; track file.name) {
+                    <a class="so-file" [href]="file.url" target="_blank" rel="noopener">{{ file.isPdf ? ('View PDF' | t: 'staff.schemeVerification.answers.pdf') : ('View image' | t: 'staff.schemeVerification.answers.image') }} {{ $index + 1 }}</a>
+                  } @empty { {{ c.value || '–' }} }
+                  @if (c.openedOn) { <small class="d-block">{{ 'Opened on {time}' | t: 'staff.schemeVerification.answers.opened' : { time: dayTime(c.openedOn) } }}</small> }
+                </td>
                 <td>
                   @if (c.status) {
                     <span [class]="'chip ' + (c.status === 'Yes' ? 'is-good' : 'is-bad')">{{ c.status === 'Yes' ? ('Valid' | t: 'staff.schemeVerification.answers.valid') : ('Not valid' | t: 'staff.schemeVerification.answers.notValid') }}</span>
@@ -315,6 +422,7 @@ const BANK_SECTION = '_bank';
     .so-photos img { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; border: 1px solid #dde7e8; }
     .so-photos small { color: #5f6f70; }
     .so-table { margin: 0; font-size: 13px; }
+    .so-file { margin-right: 10px; }
     .so-table th { width: 34%; font-weight: 500; color: #5f6f70; }
     tr.so-no > th, tr.so-no > td { background: #fdf3f1; }
   `,
@@ -322,6 +430,7 @@ const BANK_SECTION = '_bank';
 export class SchemeOnsiteReportView {
   readonly report = input.required<SchemeOnsiteReport>();
   readonly status = input<string>('');
+  protected readonly dayTime = dayTime;
   protected readonly money = money;
   protected readonly day = day;
 

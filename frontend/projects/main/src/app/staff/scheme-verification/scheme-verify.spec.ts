@@ -245,4 +245,133 @@ describe('SchemeVerifyPage', () => {
     await settle();
     expect(el.querySelectorAll('input[type="radio"]').length).toBe(4);
   });
+
+  // ----- 2026-12-30 (old-versus-new rule 50): a document is marked only once it was opened; the certificate with source and screenshot -----
+
+  const URL = '/api/staff/scheme-verification/assessor/900';
+  const DOC = 'technologies/0/invoice_copy';
+
+  /** The claim with its document under the rule. */
+  function ruled(doc: Record<string, unknown> = {}) {
+    const d = detail();
+    const f = d.sections[0].items[0].fields[1] as unknown as Record<string, unknown>;
+    Object.assign(f, { openFirst: true, isCertificate: true }, doc);
+    return d;
+  }
+  const row = () => el.querySelector(`a[href="${URL}/files/a.pdf"]`)!.closest('tr')!;
+  const radio = (v: string) => el.querySelector(`input[type="radio"][name="c-${DOC}"][value="${v}"]`) as HTMLInputElement | null;
+  async function type(id: string, value: string) {
+    const box = el.querySelector(`[id="${id}"]`) as HTMLInputElement;
+    box.value = value;
+    box.dispatchEvent(new Event('input'));
+    await settle();
+  }
+  async function pick(name: string, size = 10) {
+    const box = el.querySelector(`[id="shot-${DOC}"]`) as HTMLInputElement;
+    Object.defineProperty(box, 'files', { configurable: true, value: [new File([new Uint8Array(size)], name)] });
+    box.dispatchEvent(new Event('change'));
+    await settle();
+  }
+  async function view() {
+    const a = row().querySelector('a') as HTMLAnchorElement;
+    a.addEventListener('click', (e) => e.preventDefault());
+    a.click();
+    await settle();
+  }
+
+  it('offers Valid / Not valid of a document only once it was opened; an answer needs no opening', async () => {
+    await open();
+    http.expectOne(URL).flush(ruled());
+    await settle();
+    expect(radio('Yes')).toBeNull();
+    expect(text(row())).toContain('Open the document to mark it.');
+    expect(el.querySelector('input[name="c-technologies/0/amount_paid"]')).not.toBeNull();
+
+    await view();
+    expect(radio('Yes')).not.toBeNull();
+    expect(radio('No')).not.toBeNull();
+  });
+
+  it('a document opened before shows when, and a replaced one is opened again with its earlier check shown', async () => {
+    await open();
+    http.expectOne(URL).flush(ruled({
+      files: [{ name: 'b.pdf', url: `${URL}/files/a.pdf`, isPdf: true, openedOn: null }],
+      check: { status: 'No', remarks: 'Not legible', round: 0, by: 'DA1', on: '2026-11-19T10:00:00' },
+    }));
+    await settle();
+    expect(radio('No')).toBeNull();
+    expect(text(row())).toContain('Not valid');
+    expect(text(row())).toContain('Not legible');
+    expect(text(row())).toContain('Open the document to mark it again.');
+
+    http.verify();
+    TestBed.resetTestingModule();
+    await open();
+    http.expectOne(URL).flush(ruled({ files: [{ name: 'a.pdf', url: `${URL}/files/a.pdf`, isPdf: true, openedOn: '2026-12-30T10:15:00' }] }));
+    await settle();
+    expect(radio('Yes')).not.toBeNull();
+    expect(text(row())).toContain('Opened on 30 Dec 2026, 10:15');
+  });
+
+  it('the certificate marked valid needs the source of validation and a screenshot, which are saved with it', async () => {
+    await open();
+    http.expectOne(URL).flush(ruled());
+    await settle();
+    await view();
+    radio('Yes')!.click();
+    await settle();
+    expect(text(row())).toContain('Source of Validation');
+    expect(text(row())).toContain('(Valid file types: PDF/JPG/PNG, file size < 2MB)');
+
+    button('Save').click();
+    await settle();
+    http.expectNone(`${URL}/checks`);
+    expect(el.querySelector('.alert-danger')!.textContent).toContain('enter the source of validation and upload a screenshot');
+    expect([...row().querySelectorAll('.help-block')].map(text)).toEqual(['This is required.', 'This is required.']);
+
+    await type(`src-${DOC}`, 'https://www.bis.gov.in/check');
+    // Too big or another kind of file: refused on the page.
+    await pick('big.png', 2 * 1024 * 1024 + 1);
+    await pick('list.xlsx');
+    http.expectNone(`${URL}/screenshots`);
+    expect(text(row())).toContain('Please upload valid document (PDF / JPG / PNG, less than 2 MB).');
+
+    await pick('bis.png');
+    const up = http.expectOne(`${URL}/screenshots`);
+    expect((up.request.body as FormData).get('path')).toBe(DOC);
+    up.flush({ name: 's1.png' });
+    await settle();
+    expect(text(row())).toContain('bis.png');
+    await type(`rem-${DOC}`, 'Matches');
+    button('Save').click();
+    await settle();
+    const save = http.expectOne(`${URL}/checks`);
+    expect(save.request.body).toEqual({ checks: [{ path: DOC, status: 'Yes', remarks: 'Matches', source: 'https://www.bis.gov.in/check', screenshots: ['s1.png'] }] });
+    save.flush({ message: 'Checks saved.' });
+    await settle();
+    http.expectOne(URL).flush(ruled());
+    await settle();
+  });
+
+  it('Not valid asks for the remark only, and another document marked valid for nothing', async () => {
+    await open();
+    http.expectOne(URL).flush(ruled({ isCertificate: false }));
+    await settle();
+    await view();
+    radio('Yes')!.click();
+    await settle();
+    expect(el.querySelector(`[id="src-${DOC}"]`)).toBeNull();
+    button('Save').click();
+    await settle();
+    const save = http.expectOne(`${URL}/checks`);
+    expect(save.request.body).toEqual({ checks: [{ path: DOC, status: 'Yes', remarks: null }] });
+    save.flush({ message: 'Checks saved.' });
+    await settle();
+    http.expectOne(URL).flush(ruled({ files: [{ name: 'a.pdf', url: `${URL}/files/a.pdf`, isPdf: true, openedOn: '2026-12-30T10:15:00' }] }));
+    await settle();
+    radio('No')!.click();
+    await settle();
+    expect(el.querySelector(`[id="src-${DOC}"]`)).toBeNull();
+    expect(el.querySelector(`input[data-path="${DOC}"]`)).not.toBeNull();
+  });
 });

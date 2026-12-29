@@ -29,6 +29,9 @@ public sealed class SchemeVisitsTests : IDisposable
     private string? _repMobile;
     private readonly List<object> _photos = [];
     private bool _verifier = true;
+    private string? _rule;
+    /// <summary>The invoice is also checked at the visit (the Admin's "Checked at": both).</summary>
+    private bool _invoiceOnsite;
 
     public SchemeVisitsTests()
     {
@@ -36,7 +39,7 @@ public sealed class SchemeVisitsTests : IDisposable
         var q = _host.Sql.Queries;
         q[SchemeVisitsController.AssessorSql] = a => FakeSql.Arg(a, "UserId") is Me or Other ? [new { UserId = FakeSql.Arg(a, "UserId"), RoleId = 3, IsActive = true }] : [];
         q[SchemeApplications.ByIdWithOnsiteSql] = a => FakeSql.Arg(a, "Id") == Id.ToString() ? [Row()] : [];
-        q[SchemeVisitsController.SchemesSql] = _ => [new { SchemeCode = "FA_ONSITE", SchemeJson = SchemeRules.Serialize(Definition()) }];
+        q[SchemeVisitsController.SchemesSql] = _ => [new { SchemeCode = "FA_ONSITE", SchemeJson = SchemeRules.Serialize(_invoiceOnsite ? WithInvoiceOnsite(Definition()) : Definition()) }];
         q[SchemeVisitsController.UnitSql] = _ => [new { EnterpriseName = "Acme Forgings", RegisteredOn = new DateTime(2026, 1, 5, 20, 0, 0), PAddress = "Plot 7, MIDC", PCity = "Pune", PDistrictName = "Pune", PStateName = "Maharashtra", PPin = "411001" }];
         q[SchemeVisitsController.PhotosSql] = _ => _photos;
         q[SchemeVisitsController.VerifierSql] = _ => [new { OnsiteVerifier = _verifier }];
@@ -48,6 +51,11 @@ public sealed class SchemeVisitsTests : IDisposable
     }
 
     public void Dispose() => _host.Dispose();
+
+    private static SchemeDefinition WithInvoiceOnsite(SchemeDefinition d) => d with
+    {
+        Form = d.Form with { Sections = d.Form.Sections.Select(s => s with { Fields = s.Fields.Select(f => f.Key == "invoice" ? f with { CheckStage = SchemeRules.StageBoth } : f).ToList() }).ToList() },
+    };
 
     private static SchemeDefinition Definition() => new()
     {
@@ -94,7 +102,7 @@ public sealed class SchemeVisitsTests : IDisposable
     {
         Id, ZedId = Zed, SchemeCode = "FA_ONSITE", SchemeLevel = "Silver", SchemeStatus = _status, VerificationStatus = SchemeApplications.VerificationStatus(_status),
         FormAnswers = Answers(), FormChecks = _checks, ClaimAmount = 80000m, SharePercent = 75m, MaxAmount = 50000m, EligibleAmount = "50000.00",
-        CorrectionRound = 1, OnsiteAgencyId = "ZEDAG0901", OnsiteAssessorId = _assessor, RepresentativeName = _repName, RepresentativeMobile = _repMobile,
+        CorrectionRound = 1, OnsiteAgencyId = "ZEDAG0901", OnsiteAssessorId = _assessor, RepresentativeName = _repName, RepresentativeMobile = _repMobile, DocumentRule = _rule,
         VisitStartedOn = _status == SchemeApplications.OnsiteVisit ? new DateTime(2026, 11, 20, 11, 0, 0) : (DateTime?)null,
     };
 
@@ -346,6 +354,43 @@ public sealed class SchemeVisitsTests : IDisposable
         Assert.Equal("Yes", checks["onsite:certs/0/body"].Status);
         Assert.Equal("No", checks["onsite:certs/1/cost"].Status);
         Assert.Equal(Me, checks["onsite:certs/1/cost"].By);
+    }
+
+    /// <summary>2026-12-30 (rule 50, as on the desktop): a document checked at the visit is marked only once the assessor opened it.</summary>
+    [Fact]
+    public async Task A_document_is_checked_at_the_visit_only_after_it_was_opened()
+    {
+        const string Doc = "20261101101010123abcdef01.pdf";
+        Visiting();
+        _invoiceOnsite = true;
+        var folder = Path.Combine(_host.StorageRoot, "Photos", Zed, "Schemes");
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, Doc), "%PDF-1.4 test");
+        var save = new { saId = Me, applicationId = Id, checks = new[] { new { path = "certs/0/invoice", status = "Yes", remarks = "" } } };
+        JsonElement Answer(JsonElement e) => e.GetProperty("visit").GetProperty("sections")[0].GetProperty("items")[0].GetProperty("answers").EnumerateArray().Single(a => a.GetProperty("field").GetString() == "invoice");
+
+        // A claim sent before the rule: as before.
+        Assert.Equal("1", (await Call("Save", save)).GetProperty("status").GetString());
+        Assert.False(Answer(await Call("Detail", new { saId = Me, applicationId = Id })).GetProperty("openFirst").GetBoolean());
+
+        _rule = ClaimDocumentRule.For(Definition().Form);
+        _host.Sql.Procs[SchemeApplications.OpenedSql] = args =>
+        {
+            _rule = JsonSerializer.Serialize(new ClaimDocumentRule { Opened = [JsonSerializer.Deserialize<DocumentOpened>(FakeSql.Arg(args, "Entry")!, SchemeRules.Json)!] }, SchemeRules.Json);
+            return FakeSql.Sets();
+        };
+        AssertFail(await Call("Save", save), SchemeVisitsController.OpenFirst);
+        // What is not a document needs no opening.
+        Assert.Equal("1", (await Call("Save", new { saId = Me, applicationId = Id, checks = new[] { new { path = "certs/0/body", status = "Yes", remarks = "" } } })).GetProperty("status").GetString());
+        var a = Answer(await Call("Detail", new { saId = Me, applicationId = Id }));
+        Assert.True(a.GetProperty("openFirst").GetBoolean());
+        Assert.False(a.GetProperty("files")[0].GetProperty("opened").GetBoolean());
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/SchemeVisits/Document?saId={Me}&applicationId={Id}&name={Doc}");
+        request.Headers.Add(AppTokens.Header, await _host.Services.GetRequiredService<AppTokens>().IssueAsync(MobileApps.SiteAssessor, Me, null));
+        (await _host.CreateClient().SendAsync(request)).EnsureSuccessStatusCode();
+        Assert.True(Answer(await Call("Detail", new { saId = Me, applicationId = Id })).GetProperty("files")[0].GetProperty("opened").GetBoolean());
+        Assert.Equal("1", (await Call("Save", save)).GetProperty("status").GetString());
     }
 
     // ------------------------------------------------------------------ submit

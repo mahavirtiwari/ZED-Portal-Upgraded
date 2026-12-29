@@ -845,4 +845,185 @@ public sealed class SchemeVerificationTests : IDisposable
         }
         Assert.Equal(0, Saves);
     }
+
+    // ----- 2026-12-30: old-versus-new rule 50, a document is marked only once its assessor opened it -----
+
+    private const string Certificate = "certificate/0/certificate_copy";
+    private const string Invoice = "expenditure/0/invoice_copy";
+    private const string CertificateFile = "20261220101010000aabbcc10.pdf";
+    private const string InvoiceFile = "20261220101010000aabbcc11.pdf";
+    private const string AssessorUrl = "/api/staff/scheme-verification/assessor/900";
+
+    /// <summary>A Financial Assistance claim being verified by DA1; sent after the rule unless <paramref name="earlier"/>.</summary>
+    private void FaClaim(bool earlier = false, string certificateFile = CertificateFile)
+    {
+        At("Verifying", "AGENCY1", "DA1", accepted: true);
+        _app["SchemeCode"] = "FA";
+        _app["FormAnswers"] = FaDocuments(certificateFile);
+        _app["DocumentRule"] = earlier ? null : ClaimDocumentRule.For(SchemeTemplates.FinancialAssistance("FA").Form);
+        // The statement of the opening, as the database does it (OpenedSql; on a real database: SchemeDocumentRuleDbTests).
+        _host.Sql.Procs[SchemeApplications.OpenedSql] = args =>
+        {
+            if (ClaimDocumentRule.Parse(_app["DocumentRule"] as string) is { } rule && _app["FinancialAssessorId"]?.ToString() == FakeSql.Arg(args, "UserId"))
+                _app["DocumentRule"] = JsonSerializer.Serialize(rule with { Opened = [.. rule.Opened, JsonSerializer.Deserialize<DocumentOpened>(FakeSql.Arg(args, "Entry")!, SchemeRules.Json)!] }, SchemeRules.Json);
+            return FakeSql.Sets();
+        };
+        var folder = Path.Combine(_host.StorageRoot, "mobileapi", "Photos", Zed, "Schemes");
+        Directory.CreateDirectory(folder);
+        foreach (var f in new[] { certificateFile, InvoiceFile }) File.WriteAllText(Path.Combine(folder, f), "%PDF-1.4 test");
+    }
+
+    private static string FaDocuments(string certificateFile) => new FormAnswers
+    {
+        Sections = new()
+        {
+            ["certificate"] = [new FormItem { Saved = true, Values = new() { ["certificate_no"] = "C-1", ["certificate_copy"] = $"[\"{certificateFile}\"]" } }],
+            ["expenditure"] = [new FormItem { Saved = true, Values = new() { ["invoice_no"] = "INV-1", ["amount_paid"] = "40000", ["invoice_copy"] = $"[\"{InvoiceFile}\"]" } }],
+        },
+    }.Serialize();
+
+    private static Task<HttpResponseMessage> Mark(HttpClient da, string path, string status = "Yes", string? remarks = null, string? source = null, params string[] screenshots) =>
+        da.PutAsJsonAsync(AssessorUrl + "/checks", new { checks = new[] { new { path, status, remarks, source, screenshots } } });
+
+    private static async Task<HttpResponseMessage> Shot(HttpClient da, string path, byte[] content, string name = "shot.png")
+    {
+        using var form = new MultipartFormDataContent { { new StringContent(path), "path" }, { new ByteArrayContent(content), "file", name } };
+        return await da.PostAsync(AssessorUrl + "/screenshots", form);
+    }
+
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
+
+    private static async Task Refused(HttpResponseMessage r, string message)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains(message, await r.ProblemTitle());
+    }
+
+    [Fact]
+    public async Task A_document_is_marked_only_after_this_assessor_opened_it()
+    {
+        FaClaim();
+        var da = await SignIn("DA1");
+        foreach (var status in new[] { "Yes", "No" })
+            await Refused(await Mark(da, Invoice, status, status == "No" ? "Not legible" : null), SchemeAssessorController.OpenFirst);
+        // An answer that is not a document needs no opening.
+        (await Mark(da, "expenditure/0/amount_paid")).EnsureSuccessStatusCode();
+
+        // The agency opening it is not the assessor opening it.
+        (await (await SignIn("AGENCY1")).GetAsync($"/api/staff/scheme-verification/agency/900/files/{InvoiceFile}")).EnsureSuccessStatusCode();
+        await Refused(await Mark(da, Invoice), SchemeAssessorController.OpenFirst);
+
+        (await da.GetAsync($"{AssessorUrl}/files/{InvoiceFile}")).EnsureSuccessStatusCode();
+        (await da.GetAsync($"{AssessorUrl}/files/{InvoiceFile}")).EnsureSuccessStatusCode();
+        Assert.Equal((InvoiceFile, "DA1"), Assert.Single(ClaimDocumentRule.Parse(_app["DocumentRule"] as string)!.Opened) is var o ? (o.File, o.By) : default);
+        (await Mark(da, Invoice, remarks: "Checked with the seller")).EnsureSuccessStatusCode();
+        Assert.Equal(("Yes", "Checked with the seller"), (Checks[Invoice].Status, Checks[Invoice].Remarks));
+        await Refused(await Mark(da, Certificate, "No", "Not legible"), SchemeAssessorController.OpenFirst);
+
+        // The claim given to another assessor: they open it themselves.
+        _app["FinancialAssessorId"] = "DA2";
+        var other = await SignIn("DA2");
+        await Refused(await Mark(other, Invoice), SchemeAssessorController.OpenFirst);
+        Assert.Equal(HttpStatusCode.NotFound, (await Mark(da, Invoice)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await da.GetAsync($"{AssessorUrl}/files/{InvoiceFile}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_certificate_marked_valid_needs_its_source_and_a_screenshot_which_everyone_who_checks_sees()
+    {
+        FaClaim();
+        var da = await SignIn("DA1");
+        await Refused(await Shot(da, Certificate, Png), SchemeAssessorController.OpenFirst);
+        (await da.GetAsync($"{AssessorUrl}/files/{CertificateFile}")).EnsureSuccessStatusCode();
+        (await da.GetAsync($"{AssessorUrl}/files/{InvoiceFile}")).EnsureSuccessStatusCode();
+
+        await Refused(await Mark(da, Certificate), "enter the source of validation");
+        await Refused(await Mark(da, Certificate, source: "https://www.bis.gov.in/check?no=C-1"), "upload a screenshot");
+        await Refused(await Mark(da, Certificate, source: new string('x', 201), screenshots: "a"), "at most 200");
+        // A name that no upload gave, and a document of the unit's.
+        await Refused(await Mark(da, Certificate, source: "BIS site", screenshots: CertificateFile), "screenshot was not found");
+        await Refused(await Mark(da, Certificate, source: "BIS site", screenshots: "../../x.pdf"), "screenshot was not found");
+        // Only a certificate, a PDF / JPG / PNG, under 2 MB.
+        await Refused(await Shot(da, Invoice, Png), "to the certificate only");
+        await Refused(await Shot(da, Certificate, "MZ not a picture"u8.ToArray()), SchemeAssessorController.BadScreenshot);
+        await Refused(await Shot(da, Certificate, [.. Png, .. new byte[2 * 1024 * 1024]]), SchemeAssessorController.BadScreenshot);
+
+        // Not valid asks neither; nor does another document marked valid.
+        (await Mark(da, Certificate, "No", "Not legible")).EnsureSuccessStatusCode();
+        (await Mark(da, Invoice)).EnsureSuccessStatusCode();
+
+        var name = (await (await Shot(da, Certificate, Png)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("name").GetString()!;
+        Assert.True(File.Exists(Path.Combine(_host.StorageRoot, "Uploads", "SchemeValidation", "900", name)));
+        // Not named by a saved check yet: not served.
+        Assert.Equal(HttpStatusCode.NotFound, (await da.GetAsync($"{AssessorUrl}/screenshots/{name}")).StatusCode);
+        (await Mark(da, Certificate, source: " https://www.bis.gov.in/check?no=C-1 ", screenshots: name)).EnsureSuccessStatusCode();
+        Assert.Equal(("Yes", "https://www.bis.gov.in/check?no=C-1"), (Checks[Certificate].Status, Checks[Certificate].Source));
+
+        foreach (var (user, url) in new[] { ("DA1", AssessorUrl), ("AGENCY1", "/api/staff/scheme-verification/agency/900"), ("MADMIN", "/api/staff/scheme-applications/900") })
+        {
+            var c = await SignIn(user);
+            var d = await c.GetFromJsonAsync<JsonElement>(url);
+            var f = d.GetProperty("sections").EnumerateArray().SelectMany(s => s.GetProperty("items").EnumerateArray()).SelectMany(i => i.GetProperty("fields").EnumerateArray())
+                .Single(x => x.GetProperty("key").GetString() == "certificate_copy");
+            Assert.True(f.GetProperty("openFirst").GetBoolean() && f.GetProperty("isCertificate").GetBoolean());
+            Assert.Equal(JsonValueKind.String, f.GetProperty("files")[0].GetProperty("openedOn").ValueKind);
+            var check = f.GetProperty("check");
+            Assert.Equal("https://www.bis.gov.in/check?no=C-1", check.GetProperty("source").GetString());
+            var shot = Assert.Single(check.GetProperty("screenshots").EnumerateArray()).GetProperty("url").GetString()!;
+            Assert.Equal($"{url}/screenshots/{name}", shot);
+            Assert.Equal("image/png", (await c.GetAsync(shot)).Content.Headers.ContentType?.MediaType);
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await (await SignIn("AGENCY2")).GetAsync($"/api/staff/scheme-verification/agency/900/screenshots/{name}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await (await SignIn("DA2")).GetAsync($"{AssessorUrl}/screenshots/{name}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await (await _host.CreateBrowserAsync()).GetAsync($"{AssessorUrl}/screenshots/{name}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_document_replaced_in_a_correction_round_is_opened_again()
+    {
+        FaClaim();
+        var da = await SignIn("DA1");
+        (await da.GetAsync($"{AssessorUrl}/files/{CertificateFile}")).EnsureSuccessStatusCode();
+        (await Mark(da, Certificate, "No", "Not legible")).EnsureSuccessStatusCode();
+        (await da.PostAsJsonAsync(AssessorUrl + "/decision", new { decision = "correction" })).EnsureSuccessStatusCode();
+        Assert.Equal("Correction", Status);
+
+        // The unit's answer (CorrectionSql): the new file, back to the assessor; the rule and what was opened stay.
+        const string replaced = "20261225101010000aabbcc12.pdf";
+        var rule = _app["DocumentRule"];
+        FaClaim(certificateFile: replaced);
+        _app["DocumentRule"] = rule;
+        var d = await da.GetFromJsonAsync<JsonElement>(AssessorUrl);
+        Assert.Contains("\"check\":{\"status\":\"No\"", d.GetRawText());
+        await Refused(await Mark(da, Certificate, "No", "Still not legible"), SchemeAssessorController.OpenFirst);
+        (await da.GetAsync($"{AssessorUrl}/files/{replaced}")).EnsureSuccessStatusCode();
+        (await Mark(da, Certificate, "No", "Still not legible")).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task A_claim_sent_before_the_rule_is_checked_as_before()
+    {
+        FaClaim(earlier: true);
+        var da = await SignIn("DA1");
+        (await Mark(da, Certificate)).EnsureSuccessStatusCode();
+        (await Mark(da, Invoice, "No", "Not legible")).EnsureSuccessStatusCode();
+        Assert.Null(Checks[Certificate].Source);
+        await Refused(await Shot(da, Certificate, Png), "to the certificate only");
+        (await da.GetAsync($"{AssessorUrl}/files/{InvoiceFile}")).EnsureSuccessStatusCode();
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == SchemeApplications.OpenedSql);
+        var d = (await da.GetFromJsonAsync<JsonElement>(AssessorUrl)).GetRawText();
+        Assert.DoesNotContain("\"openFirst\":true", d);
+        Assert.DoesNotContain("\"isCertificate\":true", d);
+    }
+
+    /// <summary>The Admin marks another document as the certificate later: a claim already sent keeps the fields it was sent with.</summary>
+    [Fact]
+    public void The_certificate_fields_are_those_of_the_day_the_claim_was_sent()
+    {
+        var rule = ClaimDocumentRule.Parse(ClaimDocumentRule.For(SchemeTemplates.FinancialAssistance("FA").Form))!;
+        Assert.Equal(["certificate/certificate_copy"], rule.Certificates);
+        Assert.False(rule.IsCertificate("expenditure", "invoice_copy"));
+        Assert.Empty(ClaimDocumentRule.Parse(ClaimDocumentRule.For(SchemeTemplates.TechnologyUpgradation().Form))!.Certificates);
+        Assert.Null(ClaimDocumentRule.Parse(null));
+    }
 }

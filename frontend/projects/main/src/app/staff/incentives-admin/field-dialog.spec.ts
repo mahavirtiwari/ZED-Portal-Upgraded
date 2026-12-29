@@ -122,3 +122,29 @@ describe('FieldDialogComponent: upload limit', () => {
     expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ maxFileMb: 2 }));
   });
 });
+
+/** 2026-12-30 (old-versus-new rule 50): the Admin says which document is the certificate. */
+describe('FieldDialogComponent: the certificate', () => {
+  async function render(f: FormField) {
+    const fixture = TestBed.createComponent(FieldDialogComponent);
+    fixture.componentRef.setInput('field', f);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  }
+  const base = { key: 'copy', label: 'Copy of Certificate', required: true, assessorChecks: true, options: [], isClaim: false };
+
+  it('offers the tick for a document only, and saves it', async () => {
+    expect((await render({ ...base, type: 'text' })).nativeElement.querySelector('#fd-certificate')).toBeNull();
+    const fixture = await render({ ...base, type: 'document' });
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('#fd-certificate') as HTMLInputElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+    (el.querySelector('#fd-ok') as HTMLButtonElement).click();
+    expect(saved).toHaveBeenCalledWith(expect.objectContaining({ key: 'copy', isCertificate: true }));
+  });
+});

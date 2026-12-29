@@ -29,8 +29,9 @@ public static class SchemeTemplates
     /// The templates' version. A built-in scheme stored with a lower <see cref="SchemeDefinition.TemplateVersion"/> is brought up
     /// to date by <see cref="Upgrade"/> (2: legacy categories, 3 files per document, unique invoice number, amounts from 0.01,
     /// the scheme's own texts; 3: whole-number marks; 4: the FA invoice number is refused only with the same certificate number;
-    /// 5: the FA certificate and invoice dates start on the day of the unit's registration in ZED; 6: Technology Upgradation, every
-    /// checked field, the bank account and the cancelled cheque are checked at desktop and at the visit).
+    /// 5: the FA certificate and invoice dates start on the day of the unit's registration in ZED; 6: the FA "Copy of Certificate" is marked
+    /// as the certificate, and Technology Upgradation: every checked field, the bank account and the cancelled cheque are checked at desktop
+    /// and at the visit).
     /// </summary>
     public const int Version = 6;
 
@@ -82,7 +83,7 @@ public static class SchemeTemplates
                         new() { Key = "issued_on", Label = "Date of Issue", Type = "date", DateMin = SchemeRules.FromRegistration, DateMax = "today", AssessorChecks = true },
                         new() { Key = "validity", Label = "Validity (years)", Type = "number", Min = 1, Max = 100, WholeNumber = true },
                         new() { Key = "other_info", Label = "Any other information", Type = "longtext", MaxLength = 2000, Required = false },
-                        Doc("certificate_copy", "Copy of Certificate", true),
+                        Doc("certificate_copy", "Copy of Certificate", true) with { IsCertificate = true },
                     ],
                 },
                 new()
@@ -193,6 +194,7 @@ public static class SchemeTemplates
     /// An earliest date "On or after the certification" set by the Admin stays (it is always later). The disclaimer's old sentence on
     /// the certificate's date is replaced where it still stands word for word; a text the Admin changed there stays.
     /// </para>
+    /// <para>Version 6 (2026-12-30, the user's rule 50): the certificate mark of the FA "Copy of Certificate".</para>
     /// </summary>
     public static SchemeDefinition Upgrade(SchemeDefinition stored)
     {
@@ -204,7 +206,7 @@ public static class SchemeTemplates
             if (ts is null) return s;
             return s with
             {
-                Fields = s.Fields.Select(f => ts.Fields.FirstOrDefault(x => x.Key == f.Key && x.Type == f.Type) is { } tf ? Dated(Pair(early ? Fix(f, tf) : f, tf), tf) : f).ToList(),
+                Fields = s.Fields.Select(f => ts.Fields.FirstOrDefault(x => x.Key == f.Key && x.Type == f.Type) is { } tf ? Certified(Dated(Pair(early ? Fix(f, tf) : f, tf), tf), tf) : f).ToList(),
             };
         }).ToList();
         var disclaimer = stored.Disclaimer?.Replace(FaDateSentenceV4, FaDateSentence, StringComparison.Ordinal);
@@ -233,8 +235,10 @@ public static class SchemeTemplates
         FormField Pair(FormField f, FormField t) =>
             stored.TemplateVersion >= 4 || t.UniqueWith is null || f.UniqueWith is not null ? f : f with { UniqueWith = t.UniqueWith };
 
-        static FormField Dated(FormField f, FormField t) =>
-            SchemeRules.IsFromRegistration(t) && f.DateMin != "certified" ? f with { DateMin = t.DateMin } : f;
+        static FormField Certified(FormField f, FormField t) => t.IsCertificate ? f with { IsCertificate = true } : f;
+
+        FormField Dated(FormField f, FormField t) =>
+            stored.TemplateVersion < 5 && SchemeRules.IsFromRegistration(t) && f.DateMin != "certified" ? f with { DateMin = t.DateMin } : f;
 
         static FormField Fix(FormField f, FormField t) => f with
         {
