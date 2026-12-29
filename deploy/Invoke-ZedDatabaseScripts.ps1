@@ -635,6 +635,8 @@ $Migrations = @(
     @{ File = '0304_nc_full_last_day.sql'; Dbs = @($Main, $Surv); Markers = @('FN:dbo.FN_V4_NC_CLOSES', 'DEF:dbo.SP_ASSESSMENT_DA_FINAL_SUBMIT:V4 0304', 'DEF:dbo.SP_ASSESSMENT_RA_FINAL_SUBMIT:V4 0304') }
     # 0305 (2026-12-29, the user on rule 31): lower certificates still active or suspended under a higher one are UPGRADED now, not at their last day.
     @{ File = '0305_upgraded_certificates_now.sql'; Dbs = @($Main); Markers = @('EP:dbo.MsmeCertifications:V4_0305_UpgradedNow') }
+    # 0310 (2026-12-30, the user): the least hours an onsite visit takes, per level (a shorter visit is marked).
+    @{ File = '0310_least_site_hours.sql'; Dbs = @($Main, $Surv); Markers = @('COL:dbo.SectionTypes.LeastSiteHours', 'COL:dbo.SectionTypes.SurveillanceLeastSiteHours') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

@@ -285,7 +285,7 @@
                   }
                 </div>
                 <!-- 2026-12-03 (the owner: "Make it in one line"): when and where, on one line under the photo. -->
-                <zed-photo-meta class="zm-meta" [taken]="m.meeting?.photos?.[0]?.createdDate" [lat]="m.meeting?.latitude" [lng]="m.meeting?.longitude" [showNone]="!!m.meeting?.photos?.length" [unit]="unitPoint()" />
+                <zed-photo-meta class="zm-meta" [taken]="m.meeting?.photos?.[0]?.takenAt || m.meeting?.photos?.[0]?.createdDate" [received]="m.meeting?.photos?.[0]?.takenAt ? m.meeting?.photos?.[0]?.createdDate : null" [always]="true" [lat]="m.meeting?.latitude" [lng]="m.meeting?.longitude" [showNone]="!!m.meeting?.photos?.length" [unit]="sitePoint()" />
               </section>
             </div>
             @if (m.id === 7 && d.surveillance?.recordingLinks?.length) {
@@ -575,7 +575,7 @@
         <div class="tab-pane fade show active" role="tabpanel">
           @if (d.siteTourSections?.length) {
             <!-- 2026-11-30 (the owner, option A): an onsite assessment's site tour, one card per Admin section in order. -->
-            <zed-site-tour-cards [groups]="d.siteTourSections!" [photos]="d.siteTour" [unit]="unitPoint()" (open)="openImage($event)" />
+            <zed-site-tour-cards [groups]="d.siteTourSections!" [photos]="d.siteTour" [unit]="sitePoint()" (open)="openImage($event)" />
           } @else {
           <div class="photo-grid tour">
             @for (pp of d.siteTour; track $index) {
@@ -583,7 +583,7 @@
                 <div class="evidence-img">
                   <button type="button" class="btn btn-link p-0" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="'Site tour' | t: 'staff.saDetails.tour.photo.alt'" /></button>
                   <p class="sub-heading"><zed-photo-name [name]="pp.name" /></p>
-                  <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" />
+                  <zed-photo-meta [taken]="pp.takenAt || pp.createdDate" [received]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" [unit]="sitePoint()" />
                 </div>
               }
             }
@@ -767,7 +767,7 @@
                                       <div class="zp-photo">
                                         @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="'Evidence photo' | t: 'staff.saDetails.params.photo.alt'" /></button> }
                                         <zed-photo-name [name]="pp.name" />
-                                        <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" />
+                                        <zed-photo-meta [taken]="pp.takenAt || pp.createdDate" [received]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" [unit]="sitePoint()" />
                                       </div>
                                     }
                                   </div>
@@ -1157,7 +1157,7 @@
       @if (tab() === 13) {
         <div class="tab-pane fade show active" role="tabpanel">
           <!-- 2026-12-11 (the user, approved design "Attendance v2"): the shared attendance board (summary, per-assessor cards, days, pairs, selfie mismatches). -->
-          <zed-attendance-board [people]="d.consultants" [rows]="d.attendance" [unit]="unitPoint()" (image)="openImage($event)" />
+          <zed-attendance-board [people]="d.consultants" [rows]="d.attendance" [unit]="sitePoint()" (image)="openImage($event)" />
         </div>
       }
     </div>

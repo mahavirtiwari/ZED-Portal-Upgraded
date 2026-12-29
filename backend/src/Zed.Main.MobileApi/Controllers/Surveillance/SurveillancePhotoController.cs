@@ -31,6 +31,7 @@ namespace Zed.Main.MobileApi.Controllers;
 /// </summary>
 [PortalSystems(PortalSystem.Surveillance)]
 [Route("Msme/SubmitSurveillancePhoto")]
+[PictureClock]
 public sealed class SurveillancePhotoController(ISqlExecutor db, MobileStorage storage, AppTokens tokens, ILogger<SurveillancePhotoController> log)
     : LegacyMobileController
 {

@@ -362,8 +362,12 @@ public sealed class MilestoneReviewController(
             attendance,
             attendanceConsultants,
             // The overview's locations: the consultants' per milestone (set 9) and the unit's ZED certification (set 22).
-            Pick(da[9], ["SaLatitude", "SaLongitude"]),
-            da[22].FirstOrDefault() is { } zedLocation ? Pick(zedLocation, ["ZedSaLatitude", "ZedSaLongitude"]) : null,
+            // 2026-12-30 (the user): the consultant's site exterior picture is the milestone's place, and the unit's own the unit's.
+            da[9].Select(l => sa[0].FirstOrDefault(p => SameText(p, "NcCount", l, "NcCount") && p.Text("name").Contains("Exterior", StringComparison.OrdinalIgnoreCase)
+                    && UnitLocation.Coordinate(p.Text("Latitude")) && UnitLocation.Coordinate(p.Text("Longitude"))) is { } exterior
+                ? new Dictionary<string, object?> { ["SaLatitude"] = Str(exterior, "Latitude"), ["SaLongitude"] = Str(exterior, "Longitude") }
+                : Pick(l, ["SaLatitude", "SaLongitude"])).ToList(),
+            da[22].FirstOrDefault() is { } zedLocation ? Pick(zedLocation, ["ZedLatitude", "ZedLongitude", "ZedSaLatitude", "ZedSaLongitude"]) : null,
             permissions)
         {
             Checkpoints = checkpoints,

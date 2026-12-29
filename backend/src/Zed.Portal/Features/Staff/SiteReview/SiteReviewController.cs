@@ -119,6 +119,8 @@ public sealed class SiteReviewController(
         public string? Longitude { get; init; }
         /// <summary>2026-12-15 (the user: a PDF uploaded from the app did not open): the file is a PDF (SaPhotos.PhotoExtension), shown as a link.</summary>
         public bool Pdf { get; init; }
+        /// <summary>2026-12-30: when the phone says the picture was taken; <see cref="CreatedDate"/> is when it was received.</summary>
+        public string? TakenAt { get; init; }
     }
 
     public sealed record Meeting(long? Id, string? Comments, IReadOnlyList<Photo> Photos, IReadOnlyList<Dictionary<string, object?>> Participants)
@@ -199,6 +201,9 @@ public sealed class SiteReviewController(
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public IReadOnlyList<SiteTourSections.Group>? SiteTourSections { get; init; }
+
+        /// <summary>2026-12-30: the hours on site between the opening and the closing meeting (<see cref="SiteVisit"/>); null until both are held.</summary>
+        public SiteVisit? Visit { get; init; }
 
         /// <summary>
         /// 2026-12-15 (the user: after the last round an open NC goes to partial rejection): the level's NC rounds as the Admin set
@@ -463,7 +468,8 @@ public sealed class SiteReviewController(
             : Pick(da[24], ["ConsultantId", "AssessorType"]);
         // 2026-12-04: the Admin and the Master Admin also see the selfies' face check and the registered photos.
         var faces = Staff.Users.FacePhotos.Reviews(user.RoleId);
-        var (attendance, attendanceAssessors) = SiteAttendance.Build(await SiteAttendance.ReadAsync(db, zedId, level, log, ct), allotted, zedId, level,
+        var punches = await SiteAttendance.ReadAsync(db, zedId, level, log, ct);
+        var (attendance, attendanceAssessors) = SiteAttendance.Build(punches, allotted, zedId, level,
             surveillance ? "surveillancemobileapi" : "mobileapi", faces);
         if (faces) await Staff.Users.FacePhotos.AttachAsync(db, attendanceAssessors, log, ct);
 
@@ -486,15 +492,22 @@ public sealed class SiteReviewController(
                 siteTour.Where(p => p.Id is not null).Select(p => (p.Id!.Value, p.Name)))
             : null;
 
+        List<Photo> siteExterior = [.. Photos(sa[0], zedId, level), .. await AppSitePhotosAsync(zedId, level, moved, ct)];
+        // 2026-12-30 (the user): the hours on site of an onsite visit, marked when below the level's least hours.
+        var visit = string.Equals(main.Text("ModeOfAssessment").Trim(), "Remote Assessment", StringComparison.OrdinalIgnoreCase) ? null
+            : SiteVisit.Of(MeetingTimes(sa[5], sa[1]), MeetingTimes(sa[8], sa[3]),
+                sa[0].Concat(sa[6]).Concat(evidencePhotos).Select(SiteVisit.When).Concat(punches.Select(p => SiteVisit.When(p.Stamp, p.CreatedDate))).OfType<DateTime>(),
+                await CertLevels.LevelSiteHours.OfAsync(db, host.System, level, log, ct));
+
         return new SaDetailsResponse(
             // A Dashboard Admin set to hide names reads as the old QC login (the page hides the names and the original).
             zedId, level, qc ? nameof(UserRole.QC) : user.RoleName, msme,
             // Surveillance onsite (meeting link) rows: SurLatitude/SurLongitude of the first site tour photo.
-            Locations(da[9], ["Latitude", "Longitude", "SaLatitude", "SaLongitude", "SurLatitude", "SurLongitude"], sa[1], sa[5]),
+            Locations(da, ["Latitude", "Longitude", "SaLatitude", "SaLongitude", "SurLatitude", "SurLongitude"], sa[1], sa[5], siteExterior),
             daPhotos.Where(p => p.Type == "Selfie").Select(p => p.Photo).ToList(),
             daPhotos.Where(p => p.Type == "SiteExteriorPhotos").Select(p => p.Photo).ToList(),
             saSelfies,
-            [.. Photos(sa[0], zedId, level), .. await AppSitePhotosAsync(zedId, level, moved, ct)],
+            siteExterior,
             products,
             Pick(da[2], RawMaterialFields),
             sections,
@@ -514,6 +527,7 @@ public sealed class SiteReviewController(
             surveillance ? SurveillanceOf(main, sa, qc, numbers) : null)
         {
             SiteTourSections = siteTourGroups,
+            Visit = visit,
             Checkpoints = checkpoints,
             EsgCheckList = EsgOf(da, level, surveillance),
             SentBack = await SentBackNote.ReadAsync(db, log, zedId, level, ct),
@@ -664,7 +678,7 @@ public sealed class SiteReviewController(
             Photos(sa[6], zedId, level),
             MeetingOf(sa[1], sa[2], sa[5], zedId, level),
             MeetingOf(sa[3], sa[4], sa[8], zedId, level),
-            Locations(da[9], ["Latitude", "Longitude", "SaLatitude", "SaLongitude"], sa[1], sa[5]));
+            Locations(da, ["Latitude", "Longitude", "SaLatitude", "SaLongitude"], sa[1], sa[5], Photos(sa[0], zedId, level)));
     }
 
     /// <summary>Main's questionnaire read from the surveillance database (no main connection configured).</summary>
@@ -749,6 +763,13 @@ public sealed class SiteReviewController(
                 HeldOn = Str(m, "CreatedDate"), Latitude = Coordinate(m, "Latitude"), Longitude = Coordinate(m, "Longitude"),
             };
 
+    /// <summary>When a meeting's pictures were taken; without a picture, when the meeting was saved.</summary>
+    private static List<DateTime> MeetingTimes(IEnumerable<IDictionary<string, object?>> photos, IReadOnlyList<IDictionary<string, object?>> meeting)
+    {
+        var times = photos.Select(SiteVisit.When).OfType<DateTime>().ToList();
+        return times.Count > 0 ? times : meeting.Take(1).Select(m => SiteVisit.Time(m, "CreatedDate")).OfType<DateTime>().ToList();
+    }
+
     /// <summary>A latitude / longitude text, or null when blank or not a number (the apps sent "0" or "" without a fix).</summary>
     private static string? Coordinate(IDictionary<string, object?> row, string column) => Coordinate(row.Text(column));
 
@@ -761,11 +782,28 @@ public sealed class SiteReviewController(
     /// and files them with the opening meeting, so 2026-12-03 the site location falls back to the opening meeting's own geo-tag
     /// (Meetings.Latitude/Longitude), then to the first geo-tagged opening meeting photo.
     /// </summary>
-    internal static Dictionary<string, object?>? Locations(IReadOnlyList<IDictionary<string, object?>> latLongs, string[] fields,
-        IReadOnlyList<IDictionary<string, object?>> openMeeting, IEnumerable<IDictionary<string, object?>> openMeetingPhotos)
+    /// <remarks>
+    /// 2026-12-30 (the user: the site exterior picture "will be the default location for checking all the pictures"): the unit's is
+    /// its Site Exterior photo on surveillance too (<see cref="UnitLocation"/>), and the site assessment's is the assessor's own
+    /// site exterior picture before the opening meeting's place.
+    /// </remarks>
+    internal static Dictionary<string, object?>? Locations(ResultSets da, string[] fields,
+        IReadOnlyList<IDictionary<string, object?>> openMeeting, IEnumerable<IDictionary<string, object?>> openMeetingPhotos, IEnumerable<Photo> siteExterior)
     {
-        var location = latLongs.FirstOrDefault() is { } ll ? Pick(ll, fields) : null;
+        var location = da[9].FirstOrDefault() is { } ll ? Pick(ll, fields) : null;
+        if (UnitLocation.Of(da) is { } unit)
+        {
+            location ??= [];
+            foreach (var (k, v) in unit) location[k] = v;
+        }
         if (location is not null && Coordinate(location, "SaLatitude") is not null && Coordinate(location, "SaLongitude") is not null) return location;
+        if (siteExterior.FirstOrDefault(p => p.Latitude is not null && p.Longitude is not null && p.Name?.Contains("Interior", StringComparison.OrdinalIgnoreCase) != true) is { } exterior)
+        {
+            location ??= [];
+            location["SaLatitude"] = exterior.Latitude;
+            location["SaLongitude"] = exterior.Longitude;
+            return location;
+        }
         var tagged = openMeeting.Take(1).Concat(openMeetingPhotos)
             .FirstOrDefault(r => Coordinate(r, "Latitude") is not null && Coordinate(r, "Longitude") is not null);
         if (tagged is null) return location;
@@ -781,7 +819,7 @@ public sealed class SiteReviewController(
     /// app's "Site Exterior Photo", so the site column of Basic information said "Not asked".
     /// </summary>
     internal const string AppSitePhotosSql =
-        "SELECT Id, Name, PhotoFileName, CreatedDate, IsVerified, AssessorRemarks, Latitude, Longitude FROM dbo.SaPhotos " +
+        "SELECT Id, Name, PhotoFileName, CreatedDate, IsVerified, AssessorRemarks, Latitude, Longitude, [TimeStamp] FROM dbo.SaPhotos " +
         "WHERE ZedId = @ZedId AND Certification = @Certification AND ISNULL(NcCount, 0) = 0 AND Name LIKE 'Site Exterior Photo [0-9]%' ORDER BY Name, Id;";
 
     internal sealed class AppSitePhotoRow
@@ -794,6 +832,7 @@ public sealed class SiteReviewController(
         public string? AssessorRemarks { get; init; }
         public string? Latitude { get; init; }
         public string? Longitude { get; init; }
+        public string? TimeStamp { get; init; }
     }
 
     private async Task<IReadOnlyList<Photo>> AppSitePhotosAsync(string zedId, string level, bool moved, CancellationToken ct)
@@ -805,7 +844,7 @@ public sealed class SiteReviewController(
                 SiteReviewFiles.Url(zedId, level, $"mobileapi/{(moved ? "SaCertifiedPhotos" : "SaPhotos")}/{zedId}/{level}/{r.PhotoFileName!.Trim()}.jpg"),
                 Display(r.CreatedDate)?.ToString(), r.IsVerified, r.AssessorRemarks)
             {
-                Latitude = Coordinate(r.Latitude), Longitude = Coordinate(r.Longitude),
+                Latitude = Coordinate(r.Latitude), Longitude = Coordinate(r.Longitude), TakenAt = string.IsNullOrWhiteSpace(r.TimeStamp) ? null : r.TimeStamp.Trim(),
             }).ToList();
         }
         catch (System.Data.Common.DbException ex)
@@ -840,6 +879,7 @@ public sealed class SiteReviewController(
             Str(r, "CreatedDate"), Str(r, "IsVerified"), Str(r, "AssessorRemarks"))
         {
             Latitude = Coordinate(r, "Latitude"), Longitude = Coordinate(r, "Longitude"),
+            TakenAt = r.Text("TimeStamp").Trim() is { Length: > 0 } taken ? taken : null,
             Pdf = string.Equals(r.Text("PhotoExtension").Trim().TrimStart('.'), "pdf", StringComparison.OrdinalIgnoreCase)
                 || (r.Text("src") is { Length: > 0 } src ? src : r.Text("Photo")).Trim().EndsWith(".pdf", StringComparison.OrdinalIgnoreCase),
         }).ToList();

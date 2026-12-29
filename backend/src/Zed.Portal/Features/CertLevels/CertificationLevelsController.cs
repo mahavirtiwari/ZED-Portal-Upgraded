@@ -45,6 +45,9 @@ public sealed partial class CertificationLevelsController(
         /// <summary>2026-11-18: the man-days of the level's site assessment and surveillance visit (<see cref="LevelManDays"/>; null = not set).</summary>
         public int? ManDays { get; init; }
         public int? SurveillanceManDays { get; init; }
+        /// <summary>2026-12-30: the least hours on site of the level's visits (<see cref="LevelSiteHours"/>; null = no mark).</summary>
+        public decimal? LeastSiteHours { get; init; }
+        public decimal? SurveillanceLeastSiteHours { get; init; }
         /// <summary>2026-12-03: the units that may apply, Manufacturing or Services (<see cref="LevelOpenTo"/>; null = both).</summary>
         public string? OpenTo { get; init; }
     }
@@ -109,6 +112,7 @@ public sealed partial class CertificationLevelsController(
         var ncRules = await LevelNcRules.StoredAsync(db, log, ct);
         var rejectDays = host.System == PortalSystem.Main ? await Staff.Monitoring.PartialRejection.StoredDaysAsync(db, log, ct) : [];
         var manDays = await LevelManDays.StoredAsync(db, log, ct);
+        var siteHours = await LevelSiteHours.StoredAsync(db, log, ct);
         var openTo = await LevelOpenTo.StoredAsync(db, log, ct, host.System != PortalSystem.Main);
         var items = new List<LevelItem>();
         foreach (var l in levels)
@@ -127,6 +131,7 @@ public sealed partial class CertificationLevelsController(
                 NcRounds = LevelNcRules.RoundsOf(nc?.NcRounds), NcDays = LevelNcRules.DaysOf(nc?.NcDays, flow),
                 PartialRejectDays = Staff.Monitoring.PartialRejection.DaysOf(rejectDays.GetValueOrDefault(l.Code)),
                 ManDays = manDays.GetValueOrDefault(l.Code)?.ManDays, SurveillanceManDays = manDays.GetValueOrDefault(l.Code)?.SurveillanceManDays,
+                LeastSiteHours = siteHours.GetValueOrDefault(l.Code)?.LeastSiteHours, SurveillanceLeastSiteHours = siteHours.GetValueOrDefault(l.Code)?.SurveillanceLeastSiteHours,
                 OpenTo = openTo.GetValueOrDefault(l.Code),
             });
         }
@@ -263,7 +268,8 @@ public sealed partial class CertificationLevelsController(
         int? SurveillanceReminderEveryMonths = null, int? SurveillanceSuspendAfterMonths = null, int? SurveillanceWithdrawAfterDays = null,
         bool? SurveillanceAutoApply = null, int? SurveillanceSuspendRounds = null,
         string? AssessmentFlow = null, string? SurveillanceMode = null, int? NcRounds = null, int? NcDays = null,
-        int? ManDays = null, int? SurveillanceManDays = null, string? OpenTo = null, int? PartialRejectDays = null, int? OrderNo = null);
+        int? ManDays = null, int? SurveillanceManDays = null, string? OpenTo = null, int? PartialRejectDays = null, int? OrderNo = null,
+        decimal? LeastSiteHours = null, decimal? SurveillanceLeastSiteHours = null);
 
     /// <summary>
     /// 2026-12-18 (Admin review): the level's place in the order (dbo.SectionTypes.OrderNo: a higher number is a higher level;
@@ -291,7 +297,8 @@ public sealed partial class CertificationLevelsController(
         (req.AssessmentFlow is { } flow && LevelFlows.Flows.Contains(flow) ? req with { AssessmentMode = LevelFlows.AssessmentModeOf(flow) } : req,
          LevelFlows.Problem(req.AssessmentFlow, req.SurveillanceMode, code) ?? LevelNcRules.Problem(req.NcRounds, req.NcDays) ??
          Staff.Monitoring.PartialRejection.Problem(req.PartialRejectDays) ??
-         LevelManDays.Problem(NotSet(req.ManDays), NotSet(req.SurveillanceManDays)));
+         LevelManDays.Problem(NotSet(req.ManDays), NotSet(req.SurveillanceManDays)) ??
+         LevelSiteHours.Problem(NotSet(req.LeastSiteHours), NotSet(req.SurveillanceLeastSiteHours)));
 
     /// <summary>
     /// 2026-11-27 (the owner): each case keeps the flow it started with (CaseFlows, migration 0117), so a level's flow may be changed at
@@ -337,6 +344,7 @@ public sealed partial class CertificationLevelsController(
 
     /// <summary>0 = not set (the page sends 0 to clear a value; null = left out).</summary>
     private static int? NotSet(int? days) => days is 0 ? null : days;
+    private static decimal? NotSet(decimal? hours) => hours is 0 ? null : hours;
 
     /// <summary>
     /// Saves the chosen flow, surveillance mode and NC rounds / days after the level's row (through <paramref name="db"/>: the
@@ -361,6 +369,13 @@ public sealed partial class CertificationLevelsController(
             var manDays = req.ManDays is null ? stored?.ManDays : NotSet(req.ManDays);
             var survManDays = req.SurveillanceManDays is null ? stored?.SurveillanceManDays : NotSet(req.SurveillanceManDays);
             note += await LevelManDays.SaveAsync(db, code, manDays, survManDays, log, ct) ? "" : LevelManDays.NotSaved;
+        }
+        // 2026-12-30: the least hours on site, as the man-days (0 clears one, a value left out keeps the stored one).
+        if (req.LeastSiteHours is not null || req.SurveillanceLeastSiteHours is not null)
+        {
+            var stored = req.LeastSiteHours is null || req.SurveillanceLeastSiteHours is null ? (await LevelSiteHours.StoredAsync(db, log, ct)).GetValueOrDefault(code) : null;
+            note += await LevelSiteHours.SaveAsync(db, code, req.LeastSiteHours is null ? stored?.LeastSiteHours : NotSet(req.LeastSiteHours),
+                req.SurveillanceLeastSiteHours is null ? stored?.SurveillanceLeastSiteHours : NotSet(req.SurveillanceLeastSiteHours), log, ct) ? "" : LevelSiteHours.NotSaved;
         }
         // 2026-12-03: who may apply ("Manufacturing", "Services", or "Both"; left out keeps the stored value). 2026-12-10 (zedv3 server
         // log: "Open to of Bronze not saved" on the Surveillance portal): main's alone (migration 0124); the copy the Admin's page

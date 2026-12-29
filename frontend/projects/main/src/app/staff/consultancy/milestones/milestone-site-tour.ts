@@ -107,7 +107,7 @@ type TourState = 'met' | 'short' | 'none';
             <span class="st-open mst-missing">{{ 'Photo not available' | t: 'staff.milestoneSiteTour.noFile' }}</span>
           }
           <span class="st-tag">{{ 'Photo {n}' | t: 'staff.milestoneSiteTour.photoNo' : { n: i + 1 } }}</span>
-          <zed-photo-geo [taken]="p.takenAt || p.createdDate" [lat]="p.latitude" [lng]="p.longitude" [unit]="unit()" />
+          <zed-photo-geo [taken]="p.takenAt || p.createdDate" [received]="p.createdDate" [lat]="p.latitude" [lng]="p.longitude" [unit]="unit()" />
         </div>
         <div class="st-cap">
           <span class="st-k">{{ 'Consultant remark' | t: 'staff.milestoneSiteTour.remark' }}</span>

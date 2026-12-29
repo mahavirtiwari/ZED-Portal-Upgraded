@@ -30,6 +30,7 @@ namespace Zed.Main.MobileApi.Controllers.Consultancy;
 /// </summary>
 [PortalSystems(PortalSystem.Consultancy)]
 [Route("SA/[action]/{id?}")]
+[PictureClock]
 public sealed partial class ConsultancySAController(
     ISqlExecutor db,
     IConfiguration config,

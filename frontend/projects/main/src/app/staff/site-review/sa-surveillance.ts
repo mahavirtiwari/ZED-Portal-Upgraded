@@ -109,7 +109,9 @@ export class SaSurveillanceTab {
     }
     unit.push({
       label: t('staff.saDetails.surveillance.overview.address.label', 'Unit Address'), value: v(m, 'PlantAddress'), wide: true, key: 'address',
-      map: { coords: coords(ml['SaLatitude'], ml['SaLongitude']), url: mapLink(ml['SaLatitude'], ml['SaLongitude']) },
+      // 2026-12-30 (the user): the unit is where its own site exterior picture was taken; a case without one: the assessor's.
+      map: text(ml, 'Latitude') ? { coords: coords(ml['Latitude'], ml['Longitude']), url: mapLink(ml['Latitude'], ml['Longitude']) }
+        : { coords: coords(ml['SaLatitude'], ml['SaLongitude']), url: mapLink(ml['SaLatitude'], ml['SaLongitude']) },
     });
     const result = unitResult(s);
     const work: CaseCell[] = [

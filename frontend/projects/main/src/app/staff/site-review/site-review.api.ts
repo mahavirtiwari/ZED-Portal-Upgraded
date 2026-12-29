@@ -16,6 +16,8 @@ export interface SaPhoto {
   name: string | null;
   url: string | null;
   createdDate: string | null;
+  /** 2026-12-30: when the phone says it was taken; createdDate is when it was received. */
+  takenAt?: string | null;
   isVerified: string | null;
   assessorRemarks: string | null;
   /** 2026-12-03: where the app took it (null without a fix), shown on one line under the photo. */
@@ -132,6 +134,8 @@ export interface SaDetails {
   siteTour: SaPhoto[];
   /** 2026-11-30: an onsite assessment's site tour sections (Admin → Site Tour Sections, the unit's), with their photos' ids. */
   siteTourSections?: SiteTourGroup[];
+  /** 2026-12-30: an onsite visit's time from the opening to the closing meeting; short: below the level's least hours. */
+  visit?: { minutes: number; days: number; leastHours: number | null; short: boolean } | null;
   openMeeting: SaMeeting | null;
   closeMeeting: SaMeeting | null;
   /** With LoginPhotoUrl / LogoutPhotoUrl. */

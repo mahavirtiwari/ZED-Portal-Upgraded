@@ -50,6 +50,17 @@ public static class SiteAttendance
         row[prefix + "FaceAttempts"] = p?.FaceAttempts;
     }
 
+    /// <summary>
+    /// 2026-12-30 (the user): when the punch was received, as the page's {prefix}Received, when that is more than ten minutes from the
+    /// punch's own time; {prefix}Ahead: the punch shows a later time than it was received, so the phone's time was wrong.
+    /// </summary>
+    internal static void ReceivedFields(Dictionary<string, object?> row, string prefix, DateTime? taken, DateTime? received)
+    {
+        var minutes = taken is { } t && received is { } r ? (t - r).TotalMinutes : 0;
+        row[prefix + "Received"] = Math.Abs(minutes) > 10 ? received!.Value.ToString("dd MMM yyyy, hh:mm tt", CultureInfo.InvariantCulture) : null;
+        row[prefix + "Ahead"] = minutes > 10;
+    }
+
     /// <summary>The app's time stamp ("Nov 15, 2026 9:42 AM", taken on the phone, also when sent later), else when it arrived.</summary>
     internal static DateTime? When(Punch p) =>
         DateTime.TryParseExact(p.Stamp?.Trim(), ["MMM dd, yyyy h:mm tt", "MMM d, yyyy h:mm tt", "MMM dd, yyyy hh:mm tt"], CultureInfo.InvariantCulture,
@@ -118,6 +129,8 @@ public static class SiteAttendance
                         ["LoginPhotoUrl"] = Photo(login.Punch), ["LogoutPhotoUrl"] = Photo(logout.Punch),
                         ["LoginLocation"] = Place(login.Punch), ["LogoutLocation"] = Place(logout.Punch),
                     };
+                    ReceivedFields(row, "Login", login.When, login.Punch?.CreatedDate);
+                    ReceivedFields(row, "Logout", logout.When, logout.Punch?.CreatedDate);
                     if (faces)
                     {
                         FaceFields(row, "Login", login.Punch);

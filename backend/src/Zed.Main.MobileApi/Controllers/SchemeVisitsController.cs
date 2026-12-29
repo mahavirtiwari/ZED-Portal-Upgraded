@@ -33,6 +33,7 @@ namespace Zed.Main.MobileApi.Controllers;
 /// </para>
 /// </summary>
 [PortalSystems(PortalSystem.Main)]
+[PictureClock]
 public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storage, IPortalSettings settings, ILogger<SchemeVisitsController> log)
     : LegacyMobileController
 {

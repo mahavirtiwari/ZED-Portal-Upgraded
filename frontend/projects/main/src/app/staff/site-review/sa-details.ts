@@ -1,6 +1,6 @@
 import { CoPartLine, ownParameter } from '../remote/co-part';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DatesPipe, dateText } from '../date-text';
+import { DatesPipe, dateText, pictureClock } from '../date-text';
 import { FormChecksPanel } from '../assessment/form-checks';
 import { AttendanceBoard, faceMismatchCount } from '../attendance-board';
 import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
@@ -19,7 +19,7 @@ import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ParameterChip, ParameterNav, requirementStatus } from '../../msme/shared/parameter-status';
 import { TextPipe, t } from '../../content/page-text';
 import { SiteTourCards } from '../site-tour-cards';
-import { PhotoMeta, PhotoName } from '../photo-caption';
+import { PhotoMeta, PhotoName, photoCoordinates } from '../photo-caption';
 import { QoButton } from '../quality/qo-button';
 import { QO_ADD_STYLES } from '../quality/qo-add.styles';
 import { FREE_TEXT_STYLES } from '../free-text.styles';
@@ -27,7 +27,7 @@ import { NC_BANNER_STYLES } from '../nc-banner.styles';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget, requirementTargets } from '../quality/quality.api';
-import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink, placeOf, distanceM, distanceText } from '../case-overview/case-overview';
+import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink, placeOf, distanceM, distanceText, hoursText } from '../case-overview/case-overview';
 import { ProductBlock, ProductPartTemplate } from '../case-overview/product-blocks';
 import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicMark, BasicRow, MSME_FORM, SA_COLUMNS, basicRows } from '../case-overview/basic-compare';
 import { BeforeAccept } from '../case-overview/before-accept';
@@ -49,7 +49,7 @@ import { ExemptionProof, exemptionOf } from '../assessment/exemption-proof';
 import { EditLeaseBanner, pageEditGuard } from '../edit-guard';
 import { SentBackNoteComponent } from '../sent-back-note';
 import { EsgChecklists, EsgList } from '../case-overview/esg-checklists';
-import { CpBadge, CpCard, CpEvidence, CpFile, CpStatus, CpStep, CpTone, checkpointFiles, photoEvidence, showsDesktop } from '../assessment/cp-card';
+import { CpBadge, CpCard, CpEvidence, CpFile, CpStatus, CpStep, CpTone, checkpointFiles, photoEvidence, receivedText, showsDesktop } from '../assessment/cp-card';
 import { openFileChecked } from '../assessment/open-file';
 import * as NcCard from '../assessment/nc-card';
 
@@ -194,6 +194,39 @@ export class SaDetailsPage {
     return loc?.['Latitude'] && loc?.['Longitude'] && Number.isFinite(a) && Number.isFinite(b) ? { lat: a, lng: b } : null;
   });
 
+  /**
+   * 2026-12-30 (the user: the assessor's site exterior picture under Site Photos "will be the default location for checking all the
+   * pictures"): the place the assessor's pictures, meetings and punches are measured from; the unit's own until it is taken.
+   */
+  protected readonly sitePoint = computed(() => {
+    const p = (this.data()?.saSiteExterior ?? []).find((x) => photoCoordinates(x.latitude, x.longitude) && !/interior/i.test(x.name ?? ''));
+    return p ? { lat: Number(p.latitude), lng: Number(p.longitude) } : this.unitPoint();
+  });
+
+  /** A meeting in the overview: the time its picture shows and the time it was received (red when they do not match). */
+  private meetingCell(label: string, key: string, m: SaDetails['openMeeting']): CaseCell {
+    const photo = m?.photos?.[0];
+    const taken = photo?.takenAt || m?.heldOn;
+    const clock = photo?.takenAt ? pictureClock(photo.takenAt, photo.createdDate) : null;
+    return {
+      label, key, value: taken || t('staff.caseOverview.notYet', 'Not yet'),
+      ...(clock ? { sub: receivedText(clock), warn: clock.ahead } : {}),
+    };
+  }
+
+  /** 2026-12-30: an onsite visit's hours, from the opening to the closing meeting, marked when below the level's least hours. */
+  private hoursCell(): CaseCell[] {
+    const x = this.data()?.visit;
+    if (!x) return [];
+    return [{
+      label: t('staff.saDetails.fact.siteHours.label', 'Hours on site'), key: 'site-hours', value: hoursText(x.minutes), warn: x.short,
+      sub: [
+        x.days > 1 ? t('staff.saDetails.fact.siteHours.days', '{count} days', { count: x.days }) : '',
+        x.short ? t('staff.saDetails.fact.siteHours.short', 'Shorter than the least {hours} hours', { hours: x.leastHours ?? 0 }) : '',
+      ].filter(Boolean).join(' · '),
+    }];
+  }
+
   protected readonly summaryCards = computed<CaseCard[]>(() => {
     const d = this.data();
     const m = this.msme();
@@ -218,8 +251,8 @@ export class SaDetailsPage {
     // card each with its own result and its own map (latitude and longitude on it); the Mode row goes, the titles say it.
     if (!this.surveillance && (v('DesktopAssessorId') || v('DesktopVerificationCompleted'))) {
       const notYet = t('staff.caseOverview.notYet', 'Not yet');
-      const unitPlace = placeOf(t('staff.saDetails.place.unit.title', 'Unit location (from the documents in the ZED MSME app)'), loc?.['Latitude'], loc?.['Longitude']);
-      const site = remote ? null : placeOf(t('staff.saDetails.place.site.title', "Site assessment location (the site assessor's punch-in)"), loc?.['SaLatitude'], loc?.['SaLongitude']);
+      const unitPlace = placeOf(t('staff.saDetails.place.unit.title', "Unit location (the unit's site exterior picture in the ZED MSME app)"), loc?.['Latitude'], loc?.['Longitude']);
+      const site = remote ? null : placeOf(t('staff.saDetails.place.site.title', "Site assessment location (the site assessor's site exterior picture)"), loc?.['SaLatitude'], loc?.['SaLongitude']);
       const apart = unitPlace && site ? distanceText(distanceM(unitPlace, site)) : null;
       const sitePlace = site && apart ? { ...site, distance: apart } : site;
       const none = t('staff.saDetails.place.none', 'Location not recorded.');
@@ -244,8 +277,9 @@ export class SaDetailsPage {
       visit.push({ label: remote ? t('staff.saDetails.fact.remoteScheduled.label', 'Remote assessment scheduled on') : t('staff.saDetails.fact.siteScheduled.label', 'Site assessment scheduled on'), value: v('AssessmentDate') || notYet, key: 'sa-date' });
       if (!this.isQc() && v('CoAssessorId')) visit.push({ label: t('staff.saDetails.fact.coAssessor.label', 'Co-assessor'), ...named('CoAssessorId', 'CoAssessorName'), key: 'co-assessor' });
       visit.push(
-        { label: t('staff.saDetails.fact.openMeeting.label', 'Opening meeting'), value: d?.openMeeting?.heldOn || notYet, key: 'open-meeting' },
-        { label: t('staff.saDetails.fact.closeMeeting.label', 'Closing meeting'), value: d?.closeMeeting?.heldOn || notYet, key: 'close-meeting' },
+        this.meetingCell(t('staff.saDetails.fact.openMeeting.label', 'Opening meeting'), 'open-meeting', d?.openMeeting ?? null),
+        this.meetingCell(t('staff.saDetails.fact.closeMeeting.label', 'Closing meeting'), 'close-meeting', d?.closeMeeting ?? null),
+        ...this.hoursCell(),
         { label: remote ? t('staff.saDetails.fact.remoteSubmitted.label', 'Remote assessment submitted') : t('staff.saDetails.fact.siteSubmitted.label', 'Site assessment submitted'), value: v('SaSubmittedOn') || notYet, key: 'sa-submitted' },
       );
       for (const round of [1, 2, 3, 4, 5]) {
@@ -309,10 +343,11 @@ export class SaDetailsPage {
     // 2026-12-03 (the user: onsite assessment details missing): when the opening and closing meetings were held.
     if (!this.surveillance) {
       work.push(
-        { label: t('staff.saDetails.fact.openMeeting.label', 'Opening meeting'), value: d?.openMeeting?.heldOn || t('staff.caseOverview.notYet', 'Not yet'), key: 'open-meeting' },
-        { label: t('staff.saDetails.fact.closeMeeting.label', 'Closing meeting'), value: d?.closeMeeting?.heldOn || t('staff.caseOverview.notYet', 'Not yet'), key: 'close-meeting' },
+        this.meetingCell(t('staff.saDetails.fact.openMeeting.label', 'Opening meeting'), 'open-meeting', d?.openMeeting ?? null),
+        this.meetingCell(t('staff.saDetails.fact.closeMeeting.label', 'Closing meeting'), 'close-meeting', d?.closeMeeting ?? null),
       );
     }
+    work.push(...this.hoursCell());
     if (d?.surveillance?.meetingLink) {
       work.push({ label: t('staff.saDetails.fact.meetingLink.label', 'Meeting link'), value: '', link: { label: t('staff.saDetails.fact.joinButton', 'Click here to Join'), url: d.surveillance.meetingLink }, key: 'meeting' });
     }
@@ -879,7 +914,7 @@ export class SaDetailsPage {
   }
   /** The requirement's site photos as evidence rows (kept per requirement: every checkpoint lists them). */
   protected cpPhotos(r: Row): CpEvidence[] {
-    return this.requirementPhotos(r).map((p) => photoEvidence(p, this.unitPoint()));
+    return this.requirementPhotos(r).map((p) => photoEvidence(p, this.sitePoint()));
   }
   protected cpDocs(c: Checkpoint, all: Checkpoint[], files: CpFile[]): CpEvidence[] {
     return checkpointFiles(c, all, files);

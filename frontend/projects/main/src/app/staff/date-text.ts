@@ -42,6 +42,27 @@ export function photoTime(raw: string | null | undefined): string {
   return `${date}, ${pad(h)}:${pad(mi)} ${ampm}`;
 }
 
+/** The minutes a stored time names (its photoTime), for comparing two of them; null when it has no time of day. */
+function moment(raw: string | null | undefined): number | null {
+  const m = /^(\d{2}) ([A-Za-z]{3}) (\d{4}), (\d{2}):(\d{2}) (AM|PM)$/.exec(photoTime(raw));
+  if (!m) return null;
+  return Date.UTC(+m[3], MONTHS.indexOf(m[2]), +m[1], (+m[4] % 12) + (m[6] === 'PM' ? 12 : 0), +m[5]) / 60000;
+}
+
+/** Up to this many minutes apart, a picture's own time and the time it was received are the same moment. */
+export const CLOCK_MINUTES = 10;
+
+/**
+ * 2026-12-30 (the user: a closing picture showing 7 PM that was received at 4 PM): a picture's own time (the phone's) against the
+ * time the server received it. ahead: it shows a later time than it was received, which cannot be, so the phone's time was wrong.
+ * apart: received later than it shows, as a visit without internet is. Null when either time is not known.
+ */
+export function pictureClock(taken: string | null | undefined, received: string | null | undefined): { received: string; ahead: boolean; apart: boolean } | null {
+  const a = moment(taken);
+  const b = moment(received);
+  return a === null || b === null ? null : { received: photoTime(received), ahead: a - b > CLOCK_MINUTES, apart: Math.abs(a - b) > CLOCK_MINUTES };
+}
+
 const WORDS = /\b(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.? \d{1,2},? \d{4}(?:,? \d{1,2}:\d{2}(?::\d{2})?(?: ?[AaPp][Mm])?)?/g;
 
 /** A visit's days as dateSpan writes them: "November 16 – 17, 2026" or "November 30 – December 2, 2026". */

@@ -183,4 +183,17 @@ public sealed class SurveillancePhotoTests : IDisposable
         var r = await _t.Client.PostAsync("/SurveillancePhoto/Submit", Form(Jpeg));
         Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
     }
+
+    /// <summary>2026-12-30 (the user): the photo's details are JSON text in the form; its time is checked as well.</summary>
+    [Fact]
+    public async Task A_photo_dated_ahead_of_the_time_now_is_refused()
+    {
+        _t.Sql.Unit(Zed, "Silver", null, status: 13, siteAssessor: "ZEDAS0001");
+        var form = Form(Jpeg, field: "ignored");
+        form.Add(new StringContent(JsonSerializer.Serialize(PhotoTimes.At(180))), "exterior");
+        var (e, _) = await _t.Send("/msme/submitsurveillancephoto", form);
+        Assert.Equal("0", e.GetProperty("status").GetString());
+        Assert.StartsWith("A picture shows ", e.GetProperty("errorMessage").GetString());
+        Assert.False(File.Exists(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "SiteTour", "x1.jpg")));
+    }
 }

@@ -31,6 +31,7 @@ namespace Zed.Main.MobileApi.Controllers;
 /// </para>
 /// </summary>
 [PortalSystems(PortalSystem.Surveillance)]
+[PictureClock]
 public sealed partial class SurveillanceController(
     ISqlExecutor db,
     IOptions<MobileOptions> options,

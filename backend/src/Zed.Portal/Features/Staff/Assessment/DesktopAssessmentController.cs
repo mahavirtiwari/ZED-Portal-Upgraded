@@ -323,7 +323,7 @@ public sealed partial class DesktopAssessmentController(
             numbers.Numbered(WithSubPointTexts(Pick(da[6], SubOptionFields), texts)),
             numbers.Numbered(evidences),
             Photos(da[8], zedId, level, moved, system),
-            (surveillance ? da[9].FirstOrDefault() : UnitLocation.Row(da)) is { } ll ? Pick(ll, ["Latitude", "Longitude"]) : null,   // 2026-12-01: as at desktop assessment
+            UnitLocation.Of(da),
             Pick(da[esg], EsgFields),
             rounds,
             permissions,

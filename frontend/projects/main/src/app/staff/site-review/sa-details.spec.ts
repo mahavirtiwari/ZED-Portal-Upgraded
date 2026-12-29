@@ -562,6 +562,28 @@ describe('SaDetailsPage', () => {
     expect(pane.querySelectorAll('tbody tr').length).toBe(2);
   });
 
+  // 2026-12-30 (the user): the assessor's site exterior picture is the default location; both times of a meeting; the hours on site.
+  it('measures from the assessor\'s site exterior picture, marks a wrong picture time and a short visit', async () => {
+    const shot = FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/Closing Meeting Photo_1.jpg';
+    await open(details({
+      msme: { ...details().msme, ModeOfAssessment: 'Onsite Assessment', DesktopAssessorId: 'DA1', DesktopVerificationCompleted: '01 Dec 2026' },
+      location: { Latitude: '21.1700', Longitude: '72.8311' },
+      saSiteExterior: [{ ...photo(shot, 'Site Interior Photo'), latitude: '10', longitude: '10' }, { ...photo(shot, 'Site Exterior Photo'), latitude: '21.1800', longitude: '72.8311' }],
+      closeMeeting: { id: 72, comments: '', photos: [{ ...photo(shot, 'Closing Meeting Photo'), takenAt: 'Dec 30, 2026 7:00 PM', createdDate: 'December 30, 2026 16:00 PM' }],
+        participants: [], heldOn: 'December 30, 2026 16:00 PM', latitude: '21.1804', longitude: '72.8311' },
+      visit: { minutes: 360, days: 1, leastHours: 8, short: true },
+    }));
+    const cell = (key: string) => el.querySelector(`[data-card="site"] [data-cell="${key}"]`)!;
+    expect(cell('close-meeting').textContent!.replace(/\s+/g, ' ').trim()).toBe('30 Dec 2026, 07:00 PM Time does not match: received on 30 Dec 2026, 04:00 PM');
+    expect(cell('close-meeting').querySelector('.zc-warn')).not.toBeNull();
+    expect(cell('site-hours').textContent!.replace(/\s+/g, ' ').trim()).toBe('6 h 0 m Shorter than the least 8 hours');
+    tab('Closing Meeting');
+    await settle();
+    const pane = el.querySelector('[data-meeting="close"]')!;
+    expect(pane.querySelector('[data-photo-far]')!.textContent!.trim()).toBe('44 m from the unit');
+    expect(pane.querySelector('[data-photo-ahead]')).not.toBeNull();
+  });
+
   it('says how far from the unit address a meeting photo was taken (2026-12-06)', async () => {
     const shot = FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/Opening Meeting Photo_1.jpg';
     await open(details({

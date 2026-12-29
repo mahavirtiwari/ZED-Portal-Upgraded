@@ -4,7 +4,7 @@ using Zed.Main.MobileApi.Controllers;
 
 namespace Zed.Main.MobileApi.Tests;
 
-/// <summary>2026-12-19 (security audit M-01): the punch's phone time against the server's clock, only when the settings are set.</summary>
+/// <summary>2026-12-19 (security audit M-01): the punch's phone time against the server's clock.</summary>
 public sealed class PunchClockTests
 {
     private static readonly DateTime Now = new(2026, 12, 19, 15, 0, 0);
@@ -18,9 +18,12 @@ public sealed class PunchClockTests
     }
 
     [Fact]
-    public void Unset_checks_nothing()
+    public void Unset_refuses_ten_minutes_ahead_and_no_age()
     {
-        Assert.Null(Check("Dec 25, 2027 9:00 AM"));
+        // 2026-12-30: ten minutes also without the setting; 0 switches it off.
+        Assert.Equal(PunchClock.WrongTime, Check("Dec 19, 2026 3:11 PM"));
+        Assert.Null(Check("Dec 19, 2026 3:10 PM"));
+        Assert.Null(Check("Dec 25, 2027 9:00 AM", ahead: 0));
         Assert.Null(Check("Jan 01, 2020 9:00 AM"));
     }
 
@@ -34,4 +37,19 @@ public sealed class PunchClockTests
         // A stamp that cannot be read is let through (logged).
         Assert.Null(Check("yesterday", ahead: 10, age: 72));
     }
+
+    [Fact]
+    public void The_refusal_names_both_times() =>
+        Assert.Equal("A picture shows 30 Dec 2026, 7:00 PM, but the time now is 30 Dec 2026, 4:00 PM. Please set your phone's date, time and time zone to automatic, take the picture again and send it.",
+            PictureClockAttribute.Message(new(2026, 12, 30, 19, 0, 0), new(2026, 12, 30, 16, 0, 0)));
+
+    /// <summary>Every controller the ZED SA and Consultant apps send pictures to has the check.</summary>
+    [Theory]
+    [InlineData(typeof(SAController))]
+    [InlineData(typeof(Controllers.Consultancy.ConsultancySAController))]
+    [InlineData(typeof(SchemeVisitsController))]
+    [InlineData(typeof(Controllers.SurveillanceController))]
+    [InlineData(typeof(SurveillancePhotoController))]
+    public void The_assessors_and_consultants_controllers_check_the_pictures_time(Type controller) =>
+        Assert.NotEmpty(controller.GetCustomAttributes(typeof(PictureClockAttribute), true));
 }

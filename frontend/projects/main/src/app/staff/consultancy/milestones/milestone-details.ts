@@ -42,7 +42,7 @@ import { MilestoneBasicInfo } from './milestone-basic-info';
 import { MilestoneParamStyle } from './milestone-param-style';
 import { CpEvidence, photoEvidence } from '../../assessment/cp-card';
 import { paramNo } from '../../../msme/shared/parameter-number';
-import { PhotoMeta, PhotoName } from '../../photo-caption';
+import { PhotoMeta, PhotoName, photoCoordinates } from '../../photo-caption';
 import { EditLeaseBanner, pageEditGuard } from '../../edit-guard';
 import { SubmitSummaryPanel } from '../../submit-summary';
 import { FREE_TEXT_STYLES } from '../../free-text.styles';
@@ -534,9 +534,22 @@ export class MilestoneDetailsPage {
   protected readonly dayOf = (row: Row) => this.attendanceDate(row);
   protected readonly unitPoint = computed(() => {
     const zl = this.data()?.zedLocation;
-    const a = Number(zl?.['ZedSaLatitude']);
-    const b = Number(zl?.['ZedSaLongitude']);
-    return zl?.['ZedSaLatitude'] && zl?.['ZedSaLongitude'] && Number.isFinite(a) && Number.isFinite(b) ? { lat: a, lng: b } : null;
+    const point = (lat: unknown, lng: unknown) => {
+      const a = Number(lat);
+      const b = Number(lng);
+      return lat && lng && Number.isFinite(a) && Number.isFinite(b) ? { lat: a, lng: b } : null;
+    };
+    return point(zl?.['ZedLatitude'], zl?.['ZedLongitude']) ?? point(zl?.['ZedSaLatitude'], zl?.['ZedSaLongitude']);
+  });
+  /**
+   * 2026-12-30 (the user: the site exterior picture "will be the default location for checking all the pictures"): the place this
+   * milestone's pictures, meetings and punches are measured from, the consultant's own site exterior picture; the unit's until taken.
+   */
+  protected readonly sitePoint = computed(() => {
+    const d = this.data();
+    const own = (d?.siteExterior ?? []).filter((x) => photoCoordinates(x.latitude, x.longitude) && /exterior/i.test(x.name ?? ''));
+    const p = own.find((x) => x.ncCount === d?.milestone);
+    return p ? { lat: Number(p.latitude), lng: Number(p.longitude) } : this.unitPoint();
   });
   protected readonly faceMismatches = computed(() => faceMismatchCount(this.data()?.attendance));
 
@@ -806,8 +819,8 @@ export class MilestoneDetailsPage {
       name: e.name, url: null, photo: false, mandatory: e.mandatory,
       detail: t('staff.milestoneDetails.parameters.evidenceUploaded', 'Uploaded by the unit'),
     }));
-    const unit = this.unitPoint();
-    return [...docs, ...photos.map((p) => photoEvidence({ name: photoName(p.name), url: p.url, createdDate: p.takenAt || p.createdDate, latitude: p.latitude, longitude: p.longitude }, unit))];
+    const unit = this.sitePoint();
+    return [...docs, ...photos.map((p) => photoEvidence({ name: photoName(p.name), url: p.url, takenAt: p.takenAt, createdDate: p.createdDate, latitude: p.latitude, longitude: p.longitude }, unit))];
   }
 
   /** 2026-12-14 (the user: "remark will be in bullets"): a remark's lines, as bullets. */

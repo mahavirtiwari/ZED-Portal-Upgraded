@@ -1,5 +1,5 @@
 import { Component, computed, input, output, signal } from '@angular/core';
-import { dateText } from '../date-text';
+import { dateText, pictureClock } from '../date-text';
 import { TextPipe, t } from '../../content/page-text';
 import { distanceM, distanceText } from '../case-overview/case-overview';
 import { photoCoordinates, photoTime } from '../photo-caption';
@@ -22,6 +22,8 @@ export interface CpEvidence {
   time?: string;
   /** A photo taken more than 500 m from the unit (the distance in amber). */
   far?: boolean;
+  /** 2026-12-30: when a picture was received, when that is not the time it shows; ahead: it shows a later time (the phone's was wrong). */
+  received?: { text: string; ahead: boolean };
   /** The page's own row (an MsmeEvidences row), handed back when the document is opened. */
   row?: Record<string, unknown>;
   /** Opened by the assessor already (the desktop assessment opens every document before answering). */
@@ -62,6 +64,8 @@ export interface CpPhoto {
   name?: string | null;
   url?: string | null;
   createdDate?: string | null;
+  /** 2026-12-30: the time the picture shows (the phone's); createdDate is when it was received. */
+  takenAt?: string | null;
   latitude?: string | number | null;
   longitude?: string | number | null;
 }
@@ -105,6 +109,11 @@ export function showsDesktop(flow: unknown, cp: Checkpoint): boolean {
   return !f || f.startsWith('desktop') || !!cp.desktop?.value;
 }
 
+/** "Received on 30 Dec 2026, 04:00 PM", or that the picture's time does not match it. */
+export const receivedText = (k: { received: string; ahead: boolean }): string => k.ahead
+  ? t('staff.photoCaption.receivedAhead', 'Time does not match: received on {date}', { date: k.received })
+  : t('staff.photoCaption.receivedOn', 'Received on {date}', { date: k.received });
+
 /** A site photo as an evidence row: where and when it was taken, and how far from the unit. */
 export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | null): CpEvidence {
   const coords = photoCoordinates(p.latitude, p.longitude);
@@ -115,10 +124,13 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
     coords ?? t('staff.cpCard.noLocation', 'Location not recorded'),
     metres === null ? '' : t('staff.cpCard.fromUnit', '{distance} from the unit', { distance: distanceText(metres) }),
   ].filter(Boolean).join(' · ');
-  const time = photoTime(p.createdDate);
+  const taken = p.takenAt || p.createdDate;
+  const time = photoTime(taken);
+  const clock = pictureClock(taken, p.createdDate);
   return {
     name: (p.name ?? '').trim() || t('staff.cpCard.photo', 'Photo taken on site'), detail: [place, time].filter(Boolean).join(' · '), place, time,
     url: p.url ?? null, photo: true, far: (metres ?? 0) > 500,
+    ...(clock?.apart ? { received: { text: receivedText(clock), ahead: clock.ahead } } : {}),
   };
 }
 
@@ -169,6 +181,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
     .cpr-meta span { display: inline-flex; align-items: center; gap: 4px; }
     .cpr-meta svg, .cpk-view svg { width: 13px; height: 13px; flex: none; }
     .cpk-evn .cpk-far { color: #875300; font-weight: 600; }
+    .cpk-evn .cpk-ahead { color: #b3261e; font-weight: 700; }
     .cpk-evn .cpk-gone { color: #b3261e; font-weight: 600; }
     .cpk-view { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 8px; background: var(--c); color: #fff !important; font-size: 12.5px; flex: none; }
     .cpk-view:hover, .cpk-view:focus { background: var(--c); filter: brightness(0.9); }
@@ -241,6 +254,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
                 <small class="cpr-meta">
                   <span [class.cpk-far]="e.far"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>{{ e.place }}</span>
                   @if (e.time) { <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>{{ e.time }}</span> }
+                  @if (e.received; as rc) { <span [class.cpk-ahead]="rc.ahead" data-received>{{ rc.text }}</span> }
                 </small>
               } @else {
                 <small [class.cpk-far]="e.far">{{ e.detail }}</small>

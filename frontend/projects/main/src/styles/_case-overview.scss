@@ -296,6 +296,7 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .zc-kv th.zc-kv-empty { background: var(--zt-pale); }
 .zc-kv .zc-strong { font-weight: 700; }
 .zc-kv .zc-sub { display: block; margin-top: 2px; font-size: 12px; color: $zc-muted; }
+.zc-kv .zc-sub.zc-warn { color: #b3261e; font-weight: 700; }
 .zc-id { display: inline-block; font-size: 12px; font-weight: 600; color: var(--zt-dark); background: var(--zt-tint); border-radius: 5px; padding: 1px 6px; margin-right: 6px; }
 @media (max-width: 767.98px) {
   .zc-kv, .zc-kv tbody, .zc-kv tr, .zc-kv th, .zc-kv td { display: block; width: auto; }

@@ -109,6 +109,9 @@ interface LevelItem {
   /** 2026-11-18 (migration 0101): the man-days of the site assessment and of the surveillance visit (null = not set). */
   manDays?: number | null;
   surveillanceManDays?: number | null;
+  /** 2026-12-30 (migration 0310): the least hours of an onsite visit, opening to closing meeting (null = not set). */
+  leastSiteHours?: number | null;
+  surveillanceLeastSiteHours?: number | null;
   /** 2026-12-03 (migration 0124): the units that may apply, Manufacturing or Services; null = both. */
   openTo?: string | null;
 }
@@ -192,6 +195,8 @@ interface LevelForm {
   partialRejectDays: number | null;
   manDays: number | null;
   surveillanceManDays: number | null;
+  leastSiteHours: number | null;
+  surveillanceLeastSiteHours: number | null;
   /** '' = both, 'Manufacturing' or 'Services'. */
   openTo: string;
   /** 2026-12-18 (Admin review): the level's place in the order (a higher number is a higher level); null for a new level = after the highest. */
@@ -542,6 +547,17 @@ const API = '/api/staff/settings/levels';
                             <input id="lv-surv-man-days" name="surveillanceManDays" type="number" min="1" max="30" class="form-control lv-short" [placeholder]="'Not set' | t: 'staff.levels.edit.manDays.surveillance.placeholder'" [(ngModel)]="e.surveillanceManDays" />
                           </div>
                           <small class="muted d-block">{{ 'Days a site visit takes (1 to 30). From the assessment date the assessor is busy for these days: no other onsite assessment can be allotted to them or started in ZED SA (Bronze, remote and scheme visits excepted). A visit still not submitted through the mobile app this many days after it started shows as "Submission pending through mobile app" in monitoring. Blank = not set.' | t: 'staff.levels.edit.manDays.busyNote' }}</small>
+                        </div>
+                        <!-- 2026-12-30 (migration 0310): the least hours of an onsite visit; a shorter one is marked on the agency's page. -->
+                        <span class="label-like top">{{ 'Least hours on site' | t: 'staff.levels.edit.siteHours.label' }}</span>
+                        <div class="lv-nc" data-site-hours>
+                          <div class="lv-nc-row">
+                            <label for="lv-site-hours">{{ 'Assessment' | t: 'staff.levels.edit.siteHours.assessment.label' }}</label>
+                            <input id="lv-site-hours" name="leastSiteHours" type="number" min="0.5" max="100" step="0.5" class="form-control lv-short" [placeholder]="'Not set' | t: 'staff.levels.edit.siteHours.assessment.placeholder'" [(ngModel)]="e.leastSiteHours" />
+                            <label for="lv-surv-site-hours">{{ 'Surveillance' | t: 'staff.levels.edit.siteHours.surveillance.label' }}</label>
+                            <input id="lv-surv-site-hours" name="surveillanceLeastSiteHours" type="number" min="0.5" max="100" step="0.5" class="form-control lv-short" [placeholder]="'Not set' | t: 'staff.levels.edit.siteHours.surveillance.placeholder'" [(ngModel)]="e.surveillanceLeastSiteHours" />
+                          </div>
+                          <small class="muted d-block">{{ 'Hours from the opening to the closing meeting of an onsite visit. A shorter visit is marked in red on the agency\'s assessment page; nothing is refused. Leave blank for no mark.' | t: 'staff.levels.edit.siteHours.note' }}</small>
                         </div>
                         <label for="lv-order">{{ 'Order' | t: 'staff.levels.edit.order.label' }}</label>
                         <div>
@@ -1004,7 +1020,7 @@ export class CertificationLevelsPage {
     this.editing.set({
       code: '', isNew: true, name: '', description: '', comment: '', isEnabled: false, assessmentMode: 'Site',
       assessmentFlow: 'DesktopOnsite', surveillanceMode: 'Remote', availableFlows: ['Desktop', 'DesktopOnsite'], availableSurveillanceModes: ['Remote'],
-      ncRounds: NC_MAX_ROUNDS, ncDays: defaultNcDays('DesktopOnsite'), partialRejectDays: PARTIAL_REJECT_DAYS, manDays: null, surveillanceManDays: null, openTo: '',
+      ncRounds: NC_MAX_ROUNDS, ncDays: defaultNcDays('DesktopOnsite'), partialRejectDays: PARTIAL_REJECT_DAYS, manDays: null, surveillanceManDays: null, leastSiteHours: null, surveillanceLeastSiteHours: null, openTo: '',
       orderNo: null, validityMonths: 36,
       surveillanceEnabled: true, certNoFormat: '{DDMMYYYY}_{ZEDNO}', certNoFormatManufacturing: '', certNoFormatService: '', fee: null,
       ...DEFAULT_SCHEDULE, surveillanceAutoApply: false, surveillanceSuspendRounds: null, surveillanceScheduleFrom: null,
@@ -1059,7 +1075,8 @@ export class CertificationLevelsPage {
       ncRounds: i.ncRounds ?? NC_MAX_ROUNDS,
       partialRejectDays: i.partialRejectDays ?? PARTIAL_REJECT_DAYS,
       ncDays: i.ncDays ?? defaultNcDays(i.assessmentFlow ?? (l.assessmentMode === 'Desktop' ? 'Desktop' : 'DesktopOnsite')),
-      manDays: i.manDays ?? null, surveillanceManDays: i.surveillanceManDays ?? null, openTo: i.openTo ?? '',
+      manDays: i.manDays ?? null, surveillanceManDays: i.surveillanceManDays ?? null,
+      leastSiteHours: i.leastSiteHours ?? null, surveillanceLeastSiteHours: i.surveillanceLeastSiteHours ?? null, openTo: i.openTo ?? '',
       firstSurveillanceMonths: l.firstSurveillanceMonths, certNoFormat: l.certNoFormat, certNoFormatManufacturing: l.certNoFormatManufacturing ?? '',
       certNoFormatService: l.certNoFormatService ?? '', fee: l.fee,
       ...(Object.fromEntries(SCHEDULE_KEYS.map((k) => [k, l[k] ?? DEFAULT_SCHEDULE[k]])) as Record<ScheduleKey, number>),
@@ -1100,6 +1117,7 @@ export class CertificationLevelsPage {
       partialRejectDays: e.partialRejectDays,
       // 0 clears a man-days value (null would keep the stored one).
       manDays: manDaysValue(e.manDays), surveillanceManDays: manDaysValue(e.surveillanceManDays),
+      leastSiteHours: manDaysValue(e.leastSiteHours), surveillanceLeastSiteHours: manDaysValue(e.surveillanceLeastSiteHours),
       // "Both" clears the value (null would keep the stored one).
       openTo: e.openTo || 'Both',
       firstSurveillanceMonths: e.surveillanceEnabled ? e.firstSurveillanceMonths : null, certNoFormat: e.certNoFormat.trim(),
@@ -1207,6 +1225,9 @@ export class CertificationLevelsPage {
     const badManDays = (v: number | null) => manDaysValue(v) !== 0 && !(Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 30);
     if (badManDays(e.manDays)) return t('staff.levels.error.manDaysAssessment', 'Man-days (assessment) must be 1 to 30.');
     if (badManDays(e.surveillanceManDays)) return t('staff.levels.error.manDaysSurveillance', 'Man-days (surveillance) must be 1 to 30.');
+    const badHours = (v: number | null) => manDaysValue(v) !== 0 && !(Number.isInteger(Number(v) * 2) && Number(v) >= 0.5 && Number(v) <= 100);
+    if (badHours(e.leastSiteHours)) return t('staff.levels.error.siteHoursAssessment', 'Least hours on site (assessment) must be 0.5 to 100, in half hours.');
+    if (badHours(e.surveillanceLeastSiteHours)) return t('staff.levels.error.siteHoursSurveillance', 'Least hours on site (surveillance) must be 0.5 to 100, in half hours.');
     if (e.surveillanceEnabled && (!e.firstSurveillanceMonths || e.firstSurveillanceMonths < 1 || e.firstSurveillanceMonths >= e.validityMonths))
       return t('staff.levels.error.firstSurveillance', 'The first surveillance must be due before the certificate expires.');
     if (e.surveillanceEnabled) {

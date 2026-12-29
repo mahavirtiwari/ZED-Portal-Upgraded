@@ -31,6 +31,8 @@ export interface CaseCell {
   value?: string | null;
   /** A muted line under the value (an ID under a name). */
   sub?: string | null;
+  /** 2026-12-30: the line under the value is a warning (red). */
+  warn?: boolean;
   /** The value in bold (the level). */
   strong?: boolean;
   /** The value as a chip in this tone (the result). */
@@ -379,7 +381,7 @@ export function mapPoints(cards: CaseCard[]): MapPoint[] {
                           <span [class]="'zc-res ' + c.chip">{{ c.value || '—' }}</span>
                         } @else {
                           <span [class.zc-strong]="c.strong">{{ c.value | dates }}</span>
-                          @if (c.sub) {&ngsp;<small class="zc-sub">{{ c.sub }}</small> }
+                          @if (c.sub) {&ngsp;<small class="zc-sub" [class.zc-warn]="c.warn">{{ c.sub }}</small> }
                         }
                         @if (c.link; as ln) { <a class="btn btn-primary btn-sm zc-btn" [href]="ln.url" target="_blank" rel="noopener noreferrer">{{ ln.label }}</a> }
                       </td>

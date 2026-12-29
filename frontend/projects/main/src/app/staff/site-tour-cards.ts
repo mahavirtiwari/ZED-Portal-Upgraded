@@ -19,6 +19,7 @@ export interface SiteTourPhoto {
   url?: string | null;
   /** 2026-12-03 (the owner): when and where it was taken, on one line under the photo. */
   createdDate?: string | null;
+  takenAt?: string | null;
   latitude?: string | null;
   longitude?: string | null;
 }
@@ -74,7 +75,7 @@ interface Card<P> {
                     <div class="st-ph">
                       @if (pp.url) { <button type="button" class="st-open" (click)="open.emit(pp.url)"><img [src]="pp.url" [alt]="'Site tour photo' | t: 'staff.siteTourCards.photo.alt'" /></button> }
                       <span class="st-tag">{{ 'Photo {n}' | t: 'staff.siteTourCards.photoNo' : { n: i + 1 } }}</span>
-                      <zed-photo-geo [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" [unit]="unit()" [place]="place()" />
+                      <zed-photo-geo [taken]="pp.takenAt || pp.createdDate" [received]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" [unit]="unit()" [place]="place()" />
                     </div>
                     <div class="st-cap">
                       <span class="st-k">{{ 'Assessor remark' | t: 'staff.siteTourCards.remark' }}</span>

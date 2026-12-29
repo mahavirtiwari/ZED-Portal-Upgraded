@@ -19,6 +19,9 @@ export interface BoardPunch {
   far: boolean;
   /** 2026-12-17: a punch-out on the closing meeting's day: Break (before it) or VisitEnd (the first after it); else ''. */
   kind: string;
+  /** 2026-12-30: when it was received, when that is not the punch's own time; ahead: the punch shows a later time than that. */
+  received: string;
+  ahead: boolean;
 }
 export interface BoardPair { no: number; in: BoardPunch; out: BoardPunch; minutes: number; timed: boolean }
 export interface BoardDay { key: string; label: string; minutes: number; pairs: BoardPair[] }
@@ -119,6 +122,7 @@ export function faceMismatchCount(rows: Row[] | null | undefined): number {
                               <zed-punch-face [status]="side.x.face" [score]="side.x.score" [attempts]="side.x.attempts" [selfieUrl]="side.x.photo" [referenceUrl]="e.person.reference"
                                               [subtitle]="e.person.name + ' · ' + d.label + ' · ' + side.x.time" />
                             </div>
+                            @if (side.x.received) { <div class="abm-ll" [class.ab-ahead]="side.x.ahead" data-punch-received>{{ side.x.ahead ? ('Time does not match: received on {date}' | t: 'staff.photoCaption.receivedAhead' : { date: side.x.received }) : ('Received on {date}' | t: 'staff.photoCaption.receivedOn' : { date: side.x.received }) }}</div> }
                             @if (side.x.place; as pl) {
                               <div class="abm-ll" data-latlng>@if (side.x.distance) { <span [class.ab-far]="side.x.far">{{ '{distance} from the unit' | t: 'staff.attendance.fromUnit' : { distance: side.x.distance } }}</span> · }<a [href]="pl.url" target="_blank" rel="noopener">{{ 'Map' | t: 'staff.attendance.map' }}</a></div>
                             }
@@ -200,6 +204,7 @@ export function faceMismatchCount(rows: Row[] | null | undefined): number {
                                                   [subtitle]="p.name + ' · ' + d.label + ' · ' + side.x.time" />
                                   @if (side.x.mismatch && side.x.retakes) { <span class="ab-retakes">{{ '{count} retakes' | t: 'staff.attendance.retakes' : { count: side.x.retakes } }}</span> }
                                 </div>
+                            @if (side.x.received) { <div class="ab-ll" [class.ab-ahead]="side.x.ahead" data-punch-received>{{ side.x.ahead ? ('Time does not match: received on {date}' | t: 'staff.photoCaption.receivedAhead' : { date: side.x.received }) : ('Received on {date}' | t: 'staff.photoCaption.receivedOn' : { date: side.x.received }) }}</div> }
                                 @if (side.x.place; as pl) {
                                   <div class="ab-ll" data-latlng>{{ pl.lat }}, {{ pl.lng }}@if (side.x.distance) { · <span [class.ab-far]="side.x.far">{{ '{distance} from the unit' | t: 'staff.attendance.fromUnit' : { distance: side.x.distance } }}</span> }<a [href]="pl.url" target="_blank" rel="noopener">{{ 'Map' | t: 'staff.attendance.map' }}</a></div>
                                 }
@@ -283,6 +288,7 @@ export function faceMismatchCount(rows: Row[] | null | undefined): number {
     .ab-ll { font-size: 12.5px; color: #5c6f74; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .ab-ll a { color: var(--zt-dark); font-weight: 600; margin-left: 6px; }
     .ab-far { color: #875300; font-weight: 600; }
+    .ab-ahead { color: #b3261e; font-weight: 700; }
     .ab-dur { display: inline-block; background: var(--zt-tint); color: var(--zt-dark); font-weight: 600; font-size: 13px; padding: 3px 10px; border-radius: 12px; white-space: nowrap; }
     .ab-foot td { background: #f4f8f9; text-align: right; font-size: 13.5px; font-weight: 600; }
     .ab-foot b { color: var(--zt-dark); font-size: 15px; margin-left: 8px; }
@@ -440,6 +446,7 @@ export class AttendanceBoard {
       retakes: Number.isFinite(retakes) && retakes > 0 ? retakes : 0, mismatch: flagged(face),
       place, distance: m === null ? '' : distanceText(m), far: m !== null && m > FAR_M,
       kind: side === 'Logout' ? s(a, 'LogoutKind') : '',
+      received: s(a, `${side}Received`), ahead: a[`${side}Ahead`] === true,
     };
   }
 }

@@ -91,7 +91,7 @@ its default; `deploy\Set-ZedProductionSettings.ps1` or IIS Manager sets them; re
 4. `Mobile__RefuseMissingDeviceApps__SA = true` (and `__SURV`) once device events show no "Missing" for that app.
 5. `Faces__RequireTurnedPhoto = true` once Admin → Face Check's minimum ZED SA / Consultant versions are builds from
    2026-12-14 or later.
-6. Optional: `Mobile__Punch__MaxAheadMinutes = 15` and `Mobile__Punch__MaxAgeHours = 72`.
+6. Optional: `Mobile__Punch__MaxAgeHours = 72`. (`Mobile__Punch__MaxAheadMinutes` is 10 when not set, since 2026-12-30.)
 7. M-13: once `Mobile__AppTokenKey` is the same on every site, `Mobile__AppTokens__DatabaseKey = false` on every site.
    Then delete the `dbo.V4Settings` row `SettingKey = 'Mobile.AppTokenSigningKey'` in ZEDV4_ZEDCS_V2_LIVE,
    ZEDV4_ZED_CONSULTANT and ZEDV4_ZED_SURVEILLANCE. Apps that signed in before the key was set sign in once more.

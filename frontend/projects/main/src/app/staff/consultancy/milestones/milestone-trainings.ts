@@ -119,7 +119,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
           <span class="mtr-open mtr-na">{{ 'Photo not available' | t: 'staff.milestoneTrainings.noFile' }}</span>
         }
         <span class="mtr-tag">{{ tag }}</span>
-        <zed-photo-geo [taken]="p.takenAt || p.createdDate" [lat]="p.latitude" [lng]="p.longitude" [unit]="unit()" [shade]="true" />
+        <zed-photo-geo [taken]="p.takenAt || p.createdDate" [received]="p.createdDate" [lat]="p.latitude" [lng]="p.longitude" [unit]="unit()" [shade]="true" />
       </figure>
     </ng-template>
   `,

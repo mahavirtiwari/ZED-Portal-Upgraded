@@ -72,7 +72,7 @@ import type { MilestonePhoto, Row } from './milestones.api';
                           @for (p of cell; track $index) {
                             <figure class="bi-ph">
                               @if (p.url) { <button type="button" class="bi-thumb" (click)="openImage.emit(p.url)"><img [src]="p.url" [alt]="p.name ?? ('Photo' | t: 'staff.milestoneDetails.photoAlt')" /></button> }
-                              <figcaption><zed-photo-meta [taken]="p.takenAt || p.createdDate" [lat]="p.latitude" [lng]="p.longitude" /></figcaption>
+                              <figcaption><zed-photo-meta [taken]="p.takenAt || p.createdDate" [received]="p.createdDate" [lat]="p.latitude" [lng]="p.longitude" [unit]="unit()" /></figcaption>
                             </figure>
                           } @empty { <span class="zm-muted">{{ 'Not captured' | t: 'staff.milestoneDetails.basicInfo.notCaptured' }}</span> }
                         </td>
@@ -143,7 +143,7 @@ import type { MilestonePhoto, Row } from './milestones.api';
         }
         <figcaption>
           <b><zed-photo-name [name]="p.name" /></b>
-          <zed-photo-meta [taken]="p.takenAt || p.createdDate" [lat]="p.latitude" [lng]="p.longitude" />
+          <zed-photo-meta [taken]="p.takenAt || p.createdDate" [received]="p.createdDate" [lat]="p.latitude" [lng]="p.longitude" [unit]="unit()" />
         </figcaption>
       </figure>
     </ng-template>
@@ -184,6 +184,8 @@ export class MilestoneBasicInfo {
   readonly photos = input.required<readonly MilestonePhoto[]>();
   /** 2026-12-23: the form as the case was paid with it (Admin → App Forms); empty: the standard sections. */
   readonly form = input<readonly BasicFormSection[]>([]);
+  /** 2026-12-30: the unit's own site exterior picture, which the consultant's is measured from. */
+  readonly unit = input<{ lat: number; lng: number } | null>(null);
   /** A photo's address, to show it large. */
   readonly openImage = output<string>();
 

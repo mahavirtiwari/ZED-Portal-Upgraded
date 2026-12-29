@@ -58,4 +58,24 @@ describe('photo caption (2026-12-03)', () => {
     fixture.detectChanges();
     expect(el.textContent!.replace(/\s+/g, ' ').trim()).toBe('Captured on 02 Dec 2026, 05:57 PM · No location');
   });
+
+  // 2026-12-30 (the user: a closing picture showing 7 PM that was received at 4 PM).
+  it('shows when a picture was received when that is not its own time, in red when it shows a later time', () => {
+    const fixture = TestBed.createComponent(PhotoMeta);
+    const el = fixture.nativeElement as HTMLElement;
+    const line = (taken: string, received: string | null, always = false) => {
+      fixture.componentRef.setInput('taken', taken);
+      fixture.componentRef.setInput('received', received);
+      fixture.componentRef.setInput('always', always);
+      fixture.detectChanges();
+      return el.textContent!.replace(/\s+/g, ' ').trim();
+    };
+    expect(line('Dec 30, 2026 7:00 PM', 'December 30, 2026 16:00 PM')).toBe('Captured on 30 Dec 2026, 07:00 PM · Time does not match: received on 30 Dec 2026, 04:00 PM');
+    expect(el.querySelector('.pm-ahead')).not.toBeNull();
+    expect(line('Dec 30, 2026 11:00 AM', 'December 30, 2026 16:00 PM')).toBe('Captured on 30 Dec 2026, 11:00 AM · Received on 30 Dec 2026, 04:00 PM');
+    expect(el.querySelector('.pm-ahead')).toBeNull();
+    expect(line('Dec 30, 2026 3:55 PM', 'December 30, 2026 16:00 PM')).toBe('Captured on 30 Dec 2026, 03:55 PM');
+    expect(line('Dec 30, 2026 3:55 PM', 'December 30, 2026 16:00 PM', true)).toBe('Captured on 30 Dec 2026, 03:55 PM · Received on 30 Dec 2026, 04:00 PM');
+    expect(line('Dec 30, 2026 3:55 PM', null, true)).toBe('Captured on 30 Dec 2026, 03:55 PM');
+  });
 });

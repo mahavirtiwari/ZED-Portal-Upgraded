@@ -487,4 +487,21 @@ public sealed class CertificationLevelsTests : IDisposable
         Assert.False(LevelOpenTo.Opens("Manufacturing", "Services"));
         Assert.Null(LevelOpenTo.Canonical("Both"));
     }
+
+    /// <summary>2026-12-30 (migration 0310): the least hours on site: checked, saved, a value left out keeps the stored one, 0 clears it.</summary>
+    [Fact]
+    public async Task Least_hours_on_site_are_checked_and_saved()
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        Dictionary<string, object?> Body(decimal? hours, decimal? surveillance) => new()
+        {
+            ["name"] = "ZED-X", ["isEnabled"] = true, ["assessmentMode"] = "Site", ["validityMonths"] = 36, ["surveillanceEnabled"] = false,
+            ["certNoFormat"] = "ZX/{YYYY}/{ZEDNO}", ["fee"] = 75000, ["leastSiteHours"] = hours, ["surveillanceLeastSiteHours"] = surveillance,
+        };
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"{Url}/zedx", Body(6.3m, null))).StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == LevelSiteHours.SaveSql);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/zedx", Body(6.5m, 0))).StatusCode);
+        var saved = Assert.Single(_host.Sql.Calls, c => c.Name == LevelSiteHours.SaveSql).Args;
+        Assert.Equal(("ZEDX", "6.5", null), (FakeSql.Arg(saved, "Code"), FakeSql.Arg(saved, "LeastSiteHours"), FakeSql.Arg(saved, "SurveillanceLeastSiteHours")));
+    }
 }

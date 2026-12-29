@@ -489,10 +489,14 @@ public sealed partial class RemoteAssessmentController(
     private Dictionary<string, object?>? LocationOf(ResultSets da)
     {
         var lat = da[9].FirstOrDefault();
-        if (!MeetingMode) return UnitLocation.Row(da) is { } unit ? Pick(unit, ["Latitude", "Longitude"]) : null;
+        var unit = UnitLocation.Of(da);
+        if (!MeetingMode) return unit;
         var zed = da[22].FirstOrDefault();
-        if (lat is null && zed is null) return null;
+        if (lat is null && zed is null) return unit;
         Dictionary<string, object?> location = lat is null ? [] : Pick(lat, ["Latitude", "Longitude", "SurLatitude", "SurLongitude"]);
+        // 2026-12-30: the unit is where it took its Site Exterior photo, on surveillance too.
+        if (unit is not null)
+            foreach (var (k, v) in unit) location[k] = v;
     /// <remarks>2026-12-01: on Main, the Site Exterior photo coordinates as at desktop assessment (<see cref="UnitLocation"/>).</remarks>
         if (zed is not null)
             foreach (var (k, v) in Pick(zed, ["ZedSaLatitude", "ZedSaLongitude"])) location[k] = v;

@@ -62,6 +62,19 @@ public sealed class SurveillanceSaTests : IDisposable
         Assert.Equal(7, e.GetProperty("minimumParameters").GetInt32());
     }
 
+    /// <summary>2026-12-30 (the user): a surveillance meeting dated ahead of the server's time is refused too.</summary>
+    [Fact]
+    public async Task A_meeting_picture_dated_ahead_of_the_time_now_is_refused()
+    {
+        var e = await _t.Json("/SA/SubmitStartAssessment", new
+        {
+            userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", latitude = "1", longitude = "2", inputComment = "start",
+            assessmentPhotos = new[] { PhotoTimes.At(180) }, startParticipants = new[] { new { name = "Unit Head", designation = "Manager" } },
+        });
+        Assert.StartsWith("A picture shows ", e.GetProperty("errorMessage").GetString());
+        Assert.DoesNotContain(_t.Fake.Calls, c => c.Name == "SP_SA_APP_INSERT_OPEN_MEETING");
+    }
+
     [Fact]
     public async Task Meeting_photos_are_named_after_the_photo_name_only()
     {

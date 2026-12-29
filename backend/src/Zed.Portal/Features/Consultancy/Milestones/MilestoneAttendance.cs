@@ -169,6 +169,8 @@ public static class MilestoneAttendance
                         ["LogoutPhotoUrl"] = Photo(outPunch?.Punch),
                         ["LogoutKind"] = LogoutKind(outPunch?.When),
                     };
+                    Staff.SiteReview.SiteAttendance.ReceivedFields(row, "Login", inPunch?.When, inPunch?.Punch?.CreatedDate);
+                    Staff.SiteReview.SiteAttendance.ReceivedFields(row, "Logout", outPunch?.When, outPunch?.Punch?.CreatedDate);
                     if (faces)
                     {
                         FaceFields(row, "Login", inPunch?.Punch);

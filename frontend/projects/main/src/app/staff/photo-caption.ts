@@ -1,6 +1,6 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { TextPipe } from '../content/page-text';
-import { photoTime } from './date-text';
+import { photoTime, pictureClock } from './date-text';
 import { distanceM, distanceText } from './case-overview/case-overview';
 
 /**
@@ -55,6 +55,11 @@ export class PhotoName {
   template: `@if (time() || coords() || showNone()) {
       <p class="pm" data-photo-meta>
         @if (time()) { <span class="pm-time">{{ 'Captured on {date}' | t: 'staff.photoCaption.capturedOn' : { date: time() } }}</span> }
+        @if (clock(); as k) {
+          <span class="pm-sep" aria-hidden="true">{{ " · " }}</span>
+          @if (k.ahead) { <span class="pm-ahead" data-photo-ahead>{{ 'Time does not match: received on {date}' | t: 'staff.photoCaption.receivedAhead' : { date: k.received } }}</span> }
+          @else { <span data-photo-received>{{ 'Received on {date}' | t: 'staff.photoCaption.receivedOn' : { date: k.received } }}</span> }
+        }
         @if (time() && (coords() || showNone())) { <span class="pm-sep" aria-hidden="true">{{ " · " }}</span> }
         @if (coords(); as c) {
           <span class="pm-loc">
@@ -71,6 +76,7 @@ export class PhotoName {
     .pm-loc { white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
     .pm-pin { color: var(--zt-ink); flex: none; }
     .pm-none { color: #5c7072; }
+    .pm-ahead { color: #b3261e; font-weight: 700; }
     :host(.start) .pm { justify-content: flex-start; }
   `,
 })
@@ -83,7 +89,14 @@ export class PhotoMeta {
   readonly showNone = input(false);
   protected readonly time = computed(() => photoTime(this.taken()));
   protected readonly coords = computed(() => photoCoordinates(this.lat(), this.lng()));
-  /** 2026-12-06 (the approved design): the unit's own point (its address); the caption then says how far away the photo was taken. */
+  /** 2026-12-30: when the server received it; shown when it is not the time the picture shows, or always (the meetings). */
+  readonly received = input<string | null | undefined>(null);
+  protected readonly clock = computed(() => {
+    const k = pictureClock(this.taken(), this.received());
+    return k && (k.apart || this.always()) ? k : null;
+  });
+  readonly always = input(false);
+  /** 2026-12-06 (the approved design): the place it is measured from (2026-12-30: the site exterior picture's); the caption then says how far away the photo was taken. */
   readonly unit = input<{ lat: number; lng: number } | null>(null);
   protected readonly away = computed(() => {
     const u = this.unit();
@@ -107,6 +120,7 @@ export class PhotoMeta {
         @if (coords(); as c) { <b>{{ c }}</b> } @else { {{ 'Location not recorded' | t: 'staff.photoCaption.noLocationRecorded' }} }
         @if (away(); as a) { · <span [class.pg-far]="far()">{{ '{distance} from the unit' | t: 'staff.photoCaption.fromUnit' : { distance: a } }}</span> }
         @if (time()) { <br /><span class="pg-time">{{ time() }}</span> }
+        @if (clock(); as k) { <br /><span [class.pg-ahead]="k.ahead" data-geo-received>{{ k.ahead ? ('Time does not match: received on {date}' | t: 'staff.photoCaption.receivedAhead' : { date: k.received }) : ('Received on {date}' | t: 'staff.photoCaption.receivedOn' : { date: k.received }) }}</span> }
       </span>
     } @else if (time()) {
       <span class="pg" [class.pg-shade]="shade()" data-geo-time><span class="pg-time">{{ time() }}</span></span>
@@ -118,6 +132,7 @@ export class PhotoMeta {
     .pg-none { background: rgba(80, 90, 92, 0.75); }
     .pg-far { color: #ffd27a; font-weight: 700; }
     .pg-time { opacity: 0.85; }
+    .pg-ahead { display: inline-block; background: #b3261e; color: #fff; font-weight: 700; border-radius: 4px; padding: 0 6px; }
     .pg.pg-shade { background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); padding-top: 22px; }
   `,
 })
@@ -125,6 +140,12 @@ export class PhotoGeo {
   readonly taken = input<string | null | undefined>(null);
   readonly lat = input<string | number | null | undefined>(null);
   readonly lng = input<string | number | null | undefined>(null);
+  /** 2026-12-30: when the server received it; shown when it is not the time the picture shows. */
+  readonly received = input<string | null | undefined>(null);
+  protected readonly clock = computed(() => {
+    const k = pictureClock(this.taken(), this.received());
+    return k && k.apart ? k : null;
+  });
   readonly unit = input<{ lat: number; lng: number } | null>(null);
   /** 2026-12-15 (approved Trainings mock-up): a light shade at the bottom of the picture instead of the band. */
   readonly shade = input(false);

@@ -36,4 +36,17 @@ describe('AttendanceBoard (handholding, by milestone)', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(Array.from(el.querySelectorAll('[data-punch-kind]')).map((k) => k.textContent!.trim())).toEqual(['Break', 'Visit ended']);
   });
+
+  it('shows a punch dated later than it was received in red (2026-12-30)', () => {
+    const fixture = TestBed.createComponent(AttendanceBoard);
+    fixture.componentRef.setInput('people', [{ ConsultantId: 'SA1', AssessorType: 'Lead Assessor', AssessorName: 'Asha' }]);
+    fixture.componentRef.setInput('rows', [{
+      ConsultantId: 'SA1', RowNumber: 1, TimeStamps: '30 Dec 2026', LoginTime: '10:00 AM', LogoutTime: '07:00 PM',
+      LoginReceived: null, LoginAhead: false, LogoutReceived: '30 Dec 2026, 04:00 PM', LogoutAhead: true,
+    }]);
+    fixture.detectChanges();
+    const notes = [...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-punch-received]')];
+    expect(notes.map((x) => x.textContent!.trim())).toEqual(['Time does not match: received on 30 Dec 2026, 04:00 PM']);
+    expect(notes[0].classList.contains('ab-ahead')).toBe(true);
+  });
 });

@@ -1295,4 +1295,22 @@ public sealed class SaWriteTests : IDisposable
         else AssertOk(e);
         Assert.Equal(refused ? 0 : 1, _t.CallsTo("SP_APP_SA_SAVE_PHOTOS").Count());
     }
+
+    /// <summary>2026-12-30 (the user): a picture dated ahead of the server's time is refused before anything is saved; an earlier one is a visit without internet.</summary>
+    [Fact]
+    public async Task A_picture_dated_ahead_of_the_time_now_is_refused_and_nothing_is_saved()
+    {
+        object Tour(double minutes) => new
+        {
+            saId = Lead, zedId = Zed, certificationType = "Silver", siteTour = Array.Empty<object>(),
+            siteTourPhotos = new[] { Photo("ok"), PhotoTimes.At(minutes) },
+        };
+        var e = await _t.Json("/SA/SubmitSiteTour", Tour(180));
+        Assert.Equal("0", e.GetProperty("status").GetString());
+        Assert.StartsWith("A picture shows ", e.GetProperty("errorMessage").GetString());
+        Assert.DoesNotContain(_t.Fake.Calls, c => c.Name == "SP_APP_SA_SAVE_PHOTOS");
+        Assert.False(File.Exists(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "SiteTour", "ok.jpg")));
+        AssertOk(await _t.Json("/SA/SubmitSiteTour", Tour(5)));
+        AssertOk(await _t.Json("/SA/SubmitSiteTour", Tour(-9 * 60)));
+    }
 }
