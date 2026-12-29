@@ -651,6 +651,8 @@ $Migrations = @(
     @{ File = '0315_yes_evidence_rule.sql'; Dbs = @($Main, $Surv, $Cons); Markers = @('EP:dbo.SaRequirementPhotos:V4_0315_YesRule') }
     # 0307 (2026-12-30, the user on rule 47): an application keeps the ESG checklist of its payment (after 0253, which writes SP_V4_PAID_COPY).
     @{ File = '0307_paid_esg_checklist.sql'; Dbs = @($Main, $Surv); Markers = @('COL:dbo.MsmeCertifications.PaidEsgChecklist', 'FN:dbo.FN_V4_PAID_ESG_CHECKLIST', 'DEF:dbo.SP_V4_PAID_COPY:V4 0307', 'EP:dbo.MsmeCertifications:V4_0307_PaidEsgChecklist') }
+    # 0309 (2026-12-30, the user on rule 47): the ESG Checklist report shows every question and answer (0308: other work).
+    @{ File = '0309_esg_report_all_questions.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_DYNAMIC_REPORT_ESG_CHECK_LIST:V4 0309') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{
