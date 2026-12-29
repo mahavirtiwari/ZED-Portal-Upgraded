@@ -184,6 +184,23 @@ public sealed class MsmeAppAccountTests : MsmeAppTestBase
         Assert.DoesNotContain(Host.Sql.Calls, c => c.Name.StartsWith("UPDATE", StringComparison.Ordinal));
     }
 
+    /// <summary>2026-12-29 (the user's rule 43).</summary>
+    [Theory]
+    [InlineData("Ab1#xyz")]              // 7 characters
+    [InlineData("new#pass12")]           // no capital letter
+    [InlineData("NEW#PASS12")]           // no small letter
+    [InlineData("New#Password")]         // no number
+    [InlineData("NewPass123")]           // no special character
+    public async Task ChangePassword_refuses_a_weak_password(string weak)
+    {
+        UserRow();
+        var e = await ChangePassword(OldPassword, weak);
+        Assert.Equal("0", e.GetProperty("status").GetString());
+        Assert.StartsWith("Password must ", e.GetProperty("errorMessage").GetString());
+        Assert.DoesNotContain(Host.Sql.Calls, c => c.Name.StartsWith("UPDATE", StringComparison.Ordinal));
+        Assert.Empty(Host.Email.Sent);
+    }
+
     [Fact]
     public async Task ChangePassword_locks_after_five_wrong_old_passwords()
     {

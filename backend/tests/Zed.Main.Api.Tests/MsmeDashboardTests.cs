@@ -336,6 +336,23 @@ public sealed class AccountTests : IDisposable
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("UPDATE Users"));
     }
 
+    /// <summary>2026-12-29 (the user's rule 43): a weak password changes nothing.</summary>
+    [Theory]
+    [InlineData("Ab1#xyz")]              // 7 characters
+    [InlineData("new#pass12")]           // no capital letter
+    [InlineData("NEW#PASS12")]           // no small letter
+    [InlineData("New#Password")]         // no number
+    [InlineData("NewPass123")]           // no special character
+    public async Task A_weak_new_password_is_refused(string weak)
+    {
+        var client = await SignedInAsync();
+        var r = await client.PostAsJsonAsync("/api/account/change-password", new { oldPassword = "Old#Pass1", newPassword = weak, confirmPassword = weak });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.StartsWith("Password must ", await r.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("UPDATE Users"));
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/auth/me")).StatusCode);   // still signed in
+    }
+
     [Fact]
     public async Task Change_password_updates_mails_without_the_password_and_signs_out()
     {

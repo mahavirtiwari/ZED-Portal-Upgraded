@@ -621,4 +621,20 @@ describe('ZED MSME applicant screens', () => {
     expect(server.last('mobileapi/msme/ChangePassword')!.json).toMatchObject({ userName: ZED_ID, oldPassword: 'Old#Pass1', newPassword: 'New#Pass1' });
     expect(byTestId(r, 'password-changed')).toHaveLength(1);
   });
+
+  // 2026-12-29 (the user's rule 43)
+  it('Change Password shows why a weak password is refused and stays on the screen', async () => {
+    const server = new FakeServer();
+    const app = await signedInApp(server);
+    server.responder = req =>
+      req.url.endsWith('ChangePassword') ? { status: '0', errorMessage: 'Password must be 8 to 50 characters long.' } : { status: '1' };
+    const r = render(app, 'ChangePassword');
+    type(r, 'current-password', 'Old#Pass1');
+    type(r, 'new-password', 'weak');
+    type(r, 'new-password-again', 'weak');
+    await press(r, 'footer-proceed');
+    expect(texts(r).join(' ')).toContain('Password must be 8 to 50 characters long.');
+    expect(byTestId(r, 'password-changed')).toHaveLength(0);
+    expect(byTestId(r, 'new-password').length).toBeGreaterThan(0);
+  });
 });
