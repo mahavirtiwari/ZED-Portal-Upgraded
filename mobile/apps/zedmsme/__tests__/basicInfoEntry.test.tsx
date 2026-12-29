@@ -1,8 +1,8 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { BULLET_ITEMS, StackNavigator, UiHost, type FormDefinition } from '@zed/shared';
+import { BULLET_ITEMS, REQUIRED, StackNavigator, UiHost, type FormDefinition } from '@zed/shared';
 import { SCREENS } from '../App';
-import { BUILT_IN_BASIC_INFO } from '../src/forms';
+import { BUILT_IN_BASIC_INFO, validateBasicInformation } from '../src/forms';
 import { AppDrawerHost } from '../src/app/AppDrawer';
 import { MsmeAppProvider } from '../src/app/context';
 import type { MsmeApp } from '../src/app/MsmeApp';
@@ -211,6 +211,27 @@ describe('numbered cards, section band, Yes/No buttons, unit and value, tick chi
     expect(server.last('SubmitBasicInformation')).toBeUndefined();
     const errorCards = r.root.findAll(n => typeof n.props.testID === 'string' && n.props.testID.startsWith('card-') && typeof n.type === 'string' && JSON.stringify(n.props.style).includes('#B00020'));
     expect(errorCards.length).toBeGreaterThan(0);
+  });
+
+  // 2026-12-30 (the user's rule 44)
+  it('asks for Yes or No on "is raw material imported", the raw materials after a Yes only, and nothing when the Admin made it optional', async () => {
+    const { app } = await signedInApp();
+    const b = draft(app);
+    const missing = (def = BUILT_IN_BASIC_INFO) => validateBasicInformation(def, b);
+    expect(missing().get('rawMaterialImported')).toBe(REQUIRED);
+
+    const optional = { ...BUILT_IN_BASIC_INFO, fields: BUILT_IN_BASIC_INFO.fields.map(f => (f.key === 'rawMaterialImported' ? { ...f, required: false } : f)) };
+    expect(missing(optional).has('rawMaterialImported')).toBe(false);
+    expect(missing(optional).has('rawMaterialsList')).toBe(false);
+
+    const r = await render(app);
+    await press(r, 'raw-imported-No');
+    expect(b.rawMaterialImported).toBe('No');
+    expect(missing().has('rawMaterialImported')).toBe(false);
+    expect(missing().has('rawMaterialsList')).toBe(false);
+    await press(r, 'raw-imported-Yes');
+    expect(missing().has('rawMaterialImported')).toBe(false);
+    expect(missing().get('rawMaterialsList')).toBe(REQUIRED);
   });
 });
 

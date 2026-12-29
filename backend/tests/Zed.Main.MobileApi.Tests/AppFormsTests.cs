@@ -298,6 +298,44 @@ public sealed class AppFormsTests : IDisposable
         Assert.Empty(_store.Saved);
     }
 
+    /// <summary>2026-12-30 (the user's rule 44): "Whether Raw Material is imported?" needs a Yes or No, unless the Admin makes it optional.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task Is_raw_material_imported_must_be_answered_unless_the_admin_makes_it_optional(string? blank)
+    {
+        Stage();
+        var info = MsmeInfo();
+        info["rawMaterialImported"] = blank;
+        var version = (await Definition(Msme)).GetProperty("version").GetString();
+        AssertFail(await Post("/Msme/SubmitBasicInformation", MsmeRequest(info, formVersion: version)), "Please fill in: Whether Raw Material is imported?.");
+        Assert.Empty(CallsTo("SP_APP_MSME_INSERT_BASIC_INFO"));
+
+        _store.Field(Msme, "rawMaterialImported", required: false);
+        _client = null;
+        var optional = await Definition(Msme);
+        Assert.False(FieldOf(optional, "rawMaterialImported").GetProperty("required").GetBoolean());
+        AssertOk(await Post("/Msme/SubmitBasicInformation", MsmeRequest(info, formVersion: optional.GetProperty("version").GetString())));
+        Assert.Single(CallsTo("SP_APP_MSME_INSERT_BASIC_INFO"));
+    }
+
+    [Fact]
+    public async Task Raw_materials_are_asked_after_a_yes_and_not_after_a_no()
+    {
+        Stage();
+        var version = (await Definition(Msme)).GetProperty("version").GetString();
+        AssertOk(await Post("/Msme/SubmitBasicInformation", MsmeRequest(formVersion: version)));   // "No"
+        Assert.Single(CallsTo("SP_APP_MSME_INSERT_BASIC_INFO"));
+
+        var yes = MsmeInfo();
+        yes["rawMaterialImported"] = "Yes";
+        AssertFail(await Post("/Msme/SubmitBasicInformation", MsmeRequest(yes, formVersion: version)), "Please fill in: Raw Materials.");
+        yes["rawMaterialsList"] = new[] { new { rawMaterialName = "Steel", rawMaterialPercentage = "40", countryName = "Japan" } };
+        AssertOk(await Post("/Msme/SubmitBasicInformation", MsmeRequest(yes, formVersion: version)));
+        Assert.Equal(2, CallsTo("SP_APP_MSME_INSERT_BASIC_INFO").Count);
+    }
+
     [Fact]
     public async Task A_wrong_custom_answer_is_refused_even_without_a_form_version_and_nothing_is_saved()
     {
