@@ -604,6 +604,12 @@ $Migrations = @(
                       $Main = @('DEF:dbo.SP_APP_MSME_INSERT_TECHNOLOGY_UPGRADATION:V4 0294') } }
     # 0295 (2026-12-29, the user): the invoice and receipt of every payment go to the finance system, also the second one of a level.
     @{ File = '0295_invoice_each_payment.sql'; Dbs = $Zed; Markers = @('DEF:dbo.SP_API_FINANCE_GET_INVOICE_DETAILS:V4 0295', 'DEF:dbo.SP_API_FINANCE_GET_RECEIPT_DETAILS:V4 0295') }
+    # 0297 (2026-12-29, the user's rule 18): surveillance NCs get the Admin's days in full; withdrawal after the last day, then re-certification, every level (0296: other work).
+    @{ File = '0297_surveillance_admin_days.sql'; Dbs = @($Main, $Surv);
+       DbMarkers = @{ $Main = @('DEF:dbo.SP_V4_LEVEL_SURVEILLANCE_SCHEDULE:V4 0297')
+                      $Surv = @('DEF:dbo.SP_ASSESSMENT_RA_FINAL_SUBMIT:V4 0297', 'DEF:dbo.SP_MONITORING_REJECT_FINAL_SUBMIT:V4 0297') } }
+    # 0298 (2026-12-29, the user's rule 21): one e-mail ID registers at most 3 units (was 5), counted by the unit's current e-mail.
+    @{ File = '0298_three_registrations_per_email.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_MSME_VALIDATE_UDYAM_DETAILS:V4 0298', 'DEF:dbo.SP_API_MSME_INSERT_UDYAM_DETAILS:V4 0298') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

@@ -110,6 +110,35 @@ public sealed class NcByCaseFlowDbTests
         await tx.RollbackAsync();
     }
 
+    /// <summary>2026-12-29 (the user's rule 18: "If we have added 30 days for NC closure, you follow that date. If 60, follow that date"):
+    /// a surveillance NC gets the Admin's days in full, also when the round's old limit is near or over. Migration 0297.</summary>
+    [Theory]
+    [InlineData("Bronze", 30, -10)]
+    [InlineData("Silver", 60, 5)]
+    [InlineData("Gold", 30, 5)]
+    [InlineData("ZEDX", 60, -10)]
+    [InlineData("Silver", 30, 400)]
+    [InlineData("Silver", 60, null)]
+    public async Task A_surveillance_nc_gets_the_admins_days_in_full(string level, int days, int? limitInDays)
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        await using var conn = new SqlConnection(new SqlConnectionStringBuilder(cs) { InitialCatalog = new SqlConnectionStringBuilder(cs).InitialCatalog.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.Ordinal) }.ConnectionString);
+        await conn.OpenAsync();
+        await using var tx = conn.BeginTransaction();
+        await conn.ExecuteAsync("UPDATE dbo.SectionTypes SET NcDays = @days WHERE SectionType = @level;", new { days, level }, tx);
+        var c = new Case(conn, tx, level, false, true);
+        await c.StartAsync("Onsite");
+        await c.ToVisitAsync();
+        await conn.ExecuteAsync("UPDATE dbo.MsmeCertifications SET NcFinalClosureDt = DATEADD(DAY, @limitInDays, GETDATE()) WHERE ZedId = @ZedId AND Certification = @level;", new { ZedId, level, limitInDays }, tx);
+        await c.AnswerAsync(0, "Yes", false);
+        await c.AnswerAsync(0, "No", false, Requirement);
+        await c.SubmitAsync(false);
+        Assert.Equal((14, 1), await c.StatusAsync());
+        Assert.Equal(days, await conn.QuerySingleAsync<int>(
+            "SELECT DATEDIFF(DAY, GETDATE(), NcFinalClosureDt) FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @level;", new { ZedId, level }, tx));
+        await tx.RollbackAsync();
+    }
+
     /// <summary>The visit's review page: the visit's own columns, or the file names a Bronze unit's reply is kept under.</summary>
     [Fact]
     public void The_visits_page_shows_the_product_photos_of_either_reply()

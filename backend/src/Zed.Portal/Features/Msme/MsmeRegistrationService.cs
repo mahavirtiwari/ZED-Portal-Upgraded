@@ -105,7 +105,7 @@ public sealed class MsmeRegistrationService(
     /// <summary>
     /// 2026-12-15 (the user: "Email ID already registered as Assessor." came only at I/WE PLEDGE, "It should be visible when we are
     /// entering the email ID of the contact person"): the e-mail part of SP_MSME_VALIDATE_UDYAM_DETAILS alone (an assessor's,
-    /// consultant's or trainee's e-mail, or one used by 5 units), the refusal to show at the e-mail box, or null.
+    /// consultant's or trainee's e-mail, or one used by 3 units, migration 0298), the refusal to show at the e-mail box, or null.
     /// </summary>
     public async Task<string?> CheckEmailAsync(string email, CancellationToken ct)
     {
