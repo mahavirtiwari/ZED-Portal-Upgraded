@@ -7,7 +7,7 @@ import { AppDrawerHost, AppDrawerOverlay } from '../src/app/AppDrawer';
 import { MsmeAppProvider } from '../src/app/context';
 import type { MsmeApp } from '../src/app/MsmeApp';
 import { BUILT_IN_BASIC_INFO, stampFormAnswers, validateBasicInformation } from '../src/forms';
-import { certificationDetailsOf, type BasicInformation } from '../src/models';
+import { certificationDetailsOf, Status, type BasicInformation } from '../src/models';
 import { submitBasicInformation } from '../src/sync/submissions';
 import { FakeServer, makeApp, type SentRequest } from './helpers/harness';
 import { legacyPhoto, writeLegacyLoginRow, writeLegacyPhotoRows, ZED_ID } from './helpers/legacyFixture';
@@ -193,5 +193,67 @@ describe('Admin texts on the screens', () => {
     });
     expect(byTestId(r, 'non-conformances')).toHaveLength(1);
     expect(byTestId(r, 'what-is-nc')).toHaveLength(0);
+  });
+
+  // Rule 37 (2026-12-29, confirmed by the user): the Admin may switch each of them off; then nothing is asked for it.
+  describe('the undertaking, the requirements tick and the final submit confirmation', () => {
+    const KEYS = [
+      'app.msme.assessment.complianceUndertaking',
+      'app.msme.assessment.requirementsAccepted.checkbox',
+      'app.msme.evidences.finalSubmit.confirm',
+    ];
+    const withTexts = async (enabled: boolean) => {
+      const { app, server } = await signedInApp();
+      await app.texts.refresh(async () => ({ status: '1', texts: KEYS.map(key => ({ key, enabled, html: `Admin: ${key}` })) }));
+      const c = certificationDetailsOf(app.user?.MsmeDetails?.msmeStatus, 'Bronze')!;
+      c.finalSubmitDone = false;
+      c.parameters![0]!.requirements![0]!.evidences![0]!.status = Status.SUBMITTED;
+      return { app, server };
+    };
+    const open = async (app: MsmeApp, name: string) => {
+      const r = render(app, name, { certificationType: 'Bronze' });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      return r;
+    };
+    const press = (r: ReactTestRenderer.ReactTestRenderer, id: string) =>
+      act(async () => r.root.findAll(n => n.props.testID === id && typeof n.props.onPress === 'function')[0]!.props.onPress());
+    const disabled = (r: ReactTestRenderer.ReactTestRenderer) =>
+      r.root.findAll(n => n.props.testID === 'final-submit' && typeof n.props.onPress === 'function')[0]!.props.disabled;
+    const onBasicInfo = (r: ReactTestRenderer.ReactTestRenderer) => r.root.findAll(n => n.props.route?.name === 'BasicInformation').length > 0;
+
+    it('on: each is shown and its tick is needed', async () => {
+      const { app } = await withTexts(true);
+      const c = await open(app, 'Compliance');
+      expect(texts(c)).toContain(`Admin: ${KEYS[0]}`);
+      const q = await open(app, 'CertificationRequirements');
+      await press(q, 'requirements-submit');
+      expect(onBasicInfo(q)).toBe(false);
+      const e = await open(app, 'Evidences');
+      await press(e, 'facilitator-no');
+      expect(disabled(e)).toBe(true);
+      await press(e, 'confirm');
+      expect(disabled(e)).toBe(false);
+    });
+
+    it('off: none is shown, the unit goes on without a tick and the final submit is sent', async () => {
+      const { app, server } = await withTexts(false);
+      const c = await open(app, 'Compliance');
+      expect(byTestId(c, 'compliance-text')).toHaveLength(0);
+      await press(c, 'compliance-accept');
+      expect(byTestId(c, 'requirements')).toHaveLength(1);
+      const q = await open(app, 'CertificationRequirements');
+      expect(byTestId(q, 'requirements-accept')).toHaveLength(0);
+      await press(q, 'requirements-submit');
+      expect(onBasicInfo(q)).toBe(true);
+      const e = await open(app, 'Evidences');
+      expect(byTestId(e, 'confirm')).toHaveLength(0);
+      expect(disabled(e)).toBe(true); // the facilitator question is still asked
+      await press(e, 'facilitator-no');
+      expect(disabled(e)).toBe(false);
+      await press(e, 'final-submit');
+      expect(server.last('FinalSubmit')?.json).toMatchObject({ certificationType: 'Bronze' });
+    });
   });
 });
