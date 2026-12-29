@@ -153,6 +153,7 @@ public sealed partial class MsmeController
         await BronzeVisitAppStatus.ApplyAsync(db, userName, status, withRemote: true, log, ct);
         await CaseFlowAppStatus.ApplyAsync(db, userName, status, log, ct);   // 2026-12-18: each card lists its case's steps
         await RemoteAppStatus.ApplyAsync(db, userName, status, log, ct);     // 2026-12-29: the Remote Assessment step of every level
+        await ReportAppStatus.ApplyAsync(db, userName, status, log, ct);     // 2026-12-30: View Report on every level with a report (rule 49)
         return LegacyJson(status);
     }
 

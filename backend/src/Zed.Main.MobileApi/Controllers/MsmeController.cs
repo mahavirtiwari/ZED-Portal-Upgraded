@@ -145,6 +145,7 @@ public sealed partial class MsmeController(
         {
             await BronzeVisitAppStatus.ApplyAsync(db, zedId, loginStatus, withRemote: false, log, ct);
             await CaseFlowAppStatus.ApplyAsync(db, zedId, loginStatus, log, ct);   // 2026-12-18: each card lists its case's steps
+            await ReportAppStatus.ApplyAsync(db, zedId, loginStatus, log, ct);     // 2026-12-30: View Report on every level with a report (rule 49)
             await ApplyRewardAsync(db, HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), zedId, loginStatus, log, ct);
         }
 
