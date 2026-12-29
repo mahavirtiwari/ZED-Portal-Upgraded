@@ -2,15 +2,14 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.Json;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Zed.Core.Mobile;
 
-namespace Zed.Main.MobileApi;
+namespace Zed.Core.Mobile;
 
 /// <summary>
 /// 2026-12-01: emoji in the text the apps send. The legacy varchar columns store them as "?", so the apps drop them as
-/// they are typed (mobile/packages/shared/src/forms/noEmoji.ts, the same rule) and this API refuses any that still come.
+/// they are typed (mobile/packages/shared/src/forms/noEmoji.ts, the same rule) and the servers refuse any that still come.
 /// Emoji: every pictograph in U+1F000..U+1FFFF (emoji, flags, skin tones, cards), the emoji pictographs of the Basic
 /// Multilingual Plane (Unicode Extended_Pictographic less © ® ™ ‼ ⁉ ℹ and the plain arrows), the variation selectors
 /// U+FE0E/U+FE0F, the keycap mark U+20E3 and the tag characters U+E0000..U+E007F. Every Indian script, punctuation,
@@ -130,9 +129,12 @@ public static class NoEmoji
 }
 
 /// <summary>
-/// Every action of this API: a request whose bound arguments hold emoji (see <see cref="NoEmoji"/>) is answered 400 with
-/// the legacy failure body and its <see cref="NoEmoji.Message"/>, before anything is saved. Runs after the device and
-/// sign-in checks, so those refusals come first.
+/// Every action the apps call, on the Mobile API and on the portals (registration, incentive schemes, payments: the controllers of
+/// <see cref="LegacyMobileController"/>; 2026-12-30, rule 46: the portals had no check). A request whose bound arguments hold emoji
+/// (see <see cref="NoEmoji"/>) is answered with the legacy failure body and its <see cref="NoEmoji.Message"/>, before anything is
+/// saved. Runs after the device and sign-in filters, so those refusals come first. The web pages' own requests pass.
+/// 2026-12-30: status 200 as every other refusal, not 400: the apps show the message of a "0" answer, but only "HTTP 400 Bad
+/// Request" for an error status.
 /// </summary>
 public sealed class NoEmojiFilter : IAsyncActionFilter, IOrderedFilter
 {
@@ -140,14 +142,8 @@ public sealed class NoEmojiFilter : IAsyncActionFilter, IOrderedFilter
 
     public Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        foreach (var arg in context.ActionArguments.Values)
-        {
-            if (!NoEmoji.AnyEmoji(arg)) continue;
-            var result = LegacyResults.Json(ServiceResponse.Fail(NoEmoji.Message));
-            result.StatusCode = StatusCodes.Status400BadRequest;
-            context.Result = result;
-            return Task.CompletedTask;
-        }
-        return next();
+        if (context.Controller is not LegacyMobileController || !context.ActionArguments.Values.Any(NoEmoji.AnyEmoji)) return next();
+        context.Result = LegacyResults.Json(ServiceResponse.Fail(NoEmoji.Message));
+        return Task.CompletedTask;
     }
 }

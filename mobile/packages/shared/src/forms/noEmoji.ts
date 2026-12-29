@@ -70,6 +70,8 @@ export function stripEmoji(text: string | null | undefined): string | null | und
     if (dropped(cp)) continue;
     // A ZWJ inside an emoji sequence (👨‍👩‍👧) goes with it; the one of a conjunct (क्‍ष) stays.
     if (cp === ZWJ && (dropped(cps[i - 1]) || dropped(cps[i + 1]))) continue;
+    // 2026-12-30: the arrow of a shaken or nodded head (🙂‍↔️, 🙂‍↕️) goes with it; an arrow typed by itself stays.
+    if ((cp === 0x2194 || cp === 0x2195) && cps[i - 1] === ZWJ && dropped(cps[i - 2])) continue;
     out += String.fromCodePoint(cp);
   }
   return out;

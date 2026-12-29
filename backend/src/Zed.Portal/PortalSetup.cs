@@ -145,6 +145,8 @@ public static class PortalSetup
         // 2026-12-10: a sub-user's case decisions name it on the History lines they write (after the scope check).
         services.AddScoped<Features.Staff.SubUsers.SubUserHistoryFilter>();
         services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o => o.Filters.AddService<Features.Staff.SubUsers.SubUserHistoryFilter>());
+        // 2026-12-30 (rule 46): the requests the apps send to a portal (registration, incentive schemes) refuse emoji, as the Mobile API does.
+        services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o => o.Filters.Add<Zed.Core.Mobile.NoEmojiFilter>());
         return builder;
     }
 }

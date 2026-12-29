@@ -52,7 +52,7 @@ public sealed class NoEmojiTests : IDisposable
     }
 
     [Fact]
-    public async Task Json_body_with_emoji_is_refused_400_with_the_message()
+    public async Task Json_body_with_emoji_is_refused_with_the_message()
     {
         var r = await _client.PostAsync("/probe/echo", Json("""{"userName":"ZEDM000017","tags":["Others: Unit 🔐"]}"""));
         await AssertRefused(r);
@@ -90,7 +90,7 @@ public sealed class NoEmojiTests : IDisposable
 
     private static async Task AssertRefused(HttpResponseMessage r)
     {
-        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode); // 2026-12-30: the apps show the message of a "0" answer, not of an HTTP error
         var e = JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
         Assert.Equal("0", e.GetProperty("status").GetString());
         Assert.Equal(NoEmoji.Message, e.GetProperty("errorMessage").GetString());

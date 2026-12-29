@@ -10,13 +10,13 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   ToastAndroid,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, dimens } from './theme';
 import { Icon, type IconDefinition } from './components/Icon';
+import { ZedTextInput } from './components/ZedTextInput';
 import { sharedIcons } from './sharedIcons';
 
 /** The longest toast Android 12+ shows whole (two lines beside the app icon); a longer one is shown in the snackbar. */
@@ -299,7 +299,7 @@ function ItemsDialogView({ dialog, close }: { dialog: ItemsDialog; close: () => 
             {dialog.items.length > 8 ? (
               <View style={styles.search}>
                 <Text style={styles.searchMark}>⌕</Text>
-                <TextInput
+                <ZedTextInput
                   style={styles.searchInput}
                   value={query}
                   onChangeText={setQuery}
