@@ -3,6 +3,7 @@ import NativeZedDevice, { type Spec } from './NativeZedDevice';
 export type {
   NativeAppInfo,
   NativeCaptureResult,
+  NativeClock,
   NativeDeviceInfo,
   NativeLocation,
   NativeMemoryInfo,

@@ -41,6 +41,18 @@ export type NativeLocation = {
   time: number;
 };
 
+/** 2026-12-30: the phone's clock (phoneClock.ts). */
+export type NativeClock = {
+  /** Settings.Global.AUTO_TIME. */
+  autoTime: boolean;
+  /** The time zone's difference from UTC now, in minutes (India 330). */
+  utcOffsetMinutes: number;
+  /** System.currentTimeMillis(). */
+  now: number;
+  /** The server's time now by the phone's running time (SystemClock.elapsedRealtime); 0 when not known since the phone was switched on. */
+  serverTime: number;
+};
+
 export type NativeCaptureResult = {
   /** content:// uri handed to the camera (FileProvider). */
   uri: string;
@@ -91,6 +103,9 @@ export interface Spec extends TurboModule {
   getAppInfo(): NativeAppInfo;
   getMemoryInfo(): NativeMemoryInfo;
   isAutoTimeEnabled(): boolean;
+  getClock(): NativeClock;
+  /** The server's time of an answer just received (milliseconds since 1970, UTC). */
+  noteServerTime(serverMs: number): void;
   isGpsEnabled(): boolean;
   openLocationSettings(): void;
   /** LocationFetcher: fused provider, high accuracy, accuracy <= 100 m, fix younger than 15 min, 10 s timeout. */

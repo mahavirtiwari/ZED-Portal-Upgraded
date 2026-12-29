@@ -105,6 +105,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.exit.confirm": "Are you sure you want to exit?",
   // Automatic time: alert (Consultancy)
   "app.consultant.autoTime.notAutomatic": "Your Date and Time settings are not set to Automatic Time zone. Please change and continue.",
+  // Photos: phone not on Indian time alert (Consultancy)
+  "app.consultant.autoTime.notIndian": "Your phone is not on Indian time. Please set the time zone to India (GMT+05:30) and try again.",
+  // Photos: phone's time not correct alert (Consultancy)
+  "app.consultant.autoTime.wrong": "Your phone's time is not correct. Please connect to the internet, set the date and time to automatic, and try again.",
   // Automatic time: Ok button (Consultancy)
   "app.consultant.autoTime.ok": "Ok",
   // Photo capture: location not found (Consultancy)

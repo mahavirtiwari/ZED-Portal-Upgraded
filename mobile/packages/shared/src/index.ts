@@ -29,6 +29,7 @@ export * from './photo/evidenceName';
 export * from './photo/photoCapture';
 export * from './photo/usePhotoCapture';
 export * from './location/location';
+export * from './device/phoneClock';
 
 // Admin texts and forms (new in V4)
 export * from './content/appTexts';

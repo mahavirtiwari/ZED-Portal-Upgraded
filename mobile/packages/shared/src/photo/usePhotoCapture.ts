@@ -1,32 +1,30 @@
 import { useCallback, useRef } from 'react';
 import { useUi } from '../ui/UiHost';
 import { zedDevice } from '../native';
+import type { ResolvedText } from '../content/appTexts';
+import { htmlToPlain } from '../ui/components/HtmlText';
+import { CLOCK_TEXTS, phoneClockProblem, type ClockProblem } from '../device/phoneClock';
+import { useSharedAppText } from '../content/AppTextsContext';
 import type { PhotoStore } from '../db/photoStore';
 import {
   ENABLE_GPS_MESSAGE,
   FINDING_LOCATION,
   findCurrentLocation,
   openLocationSettings,
+  recentLocation,
   type Coordinates,
 } from '../location/location';
-import { isRequestBusy, PHOTO_SAVE_FAILED, pickSource, storeImage, storePdf, TIME_NOT_AUTOMATIC, type PhotoSource } from './photoCapture';
+import { isRequestBusy, PHOTO_SAVE_FAILED, pickSource, storeImage, storePdf, type PhotoSource } from './photoCapture';
 import type { PhotoData } from './photoData';
 
 export type PhotoCaptureOptions = {
   store: PhotoStore;
   loginId: string | null;
   associatedId: string | null;
-  /** What the legacy screen did after the "Automatic Time" alert: finish() the activity. */
-  onTimeNotAutomatic?: () => void;
   /** Activities toasted "Finding your location...", dialog fragments showed a snackbar. */
   findingStyle?: 'toast' | 'snackbar';
   /** The app's R.string.failed_to_get_location (the site assessor app's is shorter than the MSME app's). */
   failedLocationMessage?: string;
-  /**
-   * The consultant app's LocationFetcher.getNotAvailable: without a fix (and without a last known location) it went on
-   * with these coordinates instead of failing.
-   */
-  noFixCoordinates?: Coordinates;
   /** The largest PDF in MB; not set = 2 MB (2026-11-25: the ZED MSME app's incentive scheme documents take 5 MB). */
   maxPdfMb?: number;
 };
@@ -40,11 +38,23 @@ export type Capturer = {
   readonly coords: Coordinates | null;
 };
 
+/** The refusals of {@link phoneClockProblem} in the app's words (Admin → Texts); one that is switched off keeps the standard words. */
+function useClockTexts(): Record<ClockProblem, string> {
+  const words = (p: ClockProblem, text: ResolvedText) => (text ? htmlToPlain(text.html) : '') || CLOCK_TEXTS[p].text;
+  return {
+    auto: words('auto', useSharedAppText(CLOCK_TEXTS.auto.key, CLOCK_TEXTS.auto.text)),
+    zone: words('zone', useSharedAppText(CLOCK_TEXTS.zone.key, CLOCK_TEXTS.zone.text)),
+    wrong: words('wrong', useSharedAppText(CLOCK_TEXTS.wrong.key, CLOCK_TEXTS.wrong.text)),
+  };
+}
+
 export function usePhotoCapture(options: PhotoCaptureOptions): Capturer {
   const ui = useUi();
   const coordsRef = useRef<Coordinates | null>(null);
   const optionsRef = useRef(options);
   optionsRef.current = options;
+  const clockTexts = useRef<Record<ClockProblem, string>>({ auto: '', zone: '', wrong: '' });
+  clockTexts.current = useClockTexts();
 
   /**
    * LocationCaptureHelper.findCurrentLocation and its dialogs: GPS off -> "Alert / Please Enable GPS..." (OK opens the
@@ -72,7 +82,6 @@ export function usePhotoCapture(options: PhotoCaptureOptions): Capturer {
         ui.showAlert('Location permission needed to access current location');
         return null;
       }
-      if (outcome.kind === 'failed' && optionsRef.current.noFixCoordinates) return optionsRef.current.noFixCoordinates;
       const message = outcome.kind === 'failed' && optionsRef.current.failedLocationMessage ? optionsRef.current.failedLocationMessage : outcome.message;
       const retry = await new Promise<boolean>(resolve =>
         ui.alert(null, message, [{ text: 'Try Again', onPress: () => resolve(true), style: 'cancel' }], true, () => resolve(false)),
@@ -81,8 +90,20 @@ export function usePhotoCapture(options: PhotoCaptureOptions): Capturer {
     }
   }, [ui]);
 
+  /** 2026-12-30: says why no picture is taken while the phone's time can be wrong; the screen stays, to try again. */
+  const clockRefused = useCallback(
+    (problem: ClockProblem | null): boolean => {
+      if (problem) ui.alert(null, clockTexts.current[problem], [{ text: 'Ok' }], false);
+      return problem != null;
+    },
+    [ui],
+  );
+
   const capture = useCallback<Capturer['capture']>(
     async (source, opts) => {
+      if (clockRefused(phoneClockProblem())) return null;
+      // 2026-12-30: a screen left open does not keep the place of an earlier picture.
+      coordsRef.current = recentLocation(coordsRef.current);
       if (!coordsRef.current) {
         const coords = await locateWithFeedback();
         if (!coords) return null;
@@ -113,8 +134,6 @@ export function usePhotoCapture(options: PhotoCaptureOptions): Capturer {
         associatedId: o.associatedId,
         coords: coordsRef.current,
         maxPdfMb: o.maxPdfMb,
-        onTimeNotAutomatic: () =>
-          ui.alert(null, TIME_NOT_AUTOMATIC, [{ text: 'Ok', onPress: () => o.onTimeNotAutomatic?.() }], false),
       };
       ui.showLoading();
       try {
@@ -125,6 +144,7 @@ export function usePhotoCapture(options: PhotoCaptureOptions): Capturer {
         if (outcome.kind === 'added') {
           return name != null ? { ...outcome.photo, name } : outcome.photo;
         }
+        if (outcome.kind === 'clock') clockRefused(outcome.problem);
         if (outcome.kind === 'error') {
           if (outcome.alert) ui.showAlert(outcome.message);
           else ui.snackbar(outcome.message);
@@ -138,7 +158,7 @@ export function usePhotoCapture(options: PhotoCaptureOptions): Capturer {
         ui.hideLoading();
       }
     },
-    [locateWithFeedback, ui],
+    [clockRefused, locateWithFeedback, ui],
   );
 
   return {

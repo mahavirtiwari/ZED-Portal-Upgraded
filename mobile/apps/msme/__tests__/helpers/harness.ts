@@ -71,6 +71,8 @@ export function installFakeDevice() {
     getAppInfo: () => ({ packageName: 'com.qci.zed.bronzesurveillance', versionName: '1.9', versionCode: 13, environment: 'local' }),
     getMemoryInfo: () => ({ availableRamMb: 2048, availableStorageMb: 4096 }),
     isAutoTimeEnabled: () => true,
+    getClock: () => ({ autoTime: true, utcOffsetMinutes: 330, now: Date.now(), serverTime: 0 }),
+    noteServerTime: () => undefined,
     isGpsEnabled: () => true,
     openLocationSettings: () => undefined,
     getCurrentLocation: async () => ({ latitude: 28.6139, longitude: 77.209, latitudeText: '28.6139', longitudeText: '77.209', accuracy: 5, time: Date.now() }),

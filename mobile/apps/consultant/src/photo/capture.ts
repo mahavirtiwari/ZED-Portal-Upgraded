@@ -1,13 +1,8 @@
 import { useCallback } from 'react';
-import { ensureCameraPermission, findCurrentLocation, formatDate, isRequestBusy, PHOTO_TIMESTAMP_PATTERN, usePhotoCapture, useUi, zedDevice, type Coordinates } from '@zed/shared';
+import { ensureCameraPermission, findCurrentLocation, formatDate, isRequestBusy, PHOTO_TIMESTAMP_PATTERN, phoneClockProblem, recentLocation, usePhotoCapture, useUi, zedDevice, type ClockProblem, type Coordinates } from '@zed/shared';
 import { useSa } from '../app/context';
-import { useT } from '../content/texts';
+import { useT, type T } from '../content/texts';
 
-/**
- * LocationFetcher.getNotAvailable of this app: without a fix the last known location (the native side already falls
- * back to it), else 1.0, 1.0 (String.valueOf(1d)), instead of the failure dialog.
- */
-export const NO_FIX_COORDINATES = { latitude: '1.0', longitude: '1.0' };
 /** Utils.getBitmapString of this app compressed at 100. */
 const INLINE_JPEG_QUALITY = 100;
 
@@ -24,9 +19,12 @@ export function useSaPhotoCapture() {
     loginId: app.saId,
     associatedId: app.zedId + app.saId,
     failedLocationMessage: t('photo.locationFailed'),
-    noFixCoordinates: NO_FIX_COORDINATES,
   });
 }
+
+/** Why no picture is taken now (phoneClock.ts). */
+export const clockText = (t: T, problem: ClockProblem): string =>
+  problem === 'zone' ? t('autoTime.notIndian') : problem === 'wrong' ? t('autoTime.wrong') : t('autoTime.notAutomatic');
 
 /** BaseActivity.getCurrentTimeStamp("") (the date of PhotoInformation.timeStamp). */
 export const currentTimeStamp = () => formatDate(new Date(), PHOTO_TIMESTAMP_PATTERN);
@@ -35,8 +33,8 @@ export type InlinePhoto = { base64: string; timeStamp: string; coords: Coordinat
 
 /**
  * The older photo screens (meetings, site photos, site tour): their own location dialogs (GPS off -> "Please Enable
- * GPS/Location services" OK; "Attempting to find your location"; "Location obtained successfully"; no fix -> 1.0,
- * 1.0 as above), then the camera, then BaseActivity.displayImageWithUri + getBitmapString: 1280 px, stamped, base64
+ * GPS/Location services" OK; "Attempting to find your location"; "Location obtained successfully"; no fix ->
+ * "Try Again", 2026-12-30: it said "Location obtained" and kept 1.0, 1.0), then the camera, then BaseActivity.displayImageWithUri + getBitmapString: 1280 px, stamped, base64
  * (JPEG 100) kept in the app's JSON; the camera's file is deleted.
  */
 export function useInlineCapture(options: { onConnectionFailure?: (message: string) => void } = {}) {
@@ -71,10 +69,6 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
         else ui.showAlert(outcome.message);
         return null;
       }
-      if (outcome.kind === 'failed') {
-        ui.toast(t('photo.locationObtained'));
-        return NO_FIX_COORDINATES;
-      }
       const retry = await new Promise<boolean>(resolve =>
         ui.alert(null, t('photo.locationFailed'), [{ text: t('photo.tryAgain'), onPress: () => resolve(true), style: 'cancel' }], true, () => resolve(false)),
       );
@@ -82,10 +76,18 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
     }
   }, [ui, options, t]);
 
+  /** 2026-12-30: no picture while the phone's time can be wrong (phoneClock.ts); it only warned and went on. */
+  const clockRefused = useCallback((): boolean => {
+    const problem = phoneClockProblem();
+    if (problem) ui.alert(null, clockText(t, problem), [{ text: t('autoTime.ok') }], false);
+    return problem != null;
+  }, [ui, t]);
+
   /** startCamera + the result handler. `coords` given: the camera opens at once (site tour reuses the last fix). */
   const capture = useCallback(
     async (opts: { front?: boolean; coords?: Coordinates | null; locate?: boolean } = {}): Promise<InlinePhoto | null> => {
-      let coords = opts.coords ?? null;
+      if (clockRefused()) return null;
+      let coords = recentLocation(opts.coords);
       if (!coords && opts.locate !== false) {
         coords = await locate();
         if (!coords) return null;
@@ -101,8 +103,10 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
         return null;
       }
       if (!shot) return null;
-      // getCurrentTimeStamp shows this (and goes on) when the time is not automatic.
-      if (!device.isAutoTimeEnabled()) ui.alert(null, t('autoTime.notAutomatic'), [{ text: t('autoTime.ok') }], false);
+      if (clockRefused()) {
+        if (shot.tempPath) device.deleteFile(shot.tempPath);
+        return null;
+      }
       ui.showLoading();
       try {
         const img = await device.processImageInlineQuality(shot.uri, coords?.latitude ?? null, coords?.longitude ?? null, INLINE_JPEG_QUALITY);
@@ -117,7 +121,7 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
         ui.hideLoading();
       }
     },
-    [locate, ui, t],
+    [clockRefused, locate, ui, t],
   );
 
   return { capture, locate };

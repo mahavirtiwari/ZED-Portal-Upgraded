@@ -18,6 +18,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -38,6 +39,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.SecureRandom
 import java.text.SimpleDateFormat
+import java.util.TimeZone
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -103,6 +105,34 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
 
     override fun isAutoTimeEnabled(): Boolean =
         Settings.Global.getInt(context.contentResolver, Settings.Global.AUTO_TIME, 0) == 1
+
+    /** 2026-12-30: the phone's clock and, by its running time, the server's (phoneClock.ts). */
+    override fun getClock(): WritableMap {
+        val now = System.currentTimeMillis()
+        return Arguments.createMap().apply {
+            putBoolean("autoTime", isAutoTimeEnabled())
+            putDouble("utcOffsetMinutes", (TimeZone.getDefault().getOffset(now) / 60000).toDouble())
+            putDouble("now", now.toDouble())
+            val offset = clockStore().takeIf { it.getInt(CLOCK_BOOT, -1) == bootCount() }?.getLong(CLOCK_OFFSET, 0L) ?: 0L
+            putDouble("serverTime", if (offset == 0L) 0.0 else (offset + SystemClock.elapsedRealtime()).toDouble())
+        }
+    }
+
+    /**
+     * Keeps the server's time against the phone's running time until the phone is switched off (the boot count tells). The
+     * latest time wins: an answer that waited on the way, or came from a store, says an earlier one.
+     */
+    override fun noteServerTime(serverMs: Double) {
+        val offset = serverMs.toLong() - SystemClock.elapsedRealtime()
+        val store = clockStore()
+        val boot = bootCount()
+        if (store.getInt(CLOCK_BOOT, -1) == boot && offset <= store.getLong(CLOCK_OFFSET, 0L)) return
+        store.edit().putInt(CLOCK_BOOT, boot).putLong(CLOCK_OFFSET, offset).apply()
+    }
+
+    private fun clockStore() = context.getSharedPreferences("zed_clock", Context.MODE_PRIVATE)
+
+    private fun bootCount(): Int = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
 
     override fun isGpsEnabled(): Boolean =
         (context.getSystemService(Context.LOCATION_SERVICE) as LocationManager).isProviderEnabled(LocationManager.GPS_PROVIDER)

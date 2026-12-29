@@ -365,6 +365,12 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.nc.help.videoOffline": "Please connect to the internet to watch the video.",
   // NC help: video needs a newer app (Main)
   "app.msme.nc.help.updateApp": "Please update the ZED MSME app to watch this video.",
+  // Photos: date and time not automatic alert (MainAndSurveillance)
+  "app.msme.autoTime.notAutomatic": "Your Date and Time settings are not set to Automatic Time zone. Please change and continue.",
+  // Photos: phone not on Indian time alert (MainAndSurveillance)
+  "app.msme.autoTime.notIndian": "Your phone is not on Indian time. Please set the time zone to India (GMT+05:30) and try again.",
+  // Photos: phone's time not correct alert (MainAndSurveillance)
+  "app.msme.autoTime.wrong": "Your phone's time is not correct. Please connect to the internet, set the date and time to automatic, and try again.",
   // Offline: banner (MainAndSurveillance)
   "app.msme.offline.note": "You are offline, don’t forget to Sync your information once you are connected to Internet again.",
   // Offline: evidence not synced (MainAndSurveillance)

@@ -14,6 +14,7 @@
  * (Retrofit's HttpException text), a failed connection is a {@link NetworkError} (the sync queue retries
  * those later instead of treating them as a refusal).
  */
+import { noteServerTime } from '../device/phoneClock';
 import { stripEmoji } from '../forms/noEmoji';
 import { isSessionExpiredResponse, SESSION_EXPIRED_MESSAGE } from './legacy';
 
@@ -269,6 +270,7 @@ export class HttpClient {
     } finally {
       clearTimeout(timer);
     }
+    noteServerTime(res.headers?.get?.('Date'));
     if (!res.ok) {
       // The token refusal may come with an error status; its body decides.
       const text = await res.text().catch(() => '');

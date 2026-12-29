@@ -75,6 +75,8 @@ export function installFakeDevice() {
     getAppInfo: () => ({ packageName: 'com.qci.zed.siteassessment', versionName: '1.3', versionCode: 46, environment: 'local' }),
     getMemoryInfo: () => ({ availableRamMb: 2048, availableStorageMb: 4096 }),
     isAutoTimeEnabled: () => true,
+    getClock: () => ({ autoTime: true, utcOffsetMinutes: 330, now: Date.now(), serverTime: 0 }),
+    noteServerTime: () => undefined,
     isGpsEnabled: () => true,
     openLocationSettings: () => undefined,
     getCurrentLocation: async () => ({ latitude: 28.6139, longitude: 77.209, latitudeText: '28.6139', longitudeText: '77.209', accuracy: 5, time: Date.now() }),

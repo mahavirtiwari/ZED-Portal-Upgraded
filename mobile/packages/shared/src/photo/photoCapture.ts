@@ -3,6 +3,7 @@ import type { PhotoStore } from '../db/photoStore';
 import { formatDate, PHOTO_TIMESTAMP_PATTERN } from '../util/dates';
 import type { Coordinates } from '../location/location';
 import { ensureCameraPermission } from '../location/location';
+import { phoneClockProblem, type ClockProblem } from '../device/phoneClock';
 import { newPhotoId, PHOTO_DEFAULT, withoutBase64, type PhotoData } from './photoData';
 
 /** PhotosHelper.addPhoto size check. */
@@ -11,8 +12,6 @@ export const PDF_TOO_LARGE = 'File size cannot exceed 2 MB';
 /** The size message of a limit in MB (2026-11-25: the incentive scheme documents take 5 MB, as the portal). */
 export const pdfTooLarge = (mb: number) => `File size cannot exceed ${mb} MB`;
 export const PHOTO_SAVE_FAILED = 'Failed to save the captured photo, please try again';
-export const TIME_NOT_AUTOMATIC =
-  'Your Date and Time settings are not set to Automatic Time zone. Please change and continue.';
 
 /** 'selfie' opens the camera on the front lens (2026-12-04: punch in / punch out). */
 export type PhotoSource = 'camera' | 'selfie' | 'gallery' | 'pdf';
@@ -24,8 +23,6 @@ export type CaptureContext = {
   /** LoginResponse.getAssociatedId() (msmeId + zedId): owner of the photo rows. */
   associatedId: string | null;
   coords: Coordinates | null;
-  /** The legacy getCurrentTimeStamp showed TIME_NOT_AUTOMATIC and closed the screen when auto time was off. */
-  onTimeNotAutomatic?: () => void;
   /** The largest PDF in MB; not set = 2 MB (PhotosHelper.addPhoto). */
   maxPdfMb?: number;
 };
@@ -33,15 +30,9 @@ export type CaptureContext = {
 export type CaptureOutcome =
   | { kind: 'added'; photo: PhotoData }
   | { kind: 'cancelled' }
+  /** 2026-12-30: the phone's time can be wrong; nothing was stored (the old code warned and kept the picture). */
+  | { kind: 'clock'; problem: ClockProblem }
   | { kind: 'error'; message: string; /** Legacy showed it as an alert (true) or a snackbar (false). */ alert: boolean };
-
-function checkAutoTime(ctx: CaptureContext) {
-  try {
-    if (!zedDevice().isAutoTimeEnabled()) ctx.onTimeNotAutomatic?.();
-  } catch {
-    // not fatal
-  }
-}
 
 /** Opens the camera, gallery or PDF picker; null when the user cancels. */
 export async function pickSource(source: PhotoSource): Promise<{ uri: string; tempPath: string | null; size: number } | null> {
@@ -68,7 +59,8 @@ export async function storeImage(
   const device = zedDevice();
   try {
     if (ctx.associatedId == null) return { kind: 'error', message: PHOTO_SAVE_FAILED, alert: false };
-    checkAutoTime(ctx);
+    const clock = phoneClockProblem();
+    if (clock) return { kind: 'clock', problem: clock };
     let processed;
     try {
       processed = await device.processImage(uri, ctx.coords?.latitude ?? null, ctx.coords?.longitude ?? null);
@@ -122,7 +114,8 @@ export async function storePdf(ctx: CaptureContext, uri: string, size: number): 
   const limit = ctx.maxPdfMb ? ctx.maxPdfMb * 1024 * 1024 : MAX_PDF_BYTES;
   if (size > limit) return { kind: 'error', message: ctx.maxPdfMb ? pdfTooLarge(ctx.maxPdfMb) : PDF_TOO_LARGE, alert: true };
   if (ctx.associatedId == null) return { kind: 'error', message: PHOTO_SAVE_FAILED, alert: false };
-  checkAutoTime(ctx);
+  const clock = phoneClockProblem();
+  if (clock) return { kind: 'clock', problem: clock };
   const path = await zedDevice().copyPdf(uri);
   const info: PhotoData = {
     photoId: newPhotoId(ctx.loginId),

@@ -713,6 +713,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.photo.processFailed": "Failed to save the captured photo, please try again",
   // Photos: date and time not automatic alert (Main)
   "app.assessor.autoTime.notAutomatic": "Your Date and Time settings are not set to Automatic Time zone. Please change and continue.",
+  // Photos: phone not on Indian time alert (Main)
+  "app.assessor.autoTime.notIndian": "Your phone is not on Indian time. Please set the time zone to India (GMT+05:30) and try again.",
+  // Photos: phone's time not correct alert (Main)
+  "app.assessor.autoTime.wrong": "Your phone's time is not correct. Please connect to the internet, set the date and time to automatic, and try again.",
   // Photos: date and time not automatic: OK button (Main)
   "app.assessor.autoTime.ok": "Ok",
   // Corrections: title (Main)

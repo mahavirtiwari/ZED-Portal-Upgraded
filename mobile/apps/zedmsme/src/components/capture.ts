@@ -1,19 +1,17 @@
-import { usePhotoCapture, useNavigation, zedDevice } from '@zed/shared';
+import { usePhotoCapture, zedDevice } from '@zed/shared';
 import { useMsme } from '../app/context';
 
 /**
- * The photo capture of a legacy screen: this app's photo table and owner id; the "Automatic Time" alert closes the
- * screen (finish()). Activities toasted "Finding your location...", dialog fragments showed a snackbar.
+ * The photo capture of a legacy screen: this app's photo table and owner id. 2026-12-30: no picture while the phone's time can
+ * be wrong (phoneClock.ts); the screen stays open, to try again. Activities toasted "Finding your location...", dialog fragments showed a snackbar.
  */
-export function useScreenCapture(findingStyle: 'toast' | 'snackbar' = 'toast', onTimeNotAutomatic?: () => void, maxPdfMb?: number) {
+export function useScreenCapture(findingStyle: 'toast' | 'snackbar' = 'toast', maxPdfMb?: number) {
   const app = useMsme();
-  const nav = useNavigation();
   return usePhotoCapture({
     store: app.photos,
     loginId: app.loginId,
     associatedId: app.associatedId,
     findingStyle,
-    onTimeNotAutomatic: onTimeNotAutomatic ?? (() => nav.pop()),
     maxPdfMb,
   });
 }

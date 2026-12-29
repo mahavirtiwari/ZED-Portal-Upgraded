@@ -402,6 +402,9 @@ public static partial class ContentCatalogue
             "Please connect to the internet to watch the video."),
         App("app.msme.nc.help.updateApp", "NC help: video needs a newer app", MsmeApp, Main,
             "Please update the ZED MSME app to watch this video."),
+        App("app.msme.autoTime.notAutomatic", "Photos: date and time not automatic alert", MsmeApp, MainAndSurveillance, "Your Date and Time settings are not set to Automatic Time zone. Please change and continue."),
+        App("app.msme.autoTime.notIndian", "Photos: phone not on Indian time alert", MsmeApp, MainAndSurveillance, "Your phone is not on Indian time. Please set the time zone to India (GMT+05:30) and try again."),
+        App("app.msme.autoTime.wrong", "Photos: phone's time not correct alert", MsmeApp, MainAndSurveillance, "Your phone's time is not correct. Please connect to the internet, set the date and time to automatic, and try again."),
         App("app.msme.offline.note", "Offline: banner", MsmeApp, MainAndSurveillance,
             "You are offline, don’t forget to Sync your information once you are connected to Internet again."),
         App("app.msme.offline.evidenceNote", "Offline: evidence not synced", MsmeApp, MainAndSurveillance,
@@ -1037,6 +1040,8 @@ public static partial class ContentCatalogue
         App("app.assessor.photo.tryAgain", "Photos: location not found: try again button", AssessorApp, Main, "Try Again"),
         App("app.assessor.photo.processFailed", "Photos: the photo could not be read or saved (alert)", AssessorApp, Main, "Failed to save the captured photo, please try again"),
         App("app.assessor.autoTime.notAutomatic", "Photos: date and time not automatic alert", AssessorApp, Main, "Your Date and Time settings are not set to Automatic Time zone. Please change and continue."),
+        App("app.assessor.autoTime.notIndian", "Photos: phone not on Indian time alert", AssessorApp, Main, "Your phone is not on Indian time. Please set the time zone to India (GMT+05:30) and try again."),
+        App("app.assessor.autoTime.wrong", "Photos: phone's time not correct alert", AssessorApp, Main, "Your phone's time is not correct. Please connect to the internet, set the date and time to automatic, and try again."),
         App("app.assessor.autoTime.ok", "Photos: date and time not automatic: OK button", AssessorApp, Main, "Ok"),
         // Assessor app: Corrections from the agency (src/screens/CorrectionsScreen.tsx)
         App("app.assessor.corrections.title", "Corrections: title", AssessorApp, Main, "Corrections from the agency"),
@@ -1799,6 +1804,8 @@ public static partial class ContentCatalogue
         // Consultant app: exit question and the automatic time check (src/screens/common.ts, src/photo/capture.ts)
         App("app.consultant.exit.confirm", "Exit the app: confirmation", ConsultantApp, Consultancy, "Are you sure you want to exit?"),
         App("app.consultant.autoTime.notAutomatic", "Automatic time: alert", ConsultantApp, Consultancy, "Your Date and Time settings are not set to Automatic Time zone. Please change and continue."),
+        App("app.consultant.autoTime.notIndian", "Photos: phone not on Indian time alert", ConsultantApp, Consultancy, "Your phone is not on Indian time. Please set the time zone to India (GMT+05:30) and try again."),
+        App("app.consultant.autoTime.wrong", "Photos: phone's time not correct alert", ConsultantApp, Consultancy, "Your phone's time is not correct. Please connect to the internet, set the date and time to automatic, and try again."),
         App("app.consultant.autoTime.ok", "Automatic time: Ok button", ConsultantApp, Consultancy, "Ok"),
         // Consultant app: photo capture, the location dialogs (src/photo/capture.ts)
         App("app.consultant.photo.locationFailed", "Photo capture: location not found", ConsultantApp, Consultancy, "Failed to get your location"),

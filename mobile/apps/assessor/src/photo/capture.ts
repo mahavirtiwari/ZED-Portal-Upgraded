@@ -1,10 +1,7 @@
 import { useCallback } from 'react';
-import { ensureCameraPermission, findCurrentLocation, formatDate, isRequestBusy, PHOTO_TIMESTAMP_PATTERN, usePhotoCapture, useUi, zedDevice, type Coordinates } from '@zed/shared';
+import { ensureCameraPermission, findCurrentLocation, formatDate, isRequestBusy, PHOTO_TIMESTAMP_PATTERN, phoneClockProblem, recentLocation, usePhotoCapture, useUi, zedDevice, type ClockProblem, type Coordinates } from '@zed/shared';
 import { useSa } from '../app/context';
-import { useT } from '../content/texts';
-
-/** Kept for checkAutoTime (screens/common.ts), whose caller has no texts; the photo screens use autoTime.notAutomatic. */
-export const TIME_NOT_AUTOMATIC = 'Your Date and Time settings are not set to Automatic Time zone. Please change and continue.';
+import { useT, type T } from '../content/texts';
 
 /**
  * The newer photo screens (basic information, attendance): PhotoCaptureHelper + LocationCaptureHelper, the MSME
@@ -21,6 +18,10 @@ export function useSaPhotoCapture() {
     failedLocationMessage: t('photo.failedLocation'),
   });
 }
+
+/** Why no picture is taken now (phoneClock.ts). */
+export const clockText = (t: T, problem: ClockProblem): string =>
+  problem === 'zone' ? t('autoTime.notIndian') : problem === 'wrong' ? t('autoTime.wrong') : t('autoTime.notAutomatic');
 
 /** BaseActivity.getCurrentTimeStamp("") (the date of PhotoInformation.timeStamp). */
 export const currentTimeStamp = () => formatDate(new Date(), PHOTO_TIMESTAMP_PATTERN);
@@ -72,10 +73,18 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
     }
   }, [ui, options, t]);
 
+  /** 2026-12-30: no picture while the phone's time can be wrong (phoneClock.ts); it only warned and went on. */
+  const clockRefused = useCallback((): boolean => {
+    const problem = phoneClockProblem();
+    if (problem) ui.alert(null, clockText(t, problem), [{ text: t('autoTime.ok') }], false);
+    return problem != null;
+  }, [ui, t]);
+
   /** startCamera + the result handler. `coords` given: the camera opens at once (site tour reuses the last fix). */
   const capture = useCallback(
     async (opts: { front?: boolean; coords?: Coordinates | null; locate?: boolean } = {}): Promise<InlinePhoto | null> => {
-      let coords = opts.coords ?? null;
+      if (clockRefused()) return null;
+      let coords = recentLocation(opts.coords);
       if (!coords && opts.locate !== false) {
         coords = await locate();
         if (!coords) return null;
@@ -91,8 +100,10 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
         return null;
       }
       if (!shot) return null;
-      // getCurrentTimeStamp shows this (and goes on) when the time is not automatic.
-      if (!device.isAutoTimeEnabled()) ui.alert(null, t('autoTime.notAutomatic'), [{ text: t('autoTime.ok') }], false);
+      if (clockRefused()) {
+        if (shot.tempPath) device.deleteFile(shot.tempPath);
+        return null;
+      }
       ui.showLoading();
       try {
         const img = await device.processImageInline(shot.uri, coords?.latitude ?? null, coords?.longitude ?? null);
@@ -107,7 +118,7 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
         ui.hideLoading();
       }
     },
-    [locate, ui, t],
+    [clockRefused, locate, ui, t],
   );
 
   return { capture, locate };
