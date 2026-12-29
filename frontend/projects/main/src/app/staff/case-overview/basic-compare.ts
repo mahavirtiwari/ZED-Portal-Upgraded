@@ -597,6 +597,8 @@ export function tidyCountry(v: string): string {
       .zb-cmp, .zb-strip { grid-template-columns: minmax(0, 1fr); }
       .zb-cmp:not(.zb-one) .zb-sa { border-left: 0; border-top: 1px solid #dfe7ea; }
       .zb-qa .zb-qa-q { width: auto; }
+      .st-head { flex-wrap: wrap; }
+      .st-head .zb-label { flex: 1 1 50%; }
     }
   `,
 })

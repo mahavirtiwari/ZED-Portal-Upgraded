@@ -33,7 +33,7 @@ export const pointsText = (v: string): string => v.split(/\r?\n/).map((l) => l.t
                   <label class="form-label" [attr.for]="'pd-' + f.key">{{ f.label }}@if (f.required) { <span class="req">*</span> }</label>
                   @if (f.key === utilizationUnits) {
                     <input class="form-control" [id]="'pd-' + f.key" [name]="f.key" [value]="values()[capacityUnits] || ''" disabled />
-                    <div class="form-text">{{ 'Same unit as the capacity.' | t: 'staff.basicCompare.products.sameUnit' }}</div>
+                    @if (!f.help) { <div class="form-text">{{ 'Same unit as the capacity.' | t: 'staff.basicCompare.products.sameUnit' }}</div> }
                   } @else if (points(f)) {
                     <textarea class="form-control" rows="3" maxlength="5000" [id]="'pd-' + f.key" [name]="f.key" [ngModel]="values()[f.key]" (ngModelChange)="set(f.key, $event)"></textarea>
                     <div class="form-text">{{ 'One customer per line.' | t: 'staff.basicCompare.products.perLine' }}</div>
