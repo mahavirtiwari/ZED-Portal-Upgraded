@@ -24,7 +24,7 @@ public sealed class AfterFinalSubmitDbTests
 {
     private const string Unit = "ZEDMSME974501", Assessor = "ZEDDA974501";
     private const int FirstDocument = 97450101, NcDocument = 97450102;
-    private const string Refused = "Invalid Details.", OldDocument = "This evidence is not part of the current submission.";
+    private const string Submitted = "Your application is already submitted.";
     private const string Jpeg = "/9j/4AAQSkZJRg==";
 
     [Theory]
@@ -61,17 +61,17 @@ public sealed class AfterFinalSubmitDbTests
         // An NC is raised: its own document row (EvidenceId of its own, NcCount 1).
         await c.SetAsync($"CertificationStatus = {ncStatus}, NcCount = 1, NcStatus = 1, Nc1Status = 1, NcFinalClosureDt = DATEADD(DAY, 30, GETDATE())" + (flow is null ? "" : $", AssessmentFlow = '{flow}'"));
         await c.DocumentRowAsync(NcDocument, 1);
-        await c.RefusedAsync("basic information in the NC", Refused, () => c.BasicInfoAsync("p2"));
-        await c.RefusedAsync("ESG checklist in the NC", Refused, () => c.EsgAsync());
-        await c.RefusedAsync("a document of the first submission in the NC", OldDocument, () => c.DocumentAsync(FirstDocument, "late"));
-        await c.RefusedAsync("the second photo of that document", OldDocument, () => c.DocumentAsync(FirstDocument, "late", isFirst: false));
-        await c.RefusedAsync("that document by the old call", OldDocument, () => c.OldDocumentCallAsync(FirstDocument, "late"));
+        await c.RefusedAsync("basic information in the NC", c.DetailsRefused, () => c.BasicInfoAsync("p2"));
+        await c.RefusedAsync("ESG checklist in the NC", c.DetailsRefused, () => c.EsgAsync());
+        await c.RefusedAsync("a document of the first submission in the NC", c.OldDocument, () => c.DocumentAsync(FirstDocument, "late"));
+        await c.RefusedAsync("the second photo of that document", c.OldDocument, () => c.DocumentAsync(FirstDocument, "late", isFirst: false));
+        await c.RefusedAsync("that document by the old call", c.OldDocument, () => c.OldDocumentCallAsync(FirstDocument, "late"));
         c.Ok(await c.DocumentAsync(NcDocument, "reply"));
         Assert.Equal("%PDF-1.4 reply", File.ReadAllText(c.Pdf(NcDocument)));
         c.Ok(await c.PhotosAsync("p3"));
 
         await c.SetAsync("NcFinalClosureDt = DATEADD(DAY, -1, GETDATE())");
-        await c.NothingTakenAsync("past the NC date", null);
+        await c.NothingTakenAsync("past the NC date", anyMessage: true);
         await c.SetAsync("NcFinalClosureDt = DATEADD(DAY, 30, GETDATE()), Nc1Status = 2, NcStatus = 2");
         await c.NothingTakenAsync("the NC answered");
         await c.SetAsync("CertificationStatus = 16, SaCertificateNo = 'TEST-974501'" + (flow is null ? "" : ", CertificationPhase = 'COMPLETED'"));
@@ -113,6 +113,11 @@ public sealed class AfterFinalSubmitDbTests
     private sealed class Case(OneAtATime db, MobileTestHost host, HttpClient client, bool surveillance, string level)
     {
         public ISqlExecutor Db => db;
+
+        // The unit's app says that the application is submitted (the user's words); the assessor's surveillance calls keep theirs.
+        public string DetailsRefused => surveillance ? "Invalid Details." : Submitted + " These details were not sent.";
+        public string DocumentRefused => surveillance ? "Invalid Details." : Submitted + " This document was not sent.";
+        public string OldDocument => surveillance ? "This evidence is not part of the current submission." : DocumentRefused;
 
         public async Task CreateAsync()
         {
@@ -185,13 +190,14 @@ public sealed class AfterFinalSubmitDbTests
             Assert.Equal("%PDF-1.4 first", File.ReadAllText(Pdf(FirstDocument)));
         }
 
-        public async Task NothingTakenAsync(string when, string? message = Refused)
+        public async Task NothingTakenAsync(string when, bool anyMessage = false)
         {
+            var (message, document) = anyMessage ? (null, null) : (DetailsRefused, DocumentRefused);
             await RefusedAsync("basic information " + when, message, () => BasicInfoAsync("late"));
             await RefusedAsync("ESG checklist " + when, message, () => EsgAsync("No"));
             await RefusedAsync("photos " + when, message, () => PhotosAsync("late"));
-            await RefusedAsync("document " + when, message, () => DocumentAsync(FirstDocument, "late"));
-            await RefusedAsync("document by the old call " + when, message, () => OldDocumentCallAsync(FirstDocument, "late"));
+            await RefusedAsync("document " + when, document, () => DocumentAsync(FirstDocument, "late"));
+            await RefusedAsync("document by the old call " + when, document, () => OldDocumentCallAsync(FirstDocument, "late"));
         }
 
         /// <summary>Refused with the message, and every row and file of the unit is as it was.</summary>

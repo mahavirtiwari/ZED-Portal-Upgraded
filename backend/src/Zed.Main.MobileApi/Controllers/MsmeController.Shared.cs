@@ -116,6 +116,11 @@ public sealed partial class MsmeController
         return stage;
     }
 
+    /// <summary>2026-12-30 (the user's words): what arrives after the Final Submit. The app looks for this start (sync/submitted.ts) and
+    /// then removes its copies of the application, as it is on the portal.</summary>
+    internal const string AlreadySubmitted = "Your application is already submitted.";
+    internal const string DocumentNotSent = AlreadySubmitted + " This document was not sent.";
+
     internal const string OldEvidence = "This evidence is not part of the current submission.";
 
     /// <summary>2026-12-30 (rule 45): the document belongs to the case's open NC round, as SP_APP_MSME_INSERT_EVIDENCE's own check on main.
@@ -132,7 +137,12 @@ public sealed partial class MsmeController
     private ContentResult StageRefused(string action, string? zedId, string? certificationType, LevelStage? stage)
     {
         log.LogWarning("Msme/{Action} refused for {ZedId} {Certification}: stage {Stage}", action, zedId, certificationType, stage?.ToString() ?? "unknown");
-        return Fail(stage?.LateReason ?? InvalidDetails);
+        return Fail(stage?.LateReason ?? (stage is { Status: >= 2 } ? action switch
+        {
+            nameof(SubmitEvidenceV2) or nameof(SubmitEvidenceNotUsed) => DocumentNotSent,
+            nameof(SubmitBasicInformation) or nameof(SubmitEsgChecklist) or nameof(SubmitPhotos) => AlreadySubmitted + " These details were not sent.",
+            _ => InvalidDetails,
+        } : InvalidDetails));
     }
 
     // ---------- Uploads ----------

@@ -74,11 +74,10 @@ export function CertificationOptionsScreen() {
   };
 
   const onBasicInfo = () => {
-    if (details?.status != null && details.status >= 2) {
+    if (details && (details.status >= 2 || details.finalSubmitDone)) {
       alert(READ_ONLY_MESSAGE);
     } else if (details?.basicInformation?.status === Status.SUBMITTED) {
-      if (details.finalSubmitDone) alert(READ_ONLY_MESSAGE);
-      else nav.push('Evidences', { certificationType: type });
+      nav.push('Evidences', { certificationType: type });
     } else {
       // 2026-11-08: first the undertaking of compliances and the certification requirements, as in the old app.
       nav.push('Compliance', { certificationType: type });

@@ -197,7 +197,7 @@ public sealed partial class MsmeController
         var stage = await StageAsync(zedId, request.certificationType, ct);
         if (stage is not ({ BeforeFinalSubmit: true } or { NcOpen: true }))
             return StageRefused(nameof(SubmitEvidenceNotUsed), zedId, request.certificationType, stage);
-        if (stage.NcOpen && !await IsEvidenceOfNcAsync(db, zedId, request.certificationType, request.evidenceId, ct)) return Fail(OldEvidence);
+        if (stage.NcOpen && !await IsEvidenceOfNcAsync(db, zedId, request.certificationType, request.evidenceId, ct)) return Fail(DocumentNotSent);
         var cert = CertificationSegment(request.certificationType);
         var photos = request.photos?.Where(p => p is not null).ToList() ?? [];
         if (photos.Count == 0) return Fail(NoPhotosFound);
@@ -241,7 +241,7 @@ public sealed partial class MsmeController
         var stage = await StageAsync(zedId, request.certificationType, ct);
         if (stage is not ({ BeforeFinalSubmit: true } or { NcOpen: true }))
             return StageRefused(nameof(SubmitEvidenceV2), zedId, request.certificationType, stage);
-        if (stage.NcOpen && !await IsEvidenceOfNcAsync(db, zedId, request.certificationType, request.evidenceId, ct)) return Fail(OldEvidence);
+        if (stage.NcOpen && !await IsEvidenceOfNcAsync(db, zedId, request.certificationType, request.evidenceId, ct)) return Fail(DocumentNotSent);
         var cert = CertificationSegment(request.certificationType);
         request.photoObj = ParseEmbedded<PhotoInformation>(request.photo);
         if (request.photoObj is null) return Fail(InvalidData);

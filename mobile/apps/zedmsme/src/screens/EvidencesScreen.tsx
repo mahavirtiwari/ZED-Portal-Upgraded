@@ -42,6 +42,7 @@ import {
 } from '../models';
 import { queueEvidence } from '../sync/queue';
 import { submitBasicInformation, submitEvidence } from '../sync/submissions';
+import { clearSubmitted, isAlreadySubmitted } from '../sync/submitted';
 
 const MAX_EVIDENCES = 5;
 
@@ -127,6 +128,7 @@ export function EvidencesScreen() {
         await app.persist();
       } else if (r.errorMessage) {
         ui.toast(r.errorMessage, { long: true });
+        if (isAlreadySubmitted(r.errorMessage)) nav.reset([{ name: 'Dashboard' }]);
       }
       return;
     }
@@ -150,6 +152,7 @@ export function EvidencesScreen() {
       refresh();
     } else {
       ui.showAlert(response?.errorMessage?.trim() ? response.errorMessage : UNKNOWN_ERROR);
+      if (isAlreadySubmitted(response?.errorMessage)) nav.reset([{ name: 'Dashboard' }]);
     }
   };
 
@@ -182,6 +185,7 @@ export function EvidencesScreen() {
     if (isSuccess(r)) {
       if (details) details.finalSubmitDone = true;
       await app.persist();
+      await clearSubmitted(app);
       ui.toast('Submitted successfully', { long: true });
       nav.reset([{ name: 'Dashboard' }]);
     } else {

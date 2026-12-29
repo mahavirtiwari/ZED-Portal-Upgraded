@@ -552,6 +552,14 @@ export function isDesktopLevel(type: CertificationType, status: MsmeStatus | nul
 
 /** CertificationDetails.updateStatus: only the server's fields are taken; local work stays. */
 function updateStatus(local: CertificationDetails, server: CertificationDetails) {
+  // 2026-12-30: submitted before and open for filling in again = a new application (renewal, or again after a rejection): it starts
+  // empty and with its own documents. Until now the phone kept it closed as "submitted".
+  if (server.status <= 1 && (local.status >= 2 || local.finalSubmitDone)) {
+    local.finalSubmitDone = false;
+    local.basicInformation = null;
+    local.facilitatorAssistanceData = null;
+    local.parameters = null;
+  }
   local.status = server.status;
   local.nc1Status = server.nc1Status;
   local.nc1StatusText = server.nc1StatusText;

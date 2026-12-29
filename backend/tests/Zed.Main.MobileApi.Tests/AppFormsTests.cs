@@ -353,7 +353,7 @@ public sealed class AppFormsTests : IDisposable
     {
         CustomMsmeFields();
         Stage(2);
-        AssertFail(await Post("/Msme/SubmitBasicInformation", MsmeRequest(customFields: new { cf_gst_number = "X" })), "Invalid Details.");
+        AssertFail(await Post("/Msme/SubmitBasicInformation", MsmeRequest(customFields: new { cf_gst_number = "X" })), "Your application is already submitted. These details were not sent.");
         Stage();
         _host.Sql.Procs["SP_APP_MSME_INSERT_BASIC_INFO"] = _ => throw new FakeDbException("procedure failed");
         AssertFail(await Post("/Msme/SubmitBasicInformation", MsmeRequest(customFields: new { cf_gst_number = "X" })), "An error has occurred, please try again later.");

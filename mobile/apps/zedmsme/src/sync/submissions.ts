@@ -16,6 +16,7 @@ import {
 } from '@zed/shared';
 import type { MsmeApp } from '../app/MsmeApp';
 import { LOCAL_FORM_PROPERTIES } from '../forms';
+import { isAlreadySubmitted, submittedElsewhere } from './submitted';
 import {
   certificationDetailsOf,
   Status,
@@ -71,6 +72,10 @@ export async function submitBasicInformation(app: MsmeApp, type: CertificationTy
     }
     const r = await app.api.submitBasicInfo(loginId, type, copy, form);
     if (!isSuccess(r)) {
+      if (isAlreadySubmitted(r.errorMessage)) {
+        await submittedElsewhere(app, type);
+        return r;
+      }
       if (r.errorMessage != null) r.errorMessage = `Error occurred while submitting basic info: ${r.errorMessage}`;
       return r;
     }
@@ -120,7 +125,10 @@ export async function submitEvidence(app: MsmeApp, type: CertificationType, evid
   for (let i = 0; i < photos.length; i++) {
     try {
       response = await app.api.submitEvidence(app.loginId!, type, evidence.id, photos[i]!, i === 0, i === photos.length - 1);
-      if (!isSuccess(response)) return errorResponse(response?.errorMessage ?? UNKNOWN_ERROR);
+      if (!isSuccess(response)) {
+        if (isAlreadySubmitted(response?.errorMessage)) await submittedElsewhere(app, type);
+        return errorResponse(response?.errorMessage ?? UNKNOWN_ERROR);
+      }
     } catch (e) {
       if (isNetworkError(e)) throw e;
       return errorResponse(UNKNOWN_ERROR);

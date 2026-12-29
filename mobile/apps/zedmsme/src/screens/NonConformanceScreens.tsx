@@ -58,6 +58,7 @@ import {
 } from '../models';
 import { queueNcCheckpoint, queueNcProduct, queueNcRequirement, queueNcSitePhotos } from '../sync/queue';
 import { certification, submitNcCheckpoint, submitNcProduct, submitNcRequirement, submitNcSitePhotos } from '../sync/submissions';
+import { clearSubmitted, markNcAnswered } from '../sync/submitted';
 
 const FINAL_SUBMIT_DONE = 'Final Submit Done';
 const QUEUED = 'Saved on the phone. It will be sent when the connection returns.';
@@ -108,6 +109,7 @@ export function NonConformancesScreen() {
         if (isSuccess(s) && app.user?.MsmeDetails) {
           updateMsmeSurveillanceStatus(app.user.MsmeDetails, s);
           await app.persist();
+          await clearSubmitted(app);
           setReady(true);
         } else {
           ui.toast(UNKNOWN_ERROR, { long: true });
@@ -368,8 +370,9 @@ export function NcDetailsScreen() {
       ui.hideLoading();
     }
     if (isSuccess(r)) {
-      if (details) details.activeNcDetails = null;
+      if (details) markNcAnswered(details);
       await app.persist();
+      await clearSubmitted(app);
       ui.toast(closed || 'Closed successfully', { long: true });
       nav.reset([{ name: 'Dashboard' }]);
     } else {

@@ -47,6 +47,7 @@ import {
 } from '../models';
 import { queueBasicInfo, syncNow } from '../sync/queue';
 import { submitBasicInformation } from '../sync/submissions';
+import { isAlreadySubmitted } from '../sync/submitted';
 import { useProductNote, type ProductScreenParams } from './ProductScreen';
 import { ProductDialog, RawMaterialDialog } from './RowInfoDialog';
 
@@ -202,6 +203,7 @@ export function BasicInformationScreen() {
         await app.persist();
       } else if (r.errorMessage) {
         ui.toast(r.errorMessage, { long: true });
+        if (isAlreadySubmitted(r.errorMessage)) return nav.reset([{ name: 'Dashboard' }]);
         // The Admin changed the form since it was loaded: the new one is shown to be filled in again.
         if (isFormChangedRefusal(r.errorMessage)) await refreshForm();
       }

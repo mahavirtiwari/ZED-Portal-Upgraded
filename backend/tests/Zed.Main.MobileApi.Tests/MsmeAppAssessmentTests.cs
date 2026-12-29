@@ -73,7 +73,7 @@ public sealed class MsmeAppAssessmentTests : MsmeAppTestBase
     public async Task SubmitBasicInformation_is_refused_after_final_submit_and_for_unknown_levels()
     {
         Stage("Bronze", 2);
-        AssertFail(await Post("/Msme/SubmitBasicInformation", Json(BasicInfo())), "Invalid Details.");
+        AssertFail(await Post("/Msme/SubmitBasicInformation", Json(BasicInfo())), "Your application is already submitted. These details were not sent.");
         Stage("Bronze", 1);
         AssertFail(await Post("/Msme/SubmitBasicInformation", Json(BasicInfo(cert: "Platinum"))), "Invalid Details.");
         Assert.Empty(CallsTo("SP_APP_MSME_INSERT_BASIC_INFO"));
@@ -131,7 +131,7 @@ public sealed class MsmeAppAssessmentTests : MsmeAppTestBase
         Stage("Silver", 2);
         AssertFail(await Post("/Msme/SubmitEsgChecklist", Json($$"""
             {"userName":"{{ZedId}}","certificationType":"Silver","esgChecklist":[{"code":"1","question":"Q1","answer":"Yes"}],"socialOhsChecklist":[]}
-            """)), "Invalid Details.");
+            """)), "Your application is already submitted. These details were not sent.");
         Assert.Empty(CallsTo("SP_APP_MSME_INSERT_ESG_CHECKLIST"));
     }
 
@@ -218,7 +218,7 @@ public sealed class MsmeAppAssessmentTests : MsmeAppTestBase
         AssertNothingOutside("evil-ev2.png");
         Assert.Empty(CallsTo("SP_APP_MSME_INSERT_EVIDENCE"));
         Stage("Bronze", 2);
-        AssertFail(await Post("/Msme/SubmitEvidenceV2", EvidenceForm("""{"photoId":"e1"}""", file: Png())), "Invalid Details.");
+        AssertFail(await Post("/Msme/SubmitEvidenceV2", EvidenceForm("""{"photoId":"e1"}""", file: Png())), "Your application is already submitted. This document was not sent.");
     }
 
     [Fact]
@@ -274,7 +274,7 @@ public sealed class MsmeAppAssessmentTests : MsmeAppTestBase
         AssertFail(await Post("/Msme/SubmitPhotos", Json("""{"userName":"ZEDMSME000001","certificationType":"Bronze"}""")), "No photos found.");
         Stage("Bronze", 2, ncCount: 1, ncStatus: 2);
         AssertFail(await Post("/Msme/SubmitPhotos", Json($$"""{"userName":"{{ZedId}}","certificationType":"Bronze","photos":[{"photoId":"x","photo":"{{PngBase64}}"}]}""")),
-            "Invalid Details.");
+            "Your application is already submitted. These details were not sent.");
         Stage("Bronze", 2, ncCount: 1, ncStatus: 1);
         AssertOk(await Post("/Msme/SubmitPhotos", Json($$"""{"userName":"{{ZedId}}","certificationType":"Bronze","photos":[{"photoId":"x","photo":"{{PngBase64}}"}]}""")));
     }

@@ -25,6 +25,7 @@ import { images } from '../assets/images';
 import { useOpenDrawer } from '../app/AppDrawer';
 import { useMsme } from '../app/context';
 import { SyncAllButton } from '../components/SyncAllButton';
+import { clearSubmitted } from '../sync/submitted';
 import { certificationDetailsOf, levelName, normalizeElements, plantAddress, updateCertificationDetails, type CertificationType, type MsmeDetails } from '../models';
 import { addedLevels, showZedx, zedxLevel } from '../levels';
 import { FeedbackHomeCard } from './FeedbackScreens';
@@ -252,6 +253,7 @@ export async function refreshStatus(app: ReturnType<typeof useMsme>) {
   if (!isSuccess(server) || !local) return;
   updateCertificationDetails(local, server);
   await app.persist();
+  await clearSubmitted(app);
 }
 
 /**

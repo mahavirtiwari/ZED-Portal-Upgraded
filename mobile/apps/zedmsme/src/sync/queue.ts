@@ -7,6 +7,7 @@
 import { isNetworkAvailable, isSuccess, type BaseServiceResponse, type HandlerResult, type SyncJob } from '@zed/shared';
 import type { MsmeApp } from '../app/MsmeApp';
 import { allLevelCodes, elementNo, Status, type CertificationType } from '../models';
+import { clearSubmitted } from './submitted';
 import {
   activeNc,
   certification,
@@ -121,9 +122,10 @@ export const queueNcCheckpoint = (app: MsmeApp, cert: CertificationType, require
 
 /**
  * After sign-in: queue whatever the local data shows as done but not sent (also data the legacy app left behind),
- * so that nothing pending waits for the user to find the right screen.
+ * so that nothing pending waits for the user to find the right screen. 2026-12-30: what was submitted already is removed first.
  */
 export async function queueOutstanding(app: MsmeApp): Promise<number> {
+  await clearSubmitted(app);
   let n = 0;
   // Bronze, Silver, Gold, ZED-X and (2026-11-08) the levels the Admin added that the unit's status lists.
   const unit = app.user?.MsmeDetails;
