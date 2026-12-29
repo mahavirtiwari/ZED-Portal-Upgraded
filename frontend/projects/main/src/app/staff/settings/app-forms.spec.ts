@@ -92,7 +92,7 @@ describe('AppFormsPage', () => {
     expect(tiles[1]).toEqual(['Basic Information', 'Site assessment app', '3 fields']);
     expect(el.querySelector('.form-tile.active')!.getAttribute('data-key')).toBe('msme.basicInfo');
     const r = rows();
-    expect(r.length).toBe(6);
+    expect(r.length).toBe(7);
     expect(r[0]).toContain('Audited by a third party?');
     expect(r[0]).toContain('Standard: Whether 3rd Party Financial Audits are conducted?');
     expect(r[0]).toContain('Yes / No');
@@ -101,10 +101,13 @@ describe('AppFormsPage', () => {
     expect(r[2]).toContain('↳ Name of Product manufactured');
     expect(r[3]).toContain('↳ Product Photo');
     expect(r[3]).toContain('Off');
-    expect(r[4]).toContain('Added');
-    expect(r[4]).toContain('Choices: Auto, Textile');
-    expect(r[5]).toContain('Asked when Whether Exported? is Yes');
-    expect(r[5]).toContain('Not shown (depends on a disabled field)');
+    // 2026-12-29: a detail of the product asked for one answer of the same product.
+    expect(r[4]).toContain('↳ ');
+    expect(r[4]).toContain('Asked when Whether Exported? is Yes');
+    expect(r[5]).toContain('Added');
+    expect(r[5]).toContain('Choices: Auto, Textile');
+    expect(r[6]).toContain('Asked when Whether Exported? is Yes');
+    expect(r[6]).toContain('Not shown (depends on a disabled field)');
     expect(button('Reset', row('auditsConducted'))).toBeTruthy();
     expect(button('Reset', row('cf_sector'))).toBeUndefined();
     expect(button('↑', row('auditsConducted')).disabled).toBe(true);

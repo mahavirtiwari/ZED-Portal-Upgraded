@@ -47,6 +47,26 @@ name) and `custom: true`; a saving has `saving: true` and the app shows the tota
 The form is fixed at the payment, as every Admin change. Migration 0271 lets cases already paid that have not started Milestone 3
 ask the fields and sections of Milestone 3 only (`FN_V4_PAID_APP_FORMS_AT`).
 
+## The details of each product (Basic Information, 2026-12-29, migration 0303)
+
+Six questions (`domesticCustomers`, `internationalCustomers`, `monthlyManufacturingCapacityUnits` / `Value`,
+`monthlyUtilizationUnits` / `Value`) moved from the main form into the columns of `productDetailsList`, in `msme.basicInfo`
+and `assessor.basicInfo`. The marker row `layout:productDetails` decides which form a case has: it is in the Admin's rows
+since 0303, so every level paid from then on gets it with its copy of the forms (`MsmeCertifications.PaidAppForms`); whoever
+paid before has a copy without it and keeps the form, the answers and the report as they were.
+
+- **Asking**: add the case, `Forms/Definition?form=msme.basicInfo&zedId=ZEDMSME000001&certificationType=Silver`. The answer has
+  `"productWise": true` when the case has the details of each product. Without the case (older builds) the form before is
+  answered.
+- **Sending**: send `"productWise": true | false`, the kind of form filled in, next to `formVersion`. The six properties are then
+  those of each entry of `productDetailsList`. A build that does not send it is refused on a product-wise case with
+  "Please update the ZED MSME app / ZED SA app …"; the other kind of form than the case's is refused with the
+  "form was changed on the server" note. On a case paid before nothing changes, with or without the property.
+- **Rules per product**: the required details; the international customers only when that product is exported (otherwise not
+  stored); the utilisation in the unit of that product's capacity and never above it.
+- **Stored** in the products' own rows: `MsmeProducts` (the unit), `SaProducts` (onsite), `MsmeProducts.Sa…` (remote). The two
+  sides are only shown next to each other, by product name; neither is copied to the other.
+
 ## Definition endpoint
 
 `Forms/Definition?form=<form key>` on the mobile host (GET or POST, anonymous: a definition holds no unit data), for
@@ -105,7 +125,7 @@ one of the host's: `{ "status": "0", "errorMessage": "Unknown form." }`.
 | `options` | Choices (`dropdown`, `multiselect`, `checkboxes`), in order. `optionsSource: "countries"`: the app's own list (`assets/countries.json`). |
 | `separator` | A multi-select whose answers go into **one text property**, joined with this separator (`countryName`: `", "`, as the legacy app). |
 | `maxItems` | Most photos (`photo`) or entries. `maxLength`: most characters. `min` / `max`: range of a number. |
-| `when` | `{ field, equals }`: ask the field only when that field's answer equals the value (case-insensitive). `field` may be `rows/column`: when **any** entry's column has the value. |
+| `when` | `{ field, equals }`: ask the field only when that field's answer equals the value (case-insensitive). `field` may be `rows/column`: when **any** entry's column has the value. On a **column**, `rows/column` of the same rows means the answer of **that entry**. |
 
 ### Types
 
@@ -202,6 +222,9 @@ The existing submit calls keep their requests and answers. Two optional properti
 | `monthlyUtilizationValue` | number | yes | max length 20 |
 | `outsourcedProcesses` | text | no | |
 | `energySources` | checkboxes | yes | Electricity, Petrol, Diesel, Coal, Solar, Wood, Natural Gas, Other |
+
+On a product-wise case the six customers, capacity and utilisation fields are columns of `productDetailsList` (see "The details
+of each product").
 
 `assessor.basicInfo`: the same fields from `auditsConducted` on (no photos of the site or selfie), `numbered: true`;
 the description photo column is labelled "Product Description Photo".

@@ -630,7 +630,7 @@ $Migrations = @(
     @{ File = '0303_product_details.sql'; Dbs = @($Main, $Surv);
        DbMarkers = @{ $Main = @('COL:dbo.MsmeProducts.MonthlyUtilizationValue', 'COL:dbo.MsmeProducts.SaMonthlyUtilizationValue', 'COL:dbo.SaProducts.MonthlyUtilizationValue', 'DEF:dbo.SP_MONITORING_SEND_BACK_TO_AGENCY_FOR_REALLOCATION:V4 0303',
                                 'DEF:dbo.SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT:V4 0303')
-                      $Surv = @('COL:dbo.MsmeProducts.MonthlyUtilizationValue', 'COL:dbo.MsmeProducts.SaMonthlyUtilizationValue', 'COL:dbo.SaProducts.MonthlyUtilizationValue', 'DEF:dbo.SP_MONITORING_SEND_BACK_TO_AGENCY_FOR_REALLOCATION:V4 0303') } },
+                      $Surv = @('COL:dbo.MsmeProducts.MonthlyUtilizationValue', 'COL:dbo.MsmeProducts.SaMonthlyUtilizationValue', 'COL:dbo.SaProducts.MonthlyUtilizationValue', 'DEF:dbo.SP_MONITORING_SEND_BACK_TO_AGENCY_FOR_REALLOCATION:V4 0303') } }
     # 0304 (2026-12-29, the user on rule 38): an NC may be answered until the end of its last date, for new applications.
     @{ File = '0304_nc_full_last_day.sql'; Dbs = @($Main, $Surv); Markers = @('FN:dbo.FN_V4_NC_CLOSES', 'DEF:dbo.SP_ASSESSMENT_DA_FINAL_SUBMIT:V4 0304', 'DEF:dbo.SP_ASSESSMENT_RA_FINAL_SUBMIT:V4 0304') }
     # 0305 (2026-12-29, the user on rule 31): lower certificates still active or suspended under a higher one are UPGRADED now, not at their last day.
