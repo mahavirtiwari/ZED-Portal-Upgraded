@@ -64,7 +64,7 @@ type DetailAction = 'allot' | 'resume' | 'rejectHold' | 'accept' | 'reject' | 'a
       </div>
       <zed-scheme-summary [detail]="d" />
       @if (d.onsite; as o) { <zed-scheme-onsite-report [report]="o" [status]="d.application.status" /> }
-      <zed-scheme-answers [sections]="d.sections" [earlierClaim]="!d.application.registrationDatesConfirmedOn" />
+      <zed-scheme-answers [sections]="d.sections" [earlierClaim]="!d.application.datesCheckedFrom" />
       @if (d.history.length) {
         <section class="zed-card sd-hist" aria-labelledby="sd-hist-h">
           <h4 id="sd-hist-h">{{ 'History' | t: 'staff.schemeVerification.detail.history' }}</h4>

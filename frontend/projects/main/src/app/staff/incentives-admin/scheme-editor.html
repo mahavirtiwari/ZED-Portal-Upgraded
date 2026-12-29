@@ -365,6 +365,7 @@
                     <td>
                       <b class="sf-flabel">{{ f.label }}</b>
                       <small class="d-block muted"><span class="type-name">{{ typeLabel(f.type) }}</span> · <span class="se-mono">{{ f.key }}</span></small>
+                      @if (f.type === 'date' && dateLimits(f); as limits) { <small class="d-block muted" data-date-limits>{{ limits }}</small> }
                     </td>
                     <td class="sf-marks">
                       @if (f.required) { <span class="req-chip is-yes">{{ 'Required' | t: 'staff.incentivesAdmin.editor.fields.required' }}</span> }

@@ -604,8 +604,8 @@ $Migrations = @(
                       $Main = @('DEF:dbo.SP_APP_MSME_INSERT_TECHNOLOGY_UPGRADATION:V4 0294') } }
     # 0295 (2026-12-29, the user): the invoice and receipt of every payment go to the finance system, also the second one of a level.
     @{ File = '0295_invoice_each_payment.sql'; Dbs = $Zed; Markers = @('DEF:dbo.SP_API_FINANCE_GET_INVOICE_DETAILS:V4 0295', 'DEF:dbo.SP_API_FINANCE_GET_RECEIPT_DETAILS:V4 0295') }
-    # 0296 (2026-12-29, the user's rule 19): Financial Assistance dates after the unit's registration in ZED: the confirmation on the claim, the disclaimer's sentence.
-    @{ File = '0296_benefit_dates_after_registration.sql'; Dbs = @($Main); Markers = @('COL:dbo.FinancialAssistance.RegistrationDatesConfirmedOn') }
+    # 0296 (2026-12-29, the user's rule 19): Financial Assistance dates from the unit's registration in ZED: the day they were checked from on the claim, the disclaimer's sentence.
+    @{ File = '0296_benefit_dates_from_registration.sql'; Dbs = @($Main); Markers = @('COL:dbo.FinancialAssistance.DatesCheckedFrom') }
     # 0297 (2026-12-29, the user's rule 18): surveillance NCs get the Admin's days in full; withdrawal after the last day, then re-certification, every level (0296: other work).
     @{ File = '0297_surveillance_admin_days.sql'; Dbs = @($Main, $Surv);
        DbMarkers = @{ $Main = @('DEF:dbo.SP_V4_LEVEL_SURVEILLANCE_SCHEDULE:V4 0297')

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14128,
+  "count": 14135,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -20429,32 +20429,6 @@
       ]
     },
     {
-      "key": "msme.incentiveScheme.dates.confirm",
-      "standard": "I confirm that the certificate/testing date and the invoice/bill date given in this application are after the date of registration of my unit in ZED ({date}).",
-      "kind": "message",
-      "portal": "msme",
-      "page": "incentiveScheme",
-      "pageName": "Incentive scheme",
-      "placeholders": [
-        "date"
-      ],
-      "files": [
-        "msme/incentive-schemes/incentive-scheme.html"
-      ]
-    },
-    {
-      "key": "msme.incentiveScheme.dates.confirmNoDate",
-      "standard": "I confirm that the certificate/testing date and the invoice/bill date given in this application are after the date of registration of my unit in ZED.",
-      "kind": "text",
-      "portal": "msme",
-      "page": "incentiveScheme",
-      "pageName": "Incentive scheme",
-      "placeholders": [],
-      "files": [
-        "msme/incentive-schemes/incentive-scheme.html"
-      ]
-    },
-    {
       "key": "msme.incentiveScheme.disclaimer.consent",
       "standard": "I have read and understood the disclaimer and accept it.",
       "kind": "text",
@@ -20529,18 +20503,6 @@
     {
       "key": "msme.incentiveScheme.error.consent",
       "standard": "Please accept the disclaimer.",
-      "kind": "message",
-      "portal": "msme",
-      "page": "incentiveScheme",
-      "pageName": "Incentive scheme",
-      "placeholders": [],
-      "files": [
-        "msme/incentive-schemes/incentive-scheme.ts"
-      ]
-    },
-    {
-      "key": "msme.incentiveScheme.error.dates",
-      "standard": "Please confirm that the certificate, testing and invoice/bill dates are after the registration of your unit in ZED.",
       "kind": "message",
       "portal": "msme",
       "page": "incentiveScheme",
@@ -20643,15 +20605,71 @@
       ]
     },
     {
-      "key": "msme.incentiveScheme.field.afterRegistration",
-      "standard": "Must be after your ZED registration date ({date})",
+      "key": "msme.incentiveScheme.field.dateBeforeRegistration",
+      "standard": "Please choose a date on or after your ZED registration date ({from}).",
       "kind": "label",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
       "placeholders": [
-        "date"
+        "from"
       ],
+      "files": [
+        "msme/incentive-schemes/scheme-field.ts"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.field.dateFromRegistration",
+      "standard": "From your ZED registration date ({from}) to {to}",
+      "kind": "label",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "from",
+        "to"
+      ],
+      "files": [
+        "msme/incentive-schemes/scheme-field.ts"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.field.dateOutsideRegistration",
+      "standard": "Please choose a date from your ZED registration date ({from}) to {to}.",
+      "kind": "label",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "from",
+        "to"
+      ],
+      "files": [
+        "msme/incentive-schemes/scheme-field.ts"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.field.dateSinceRegistration",
+      "standard": "On or after your ZED registration date ({from})",
+      "kind": "label",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "from"
+      ],
+      "files": [
+        "msme/incentive-schemes/scheme-field.ts"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.field.dateToday",
+      "standard": "today",
+      "kind": "label",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
       "files": [
         "msme/incentive-schemes/scheme-field.ts"
       ]
@@ -89686,6 +89704,113 @@
       ]
     },
     {
+      "key": "staff.incentivesAdmin.dateLimit.certified",
+      "standard": "the certification date",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/schemes-admin.api.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.dateLimit.daysAhead",
+      "standard": "{n} days after today",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/incentives-admin/schemes-admin.api.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.dateLimit.daysBack",
+      "standard": "{n} days before today",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/incentives-admin/schemes-admin.api.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.dateLimit.from",
+      "standard": "From {from}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [
+        "from"
+      ],
+      "files": [
+        "staff/incentives-admin/schemes-admin.api.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.dateLimit.range",
+      "standard": "From {from} to {to}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [
+        "from",
+        "to"
+      ],
+      "files": [
+        "staff/incentives-admin/schemes-admin.api.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.dateLimit.registered",
+      "standard": "the unit's registration date",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/schemes-admin.api.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.dateLimit.to",
+      "standard": "Up to {to}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [
+        "to"
+      ],
+      "files": [
+        "staff/incentives-admin/schemes-admin.api.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.dateLimit.today",
+      "standard": "today",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/schemes-admin.api.ts"
+      ]
+    },
+    {
       "key": "staff.incentivesAdmin.editor.backLink",
       "standard": "Back to schemes",
       "kind": "button",
@@ -91988,7 +92113,7 @@
     },
     {
       "key": "staff.incentivesAdmin.field.bound.registered",
-      "standard": "After registration in ZED",
+      "standard": "From the unit's registration date",
       "kind": "label",
       "portal": "staff",
       "page": "incentivesAdmin",
@@ -148974,32 +149099,6 @@
       "page": "schemeVerification",
       "pageName": "Scheme verification",
       "placeholders": [],
-      "files": [
-        "staff/scheme-verification/scheme-parts.ts"
-      ]
-    },
-    {
-      "key": "staff.schemeVerification.detail.datesConfirmed",
-      "standard": "Dates after registration in ZED",
-      "kind": "label",
-      "portal": "staff",
-      "page": "schemeVerification",
-      "pageName": "Scheme verification",
-      "placeholders": [],
-      "files": [
-        "staff/scheme-verification/scheme-parts.ts"
-      ]
-    },
-    {
-      "key": "staff.schemeVerification.detail.datesConfirmedOn",
-      "standard": "Confirmed by the unit on {date}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "schemeVerification",
-      "pageName": "Scheme verification",
-      "placeholders": [
-        "date"
-      ],
       "files": [
         "staff/scheme-verification/scheme-parts.ts"
       ]

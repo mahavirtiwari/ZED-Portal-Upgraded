@@ -163,13 +163,23 @@ describe('SchemeEditorPage', () => {
     await settle();
     expect((el.querySelector('#fd-key') as HTMLInputElement).value).toBe('invoice_date');
     const min = el.querySelector('#fd-date-min') as HTMLSelectElement;
-    // 2026-12-29: "After registration in ZED" is a choice of the earliest date only.
+    // 2026-12-29 (the user, rule 19): a new date field starts with the unit's registration date to today; the registration is a
+    // choice of the earliest date only.
+    const max = el.querySelector('#fd-date-max') as HTMLSelectElement;
+    expect([min.selectedOptions[0].textContent!.trim(), max.selectedOptions[0].textContent!.trim()]).toEqual(["From the unit's registration date", 'Today']);
     expect(el.querySelector('#fd-date-max option[value="registered"]')).toBeNull();
+    const preview = () => el.querySelector('#fd-date-preview')?.textContent?.trim() ?? '';
+    expect(preview()).toBe("From the unit's registration date to today");
+    min.value = 'certified';
+    min.dispatchEvent(new Event('change'));
+    await settle();
+    expect(preview()).toBe('From the certification date to today');
     min.value = 'registered';
     min.dispatchEvent(new Event('change'));
     await settle();
     (el.querySelector('#fd-ok') as HTMLButtonElement).click();
     await settle();
+    expect(el.querySelector('tr[data-key="invoice_date"] [data-date-limits]')!.textContent!.trim()).toBe("From the unit's registration date to today");
 
     (el.querySelector('#se-save') as HTMLButtonElement).click();
     await settle();
@@ -179,7 +189,7 @@ describe('SchemeEditorPage', () => {
     const added = body.form.sections[1];
     expect(added).toEqual(expect.objectContaining({ key: 'machines_bought', title: 'Machines bought', repeating: true, minItems: 1, maxItems: 10 }));
     expect(added.pick).toEqual(expect.objectContaining({ kind: 'Technologies', sectorFilter: true, noRepeat: true }));
-    expect(added.fields).toEqual([expect.objectContaining({ key: 'invoice_date', type: 'date', dateMin: 'registered', dateMax: null, maxLength: null })]);
+    expect(added.fields).toEqual([expect.objectContaining({ key: 'invoice_date', type: 'date', dateMin: 'registered', dateMax: 'today', maxLength: null })]);
     put.flush({ title: 'Grading: the share is 0–100 %.' }, { status: 400, statusText: 'Bad Request' });
     await settle();
     expect(el.querySelector('.alert-danger')!.textContent).toContain('the share is 0–100 %');

@@ -3,7 +3,7 @@ import { TextPipe } from '../../content/page-text';
 import { day } from './scheme-shared';
 
 /**
- * 2026-12-29 (the user, rule 19: the certificate and invoice dates "will only be after the date of registration of the unit"): the
+ * 2026-12-29 (the user, rule 19: the certificate and invoice dates start on the day of the unit's registration): the
  * unit's registration day under such a date, for whoever checks the claim. A claim sent before the rule says so: it is not limited by it.
  */
 @Component({

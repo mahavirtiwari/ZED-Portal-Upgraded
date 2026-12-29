@@ -675,8 +675,8 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
                         label = f.Label,
                         type = f.Type,
                         value = isFile ? null : SchemeVisitRules.Display(value),
-                        // 2026-12-29: shown under the certificate and invoice dates (they must be after it).
-                        registeredOn = SchemeRules.IsAfterRegistration(f) ? unit.RegisteredOn?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : null,
+                        // 2026-12-29: shown under the certificate and invoice dates (they start on it).
+                        registeredOn = SchemeRules.IsFromRegistration(f) ? unit.RegisteredOn?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : null,
                         files = isFile ? SchemeVisitRules.FilesOf(value).Select(n => new SchemeVisitFile { name = n, isPdf = n.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) }).ToList() : null,
                         isClaim = f.IsClaim,
                         checkOnsite = checkOnsite,

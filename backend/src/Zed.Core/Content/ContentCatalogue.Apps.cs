@@ -65,7 +65,7 @@ public static partial class ContentCatalogue
                 </ol>
               </li>
               <li>The subsidy will be 75% of the total cost of Testing/System/Product Certification, with the maximum ceiling of subsidy being Rs. 50,000/-. The subsidy will be on the amount which is exclusive of any applicable taxes.</li>
-              <li>The date of product/systems/testing Certification, for which the financial assistance is being claimed, and the date of its invoice/bill must be after the date of the unit's registration in ZED. Claims with a Certification or an invoice/bill dated on or before the date of registration in ZED will not be entertained.</li>
+              <li>The date of product/systems/testing Certification, for which the financial assistance is being claimed, and the date of its invoice/bill must be on or after the date of the unit's registration in ZED. Claims with a Certification or an invoice/bill dated before the date of registration in ZED will not be entertained.</li>
               <li>The Financial Assistance cannot be claimed retrospectively for ZED Certifications achieved earlier. For example, an MSME which did not claim Financial Assistance for Bronze, achieves Silver and then applies for Financial Assistance: in this case the Financial Assistance can only be claimed for Silver and not for Bronze retrospectively.</li>
               <li>The subsidy will be applicable on only one Testing OR one Quality OR one Product Certification after achieving this Level. The applicant MSME cannot club two or more certifications in the given subsidy/cost.</li>
               <li>The Certification pertaining to Testing, Management Systems or Product, obtained through a Government Agency/Organisation will also be eligible for the said Financial Assistance.</li>
@@ -481,9 +481,11 @@ public static partial class ContentCatalogue
         App("app.msme.incentiveSchemes.field.pdfHint", "Incentive schemes: Fields: PDF hint", MsmeApp, Main, "One PDF file"),
         App("app.msme.incentiveSchemes.field.uploadFailed", "Incentive schemes: Fields: upload failed", MsmeApp, Main, "The document could not be uploaded. Please try again."),
         App("app.msme.incentiveSchemes.field.openFailed", "Incentive schemes: Fields: document not opened", MsmeApp, Main, "The document could not be opened. Please try again."),
-        App("app.msme.incentiveSchemes.field.afterRegistration", "Incentive schemes: Fields: date after the registration in ZED", MsmeApp, Main, "Must be after your ZED registration date ({{Date}})", "Date"),
-        App("app.msme.incentiveSchemes.dates.confirm", "Incentive schemes: Review: dates after registration (checkbox)", MsmeApp, Main, "I confirm that the certificate/testing date and the invoice/bill date given in this application are after the date of registration of my unit in ZED ({{Date}}).", "Date"),
-        App("app.msme.incentiveSchemes.dates.confirmNoDate", "Incentive schemes: Review: dates after registration (checkbox, date not known)", MsmeApp, Main, "I confirm that the certificate/testing date and the invoice/bill date given in this application are after the date of registration of my unit in ZED."),
+        App("app.msme.incentiveSchemes.field.dateFromRegistration", "Incentive schemes: Fields: dates allowed from the registration in ZED", MsmeApp, Main, "From your ZED registration date ({{From}}) to {{To}}", "From", "To"),
+        App("app.msme.incentiveSchemes.field.dateSinceRegistration", "Incentive schemes: Fields: dates allowed from the registration in ZED, no last date", MsmeApp, Main, "On or after your ZED registration date ({{From}})", "From"),
+        App("app.msme.incentiveSchemes.field.dateOutsideRegistration", "Incentive schemes: Fields: date outside the allowed days", MsmeApp, Main, "Please choose a date from your ZED registration date ({{From}}) to {{To}}.", "From", "To"),
+        App("app.msme.incentiveSchemes.field.dateBeforeRegistration", "Incentive schemes: Fields: date before the registration in ZED, no last date", MsmeApp, Main, "Please choose a date on or after your ZED registration date ({{From}}).", "From"),
+        App("app.msme.incentiveSchemes.field.dateToday", "Incentive schemes: Fields: the word today in the allowed days", MsmeApp, Main, "today"),
         App("app.msme.incentiveSchemes.field.datePlaceholder", "Incentive schemes: Fields: date placeholder", MsmeApp, Main, "Choose a date"),
         App("app.msme.incentiveSchemes.field.count", "Incentive schemes: Fields: characters", MsmeApp, Main, "{{Count}} / {{Max}}", "Count", "Max"),
         App("app.msme.incentiveSchemes.bank.title", "Incentive schemes: Bank: heading", MsmeApp, Main, "Account details of reimbursement"),
@@ -506,7 +508,6 @@ public static partial class ContentCatalogue
         App("app.msme.incentiveSchemes.error.accountMismatch", "Incentive schemes: Errors: account numbers differ", MsmeApp, Main, "Account Number and Re-Enter Account Number must match."),
         App("app.msme.incentiveSchemes.error.ifsc", "Incentive schemes: Errors: IFSC", MsmeApp, Main, "Invalid IFSC Code format. Please enter the correct 11-digit code."),
         App("app.msme.incentiveSchemes.error.cheque", "Incentive schemes: Errors: cancelled cheque", MsmeApp, Main, "Please upload the cancelled cheque."),
-        App("app.msme.incentiveSchemes.error.dates", "Incentive schemes: Errors: dates after registration", MsmeApp, Main, "Please confirm that the certificate, testing and invoice/bill dates are after the registration of your unit in ZED."),
         App("app.msme.incentiveSchemes.error.declaration", "Incentive schemes: Errors: declaration", MsmeApp, Main, "Please accept the declaration."),
         App("app.msme.incentiveSchemes.error.load", "Incentive schemes: Errors: page not loaded", MsmeApp, Main, "The scheme could not be loaded. Check your internet connection and try again."),
         App("app.msme.incentiveSchemes.error.offline", "Incentive schemes: Errors: offline", MsmeApp, Main, "Please connect to the internet to continue."),

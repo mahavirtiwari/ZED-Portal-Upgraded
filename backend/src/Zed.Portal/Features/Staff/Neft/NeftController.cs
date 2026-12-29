@@ -129,7 +129,7 @@ public sealed partial class NeftController(
     /// e.g. invoice numbers, as a list of "Label: value").
     /// 2026-12-29 (the user): the same bill for another certificate is accepted, so a row also carries the unit's other claims with
     /// its bill number: ClaimDetailUses (one list per ClaimDetails line) or, on an old row, BillUsedIn. One read for the whole list.
-    /// 2026-12-29 (rule 19): a Financial Assistance row, and a row of a scheme with dates that must be after the unit's registration in
+    /// 2026-12-29 (rule 19): a Financial Assistance row, and a row of a scheme with dates limited by the unit's registration in
     /// ZED, carries that day (RegisteredOn, yyyy-MM-dd); a scheme's row also those dates (ClaimDates: label and yyyy-MM-dd).
     /// </summary>
     private async Task AddSchemeDetailsAsync(IReadOnlyList<IDictionary<string, object?>> source, List<Dictionary<string, object?>> rows, CancellationToken ct)
@@ -166,7 +166,7 @@ public sealed partial class NeftController(
             row["ClaimDetails"] = details.Count == 0 ? null : details.Select(d => d.Text).ToList();
             if (details.Any(d => d.Uses.Count > 0)) row["ClaimDetailUses"] = details.Select(d => d.Uses).ToList();
             var dates = def.Form.Sections.SelectMany(s => (answers.Sections.GetValueOrDefault(s.Key) ?? []).Where(item => item.Saved || !s.Repeating)
-                    .SelectMany(item => s.Fields.Where(Incentives.SchemeRules.IsAfterRegistration).Select(f => new ClaimDate(f.Label, item.Values.GetValueOrDefault(f.Key)))))
+                    .SelectMany(item => s.Fields.Where(Incentives.SchemeRules.IsFromRegistration).Select(f => new ClaimDate(f.Label, item.Values.GetValueOrDefault(f.Key)))))
                 .Where(d => !string.IsNullOrWhiteSpace(d.Date)).ToList();
             if (dates.Count == 0) continue;
             row["ClaimDates"] = dates;

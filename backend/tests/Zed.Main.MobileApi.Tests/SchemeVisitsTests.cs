@@ -71,7 +71,7 @@ public sealed class SchemeVisitsTests : IDisposable
                     ],
                 },
                 new FormSection { Key = "unit", Title = "Unit", Fields = [new FormField { Key = "note", Label = "Note", Type = "text", Required = false },
-                    new FormField { Key = "issued_on", Label = "Date of Issue", Type = "date", Required = false, DateMin = SchemeRules.AfterRegistration }] },
+                    new FormField { Key = "issued_on", Label = "Date of Issue", Type = "date", Required = false, DateMin = SchemeRules.FromRegistration }] },
             ],
         },
     };

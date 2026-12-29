@@ -923,7 +923,7 @@ export class MsmeApi {
     return this.scheme(code, '/File?name=' + encodeURIComponent(name));
   }
 
-  submitScheme(code: string, body: { account: SchemeAccount | null; cheque: string[]; unitConfirmed: boolean; declaration: boolean; datesConfirmed: boolean }) {
+  submitScheme(code: string, body: { account: SchemeAccount | null; cheque: string[]; unitConfirmed: boolean; declaration: boolean }) {
     return this.http.postJson<SchemePageResponse>(this.scheme(code, '/Submit'), body);
   }
 

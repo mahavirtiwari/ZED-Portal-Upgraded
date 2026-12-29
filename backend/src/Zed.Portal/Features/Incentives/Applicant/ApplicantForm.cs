@@ -67,14 +67,14 @@ public static class ApplicantForm
 
     /// <summary>
     /// A date bound: "today", "certified" (the claim window's opening date; none when unknown), "days:N" (earliest: N days before
-    /// today; latest: N days after today), "date:yyyy-MM-dd" or "registered" (earliest only: the day after the unit's registration in ZED).
+    /// today; latest: N days after today), "date:yyyy-MM-dd" or "registered" (earliest only: the day of the unit's registration in ZED).
     /// </summary>
     public static DateOnly? Bound(string? bound, Context ctx, bool latest)
     {
         if (string.IsNullOrWhiteSpace(bound)) return null;
         if (bound == "today") return ctx.Today;
         if (bound == "certified") return ctx.CertifiedOn;
-        if (bound == SchemeRules.AfterRegistration) return ctx.RegisteredOn?.AddDays(1) ?? EarliestBeforeRule;
+        if (bound == SchemeRules.FromRegistration) return ctx.RegisteredOn ?? EarliestBeforeRule;
         if (bound.StartsWith("days:", StringComparison.Ordinal) && int.TryParse(bound[5..], NumberStyles.None, CultureInfo.InvariantCulture, out var n))
             return latest ? ctx.Today.AddDays(n) : ctx.Today.AddDays(-n);
         if (bound.StartsWith("date:", StringComparison.Ordinal) &&
@@ -131,11 +131,10 @@ public static class ApplicantForm
                     return (null, $"\"{label}\": please enter a valid date.");
                 var min = Bound(f.DateMin, ctx, latest: false);
                 var max = Bound(f.DateMax, ctx, latest: true);
-                if (SchemeRules.IsAfterRegistration(f) && ctx.RegisteredOn is { } registered)
-                {
-                    if (d <= registered) return (null, $"\"{label}\" must be after your ZED registration date ({Day(registered)}).");
-                    if (d > max) return (null, f.DateMax == "today" ? $"\"{label}\" cannot be a future date." : $"\"{label}\": on or before {Iso(max.Value)}.");
-                }
+                if (SchemeRules.IsFromRegistration(f) && ctx.RegisteredOn is { } registered && (d < registered || d > max))
+                    return (null, max is { } last
+                        ? $"\"{label}\": please choose a date from your ZED registration date ({Day(registered)}) to {(f.DateMax == "today" ? "today" : Day(last))}."
+                        : $"\"{label}\": please choose a date on or after your ZED registration date ({Day(registered)}).");
                 if (min is { } a && d < a) return (null, max is { } b0 ? $"\"{label}\": between {Iso(a)} and {Iso(b0)}." : $"\"{label}\": on or after {Iso(a)}.");
                 if (max is { } b && d > b) return (null, min is { } a0 ? $"\"{label}\": between {Iso(a0)} and {Iso(b)}." : $"\"{label}\": on or before {Iso(b)}.");
                 return (d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), null);

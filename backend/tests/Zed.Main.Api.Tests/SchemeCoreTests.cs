@@ -433,7 +433,7 @@ public sealed class SchemeCoreTests
     }
 
     [Fact]
-    public void Version_5_dates_the_certificate_and_the_invoice_after_the_registration()
+    public void Version_5_dates_the_certificate_and_the_invoice_from_the_registration()
     {
         // 2026-12-29 (old-versus-new rule 19). Stored at version 4: both dates from 1990 and the earlier disclaimer sentence.
         var fa = SchemeTemplates.FinancialAssistance(SchemeTemplates.FaCode);
@@ -444,16 +444,16 @@ public sealed class SchemeCoreTests
             Form = fa.Form with { Sections = fa.Form.Sections.Select(s => s with { Fields = s.Fields.Select(f => f.Key == "issued_on" ? f with { DateMin = certificate } : f.Key == "invoice_date" ? f with { DateMin = invoice } : f).ToList() }).ToList() },
         };
         var up = SchemeTemplates.Upgrade(V4("date:1990-01-01", "date:1990-01-01"));
-        Assert.Equal((SchemeTemplates.Version, SchemeRules.AfterRegistration, SchemeRules.AfterRegistration), (up.TemplateVersion, Min(up, "issued_on"), Min(up, "invoice_date")));
-        Assert.True(SchemeRules.AsksRegistration(up.Form));
+        Assert.Equal((SchemeTemplates.Version, SchemeRules.FromRegistration, SchemeRules.FromRegistration), (up.TemplateVersion, Min(up, "issued_on"), Min(up, "invoice_date")));
+        Assert.True(SchemeRules.HasRegistrationDate(up.Form));
         Assert.Null(SchemeRules.Problem(up, Levels));
-        Assert.Contains("after the date of the unit's registration in ZED", up.Disclaimer);
+        Assert.Contains("must be on or after the date of the unit's registration in ZED", up.Disclaimer);
         // The Admin's own stricter limit stays; Technology Upgradation keeps the certification date.
         var own = SchemeTemplates.Upgrade(V4("certified", "date:1990-01-01"));
-        Assert.Equal(("certified", SchemeRules.AfterRegistration), (Min(own, "issued_on"), Min(own, "invoice_date")));
-        Assert.False(SchemeRules.AsksRegistration(SchemeTemplates.TechnologyUpgradation().Form));
-        // Only the earliest date can be "after the registration".
-        Assert.NotNull(SchemeRules.Problem(fa with { Form = fa.Form with { Sections = [fa.Form.Sections[0] with { Fields = fa.Form.Sections[0].Fields.Select(f => f.Key == "issued_on" ? f with { DateMax = SchemeRules.AfterRegistration } : f).ToList() }, .. fa.Form.Sections.Skip(1)] } }, Levels));
+        Assert.Equal(("certified", SchemeRules.FromRegistration), (Min(own, "issued_on"), Min(own, "invoice_date")));
+        Assert.False(SchemeRules.HasRegistrationDate(SchemeTemplates.TechnologyUpgradation().Form));
+        // Only the earliest date can be the registration.
+        Assert.NotNull(SchemeRules.Problem(fa with { Form = fa.Form with { Sections = [fa.Form.Sections[0] with { Fields = fa.Form.Sections[0].Fields.Select(f => f.Key == "issued_on" ? f with { DateMax = SchemeRules.FromRegistration } : f).ToList() }, .. fa.Form.Sections.Skip(1)] } }, Levels));
     }
 
     [Fact]

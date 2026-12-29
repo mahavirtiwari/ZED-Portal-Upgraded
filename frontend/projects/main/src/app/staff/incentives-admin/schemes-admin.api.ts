@@ -248,6 +248,26 @@ export function fieldTypeLabel(type: string): string {
   }
 }
 
+/** One limit of a date field in words ("the unit's registration date", "today"), '' when none. */
+function dateLimitWord(bound: string | null | undefined, latest: boolean): string {
+  if (bound === 'registered') return t('staff.incentivesAdmin.dateLimit.registered', 'the unit\'s registration date');
+  if (bound === 'certified') return t('staff.incentivesAdmin.dateLimit.certified', 'the certification date');
+  if (bound === 'today' || bound === 'days:0') return t('staff.incentivesAdmin.dateLimit.today', 'today');
+  const n = /^days:(\d+)$/.exec(bound ?? '')?.[1];
+  if (n) return latest ? t('staff.incentivesAdmin.dateLimit.daysAhead', '{n} days after today', { n }) : t('staff.incentivesAdmin.dateLimit.daysBack', '{n} days before today', { n });
+  const d = /^date:(\d{4})-(\d{2})-(\d{2})$/.exec(bound ?? '');
+  return d ? `${d[3]}-${d[2]}-${d[1]}` : '';
+}
+
+/** 2026-12-29: the days a date field accepts, as the Admin reads them in the field list and the field's pop-up ('' without limits). */
+export function dateLimitsLabel(min: string | null | undefined, max: string | null | undefined): string {
+  const from = dateLimitWord(min, false);
+  const to = dateLimitWord(max, true);
+  if (from && to) return t('staff.incentivesAdmin.dateLimit.range', 'From {from} to {to}', { from, to });
+  if (from) return t('staff.incentivesAdmin.dateLimit.from', 'From {from}', { from });
+  return to ? t('staff.incentivesAdmin.dateLimit.to', 'Up to {to}', { to }) : '';
+}
+
 /** "Opens after": the level names, or Registration / Handholding. */
 export function activationLabel(a: SchemeActivation, levels: readonly LevelOption[]): string {
   if (a.mode === 'Registration') return t('staff.incentivesAdmin.activation.registration', 'Registration');

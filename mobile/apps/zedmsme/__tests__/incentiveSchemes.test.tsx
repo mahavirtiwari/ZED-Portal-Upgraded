@@ -6,7 +6,7 @@ import { MsmeAppProvider } from '../src/app/context';
 import { AppDrawerHost } from '../src/app/AppDrawer';
 import type { MsmeApp } from '../src/app/MsmeApp';
 import type { PublicIncentiveCards } from '../src/api';
-import { claimOf, dateBound, eligibleOf, type SchemesDashboard, type SchemeTile } from '../src/incentiveSchemes';
+import { claimOf, dateBound, eligibleOf, indiaToday, type SchemesDashboard, type SchemeTile } from '../src/incentiveSchemes';
 import { SCREENS } from '../App';
 import { FakeServer, makeApp, type SentRequest } from './helpers/harness';
 import { memoryDb } from './helpers/sqljs';
@@ -432,7 +432,6 @@ describe('An incentive scheme in the app (2026-11-25)', () => {
       cheque: ['20261125100000002abcdef.pdf'],
       unitConfirmed: true,
       declaration: true,
-      datesConfirmed: false,
     });
     expect(current()!.status).toBe('Submitted');
     // After the submission: the status, the claim and the earlier applications.
@@ -487,10 +486,10 @@ describe('An incentive scheme in the app (2026-11-25)', () => {
     expect(textOf(r, 'scheme-status')).toBe('Desktop verification');
   });
 
-  // 2026-12-29 (the user, rule 19: "Put the checkbox"): the dates after the unit's registration in ZED.
-  it('says the registration day at the date and asks for the tick at the final submit', async () => {
-    expect(dateBound('registered', '2026-11-01', false, undefined, '2026-01-05')).toBe('2026-01-06');
-    expect(dateBound('registered', null, false, undefined, '2025-12-31')).toBe('2026-01-01');
+  // 2026-12-29 (the user, rule 19): the dates from the unit's registration in ZED to today.
+  it('offers the days from the registration to today and says so at a saved date outside them', async () => {
+    expect(dateBound('registered', '2026-11-01', false, undefined, '2026-01-05')).toBe('2026-01-05');
+    expect(dateBound('today', null, true, indiaToday(Date.UTC(2026, 0, 4, 19, 0)))).toBe('2026-01-05');
     expect(dateBound('registered', null, false, undefined, null)).toBe('1990-01-01');
     const dated = {
       ...SCHEME,
@@ -499,28 +498,27 @@ describe('An incentive scheme in the app (2026-11-25)', () => {
         { key: 'issued_on', label: 'Date of Issue', type: 'date', required: true, dateMin: 'registered', dateMax: 'today' }] }],
     };
     const { server } = portal({
-      id: 501, status: 'Draft', level: 'Bronze', answers: { sections: { certificate: [{ values: { issued_on: '2026-11-05' }, saved: true }] } },
+      id: 501, status: 'Draft', level: 'Bronze', answers: { sections: { certificate: [{ values: { issued_on: '2026-01-04' }, saved: true }] } },
       checks: [], claimAmount: 0, eligibleAmount: 0, account: null, correctionOpen: false,
     }, dated, '2026-01-05');
     const app = await signedInApp(server);
     const r = render(app, 'IncentiveScheme', { code: 'GREEN' });
     await settle();
-    let said = false;
-    for (let i = 0; i < 6 && !has(r, 'scheme-step-summary'); i++) {
-      said = said || texts(r).includes('Must be after your ZED registration date (05 Jan 2026)');
+    for (let i = 0; i < 6 && !has(r, 'scheme-field-certificate-0-issued_on'); i++) {
       await press(r, 'scheme-next');
       await settle();
     }
-    expect(said).toBe(true);
-    expect(texts(r).join(' ')).toContain('are after the date of registration of my unit in ZED (05 Jan 2026).');
-    await press(r, 'scheme-declaration');
-    await press(r, 'scheme-next');
-    expect(alerts.at(-1)?.[1]).toBe('Please confirm that the certificate, testing and invoice/bill dates are after the registration of your unit in ZED.');
-    expect(server.last('/GREEN/Submit')).toBeUndefined();
-    await press(r, 'scheme-dates-confirm');
-    await press(r, 'scheme-next');
+    const message = 'Please choose a date from your ZED registration date (05 Jan 2026) to today.';
+    expect(texts(r)).toContain('From your ZED registration date (05 Jan 2026) to today');
+    expect(texts(r)).toContain(message);
+    const localDay = (v: string) => new Date(Number(v.slice(0, 4)), Number(v.slice(5, 7)) - 1, Number(v.slice(8, 10))).getTime();
+    const picker = jest.spyOn(zedDevice(), 'pickDateInRange').mockResolvedValue('2026-01-05');
+    await press(r, 'scheme-field-certificate-0-issued_on');
     await settle();
-    expect((server.last('/GREEN/Submit')!.json as { datesConfirmed: boolean }).datesConfirmed).toBe(true);
+    expect(picker).toHaveBeenCalledWith('2026-01-04', localDay('2026-01-05'), localDay(dateBound('today', null, true)));
+    picker.mockRestore();
+    expect(texts(r)).not.toContain(message);
+    expect(has(r, 'scheme-dates-confirm')).toBe(false);
   });
 
   // 2026-12-16 (FA flow review, up to 5 certificates): as on the web, an expenditure chooses its certificate when several are saved.

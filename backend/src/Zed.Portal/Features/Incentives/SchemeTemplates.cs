@@ -9,7 +9,7 @@ namespace Zed.Portal.Features.Incentives;
 /// required (dbo.Incentives.RecommendationRequired = 0).
 /// <para>
 /// The legacy validations carried over (2026-11-20, "the same with the current validations"): FA categories Quality / Product /
-/// Testing; text lengths 200 / 200 / 50 / 2000 / 50 (FA) and 500 / 500 / 200 / 50 (TU); dates after the unit's registration in ZED (FA, 2026-12-29;
+/// Testing; text lengths 200 / 200 / 50 / 2000 / 50 (FA) and 500 / 500 / 200 / 50 (TU); dates from the unit's registration in ZED (FA, 2026-12-29;
 /// from 01-01-1990 before) or from the certification (TU) to today; validity 1–100 years; amounts above 0 (two decimals) up to 10 crore; payment Offline / Online;
 /// up to 3 files per document; FA: the copy of the certificate and of the invoice required, the CA certificate optional, at
 /// least 2 files among the invoice and the CA certificate (as the live form: two invoice copies also do); the same
@@ -29,7 +29,7 @@ public static class SchemeTemplates
     /// The templates' version. A built-in scheme stored with a lower <see cref="SchemeDefinition.TemplateVersion"/> is brought up
     /// to date by <see cref="Upgrade"/> (2: legacy categories, 3 files per document, unique invoice number, amounts from 0.01,
     /// the scheme's own texts; 3: whole-number marks; 4: the FA invoice number is refused only with the same certificate number;
-    /// 5: the FA certificate and invoice dates must be after the unit's registration in ZED).
+    /// 5: the FA certificate and invoice dates start on the day of the unit's registration in ZED).
     /// </summary>
     public const int Version = 5;
 
@@ -78,7 +78,7 @@ public static class SchemeTemplates
                         Text("certificate_name", "Name of Certificate", 200, checks: true),
                         Text("agency", "Certification Agency", 200, checks: true),
                         Text("certificate_no", "Certificate Number", 50, checks: true),
-                        new() { Key = "issued_on", Label = "Date of Issue", Type = "date", DateMin = SchemeRules.AfterRegistration, DateMax = "today", AssessorChecks = true },
+                        new() { Key = "issued_on", Label = "Date of Issue", Type = "date", DateMin = SchemeRules.FromRegistration, DateMax = "today", AssessorChecks = true },
                         new() { Key = "validity", Label = "Validity (years)", Type = "number", Min = 1, Max = 100, WholeNumber = true },
                         new() { Key = "other_info", Label = "Any other information", Type = "longtext", MaxLength = 2000, Required = false },
                         Doc("certificate_copy", "Copy of Certificate", true),
@@ -92,7 +92,7 @@ public static class SchemeTemplates
                         new() { Key = "certificate_name_copy", Label = "Name of Certificate", Type = "copy", CopyOf = "certificate.certificate_name", Required = false },
                         new() { Key = "supplier_copy", Label = "Agency/Supplier", Type = "copy", CopyOf = "certificate.agency", Required = false },
                         Text("invoice_no", "Invoice/Bill No.", 50, checks: true, uniqueWith: "certificate.certificate_no"),
-                        new() { Key = "invoice_date", Label = "Invoice/Bill Date", Type = "date", DateMin = SchemeRules.AfterRegistration, DateMax = "today", AssessorChecks = true },
+                        new() { Key = "invoice_date", Label = "Invoice/Bill Date", Type = "date", DateMin = SchemeRules.FromRegistration, DateMax = "today", AssessorChecks = true },
                         new() { Key = "amount_paid", Label = "Amount Paid", Type = "amount", Min = MinAmount, Max = SchemeRules.AmountCeiling, IsClaim = true, AssessorChecks = true },
                         new() { Key = "payment_mode", Label = "Mode of Payment", Type = "choice", Options = PaymentModes },
                         Doc("ca_certificate", "CA certificate of expenditure", false),
@@ -169,7 +169,7 @@ public static class SchemeTemplates
     /// applied again to a scheme that already had it, so an Admin's later change (fewer files, a tick removed) stays.
     /// </para>
     /// <para>
-    /// Version 5 (2026-12-29, the user's rule 19): the FA certificate and invoice dates must be after the unit's registration in ZED.
+    /// Version 5 (2026-12-29, the user's rule 19): the FA certificate and invoice dates start on the day of the unit's registration in ZED.
     /// An earliest date "On or after the certification" set by the Admin stays (it is always later). The disclaimer's old sentence on
     /// the certificate's date is replaced where it still stands word for word; a text the Admin changed there stays.
     /// </para>
@@ -203,7 +203,7 @@ public static class SchemeTemplates
             stored.TemplateVersion >= 4 || t.UniqueWith is null || f.UniqueWith is not null ? f : f with { UniqueWith = t.UniqueWith };
 
         static FormField Dated(FormField f, FormField t) =>
-            SchemeRules.IsAfterRegistration(t) && f.DateMin != "certified" ? f with { DateMin = t.DateMin } : f;
+            SchemeRules.IsFromRegistration(t) && f.DateMin != "certified" ? f with { DateMin = t.DateMin } : f;
 
         static FormField Fix(FormField f, FormField t) => f with
         {
@@ -242,7 +242,7 @@ public static class SchemeTemplates
 
     /// <summary>The disclaimer's sentence on the dates (the same in ContentCatalogue.Web / .Apps).</summary>
     internal const string FaDateSentence =
-        "The date of product/systems/testing Certification, for which the financial assistance is being claimed, and the date of its invoice/bill must be after the date of the unit's registration in ZED. Claims with a Certification or an invoice/bill dated on or before the date of registration in ZED will not be entertained.";
+        "The date of product/systems/testing Certification, for which the financial assistance is being claimed, and the date of its invoice/bill must be on or after the date of the unit's registration in ZED. Claims with a Certification or an invoice/bill dated before the date of registration in ZED will not be entertained.";
 
     /// <summary>Today's Financial Assistance disclaimer (msme.schemes.disclaimer) as plain text.</summary>
     public const string FaDisclaimer = """
@@ -256,7 +256,7 @@ public static class SchemeTemplates
            b. The Management System Certification must be through a Certification Body that is accredited by the National Accreditation Board for Certification Bodies (NABCB)
            c. The Product Certification must be through Bureau of Indian Standards (BIS)
         6. The subsidy will be 75% of the total cost of Testing/System/Product Certification, with the maximum ceiling of subsidy being Rs. 50,000/-. The subsidy will be on the amount which is exclusive of any applicable taxes.
-        7. The date of product/systems/testing Certification, for which the financial assistance is being claimed, and the date of its invoice/bill must be after the date of the unit's registration in ZED. Claims with a Certification or an invoice/bill dated on or before the date of registration in ZED will not be entertained.
+        7. The date of product/systems/testing Certification, for which the financial assistance is being claimed, and the date of its invoice/bill must be on or after the date of the unit's registration in ZED. Claims with a Certification or an invoice/bill dated before the date of registration in ZED will not be entertained.
         8. The Financial Assistance cannot be claimed retrospectively for ZED Certifications achieved earlier. For example, an MSME which did not claim Financial Assistance for Bronze, achieves Silver and then applies for Financial Assistance: in this case the Financial Assistance can only be claimed for Silver and not for Bronze retrospectively.
         9. The subsidy will be applicable on only one Testing OR one Quality OR one Product Certification after achieving this Level. The applicant MSME cannot club two or more certifications in the given subsidy/cost.
         10. The Certification pertaining to Testing, Management Systems or Product, obtained through a Government Agency/Organisation will also be eligible for the said Financial Assistance.

@@ -132,7 +132,7 @@ public sealed class SchemeVisitAnswer
     public string? type { get; set; }
     /// <summary>The answer as text (a choice list joined); empty for documents and photos.</summary>
     public string? value { get; set; }
-    /// <summary>A date that must be after the unit's registration in ZED: that registration day (yyyy-MM-dd).</summary>
+    /// <summary>A date that starts on the unit's registration in ZED: that registration day (yyyy-MM-dd).</summary>
     public string? registeredOn { get; set; }
     public List<SchemeVisitFile>? files { get; set; }
     public bool isClaim { get; set; }

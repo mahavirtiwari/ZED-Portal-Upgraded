@@ -2,12 +2,12 @@ import { Component, OnInit, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TextPipe, t } from '../../content/page-text';
-import { CHECK_STAGES, FIELD_TYPES, FormField, SCHEME_LIMITS, UNIQUE_TYPES, checkStageLabel, fieldTypeLabel, keyFrom } from './schemes-admin.api';
+import { CHECK_STAGES, FIELD_TYPES, FormField, SCHEME_LIMITS, UNIQUE_TYPES, checkStageLabel, dateLimitsLabel, fieldTypeLabel, keyFrom } from './schemes-admin.api';
 
 type BoundKind = '' | 'today' | 'certified' | 'registered' | 'days' | 'date';
 interface Bound { kind: BoundKind; days: number | null; date: string }
 
-/** "today", "certified", "registered" (earliest only: after the unit's registration in ZED), "days:N", "date:yyyy-MM-dd" ↔ the pop-up's choice. */
+/** "today", "certified", "registered" (earliest only: from the unit's registration in ZED), "days:N", "date:yyyy-MM-dd" ↔ the pop-up's choice. */
 export function parseBound(v: string | null | undefined): Bound {
   if (v === 'today' || v === 'certified' || v === 'registered') return { kind: v, days: null, date: '' };
   if (v?.startsWith('days:')) return { kind: 'days', days: Number(v.slice(5)) || 0, date: '' };
@@ -92,6 +92,7 @@ export function formatBound(b: Bound): string | null {
                 <ng-container *ngTemplateOutlet="bound; context: { $implicit: dateMin, id: 'fd-date-min', earliest: true }" />
                 <label for="fd-date-max">{{ 'Latest date' | t: 'staff.incentivesAdmin.field.dateMax' }}</label>
                 <ng-container *ngTemplateOutlet="bound; context: { $implicit: dateMax, id: 'fd-date-max' }" />
+                @if (datePreview(); as p) { <small class="muted d-block mt-2" id="fd-date-preview">{{ p }}</small> }
               }
               <ng-template #bound let-b let-id="id" let-earliest="earliest">
                 <div class="fd-pair">
@@ -99,7 +100,7 @@ export function formatBound(b: Bound): string | null {
                     <option value="">{{ 'No limit' | t: 'staff.incentivesAdmin.field.bound.none' }}</option>
                     <option value="today">{{ 'Today' | t: 'staff.incentivesAdmin.field.bound.today' }}</option>
                     <option value="certified">{{ 'Certification date' | t: 'staff.incentivesAdmin.field.bound.certified' }}</option>
-                    @if (earliest) { <option value="registered">{{ 'After registration in ZED' | t: 'staff.incentivesAdmin.field.bound.registered' }}</option> }
+                    @if (earliest) { <option value="registered">{{ "From the unit's registration date" | t: 'staff.incentivesAdmin.field.bound.registered' }}</option> }
                     <option value="days">{{ 'Some days back' | t: 'staff.incentivesAdmin.field.bound.days' }}</option>
                     <option value="date">{{ 'A fixed date' | t: 'staff.incentivesAdmin.field.bound.date' }}</option>
                   </select>
@@ -192,9 +193,17 @@ export class FieldDialogComponent implements OnInit {
     // 2026-12-09: a new document field showed an empty "Files (at most)": 1 file, 5 MB each unless chosen.
     this.f = { ...x, options: [...(x.options ?? [])], checkStage: x.checkStage ?? 'desktop', maxFiles: x.maxFiles ?? 1, maxFileMb: x.maxFileMb ?? SCHEME_LIMITS.fileMb };
     this.optionsText = this.f.options.join('\n');
-    this.dateMin = parseBound(x.dateMin);
-    this.dateMax = parseBound(x.dateMax);
+    // 2026-12-29 (the user, rule 19: "Put the same logic in admin application form"): a new date field starts with the unit's
+    // registration date to today; the Admin can choose other limits.
+    const fresh = this.isNew() && !x.key && !x.dateMin && !x.dateMax;
+    this.dateMin = parseBound(fresh ? 'registered' : x.dateMin);
+    this.dateMax = parseBound(fresh ? 'today' : x.dateMax);
     this.keyTouched = !!x.key;
+  }
+
+  /** What the unit can choose with the limits set now. */
+  protected datePreview(): string {
+    return dateLimitsLabel(formatBound(this.dateMin), formatBound(this.dateMax));
   }
 
   protected stageLabel(stage: (typeof CHECK_STAGES)[number]): string {

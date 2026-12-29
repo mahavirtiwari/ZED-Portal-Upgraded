@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { uploadProblem } from '../schemes/schemes.api';
 import { FormField, IncentiveSchemesApi, filesOf } from './incentive-schemes.api';
+import { dayText } from './scheme-text';
 
 /**
  * One field of a scheme's generic form (2026-11-20, approved design), drawn by its type: text / long text with a counter,
@@ -24,7 +25,7 @@ import { FormField, IncentiveSchemesApi, filesOf } from './incentive-schemes.api
       @if (counted() && !readonly()) { <small class="isf-count">{{ (value() ?? '').length }} / {{ maxLength() }}</small> }
     </div>
     @if (f.help) { <small class="isf-help">{{ f.help }}</small> }
-    @if (registeredOn()) { <small class="isf-help">{{ 'Must be after your ZED registration date ({date})' | t: 'msme.incentiveScheme.field.afterRegistration' : { date: registeredOn() } }}</small> }
+    @if (dateRange(); as r) { <small class="isf-help" [id]="id() + '-range'">{{ r }}</small> }
     @if (remark() !== null) {
       <p class="isf-remark" role="note"><b>{{ 'Not valid' | t: 'msme.incentiveScheme.field.notValid' }}</b>@if (remark()) {: {{ remark() }} }</p>
     }
@@ -42,7 +43,9 @@ import { FormField, IncentiveSchemesApi, filesOf } from './incentive-schemes.api
         </div>
       }
       @case ('date') {
-        <input type="date" class="form-control" [id]="id()" [attr.min]="minDate() || null" [attr.max]="maxDate() || null" [disabled]="readonly()" [value]="value() ?? ''" (input)="set($any($event.target).value)" />
+        <input type="date" class="form-control" [class.is-invalid]="!!dateProblem()" [id]="id()" [attr.min]="minDate() || null" [attr.max]="maxDate() || null" [attr.aria-invalid]="dateProblem() ? true : null"
+          [attr.aria-describedby]="dateRange() ? id() + '-range' : null" [disabled]="readonly()" [value]="value() ?? ''" (input)="set($any($event.target).value)" />
+        @if (dateProblem(); as problem) { <small class="isf-problem" role="alert">{{ problem }}</small> }
       }
       @case ('choice') {
         @if ((f.options ?? []).length <= 4) {
@@ -120,6 +123,7 @@ import { FormField, IncentiveSchemesApi, filesOf } from './incentive-schemes.api
     .req { color: #c0392b; margin-left: 2px; }
     .isf-help, .isf-count, .isf-hint { font-size: 12px; color: #6f8487; }
     .isf-count { flex: none; }
+    .isf-problem { font-size: 12.5px; font-weight: 600; color: #b3261e; }
     .isf-remark { margin: 0; font-size: 12.5px; color: #8a5a00; }
     .form-control, .form-select { width: 100%; max-width: none; } /* the legacy skin caps inputs at 280px */
     .isf-copy { min-height: 42px; padding: 9px 12px; border: 1px solid #e3ecec; border-radius: 8px; background: #f3f7f7; font-size: 14px; color: #3b4b4c; overflow-wrap: anywhere; }
@@ -157,7 +161,7 @@ export class SchemeFieldComponent {
   readonly copy = input<string | null | undefined>(null);
   readonly minDate = input('');
   readonly maxDate = input('');
-  /** 2026-12-29: the unit's registration day in ZED ("05 Jan 2026") this date must be after, '' when it need not. */
+  /** 2026-12-29: the unit's registration day in ZED ("05 Jan 2026") on which this date starts, '' when it has no such limit. */
   readonly registeredOn = input('');
   /** The assessor's remark when the answer was found not valid ('' without a remark), else null. */
   readonly remark = input<string | null>(null);
@@ -182,6 +186,29 @@ export class SchemeFieldComponent {
   });
   /** 2026-12-16 (one screen): copied values take half a row (two side by side), other fields a third. */
   protected readonly half = computed(() => this.field().type === 'copy');
+
+  /** The last day of a date that starts on the registration: "today", a day, or '' when none. */
+  private readonly lastDay = computed(() => (this.field().dateMax === 'today' ? t('msme.incentiveScheme.field.dateToday', 'today') : dayText(this.maxDate())));
+  /** 2026-12-29 (the user, rule 19): the days a date may be chosen from, under its label ('' without the registration limit). */
+  protected readonly dateRange = computed(() => {
+    const from = this.registeredOn();
+    if (!from) return '';
+    const to = this.lastDay();
+    return to
+      ? t('msme.incentiveScheme.field.dateFromRegistration', 'From your ZED registration date ({from}) to {to}', { from, to })
+      : t('msme.incentiveScheme.field.dateSinceRegistration', 'On or after your ZED registration date ({from})', { from });
+  });
+  /** The message at the field as soon as a typed (or earlier saved) date is outside those days; a year still being typed is left alone. */
+  protected readonly dateProblem = computed(() => {
+    const from = this.registeredOn();
+    const v = this.value() ?? '';
+    if (!from || this.readonly() || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(v)) return '';
+    if (v >= this.minDate() && (!this.maxDate() || v <= this.maxDate())) return '';
+    const to = this.lastDay();
+    return to
+      ? t('msme.incentiveScheme.field.dateOutsideRegistration', 'Please choose a date from your ZED registration date ({from}) to {to}.', { from, to })
+      : t('msme.incentiveScheme.field.dateBeforeRegistration', 'Please choose a date on or after your ZED registration date ({from}).', { from });
+  });
 
   protected set(v: string): void {
     this.valueChange.emit(v === '' ? null : v);

@@ -62,7 +62,7 @@ public static class SchemeApplications
         "Id, ZedId, SchemeCode, SchemeLevel, SchemeCertNo, SchemeStatus, VerificationStatus, FormAnswers, FormChecks, ClaimAmount, SharePercent, " +
         "MaxAmount, EligibleAmount, ApprovedAmount, CorrectionRound, CorrectionDueOn, SubmittedOn, DecidedOn, HoldReason, CertificationBodyUserId, " +
         "FinancialAssessorId, AssessorAcceptedOn, ReasonForRejection, ReasonForRejectionAgency, AccountNo, IfscCode, BranchAddress, BankName, " +
-        "CreatedDate, AllotmentType, AllotmentDate, RejectedAgencies, ApproverAmount, ApproverReferenceNo, ApproverDateOfReceiptOfPayment, Comments, RegistrationDatesConfirmedOn";
+        "CreatedDate, AllotmentType, AllotmentDate, RejectedAgencies, ApproverAmount, ApproverReferenceNo, ApproverDateOfReceiptOfPayment, Comments, DatesCheckedFrom";
 
     /// <summary>The onsite columns (migration 0106); added to <see cref="Columns"/> by the onsite readers.</summary>
     public const string OnsiteColumns =
@@ -129,10 +129,10 @@ public static class SchemeApplications
         public DateTime? ApproverDateOfReceiptOfPayment { get; init; }
         public string? Comments { get; init; }
         /// <summary>
-        /// 2026-12-29 (0296): when the unit confirmed at the final submit that the certificate and invoice dates are after its registration
-        /// in ZED. Null: submitted before that rule, which then never applies to the claim (its corrections neither).
+        /// 2026-12-29 (0296): the unit's registration day from which the claim's dates were allowed at the final submit (written by the
+        /// server). Null: submitted before that rule, which then never applies to the claim (its corrections neither).
         /// </summary>
-        public DateTime? RegistrationDatesConfirmedOn { get; init; }
+        public DateTime? DatesCheckedFrom { get; init; }
         // Phase 2 (read only by the onsite queries, OnsiteColumns; null otherwise).
         public string? OnsiteAgencyId { get; init; }
         public string? OnsiteAssessorId { get; init; }

@@ -168,7 +168,7 @@ export interface SchemeApplication {
   branchAddress: string | null;
   bankName: string | null;
   /** 2026-12-29: when the unit confirmed the dates are after its registration in ZED (null: sent before that rule). */
-  registrationDatesConfirmedOn?: string | null;
+  datesCheckedFrom?: string | null;
 }
 
 export interface SchemeActions {

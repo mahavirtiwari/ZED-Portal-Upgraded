@@ -159,7 +159,7 @@ export interface SchemePage {
   application: SchemeApplication | null;
   picks: Record<string, PickEntry[]>;
   history: { id: number; date: string | null; status: string; level: string | null; amount: number | null; reason: string | null }[];
-  /** 2026-12-29: the unit's registration day in ZED (yyyy-MM-dd) that the "registered" dates must be after; null: no such limit. */
+  /** 2026-12-29: the unit's registration day in ZED (yyyy-MM-dd) on which the "registered" dates start; null: no such limit. */
   registeredOn?: string | null;
 }
 
@@ -217,13 +217,16 @@ export function eligibleOf(claim: number, grade: SchemeGrade | null | undefined)
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-/** The earliest date "after the unit's registration in ZED" (2026-12-29, backend SchemeRules.AfterRegistration). */
-export const AFTER_REGISTRATION = 'registered';
+/** The earliest date "from the unit's registration in ZED" (2026-12-29, backend SchemeRules.FromRegistration). */
+export const FROM_REGISTRATION = 'registered';
 
-export const isAfterRegistration = (f: FormField) => f.type === 'date' && f.dateMin === AFTER_REGISTRATION;
+export const isFromRegistration = (f: FormField) => f.type === 'date' && f.dateMin === FROM_REGISTRATION;
 
-/** The form has a date that must be after the registration: the final submit asks for the confirmation tick. */
-export const asksRegistration = (sections: FormSection[]) => sections.some(s => s.fields.some(isAfterRegistration));
+/** Today in India, whatever the phone's own time zone: the server's last day of a date field. */
+export function indiaToday(now = Date.now()): Date {
+  const d = new Date(now + 330 * 60_000);
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+}
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -234,21 +237,18 @@ export function dayText(value: string | null | undefined): string {
 }
 
 /**
- * A date bound of a field as yyyy-MM-dd (today, certified, days:N, date:yyyy-MM-dd, registered: the day after the registration, or
+ * A date bound of a field as yyyy-MM-dd (today, certified, days:N, date:yyyy-MM-dd, registered: the registration day, or
  * 01-01-1990 where that rule does not apply), or '' when none.
  */
 export function dateBound(
   bound: string | null | undefined,
   certified: string | null | undefined,
   latest: boolean,
-  today = new Date(),
+  today = indiaToday(),
   registered?: string | null,
 ): string {
   if (!bound) return '';
-  if (bound === AFTER_REGISTRATION) {
-    const r = /^(\d{4})-(\d{2})-(\d{2})$/.exec(registered ?? '');
-    return r ? new Date(Date.UTC(Number(r[1]), Number(r[2]) - 1, Number(r[3]) + 1)).toISOString().slice(0, 10) : '1990-01-01';
-  }
+  if (bound === FROM_REGISTRATION) return registered || '1990-01-01';
   if (bound === 'today') return iso(today);
   if (bound === 'certified') return certified ?? '';
   const days = /^days:(\d+)$/.exec(bound);

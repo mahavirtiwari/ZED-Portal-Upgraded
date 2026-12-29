@@ -37,9 +37,6 @@ export interface CheckEdit {
         <div><dt>{{ 'Verification Officer' | t: 'staff.schemeVerification.detail.assessor' }}</dt><dd>{{ a.assessor ? (a.assessor.name || a.assessor.userId) + ' (' + a.assessor.userId + ')' : '–' }}</dd></div>
         <div><dt>{{ 'Correction rounds' | t: 'staff.schemeVerification.detail.rounds' }}</dt>
           <dd>{{ '{used} of {total}' | t: 'staff.schemeVerification.detail.roundsValue' : { used: a.correctionRound, total: a.correctionRounds } }}@if (a.status === 'Correction' && a.correctionDueOn) { · {{ 'due {due}' | t: 'staff.schemeVerification.detail.due' : { due: day(a.correctionDueOn) } }} }</dd></div>
-        @if (a.registrationDatesConfirmedOn) {
-          <div><dt>{{ 'Dates after registration in ZED' | t: 'staff.schemeVerification.detail.datesConfirmed' }}</dt><dd>{{ 'Confirmed by the unit on {date}' | t: 'staff.schemeVerification.detail.datesConfirmedOn' : { date: day(a.registrationDatesConfirmedOn) } }}</dd></div>
-        }
         @if (a.accountNo) {
           <div><dt>{{ 'Bank account' | t: 'staff.schemeVerification.detail.bank' }}</dt><dd>{{ a.accountNo }} · {{ a.ifscCode }} · {{ a.bankName }}@if (a.branchAddress) { · {{ a.branchAddress }} }</dd></div>
         }
@@ -176,7 +173,7 @@ export class SchemeSummary {
 export class SchemeAnswers {
   readonly sections = input.required<SchemeSection[]>();
   readonly editable = input(false);
-  /** 2026-12-29: the claim was sent before the rule that its dates must be after the unit's registration in ZED. */
+  /** 2026-12-29: the claim was sent before the rule that its dates start on the unit's registration in ZED. */
   readonly earlierClaim = input(false);
   /** The marks changed on the page, by path (not saved yet). */
   readonly edits = model<Record<string, CheckEdit>>({});

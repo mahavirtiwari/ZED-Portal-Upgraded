@@ -12,7 +12,7 @@ import { FeesApi } from '../fees/fees.api';
 import { FieldDialogComponent } from './field-dialog';
 import {
   ActivationMode, CARD_ICONS, DocumentRule, FA_SCHEME_CODE, FormField, FormSection, GradingMode, LevelOption, SCHEME_LIMITS, SchemeDefinition, SchemesAdminApi,
-  VerificationFlow, CheckStage, checkStageLabel, fieldTypeLabel, gradeKeyLabel, keyFrom, rupees, topCategoryExtra,
+  VerificationFlow, CheckStage, checkStageLabel, dateLimitsLabel, fieldTypeLabel, gradeKeyLabel, keyFrom, rupees, topCategoryExtra,
 } from './schemes-admin.api';
 
 export type EditorTab = 'card' | 'grading' | 'form' | 'verification';
@@ -442,6 +442,10 @@ export class SchemeEditorPage implements HasUnsavedChanges {
 
   protected typeLabel(type: string): string {
     return fieldTypeLabel(type);
+  }
+
+  protected dateLimits(f: FormField): string {
+    return dateLimitsLabel(f.dateMin, f.dateMax);
   }
 
   protected addField(d: SchemeDefinition, s: FormSection): void {

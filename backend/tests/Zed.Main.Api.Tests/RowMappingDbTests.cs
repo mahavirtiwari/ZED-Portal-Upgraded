@@ -48,9 +48,9 @@ public sealed class RowMappingDbTests
                 .QuerySqlAsync<Zed.Portal.Features.Payments.InvoicePostings.PaymentRow>(Zed.Portal.Features.Payments.InvoicePostings.SqlOf(milestones), since);
     }
 
-    /// <summary>2026-12-29 (rule 19): the unit's registration day and the claim's confirmation read (0296).</summary>
+    /// <summary>2026-12-29 (rule 19): the unit's registration day and the day noted on the claim read (0296).</summary>
     [Fact]
-    public async Task The_registration_day_and_its_confirmation_read()
+    public async Task The_registration_day_and_the_day_on_the_claim_read()
     {
         if (Db() is not { } db) return;
         var zed = (await db.QuerySqlAsync<string>("SELECT TOP 1 ZedId FROM dbo.Msme WHERE ZedId IS NOT NULL AND CreatedDate IS NOT NULL ORDER BY CreatedDate DESC")).Single();

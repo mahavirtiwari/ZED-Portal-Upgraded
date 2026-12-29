@@ -161,16 +161,6 @@
                         <span>{{ 'I confirm that the unit details are correct and the claim is for this unit.' | t: 'msme.incentiveScheme.unit.confirm' }}</span>
                       </label>
                     }
-                    @if (asksDates()) {
-                      <label class="fa-check">
-                        <input type="checkbox" id="isDatesConfirm" [checked]="datesConfirmed()" (change)="datesConfirmed.set(!datesConfirmed())" />
-                        @if (registeredOn(); as on) {
-                          <span>{{ 'I confirm that the certificate/testing date and the invoice/bill date given in this application are after the date of registration of my unit in ZED ({date}).' | t: 'msme.incentiveScheme.dates.confirm' : { date: on } }}</span>
-                        } @else {
-                          <span>{{ 'I confirm that the certificate/testing date and the invoice/bill date given in this application are after the date of registration of my unit in ZED.' | t: 'msme.incentiveScheme.dates.confirmNoDate' }}</span>
-                        }
-                      </label>
-                    }
                     @if (s.blocks.declaration) {
                       <label class="fa-check">
                         <input type="checkbox" id="isDeclaration" [checked]="declaration()" (change)="declaration.set(!declaration())" />
@@ -202,7 +192,7 @@
                     <div class="fa-actions">
                       <button type="button" class="fa-btn fa-btn-soft" (click)="back()"><span aria-hidden="true">&larr;</span> {{ 'Previous' | t: 'msme.incentiveScheme.previousButton' }}</button>
                       <button type="button" class="fa-btn fa-btn-main" id="isSubmit"
-                        [disabled]="busy() || missing().length > 0 || (s.blocks.unitConfirm && !unitConfirmed()) || (s.blocks.declaration && !declaration()) || (asksDates() && !datesConfirmed())"
+                        [disabled]="busy() || missing().length > 0 || (s.blocks.unitConfirm && !unitConfirmed()) || (s.blocks.declaration && !declaration())"
                         (click)="submit()">{{ 'Submit application' | t: 'msme.incentiveScheme.submitButton' }}</button>
                     </div>
                   }

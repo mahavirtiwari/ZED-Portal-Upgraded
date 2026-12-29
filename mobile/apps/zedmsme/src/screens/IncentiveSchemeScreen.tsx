@@ -48,10 +48,9 @@ import {
   BANK_SECTION,
   CHEQUE_FIELD,
   claimOf,
-  asksRegistration,
   dateBound,
   dayText,
-  isAfterRegistration,
+  isFromRegistration,
   displayDate,
   eligibleOf,
   filesOf,
@@ -125,8 +124,6 @@ export function IncentiveSchemeScreen() {
   const [consent, setConsent] = useState(false);
   const [unitConfirmed, setUnitConfirmed] = useState(false);
   const [declaration, setDeclaration] = useState(false);
-  /** 2026-12-29 (the user, rule 19): the certificate and invoice dates are after the unit's registration in ZED. */
-  const [datesConfirmed, setDatesConfirmed] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [cheque, setCheque] = useState<string[]>([]);
   const [account, setAccount] = useState<SchemeAccount>(EMPTY_ACCOUNT);
@@ -300,14 +297,12 @@ export function IncentiveSchemeScreen() {
   const submit = async () => {
     const blocks = scheme!.blocks;
     if (blocks.declaration && !declaration) return fail(t('error.declaration'));
-    if (asksRegistration(scheme!.sections) && !datesConfirmed) return fail(t('error.dates'));
     const p = await call(() =>
       app.api.submitScheme(code, {
         account: blocks.bankAccount ? sentAccount() : null,
         cheque,
         unitConfirmed: unitConfirmed || !blocks.unitConfirm,
         declaration: declaration || !blocks.declaration,
-        datesConfirmed,
       }),
     );
     if (p) {
@@ -345,7 +340,6 @@ export function IncentiveSchemeScreen() {
     setConsent(false);
     setUnitConfirmed(false);
     setDeclaration(false);
-    setDatesConfirmed(false);
     setEditor(null);
     setStepIndex(0);
   };
@@ -594,7 +588,7 @@ export function IncentiveSchemeScreen() {
                         value={e.values[f.key]}
                         copy={copyOf(page, sec, f, e.values)}
                         minDate={dateBound(f.dateMin, page.window?.openedOn, false, undefined, page.registeredOn)}
-                        registeredOn={isAfterRegistration(f) ? dayText(page.registeredOn) : ''}
+                        registeredOn={isFromRegistration(f) ? dayText(page.registeredOn) : ''}
                         maxDate={dateBound(f.dateMax, page.window?.openedOn, true)}
                         readonly={!flagged.has(path) || !a.correctionOpen}
                         remark={remark(path)}
@@ -649,7 +643,7 @@ export function IncentiveSchemeScreen() {
                       ? t('button.saveProceed')
                       : t('button.proceed')
               }
-              proceedEnabled={!(step.kind === 'disclaimer' && !consent) && !(step.kind === 'summary' && ((scheme.blocks.declaration && !declaration) || (asksRegistration(scheme.sections) && !datesConfirmed)))}
+              proceedEnabled={!(step.kind === 'disclaimer' && !consent) && !(step.kind === 'summary' && scheme.blocks.declaration && !declaration)}
               backTestID="scheme-back"
               proceedTestID="scheme-next"
             />
@@ -755,7 +749,7 @@ export function IncentiveSchemeScreen() {
                     value={editor.values[f.key]}
                     copy={copyOf(p, sec, f, editor.values)}
                     minDate={dateBound(f.dateMin, p.window?.openedOn, false, undefined, p.registeredOn)}
-                    registeredOn={isAfterRegistration(f) ? dayText(p.registeredOn) : ''}
+                    registeredOn={isFromRegistration(f) ? dayText(p.registeredOn) : ''}
                     maxDate={dateBound(f.dateMax, p.window?.openedOn, true)}
                     section={sec.key}
                     item={editor.index}
@@ -794,16 +788,6 @@ export function IncentiveSchemeScreen() {
                 <Row label={t('bank.accountNo')} value={account.accountNo} />
                 <Row label={t('bank.ifsc')} value={account.ifscCode.toUpperCase()} />
                 <Row label={t('bank.bankBranch')} value={`${account.bankName}, ${account.branchAddress}`} />
-              </View>
-            ) : null}
-            {asksRegistration(sc.sections) ? (
-              <View style={styles.declaration}>
-                <CheckBox
-                  label={p.registeredOn ? t('dates.confirm', { Date: dayText(p.registeredOn) }) : t('dates.confirmNoDate')}
-                  checked={datesConfirmed}
-                  onChange={setDatesConfirmed}
-                  testID="scheme-dates-confirm"
-                />
               </View>
             ) : null}
             {sc.blocks.declaration ? <Declaration own={sc.declaration} checked={declaration} onChange={setDeclaration} /> : null}
@@ -1023,7 +1007,7 @@ function SchemeField({
   copy?: string | null;
   minDate?: string;
   maxDate?: string;
-  /** 2026-12-29: the registration day this date must be after ("05 Jan 2026"), '' when it need not. */
+  /** 2026-12-29: the registration day on which this date starts ("05 Jan 2026"), '' when it has no such limit. */
   registeredOn?: string;
   section: string;
   item: number;
@@ -1035,6 +1019,9 @@ function SchemeField({
   const label = f.label + (f.required && f.type !== 'copy' ? ' *' : '');
   const maxLength = f.maxLength ?? (f.type === 'longtext' ? 2000 : 200);
   const [uploading, setUploading] = useState(false);
+  // 2026-12-29 (the user, rule 19): a date that starts on the registration; an earlier saved date outside those days is said here.
+  const lastDay = f.dateMax === 'today' ? t('field.dateToday') : dayText(maxDate);
+  const outside = !!registeredOn && !readonly && !!value && ((!!minDate && value < minDate) || (!!maxDate && value > maxDate));
 
   const input = (): React.ReactNode => {
     switch (f.type) {
@@ -1165,9 +1152,18 @@ function SchemeField({
     <View style={[styles.field, remark != null && styles.flagged]}>
       <FieldLabel label={label} />
       {f.help ? <Text style={styles.note}>{f.help}</Text> : null}
-      {registeredOn ? <Text style={styles.note} testID={`${id}-registered`}>{t('field.afterRegistration', { Date: registeredOn })}</Text> : null}
+      {registeredOn ? (
+        <Text style={styles.note} testID={`${id}-registered`}>
+          {lastDay ? t('field.dateFromRegistration', { From: registeredOn, To: lastDay }) : t('field.dateSinceRegistration', { From: registeredOn })}
+        </Text>
+      ) : null}
       <Remark text={remark ?? null} t={t} />
       {input()}
+      {outside ? (
+        <Text style={styles.dateProblem} testID={`${id}-problem`}>
+          {lastDay ? t('field.dateOutsideRegistration', { From: registeredOn, To: lastDay }) : t('field.dateBeforeRegistration', { From: registeredOn })}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -1247,6 +1243,7 @@ const styles = StyleSheet.create({
   bold: { fontWeight: 'bold', color: colors.black, fontSize: dimens.textSize },
   ok: { color: colors.green, fontWeight: 'bold' },
   note: { color: colors.labelColor, fontSize: dimens.textSize14, marginVertical: 2 },
+  dateProblem: { color: colors.error, fontSize: dimens.textSize14, marginVertical: 2 },
   message: { ...shapes.greyRectangle, padding: dimens.padding3, color: colors.black, fontSize: dimens.textSize, marginVertical: dimens.padding2 },
   warn: { backgroundColor: colors.yellow },
   card: { ...shapes.greyOutlineRectangle, padding: dimens.padding2, marginVertical: dimens.padding2 },

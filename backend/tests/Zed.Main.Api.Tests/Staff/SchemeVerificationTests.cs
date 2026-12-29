@@ -381,7 +381,7 @@ public sealed class SchemeVerificationTests : IDisposable
         At("Verifying", "AGENCY1", "DA1", accepted: true);
         _app["SchemeCode"] = "FA";
         _app["FormAnswers"] = FaAnswers("C-2", "INV-7", "2026-12-01", "40000");
-        _app["RegistrationDatesConfirmedOn"] = new DateTime(2026, 12, 30, 10, 0, 0);
+        _app["DatesCheckedFrom"] = new DateTime(2026, 1, 5);
         foreach (var (user, url) in new[] { ("MADMIN", "scheme-applications"), ("AGENCY1", "scheme-verification/agency"), ("DA1", "scheme-verification/assessor") })
         {
             var d = await (await SignIn(user)).GetFromJsonAsync<JsonElement>($"/api/staff/{url}/900");
@@ -389,7 +389,7 @@ public sealed class SchemeVerificationTests : IDisposable
                 .SelectMany(i => i.GetProperty("fields").EnumerateArray()).ToList();
             Assert.Equal([("issued_on", "2026-01-05"), ("invoice_date", "2026-01-05")],
                 fields.Where(f => f.GetProperty("registeredOn").ValueKind == JsonValueKind.String).Select(f => (f.GetProperty("key").GetString()!, f.GetProperty("registeredOn").GetString()!)));
-            Assert.StartsWith("2026-12-30", d.GetProperty("application").GetProperty("registrationDatesConfirmedOn").GetString());
+            Assert.StartsWith("2026-01-05", d.GetProperty("application").GetProperty("datesCheckedFrom").GetString());
         }
     }
 
