@@ -161,6 +161,44 @@ public sealed class CertificateStatusDbTests
         await c.ExpectAsync("Bronze", "WITHDRAWN", "WITHDRAWN");
     });
 
+    /// <summary>Migration 0305 (the user: "Yes."): a certificate still active or suspended under a higher one is UPGRADED at once.</summary>
+    [Theory]
+    [MemberData(nameof(Upgrades))]
+    public Task A_certificate_still_standing_under_a_higher_one_is_upgraded_at_once(string lower, string higher) => RunAsync(async c =>
+    {
+        foreach (var phase in new[] { "ACTIVE", "SUSPENDED" })
+        {
+            await c.ClearAsync();
+            await c.CertifyAsync(lower, phase, Ago(20));
+            await c.CertifyAsync(higher, "ACTIVE", Ago(5));
+            for (var run = 0; run < 2; run++)
+            {
+                await c.UpgradeNowAsync();
+                await c.ExpectAsync(lower, "UPGRADED", "UPGRADED");
+                await c.ExpectAsync(higher, "ACTIVE", "ACTIVE");
+                Assert.Equal(phase + ">UPGRADED", await c.HistoryAsync(lower));
+                Assert.Equal("", await c.HistoryAsync(higher));
+            }
+            Assert.Equal((true, true), await c.BenefitsAsync());
+        }
+    });
+
+    /// <summary>Not touched by 0305: over before the upgrade, expired, withdrawn, and a level certified after the higher one.</summary>
+    [Theory]
+    [MemberData(nameof(Upgrades))]
+    public Task Only_certificates_upgraded_in_time_change(string lower, string higher) => RunAsync(async c =>
+    {
+        foreach (var (phase, months) in new[] { ("ACTIVE", 70), ("EXPIRED", 70), ("WITHDRAWN", 20), ("ACTIVE", 1) })
+        {
+            await c.ClearAsync();
+            await c.CertifyAsync(lower, phase, Ago(months));
+            await c.CertifyAsync(higher, "ACTIVE", Ago(5));
+            await c.UpgradeNowAsync();
+            await c.ExpectAsync(lower, phase, months == 70 ? "EXPIRED" : phase);
+            await c.ExpectAsync(higher, "ACTIVE", "ACTIVE");
+        }
+    });
+
     private static async Task RunAsync(Func<Case, Task> work)
     {
         if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
@@ -239,12 +277,23 @@ public sealed class CertificateStatusDbTests
                     IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 1 AND major_id = OBJECT_ID(N'dbo.MsmeCertifications') AND minor_id = 0 AND name = N'V4_0299_UpgradedStatus')
                         EXEC sys.sp_dropextendedproperty @name = N'V4_0299_UpgradedStatus', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N'MsmeCertifications';
                     """);
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
-            while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "database", "migrations"))) dir = dir.Parent;
-            var script = (await File.ReadAllTextAsync(Path.Combine(dir!.FullName, "database", "migrations", "0299_certificate_status_upgraded.sql"))).Replace("\r\n", "\n", StringComparison.Ordinal);
+            var script = await ScriptAsync("0299_certificate_status_upgraded.sql");
             var from = script.IndexOf("IF DB_NAME() LIKE N'%ZEDCS_V2_LIVE'\n    EXEC sys.sp_executesql", StringComparison.Ordinal);
             Assert.True(from > 0);
             await db.ExecuteSqlAsync(script[from..script.LastIndexOf("GO\n", StringComparison.Ordinal)]);
+        }
+
+        /// <summary>Migration 0305's records part, from the script itself.</summary>
+        public async Task UpgradeNowAsync() =>
+            await db.ExecuteSqlAsync((await ScriptAsync("0305_upgraded_certificates_now.sql")).Split("\nGO\n").Single(b => b.Contains("UPDATE C SET", StringComparison.Ordinal)));
+
+        public Task ClearAsync() => db.ExecuteSqlAsync("DELETE FROM dbo.MsmeCertifications WHERE ZedId = @Unit; DELETE FROM dbo.CertificationPhaseChangeHistory WHERE ZedId = @Unit;", new { Unit });
+
+        private static async Task<string> ScriptAsync(string file)
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "database", "migrations"))) dir = dir.Parent;
+            return (await File.ReadAllTextAsync(Path.Combine(dir!.FullName, "database", "migrations", file))).Replace("\r\n", "\n", StringComparison.Ordinal);
         }
     }
 }
