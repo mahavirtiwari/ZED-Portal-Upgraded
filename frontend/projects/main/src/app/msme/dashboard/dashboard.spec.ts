@@ -591,7 +591,7 @@ describe('DashboardPage', () => {
     expect(el.querySelector('.uc-facts .uc-level')!.textContent!.trim()).toBe('Gold');
   });
 
-  it('keeps a disabled level\'s valid-till and renew-by while the unit holds it (2026-12-18, Admin review V10)', async () => {
+  it('keeps a disabled level\'s valid-till while the unit holds it (2026-12-18, Admin review V10), without a renewal the server refuses (2026-12-29)', async () => {
     // Gold disabled by the Admin: api/public/levels lists Bronze and Silver only; the server still sends Gold's last day.
     const levels = ['Bronze', 'Silver'].map((code) => ({ code, name: code, description: null, comment: null, logoUrl: null, assessmentMode: 'Site',
       validityMonths: 60, fee: null }));
@@ -601,7 +601,25 @@ describe('DashboardPage', () => {
       { certifiedAt: 'Gold', validTill: { Silver: '2028-11-17', Gold: '2029-05-17' } });
     expect(el.querySelector('.uc-facts .uc-level')!.textContent!.trim()).toBe('Gold');
     expect(el.querySelector('.uc-facts')!.textContent).toContain('17 May 2029');
-    expect(titles()).toContain('Renew your Gold certificate by 17 May 2029');
+    expect(titles().some((x) => x.startsWith('Renew your'))).toBe(false);
+  });
+
+  it('keeps the card of a running application at a level the Admin switched off (2026-12-29, rule 14)', async () => {
+    const levels = ['Bronze', 'Gold'].map((code) => ({ code, name: code, description: null, comment: null, logoUrl: null, assessmentMode: 'Site',
+      validityMonths: 60, fee: null }));
+    // Silver switched off: this unit has paid and is being assessed there.
+    await render({ BronzeStatus: 6, SilverStatus: 3 }, { IsBronzePaymentDone: 1, IsSilverPaymentDone: 1 }, 0, undefined, levels);
+    expect(card('silver')).toBeTruthy();
+    expect(el.querySelectorAll('.level-grid .stepper').length).toBe(3);
+  });
+
+  it('does not show a level the Admin switched off to a unit that has not started there (2026-12-29, rule 14)', async () => {
+    const levels = ['Bronze', 'Gold'].map((code) => ({ code, name: code, description: null, comment: null, logoUrl: null, assessmentMode: 'Site',
+      validityMonths: 60, fee: null }));
+    await render({}, {}, 0, undefined, levels);
+    expect(card('silver')).toBeNull();
+    expect(card('bronze')).toBeTruthy();
+    expect(card('gold')).toBeTruthy();
   });
 
   // 2026-12-29 (old-versus-new rules, row 10): every payment at every level, never only the latest.

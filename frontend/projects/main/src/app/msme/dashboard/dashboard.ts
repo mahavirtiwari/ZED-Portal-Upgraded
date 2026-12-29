@@ -226,11 +226,21 @@ export class DashboardPage {
   /** 2026-12-17 (the user): the levels whose fee is the full fee, no subsidy (a rejected unit applying again, a renewal). */
   protected readonly fullFeeLevels = signal<ReadonlySet<string>>(new Set());
   /** Every enabled level, those the Admin added too (2026-11-08); a code with a level code's shape only. */
+  private readonly enabledLevels = computed<Level[]>(() =>
+    this.publicLevels().filter((l) => this.openToUnit(l)).map((l) => l.code).filter((c) => /^[A-Za-z][A-Za-z0-9]{1,19}$/.test(c ?? '')));
+  /** 2026-12-29 (the user's rule 14): the Admin switched the level off: nobody applies or renews there, the server refuses it too. */
+  private switchedOff(level: Level): boolean {
+    const enabled = this.enabledLevels();
+    return enabled.length > 0 && !enabled.some((e) => e.toLowerCase() === level.toLowerCase());
+  }
+  /** The levels with a card: the enabled ones, and a disabled one the unit is certified at or has already started. */
   protected readonly levels = computed<Level[]>(() => {
-    const enabled = this.publicLevels().filter((l) => this.openToUnit(l)).map((l) => l.code).filter((c) => /^[A-Za-z][A-Za-z0-9]{1,19}$/.test(c ?? ''));
+    const enabled = this.enabledLevels();
     if (!enabled.length) return ['Bronze', 'Silver', 'Gold'];
-    // 2026-12-18 (Admin review V10): a level the Admin disabled stays while the unit holds its certificate (its dates, renewal).
-    const kept = allLevels().filter((l) => !enabled.some((e) => e.toLowerCase() === l.code.toLowerCase()) && !!this.serverValidTill(l.code)).map((l) => l.code);
+    // 2026-12-18 (Admin review V10): a level the Admin disabled stays while the unit holds its certificate (its dates).
+    // 2026-12-29 (rule 14): and while the unit's application there is paid or running, which goes on (as in the ZED MSME app).
+    const kept = allLevels().map((l) => l.code)
+      .filter((c) => this.switchedOff(c) && (!!this.serverValidTill(c) || this.paid(c) || this.status(c) > 0));
     if (!kept.length) return enabled;
     const order = (c: string) => allLevels().find((l) => l.code.toLowerCase() === c.toLowerCase())?.orderNo ?? 0;
     return [...enabled, ...kept].sort((a, b) => order(a) - order(b));
@@ -1005,7 +1015,7 @@ export class DashboardPage {
   protected reCertificationVisible(level: Level): boolean {
     // Every level, Bronze included (the old page showed Bronze re-certification to one pilot unit only).
     const b = this.basic();
-    return this.is(b, 'ReCertification', 1) && b['ReCertificationLevel'] === level && !this.certifiedAbove(level);
+    return this.is(b, 'ReCertification', 1) && b['ReCertificationLevel'] === level && !this.certifiedAbove(level) && !this.switchedOff(level);
   }
 
   protected legacy(path: string): string {
@@ -1032,7 +1042,7 @@ export class DashboardPage {
 
   /** A level may be applied for: enabled, not closed by another level, and not paid (or open for re-certification). */
   protected canApply(level: Level): boolean {
-    return this.levels().includes(level) && !this.levelDisabled(level) && (!this.paid(level) || this.reCertificationVisible(level));
+    return this.levels().includes(level) && !this.switchedOff(level) && !this.levelDisabled(level) && (!this.paid(level) || this.reCertificationVisible(level));
   }
 
   /** The open step of the apply flow. */
