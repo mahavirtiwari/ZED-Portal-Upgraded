@@ -116,6 +116,19 @@ public sealed partial class MsmeController
         return stage;
     }
 
+    internal const string OldEvidence = "This evidence is not part of the current submission.";
+
+    /// <summary>2026-12-30 (rule 45): the document belongs to the case's open NC round, as SP_APP_MSME_INSERT_EVIDENCE's own check on main.
+    /// Asked before a file is written: a document of an earlier submission left on a phone replaced the PDF the assessor opens.</summary>
+    internal static async Task<bool> IsEvidenceOfNcAsync(ISqlExecutor db, string zedId, string? certification, string? evidenceId, CancellationToken ct) =>
+        (await db.QuerySqlAsync<int>(EvidenceOfNcSql, new { ZedId = zedId, Level = certification, EvidenceId = evidenceId }, ct)).FirstOrDefault() > 0;
+
+    internal const string EvidenceOfNcSql = """
+        SELECT COUNT(*) FROM dbo.MsmeEvidences e
+        JOIN dbo.MsmeCertifications c ON c.ZedId = e.ZedId AND c.Certification = e.SectionType AND c.NcCount = e.NcCount
+        WHERE e.ZedId = @ZedId AND e.SectionType = @Level AND e.EvidenceId = TRY_CONVERT(int, @EvidenceId);
+        """;
+
     private ContentResult StageRefused(string action, string? zedId, string? certificationType, LevelStage? stage)
     {
         log.LogWarning("Msme/{Action} refused for {ZedId} {Certification}: stage {Stage}", action, zedId, certificationType, stage?.ToString() ?? "unknown");
@@ -249,7 +262,7 @@ public sealed partial class MsmeController
 
     internal static string ProcedureMessage(string sqlMessage)
     {
-        if (sqlMessage.Contains("'OLD EVIDENCE'", StringComparison.Ordinal)) return "This evidence is not part of the current submission.";
+        if (sqlMessage.Contains("'OLD EVIDENCE'", StringComparison.Ordinal)) return OldEvidence;
         if (sqlMessage.Contains("'ABC_EVIDENCES'", StringComparison.Ordinal)) return "This requirement has no open non-conformance.";
         if (sqlMessage.Contains("'ABC_PRODUCTPHOTOS'", StringComparison.Ordinal)) return "This product has no open non-conformance.";
         if (sqlMessage.Contains("'ABC_SITE_EXTERIOR'", StringComparison.Ordinal)) return "Site exterior photos have no open non-conformance.";

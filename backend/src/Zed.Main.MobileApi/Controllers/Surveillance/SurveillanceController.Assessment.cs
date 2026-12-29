@@ -167,8 +167,10 @@ public sealed partial class SurveillanceController
     public async Task<IActionResult> SubmitEvidenceNotUsed(EvidenceRequest request, CancellationToken ct)
     {
         var zedId = request.userName?.Trim() ?? "";
-        var (_, refused) = await UnitAsync(nameof(SubmitEvidenceNotUsed), zedId, request.certificationType, Need.BeforeFinalSubmitOrNcOpen, ct);
+        var (unit, refused) = await UnitAsync(nameof(SubmitEvidenceNotUsed), zedId, request.certificationType, Need.BeforeFinalSubmitOrNcOpen, ct);
         if (refused is not null) return refused;
+        if (unit!.NcOpen && !await MsmeController.IsEvidenceOfNcAsync(db, zedId, request.certificationType, request.evidenceId, ct))
+            return Fail(MsmeController.OldEvidence);
         var cert = CertificationSegment(request.certificationType);
         var photos = request.photos?.Where(p => p is not null).ToList() ?? [];
         if (photos.Count == 0) return Fail(NoPhotosFound);
@@ -206,8 +208,10 @@ public sealed partial class SurveillanceController
     public async Task<IActionResult> SubmitEvidenceV2(EvidenceRequest request, IFormFile? file_data, CancellationToken ct)
     {
         var zedId = request.userName?.Trim() ?? "";
-        var (_, refused) = await UnitAsync(nameof(SubmitEvidenceV2), zedId, request.certificationType, Need.BeforeFinalSubmitOrNcOpen, ct);
+        var (unit, refused) = await UnitAsync(nameof(SubmitEvidenceV2), zedId, request.certificationType, Need.BeforeFinalSubmitOrNcOpen, ct);
         if (refused is not null) return refused;
+        if (unit!.NcOpen && !await MsmeController.IsEvidenceOfNcAsync(db, zedId, request.certificationType, request.evidenceId, ct))
+            return Fail(MsmeController.OldEvidence);
         var cert = CertificationSegment(request.certificationType);
         request.photoObj = ParseEmbedded<PhotoInformation>(request.photo);
         if (request.photoObj is null) return Fail(InvalidData);

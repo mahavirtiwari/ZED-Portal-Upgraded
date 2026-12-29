@@ -43,11 +43,12 @@ describe('SyncQueue', () => {
     const { q } = await setup();
     await q.enqueue(job('a'));
     await q.enqueue(job('b'));
-    await q.enqueue({ ...job('a'), label: 'a again', payload: { v: 2 } });
+    await q.enqueue({ ...job('a'), label: 'a again', group: 'g-new', payload: { v: 2 } });
     const list = await q.list();
     expect(list.map(j => j.key)).toEqual(['a', 'b']);
     expect(list[0]!.label).toBe('a again');
     expect(list[0]!.payload).toEqual({ v: 2 });
+    expect(list[0]!.group).toBe('g-new'); // 2026-12-30: a waiting job moves to the group the app gives it now
   });
 
   it('keeps a job pending with back-off when the server cannot be reached, and stops the run', async () => {

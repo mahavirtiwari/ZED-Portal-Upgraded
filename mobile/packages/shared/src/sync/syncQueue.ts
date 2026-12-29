@@ -200,7 +200,7 @@ export class SyncQueue {
 
   /**
    * Adds a job, or, when a job with the same key exists and is not done, keeps its place in the queue and refreshes
-   * its label/payload and makes it pending again (a failed job is retried with the new data).
+   * its label/group/payload and makes it pending again (a failed job is retried with the new data).
    */
   async enqueue(input: EnqueueInput): Promise<SyncJob> {
     const t = this.now();
@@ -209,8 +209,8 @@ export class SyncQueue {
     const row = existing.rows[0];
     if (row && textOf(row.status) !== 'done') {
       await this.db.execute(
-        `UPDATE ${SYNC_TABLE} SET label = ?, payload = ?, status = 'pending', nextAttemptAt = 0, transientFailures = 0, updatedAt = ? WHERE id = ?`,
-        [input.label, payload, t, Number(row.id)],
+        `UPDATE ${SYNC_TABLE} SET label = ?, groupKey = ?, payload = ?, status = 'pending', nextAttemptAt = 0, transientFailures = 0, updatedAt = ? WHERE id = ?`,
+        [input.label, input.group, payload, t, Number(row.id)],
       );
     } else {
       if (row) await this.db.execute(`DELETE FROM ${SYNC_TABLE} WHERE id = ?`, [Number(row.id)]);

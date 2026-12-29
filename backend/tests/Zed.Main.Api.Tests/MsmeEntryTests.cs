@@ -340,6 +340,11 @@ public sealed class MsmeEntryTests : IDisposable
         _status = 2;
         Assert.Equal(MsmeEntryController.NotOpen, await (await client.PostAsync($"{Url}/final-submit", null)).ProblemTitle());
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync($"{Url}/basic-info", Form(Basic()))).StatusCode);
+        // 2026-12-30 (rule 45): nor a document added; nothing is recorded and no file is written.
+        var late = new MultipartFormDataContent { { new ByteArrayContent(MsmeSchemesTestSupport.Pdf), "files", "late.pdf" } };
+        Assert.Equal(MsmeEntryController.NotOpen, await (await client.PostAsync($"{Url}/evidences/501", late)).ProblemTitle());
+        Assert.Empty(MsmeSchemesTestSupport.CallsTo(_host, "SP_APP_MSME_INSERT_EVIDENCE"));
+        Assert.False(File.Exists(Stored("Evidences", "501.pdf")));
     }
 
     [Fact]

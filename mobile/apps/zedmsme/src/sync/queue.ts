@@ -89,7 +89,9 @@ function enqueue(app: MsmeApp, kind: QueueKind, id: string, label: string, paylo
   return app.queue.enqueue({
     kind,
     key: `${user}:${kind}:${payload.cert}:${payload.surveillance ? 'S:' : ''}${id}`,
-    group: `${user}:${payload.cert}:${payload.surveillance ? 'S' : 'M'}`,
+    // 2026-12-30: the NC replies are a group of their own: a document left from before the Final Submit, which the server
+    // refuses, does not hold them back.
+    group: `${user}:${payload.cert}:${payload.surveillance ? 'S' : 'M'}${kind.startsWith('nc') ? ':NC' : ''}`,
     userId: user,
     label,
     payload,
