@@ -60,7 +60,7 @@ import { TextPipe } from '../../content/page-text';
               <li class="nav-item dropdown user-menu">
                 <button type="button" class="nav-link dropdown-toggle btn btn-link" [attr.aria-expanded]="userMenuOpen()"
                         (click)="toggleUserMenu($event)">
-                  <span class="avatar" aria-hidden="true">{{ (user()?.unitName || user()?.userName || '?').charAt(0) }}</span>{{ user()?.unitName || user()?.userName }}
+                  <span class="avatar" aria-hidden="true">{{ (user()?.unitName || user()?.userName || '?').charAt(0) }}</span><span class="user-name" [class.long]="(user()?.unitName || user()?.userName || '').length > 24">{{ user()?.unitName || user()?.userName }}</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end" [class.show]="userMenuOpen()">
                   <li><a class="dropdown-item" routerLink="/msme/profile">{{ 'View Profile' | t: 'msme.layout.user.profileLink' }}</a></li>
@@ -113,7 +113,10 @@ import { TextPipe } from '../../content/page-text';
     .nav-tools { align-items: center !important; }
     .nav-tools .tool { display: flex; align-items: center; padding: 0 4px; }
     .nav-tools .user-menu { border-left: 1px solid rgb(255 255 255 / 20%); margin-left: 6px; padding-left: 6px; }
-    .topnav .avatar { width: 26px; height: 26px; border-radius: 13px; display: grid; place-items: center; background: var(--zt-soft); color: var(--zt-ink, #173f44);
+    /* 2026-12-29 (the page scrolled sideways at 1024px): the unit's name wraps in the room left, it never widens the page. */
+    .topnav .user-menu button.nav-link { height: auto; min-height: 48px; max-width: 100%; }
+    .topnav .user-name { min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: left; line-height: 1.25; }
+    .topnav .avatar { flex: none; width: 26px; height: 26px; border-radius: 13px; display: grid; place-items: center; background: var(--zt-soft); color: var(--zt-ink, #173f44);
       font-size: 12.5px; font-weight: 800; }
     .topnav .dropdown-menu { border-radius: 8px; border: 1px solid #dfe9ea; box-shadow: 0 8px 24px rgb(16 61 64 / 14%); padding: 6px; }
     .topnav .dropdown-item { border-radius: 6px; font-size: 14px; font-weight: 600; padding: 7px 12px; }
@@ -125,11 +128,15 @@ import { TextPipe } from '../../content/page-text';
     .mf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 12px; }
     .mf { padding: 22px 12px; }
     .mf small { font-size: 13px; font-weight: 600; color: #fff; }
+    @media (min-width: 992px) { .nav-tools, .nav-tools .user-menu { min-width: 0; } .nav-tools .tool { flex: none; } .topnav .user-name.long { font-size: 12px; line-height: 1.2; } }
+    @media (min-width: 992px) and (max-width: 1199.98px) { .topnav .nav-link, .topnav button.nav-link { padding: 0 8px; } .topnav .navbar-nav { gap: 0; } }
     @media (max-width: 991.98px) {
       .topnav .container { flex-wrap: wrap; }
       .topnav .navbar-nav { gap: 0; }
       .header-top > a:first-child > img, .header-top > img:first-child { height: 64px; }
       .topnav .nav-link, .topnav button.nav-link { height: 42px; border-bottom: 0; border-left: 3px solid transparent; }
+      .topnav .user-menu button.nav-link { min-height: 42px; }
+      .nav-tools .user-menu { min-width: 0; max-width: 100%; }
       .topnav .nav-link.active { border-left-color: #8fd1a8; }
       .topnav .dropdown-menu { position: static; }
       .nav-tools { flex-direction: row; flex-wrap: wrap; padding-bottom: 6px; }
