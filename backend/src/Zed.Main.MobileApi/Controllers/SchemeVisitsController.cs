@@ -112,7 +112,8 @@ public sealed partial class SchemeVisitsController(ISqlExecutor db, MobileStorag
         "DECLARE @Open int = (SELECT COUNT(*) FROM dbo.FinancialAssistance WITH (UPDLOCK, HOLDLOCK) WHERE " + Allotted + " AND SchemeStatus = 'OnsiteVisit');\n" +
         "DECLARE @Taken int = (SELECT COUNT(*) FROM dbo.FinancialAssistancePhotos WHERE FinancialAssistanceId = @Id AND Name = @Name AND ISNULL(PhotoType, 'Onsite') <> 'OnsiteEarlier');\n" +
         "DECLARE @Done int = CASE WHEN @Open = 1 AND @Taken < @Max THEN 1 ELSE 0 END;\n" +
-        "IF @Done = 1\n" + InsertPhoto + "VALUES (@ZedId, @PhotoId, @Name, @TimeStamp, @Latitude, @Longitude, 'Onsite', GETDATE(), @SchemeCode, @Id);\n" +
+        "IF @Done = 1\n" + "INSERT INTO dbo.FinancialAssistancePhotos (ZedId, PhotoId, Name, TimeStamp, Latitude, Longitude, PhotoType, CreatedDate, CertificationType, FinancialAssistanceId, NotConfirmedReal) " +
+        "VALUES (@ZedId, @PhotoId, @Name, @TimeStamp, @Latitude, @Longitude, 'Onsite', GETDATE(), @SchemeCode, @Id, @NotConfirmedReal);\n" +
         "COMMIT;\nSELECT @Done;";
 
     public const string DeletePhotoSql =
@@ -390,6 +391,8 @@ public sealed partial class SchemeVisitsController(ISqlExecutor db, MobileStorag
             Latitude = Ansi(Cut(p.latitude, 50), 50),
             Longitude = Ansi(Cut(p.longitude, 50), 50),
             Max = max,
+            // 2026-12-30: only a picture of the unit from outside can be let through without being confirmed as real.
+            NotConfirmedReal = p.notConfirmedReal == true && slot == SchemeVisit.SiteSlot ? true : (bool?)null,
         }, ct);
         if (done != 1) return Fail($"\"{title}\": the photo could not be added (at most {max}, while the visit is open).");
         return LegacyJson(new SchemeVisitWriteResponse { status = "1", name = name });

@@ -86,6 +86,8 @@ export type PhotoInformation = {
   /** 1 added evidence, 2 site tour */
   type: number;
   comment?: string | null;
+  /** 2026-12-30 (a site exterior photo): kept after three tries without being confirmed as real; the agency sees it marked. */
+  notConfirmedReal?: true | null;
 };
 
 /** PhotoInformation(): UUID + "_" + millis. */

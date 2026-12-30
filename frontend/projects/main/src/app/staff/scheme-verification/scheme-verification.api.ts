@@ -207,6 +207,8 @@ export interface SchemeOnsitePhoto {
   latitude: string | null;
   longitude: string | null;
   on: string | null;
+  /** 2026-12-30: the unit from outside, let through by the app without confirming it as real. */
+  notConfirmed?: boolean;
 }
 
 /** An answer the onsite assessor checks at the visit, with the check once made. */

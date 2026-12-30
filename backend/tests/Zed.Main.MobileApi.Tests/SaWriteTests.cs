@@ -831,6 +831,26 @@ public sealed class SaWriteTests : IDisposable
         Assert.Equal(0, _t.Fake.RolledBack);
     }
 
+    /// <summary>
+    /// 2026-12-30: an outside picture the app let through without confirming it as real is marked, in the meeting's transaction; the
+    /// mark on any other picture is not taken, and an app that sends none marks none.
+    /// </summary>
+    [Fact]
+    public async Task Only_an_outside_picture_is_marked_not_confirmed_as_real()
+    {
+        _flags["OpenMeetingSubmitted"] = false;
+        object Shot(string id, string name, bool? mark) => new { photoId = id, name, photo = AssessorTestHost.JpegBase64, timeStamp = "t", notConfirmedReal = mark };
+        AssertOk(await _t.Json("/SA/SubmitStartAssessment", new
+        {
+            userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", latitude = "1", longitude = "2", inputComment = "start",
+            assessmentPhotos = new[] { Shot("e1", "Site Exterior Photo 1", true), Shot("e2", "Site Exterior Photo 2", null), Shot("m1", "Opening Meeting Photo", true) },
+            startParticipants = new[] { new { name = "A", designation = "Manager" } },
+        }));
+        var marks = _t.Fake.Calls.Where(c => c.Name == OutsidePictures.MarkSql).ToList();
+        Assert.Equal((Zed, "e1"), (FakeSql.Arg(Assert.Single(marks).Args, "ZedId"), FakeSql.Arg(marks[0].Args, "PhotoId")));
+        Assert.Equal(["SP_SA_APP_INSERT_OPEN_MEETING", OutsidePictures.MarkSql], _t.Fake.Transacted);
+    }
+
     /// <summary>2026-12-25: a meeting whose save fails part way is undone whole and answered as failed, so the app sends it again.</summary>
     [Fact]
     public async Task A_meeting_that_fails_part_way_is_undone()

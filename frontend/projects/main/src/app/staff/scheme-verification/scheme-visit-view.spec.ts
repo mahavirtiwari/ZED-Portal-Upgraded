@@ -42,6 +42,13 @@ describe('the onsite visit of an incentive claim', () => {
     expect(el.querySelector('.sv-ticks')!.textContent).toContain('I have checked every document.');
   });
 
+  it('marks a picture of the unit from outside that was not confirmed as real', async () => {
+    const site = (id: string, notConfirmed: boolean) => photo(id, { kind: 'site', item: null, point: null, notConfirmed });
+    await show(report({ photos: [site('a', false), site('b', true)] }));
+    const shown = [...el.querySelectorAll('.sv-photos li')];
+    expect(shown.map((li) => li.querySelector('[data-photo-unconfirmed]')?.textContent ?? '')).toEqual(['', 'Not confirmed as real']);
+  });
+
   it('shows the amounts technology by technology with the reason and the total', async () => {
     await show(report());
     const rows = [...el.querySelectorAll('[data-visit-amounts] tbody tr')].map((r) => r.textContent!.replace(/\s+/g, ' ').trim());

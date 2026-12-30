@@ -316,7 +316,7 @@ describe('SaDetailsPage', () => {
     await open(details({
       msme: { ...details().msme, BasicInfoStatus: '01 Nov 2026', AssessmentDate: '10 Nov 2026', IsSaVerified: 'No' },
       location: { Latitude: '21.2131', Longitude: '72.8506' },
-      saSiteExterior: [shot(FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/ext.jpg', '21.2131', '72.8506')],
+      saSiteExterior: [{ ...shot(FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/ext.jpg', '21.2131', '72.8506'), notConfirmed: true }],
       products: [
         { id: 21, source: 'da', productName: 'Bottle', exported: 'Yes', photoUrl: FILES + 'p.jpg', descriptionUrl: null, descriptionKind: null, isVerified: 'Yes', assessorRemarks: 'ok',
           isSaVerified: null, saAssessorRemarks: null, photos: [] },
@@ -342,8 +342,11 @@ describe('SaDetailsPage', () => {
     expect(q('productDetailsList').querySelector('.zb-da [data-geo-none]')!.textContent!.trim()).toBe('Location not recorded');
     expect(q('productDetailsList').querySelector('.zb-sa .zb-nophoto')!.textContent!.trim()).toBe('No photo');
     const ext = q('siteExteriorPhotos').querySelector('.zb-sa [data-geo]')!;
+    // 2026-12-30: the outside picture the app could not confirm as real is marked; the others are not.
+    expect(ext.querySelector('[data-photo-unconfirmed]')!.textContent).toBe('Not confirmed as real');
+    expect(el.querySelectorAll('[data-photo-unconfirmed]').length).toBe(1);
     expect(ext.querySelector('b')!.textContent!.trim()).toBe('21.2131, 72.8506');
-    expect(ext.querySelector('span')!.textContent!.trim()).toBe('0 m from the unit');
+    expect(ext.querySelector('span:not([data-photo-unconfirmed])')!.textContent!.trim()).toBe('0 m from the unit');
     // 2026-12-21: no site check under a desktop row; the declared product not photographed at site is listed in the Site view,
     // not checked yet, without Validate for a read-only role. The product captured at site is not in that list.
     expect(q('productDetailsList').querySelector('.zb-da [data-site-check]')).toBeNull();
@@ -1581,7 +1584,7 @@ describe('SaDetailsPage (surveillance)', () => {
   });
 
   it('shows the agency the surveillance next to the original certification, without the original blocks', async () => {
-    await open(surveillanceDetails());
+    await open(surveillanceDetails({ saSiteExterior: [1, 2].map((n) => ({ ...photo(FILES + `surveillancemobileapi/SaPhotos/ZEDMSME000001/Silver/Site%20Exterior%20Photo%20${n}.jpg`, `Site Exterior Photo ${n}`), notConfirmed: n === 2 })) }));
     expect(Array.from(el.querySelectorAll('.nav-link')).map((b) => b.textContent!.trim())).toEqual([
       'Assessment Overview', 'Assessment Plan', 'Attendance', 'Opening Meeting', 'Basic Information', 'Site Tour', 'Parameters', 'Closing Meeting', 'NC rounds',
     ]);
@@ -1604,6 +1607,8 @@ describe('SaDetailsPage (surveillance)', () => {
     await tab('Basic Information');
     expect(el.querySelector('tr.site-assessment')).toBeNull();
     expect(el.querySelector('tr.surveillance-assessment')!.textContent).toContain('Msme Representative Selfie');
+    // 2026-12-30: the assessor's two outside pictures, the second not confirmed as real.
+    expect(Array.from(el.querySelectorAll('[data-photo-unconfirmed]')).map((c) => c.parentElement!.textContent)).toEqual(['Site Exterior Photo 2Not confirmed as real']);
 
     // Parameters: main's sections with SurveMandatories only; the first is shown, its status from the surveillance's result.
     await tab('Parameters');

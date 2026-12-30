@@ -1505,13 +1505,19 @@ public sealed partial class SAController(
 
     /// <summary>
     /// Old DbHelper.ExecuteNonStoredProcedure: a database error becomes {status:"0"} (now without its text).
-    /// <paramref name="whole"/>: in one transaction, for a procedure of several writes.
+    /// <paramref name="whole"/>: in one transaction, for a procedure of several writes; <paramref name="also"/> is done in it, after the procedure.
     /// </summary>
-    private async Task<ServiceResponse> ExecAsync(string procedure, object args, CancellationToken ct, bool whole = false)
+    private async Task<ServiceResponse> ExecAsync(string procedure, object args, CancellationToken ct, bool whole = false, Func<ISqlExecutor, Task>? also = null)
     {
         try
         {
-            if (whole) await db.InTransactionAsync(tx => tx.ExecuteProcAsync(procedure, args, ct), ct);
+            if (whole)
+                await db.InTransactionAsync(async tx =>
+                {
+                    var done = await tx.ExecuteProcAsync(procedure, args, ct);
+                    if (also is not null) await also(tx);
+                    return done;
+                }, ct);
             else await db.ExecuteProcAsync(procedure, args, ct);
             return new ServiceResponse { status = "1" };
         }
@@ -1599,7 +1605,13 @@ public sealed partial class SAController(
         if (photos is { Rows.Count: > 0 }) args.Add("PhotoList", photos.AsTableValuedParameter("DynamicPhotoList2"));
         // 2026-12-25: all of the meeting or nothing. The meeting's row is the procedure's first write; when a later one failed, the
         // app's retry was answered as saved (MeetingRecordedAsync) without the participants, the photos or the new status.
-        return ExecAsync("SP_SA_APP_INSERT_OPEN_MEETING", args, ct, whole: true);
+        // 2026-12-30: with it, the mark of an outside picture the app could not confirm as real (OutsidePictures).
+        return ExecAsync("SP_SA_APP_INSERT_OPEN_MEETING", args, ct, whole: true, also: async tx =>
+        {
+            foreach (var p in request.assessmentPhotos ?? [])
+                if (p.notConfirmedReal == true && photoType == "Open Meeting" && OutsidePictures.IsOutside(p.name) && !string.IsNullOrWhiteSpace(p.photoId))
+                    await tx.ExecuteSqlAsync(OutsidePictures.MarkSql, new { ZedId = request.zedId, PhotoId = p.photoId }, ct);
+        });
     }
 
     private static DataTable Participants(List<Participant>? participants)

@@ -756,13 +756,19 @@ public sealed partial class ConsultancySAController(
 
     /// <summary>
     /// Old DbHelper.ExecuteNonStoredProcedure: a database error becomes {status:"0"} (now without its text).
-    /// <paramref name="whole"/>: in one transaction, for a procedure of several writes.
+    /// <paramref name="whole"/>: in one transaction, for a procedure of several writes; <paramref name="also"/> is done in it, after the procedure.
     /// </summary>
-    private async Task<ServiceResponse> ExecAsync(string procedure, object args, CancellationToken ct, bool whole = false)
+    private async Task<ServiceResponse> ExecAsync(string procedure, object args, CancellationToken ct, bool whole = false, Func<ISqlExecutor, Task>? also = null)
     {
         try
         {
-            if (whole) await db.InTransactionAsync(tx => tx.ExecuteProcAsync(procedure, args, ct), ct);
+            if (whole)
+                await db.InTransactionAsync(async tx =>
+                {
+                    var done = await tx.ExecuteProcAsync(procedure, args, ct);
+                    if (also is not null) await also(tx);
+                    return done;
+                }, ct);
             else await db.ExecuteProcAsync(procedure, args, ct);
             return new ServiceResponse { status = "1" };
         }

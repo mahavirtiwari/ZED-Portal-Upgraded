@@ -1,3 +1,5 @@
+using Zed.Portal.Features.Staff.SiteReview;
+using Zed.Core.Assessment;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -192,6 +194,28 @@ public sealed class SurveillanceReviewTests : IDisposable
         var plan = json.GetProperty("surveillance").GetProperty("planSections")[0];
         Assert.Equal("Lead SV", plan.GetProperty("AllotedAssessorName").GetString());
         Assert.Equal("Lead Assessor", plan.GetProperty("AssessorRank").GetString());
+    }
+
+    /// <summary>
+    /// 2026-12-30: the agency sees the assessor's two outside pictures of the surveillance (the surveillance SaPhotos has no
+    /// PhotoFileName: {Name}.jpg), with the mark; the Master Admin's original shows main's two as main's own page does.
+    /// </summary>
+    [Fact]
+    public async Task The_two_outside_pictures_of_the_app_are_shown_with_their_mark()
+    {
+        _host.Sql.Queries[SiteReviewController.SurveillanceSitePhotosSql] = _ =>
+            [new { Id = 81L, Name = "Site Exterior Photo 1", PhotoFileName = "Site Exterior Photo 1" }, new { Id = 82L, Name = "Site Exterior Photo 2", PhotoFileName = "Site Exterior Photo 2" }];
+        _host.Sql.Queries[OutsidePictures.MarkedSql] = _ => [81L];
+        var client = await ReviewTestHost.SignInAsync(App(), "AGENCYSV", UserRole.Agency, Sv);
+        var shown = (await client.GetFromJsonAsync<JsonElement>(Review)).GetProperty("saSiteExterior").EnumerateArray().ToList();
+        Assert.Equal([(81L, true), (82L, false)], shown.Select(p => (p.GetProperty("id").GetInt64(), p.GetProperty("notConfirmed").GetBoolean())));
+        Assert.EndsWith($"/files/surveillancemobileapi/SaPhotos/{Zed}/Silver/Site%20Exterior%20Photo%201.jpg", shown[0].GetProperty("url").GetString());
+
+        _main.Queries[SiteReviewController.AppSitePhotosSql] = _ => [new { Id = 91L, Name = "Site Exterior Photo 1", PhotoFileName = "Site Exterior Photo 1_u1" }];
+        _main.Queries[OutsidePictures.MarkedSql] = _ => [91L];
+        var admin = await ReviewTestHost.SignInAsync(App(), "MADMIN", UserRole.MasterAdmin);
+        var original = (await admin.GetFromJsonAsync<JsonElement>(Review + "/original")).GetProperty("saSiteExterior");
+        Assert.True(original.EnumerateArray().Single(p => p.GetProperty("id").GetInt64() == 91).GetProperty("notConfirmed").GetBoolean());
     }
 
     [Fact]

@@ -21,6 +21,8 @@ import { SITE_EXTERIOR_PHOTO, SITE_INTERIOR_PHOTO, Status, type Attendance, type
 import { syncNow } from '../src/sync/queue';
 import { FakeServer, HttpAnswer, makeApp } from './helpers/harness';
 import { allocationAnswer, CO_ID, loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
+import { steppedCamera } from '../../../packages/shared/__tests__/helpers/steppedCamera';
+import type { SceneName } from '../../../packages/shared/__tests__/helpers/twoViews';
 
 jest.setTimeout(60000);
 
@@ -190,7 +192,13 @@ describe('H4: the closing meeting and the site photos', () => {
 
   it('each site photo keeps the geo-tag of its own capture; a photo taken before Back comes back (M1)', async () => {
     const { app } = await openCase(new FakeServer(), loginAnswer({ isOpenMeetingSubmitted: false }));
-    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    // 2026-12-30: both photos are checked; the outside one may be kept at the third try, marked, the inside one never.
+    let scene: SceneName = 'far building only, 15 to 25 m';
+    const camera = steppedCamera(zedDevice(), () => scene);
+    const until = async (done: () => boolean) => {
+      for (let i = 0; i < 400 && !done(); i++) await act(async () => new Promise<void>(resolve => setTimeout(resolve, 25)));
+      expect(done()).toBe(true);
+    };
     jest.spyOn(zedDevice(), 'capturePhoto').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
     const fix = (latitude: number, longitude: number) => ({ latitude, longitude, latitudeText: String(latitude), longitudeText: String(longitude), accuracy: 5, time: Date.now() });
     jest
@@ -198,40 +206,42 @@ describe('H4: the closing meeting and the site photos', () => {
       .mockResolvedValueOnce(fix(28.1, 77.1))
       .mockResolvedValueOnce(fix(28.2, 77.2));
 
+    const shown = (x: R) => x.root.findAll(n => typeof n.type === 'string' && String(n.props.source?.uri ?? '').includes('INLINE')).length;
     let r = render(app, 'SiteImages');
     await act(async () => undefined);
     expect(r.root.findAll(n => typeof n.type === 'string' && String(n.props.source?.uri ?? '').includes('INLINE'))).toHaveLength(0);
-    await act(async () => handler(r, 'site-exterior').props.onPress());
-    await act(async () => undefined);
+    act(() => void handler(r, 'site-exterior').props.onPress());
+    await until(() => shown(r) === 1);
+    expect(readMeetingDraft(app, 'open')?.sitePhotos?.map(p => p.notConfirmedReal)).toEqual([true]);
+    expect(camera.steps).toEqual(['Now take one step to the side', 'Please move one step', 'Please move one step']);
     expect(readMeetingDraft(app, 'open')?.sitePhotos?.map(p => p.name)).toEqual([SITE_EXTERIOR_PHOTO]);
     // Back before Proceed, then the screen again: the exterior photo is still there.
     act(() => r.unmount());
     r = render(app, 'SiteImages');
     await act(async () => undefined);
-    const shown = (x: R) => x.root.findAll(n => typeof n.type === 'string' && String(n.props.source?.uri ?? '').includes('INLINE')).length;
     expect(shown(r)).toBe(1);
 
     // 2026-12-04 (the user: "Remove option is not there. Make it like ZED SA"): × asks, Yes removes the photo and its draft.
-    const alert = Alert.alert as unknown as jest.Mock;
-    alert.mockClear();
     await act(async () => handler(r, 'site-exterior-remove').props.onPress());
-    const yes = (alert.mock.calls[0]![2] as Array<{ text: string; onPress?: () => void }>).find(b => b.text === 'Yes')!;
+    const yes = camera.messages[camera.messages.length - 1]!.buttons.find(b => b.text === 'Yes')!;
     await act(async () => yes.onPress!());
     expect(shown(r)).toBe(0);
     expect(readMeetingDraft(app, 'open')?.sitePhotos ?? []).toHaveLength(0);
     (zedDevice().getCurrentLocation as unknown as jest.Mock).mockReset().mockResolvedValueOnce(fix(28.1, 77.1)).mockResolvedValueOnce(fix(28.2, 77.2));
-    await act(async () => handler(r, 'site-exterior').props.onPress());
-    await act(async () => undefined);
-    expect(shown(r)).toBe(1);
+    scene = 'machine in a hall';
+    act(() => void handler(r, 'site-exterior').props.onPress());
+    await until(() => shown(r) === 1);
 
-    await act(async () => handler(r, 'site-interior').props.onPress());
-    await act(async () => undefined);
+    act(() => void handler(r, 'site-interior').props.onPress());
+    await until(() => shown(r) === 2);
     const proceed = r.root.findAll(n => typeof n.props.testID === 'string' && /proceed/i.test(n.props.testID) && typeof n.props.onPress === 'function')[0]!;
     await act(async () => proceed.props.onPress());
     await act(async () => undefined);
     const row = await app.store.meeting(app.userId, true);
     const ext = row!.assessmentPhotos!.find(p => p.name === SITE_EXTERIOR_PHOTO)!;
     const int = row!.assessmentPhotos!.find(p => p.name === SITE_INTERIOR_PHOTO)!;
+    // Taken again and found real: no mark.
+    expect([ext.notConfirmedReal ?? null, int.notConfirmedReal ?? null]).toEqual([null, null]);
     expect([ext.latitude, ext.longitude]).toEqual(['28.1', '77.1']);
     expect([int.latitude, int.longitude]).toEqual(['28.2', '77.2']);
     // In the row now: no longer a draft.

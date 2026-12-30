@@ -50,6 +50,7 @@ interface Block<T> {
       border-radius: 6px; font-weight: 600; font-size: 13px; transition: 0.3s;
     }
     .recording-link:hover { background-color: var(--zt-mid2); }
+    .sv-real { display: inline-block; margin-left: 6px; background: #fdebc8; color: #7a4a00; font-size: 12px; border-radius: 4px; padding: 0 6px; }
   `],
 })
 export class SaSurveillanceTab {

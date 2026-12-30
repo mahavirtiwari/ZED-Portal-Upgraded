@@ -24,6 +24,8 @@ export interface MilestonePhoto {
   longitude?: string | null;
   takenAt?: string | null;
   assessorName?: string | null;
+  /** 2026-12-30: an outside picture the app let through without confirming it as real. */
+  notConfirmed?: boolean;
 }
 
 /**

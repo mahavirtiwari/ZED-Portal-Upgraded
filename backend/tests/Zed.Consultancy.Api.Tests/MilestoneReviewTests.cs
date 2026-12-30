@@ -827,6 +827,11 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.Equal(("28.5686397", "77.1913931", "Dec 5, 2026 7:54 PM"),
             (exterior.GetProperty("latitude").GetString(), exterior.GetProperty("longitude").GetString(), exterior.GetProperty("takenAt").GetString()));
         Assert.Equal("28.56", lead.GetProperty("handholdingTrainingPhotos")[0].GetProperty("latitude").GetString());
+        // 2026-12-30: "Not confirmed as real" on the outside picture the app let through (dbo.SaPhotos.NotConfirmedReal).
+        Assert.False(exterior.GetProperty("notConfirmed").GetBoolean());
+        _host.Sql.Queries[OutsidePictures.MarkedSql] = _ => [exterior.GetProperty("id").GetInt64()];
+        var marked = await (await As(Lead)).GetFromJsonAsync<JsonElement>(Base);
+        Assert.True(marked.GetProperty("siteExterior")[0].GetProperty("notConfirmed").GetBoolean());
     }
 
     [Fact]

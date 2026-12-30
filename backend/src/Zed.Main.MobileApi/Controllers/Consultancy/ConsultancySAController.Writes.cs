@@ -1203,7 +1203,13 @@ public sealed partial class ConsultancySAController
         if (photos is { Rows.Count: > 0 }) args.Add("PhotoList", photos.AsTableValuedParameter("DynamicPhotoList2"));
         // 2026-12-26 (as ZED SA): all of the meeting or nothing. The meeting's row is the procedure's first write; when a later one
         // failed, the app's retry was answered as saved (MeetingRecordedAsync) without the participants, the photos or the new status.
-        return ExecAsync("SP_SA_APP_INSERT_OPEN_MEETING", args, ct, whole: true);
+        // 2026-12-30: with it, the mark of an outside picture the app could not confirm as real (OutsidePictures).
+        return ExecAsync("SP_SA_APP_INSERT_OPEN_MEETING", args, ct, whole: true, also: async tx =>
+        {
+            foreach (var p in request.assessmentPhotos ?? [])
+                if (p.notConfirmedReal == true && photoType == "Open Meeting" && OutsidePictures.IsOutside(p.name) && !string.IsNullOrWhiteSpace(p.photoId))
+                    await tx.ExecuteSqlAsync(OutsidePictures.MarkSql, new { ZedId = request.zedId, PhotoId = p.photoId }, ct);
+        });
     }
 
     private static DataTable Participants(List<Participant>? participants)

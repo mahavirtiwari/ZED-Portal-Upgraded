@@ -2041,6 +2041,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.sitePhotos.exteriorMissing": "Please capture site exterior photo",
   // Site Photos: no interior photo (toast) (Consultancy)
   "app.consultant.sitePhotos.interiorMissing": "Please capture site interior photo",
+  // Site Photos: exterior photo kept without being confirmed as real (toast) (Consultancy)
+  "app.consultant.sitePhotos.notConfirmed": "The picture is kept. It could not be confirmed as a real picture, so your organisation will see it marked.",
   // Site Photos: not saved (toast) (Consultancy)
   "app.consultant.sitePhotos.unknownError": "Unknown Error Occurred",
   // Opening / Closing Meeting: title (opening) (Consultancy)

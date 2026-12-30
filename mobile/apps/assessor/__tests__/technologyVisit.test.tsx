@@ -443,6 +443,25 @@ describe('technology visit screens', () => {
     expect(app.schemes.hasUnsent(ID)).toBe(false);
   });
 
+  it('a building too far away to tell is kept at the third try and sent marked for the agency', async () => {
+    const s = server(q => (name(q) === 'Detail' ? { status: '1', visit: detail(started) } : undefined));
+    const { app } = await signedIn(s);
+    const far = twoViews('far building only, 15 to 25 m', 1);
+    const r = await render(app);
+    const photos = () => s.requests.filter(q => name(q) === 'SavePhoto').length;
+    camera(far);
+    // The first of the pictures, then the same step again and again.
+    jest.spyOn(zedDevice(), 'greyPicture').mockImplementation(async uri => {
+      const p = /cam0\D/.exec(uri) ? far.first : far.second;
+      const b64 = (b: Uint8Array) => Buffer.from(b).toString('base64');
+      return { width: p.width, height: p.height, grey: b64(p.data), detail: b64(p.detail!), detailSize: p.detailSize!, focal35: 0 } as never;
+    });
+    await press(r, 'visit-step-site');
+    await snap(r, 'visit-site-add-tap', photos);
+    expect(shots).toBe(4);
+    expect((s.requests.filter(q => name(q) === 'SavePhoto').at(-1)!.json as { photo: { notConfirmedReal?: boolean } }).photo.notConfirmedReal).toBe(true);
+  });
+
   it('a closed unit: rejected after the punch in, without a meeting or pictures', async () => {
     const s = server(q => (name(q) === 'Detail' ? { status: '1', visit: detail(started) } : undefined));
     const { app } = await signedIn(s);

@@ -169,6 +169,8 @@ $zc-teal: var(--zt-dark, #24666b);
 .zb-geo { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(15, 40, 43, 0.78); color: #fff; font-size: 11px; line-height: 1.35; padding: 3px 6px; text-align: left; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .zb-geo b { font-weight: 700; }
 .zb-geo .zb-far { color: #ffd27a; font-weight: 700; }
+// 2026-12-30: an outside picture the app let through without confirming it as real.
+.zb-geo .zb-real { display: inline-block; background: #fdebc8; color: #7a4a00; font-weight: 700; border-radius: 4px; padding: 0 5px; }
 .zb-geo.zb-nogeo { background: rgba(80, 90, 92, 0.72); }
 .zb-nophoto { display: grid; place-items: center; width: 140px; max-width: 100%; aspect-ratio: 4 / 3; border: 1px dashed #cfdcdc; border-radius: 8px; color: $zc-muted; font-size: 12px; }
 // 2026-12-21: the Site view's "Declared products not photographed at site" list under the site products.

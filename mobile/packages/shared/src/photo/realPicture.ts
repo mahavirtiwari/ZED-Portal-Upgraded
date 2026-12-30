@@ -854,7 +854,7 @@ export type Pattern = { strength: number; u: number; v: number; n: number; power
  * spectrum. Edges make lines through the spectrum's middle and noise is even; a screen's pixels, print dots and the waves they
  * make with the camera's own pixels (moire) make lonely peaks, but so do a wire mesh or a tiled wall.
  */
-export function repeating(d: Uint8Array | null | undefined, n: number): Pattern | null {
+function repeating(d: Uint8Array | null | undefined, n: number): Pattern | null {
   if (!d || n < 64 || (n & (n - 1)) !== 0 || d.length < n * n) return null;
   const re = new Float32Array(n * n), im = new Float32Array(n * n), win = new Float32Array(n), cos = new Float32Array(n / 2), sin = new Float32Array(n / 2);
   let mean = 0;
@@ -946,6 +946,11 @@ export type RealVerdict = {
   why: RealWhy;
   /** An unsure answer without any sign of a screen or a print: several of these in a row may be let through (realTries). */
   harmless: boolean;
+  /**
+   * Not accepted, but nothing speaks against the unit seen from outside: no sign of a screen or a print, and nothing near. A gate
+   * and a building 14 to 25 m away never moved enough to tell (0.01 to 0.09 of the distance, steps of 0 to 1.5 m, 36 pairs).
+   */
+  outside: boolean;
 };
 
 /** `label`: a close-up of a name plate, flat itself: only a screen's signs count, not the flatness. */
@@ -961,9 +966,9 @@ const light = (p: GreyPicture): number => {
 };
 
 export function decide(m: Measured, pa: Pattern | null, pb: Pattern | null, bright: number, label = false): RealVerdict {
-  const say = (result: RealVerdict['result'], why: RealWhy = '', harmless = false): RealVerdict => ({ result, why, harmless });
+  const say = (result: RealVerdict['result'], why: RealWhy = '', harmless = false, outside = false): RealVerdict => ({ result, why, harmless, outside });
   const strong = Math.max(pa?.strength ?? 0, pb?.strength ?? 0), both = Math.min(pa?.strength ?? 0, pb?.strength ?? 0);
-  if (m.corners < L.fewCorners && m.matches < L.minMatches) return bright < L.dark ? say('unsure', 'dark', strong < L.pattern) : say('unsure', 'blurred');
+  if (m.corners < L.fewCorners && m.matches < L.minMatches) return bright < L.dark ? say('unsure', 'dark', strong < L.pattern, strong < L.pattern) : say('unsure', 'blurred');
   if (m.matches < L.minMatches || m.planes.length === 0) return say('unsure', 'different');
   const main = m.planes[0]!;
   let doubt: 'near' | 'flat' | null = null, flat = false, sign = false;
@@ -989,13 +994,14 @@ export function decide(m: Measured, pa: Pattern | null, pb: Pattern | null, brig
     const relief = p.inBad >= 10 && clean < 0.88 && p.off >= 3 && p.muchFurther <= beside && 2 * (beside + p.muchFurther) >= p.off;
     if (!relief && beside < Math.max(sheet ? L.besideSheet : L.beside, p.muchFurther / 2)) doubt = doubt ?? 'flat';
   }
-  if (main.moved < (label ? L.leastMoveLabel : L.leastMove)) return say('move');
+  const outside = !label && !sign && doubt !== 'near' && main.moved < L.nearWithGap && strong < L.patternOnSheet;
+  if (main.moved < (label ? L.leastMoveLabel : L.leastMove)) return say('move', '', false, outside);
   if (label) return strong >= L.patternOnLabel ? say('unsure', 'flat') : say('real');
-  if (doubt) return say('unsure', doubt);
+  if (doubt) return say('unsure', doubt, false, outside);
   if (main.moved >= L.near) return say('unsure', 'near');
   if (strong >= L.patternAnywhere) return say('unsure', 'nodepth');
   if (main.off >= (flat ? 3 : L.depthPoints)) return say('real');
-  return say('unsure', 'nodepth', !sign && strong < L.patternOnSheet);
+  return say('unsure', 'nodepth', !sign && strong < L.patternOnSheet, outside);
 }
 
 /** Unsure tries without any sign of a screen, one after the other, after which the picture is let through. */
@@ -1004,26 +1010,34 @@ export const UNSURE_TRIES = 3;
 /**
  * The tries at one picture. A doubtful picture is let through after UNSURE_TRIES harmless unsure tries in a row, so that a dark
  * store room does not stop a visit. Once a try was called a screen only a clear "real" is accepted; "not moved" never counts.
+ *
+ * `exterior` (2026-12-30, the user: "Yes."): the unit from outside is too far away for one step to tell, so there also "not moved"
+ * counts, but only tries with nothing near and no sign of a screen (RealVerdict.outside). A blurred try or two pictures of different
+ * things say nothing: neither counted nor starting again. The picture is marked "Not confirmed as real" for the agency.
  */
 export class RealTries {
   private harmless = 0;
+  private outside = 0;
   private screen = false;
 
   /** The verdict to act on: `unsure` with `accept` is let through. */
-  next(v: RealVerdict): RealVerdict & { accept: boolean } {
+  next(v: RealVerdict, exterior = false): RealVerdict & { accept: boolean } {
     if (v.result === 'real') {
       this.reset();
       return { ...v, accept: true };
     }
     if (v.result === 'screen') this.screen = true;
     if (v.result === 'unsure') this.harmless = v.harmless ? this.harmless + 1 : 0;
-    const accept = v.result === 'unsure' && v.harmless && !this.screen && this.harmless >= UNSURE_TRIES;
+    if (v.outside) this.outside++;
+    else if (v.why !== 'blurred' && v.why !== 'different') this.outside = 0;
+    const accept = !this.screen && (exterior ? v.outside && this.outside >= UNSURE_TRIES : v.result === 'unsure' && v.harmless && this.harmless >= UNSURE_TRIES);
     if (accept) this.reset();
     return { ...v, accept };
   }
 
   reset(): void {
     this.harmless = 0;
+    this.outside = 0;
     this.screen = false;
   }
 }

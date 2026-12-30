@@ -395,7 +395,8 @@ export function SiteImagesScreen() {
   }, []);
 
   const take = async (which: 'exterior' | 'interior') => {
-    const shot = await capture();
+    // 2026-12-30: real pictures only; the exterior one may be kept at the third try, marked for the CO.
+    const shot = await capture({ real: which === 'exterior' ? 'exterior' : true });
     if (!shot) return;
     // 2026-12-04 (audit H4): each photo keeps the geo-tag of its own capture.
     const update = (p: PhotoInformation): PhotoInformation => ({
@@ -403,6 +404,7 @@ export function SiteImagesScreen() {
       photo: shot.base64,
       timeStamp: shot.timeStamp,
       name: which === 'exterior' ? SITE_EXTERIOR_PHOTO : SITE_INTERIOR_PHOTO,
+      notConfirmedReal: which === 'exterior' && shot.real === 'unsure' ? true : null,
       ...(shot.coords ? { latitude: shot.coords.latitude, longitude: shot.coords.longitude } : null),
     });
     if (which === 'exterior') setExterior(update);
@@ -411,6 +413,7 @@ export function SiteImagesScreen() {
     const next = update(which === 'exterior' ? exterior : interior);
     const other = which === 'exterior' ? interior : exterior;
     saveMeetingDraft(app, { draftOf: 'open', sitePhotos: [next, ...(other.photo ? [other] : [])] });
+    if (next.notConfirmedReal) ui.toast(t('sitePhotos.notConfirmed'), { long: true });
   };
 
   // 2026-12-04 (the user: "Remove option is not there. Make it like ZED SA mobile app"): a captured photo can be removed

@@ -54,6 +54,8 @@ public sealed class SchemeVisitPhoto
     public string? timeStamp { get; set; }
     public string? latitude { get; set; }
     public string? longitude { get; set; }
+    /// <summary>2026-12-30 (SavePhoto, the unit from outside): the app could not confirm it as a real picture (OutsidePictures).</summary>
+    public bool? notConfirmedReal { get; set; }
 }
 
 /// <summary>SchemeVisits/Start: the selfie and the site photo at the unit.</summary>

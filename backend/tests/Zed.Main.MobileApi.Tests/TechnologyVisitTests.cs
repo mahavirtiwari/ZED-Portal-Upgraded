@@ -213,6 +213,13 @@ public sealed class TechnologyVisitTests : IDisposable
         Fails(await Send("technologies", 1, "serial"), "at most 1");
         Assert.Equal("1", (await Send(SchemeVisit.SiteSection, 0, null)).GetProperty("status").GetString());
         Assert.Equal(SchemeVisit.SiteSlot, FakeSql.Arg(Last(SchemeVisitsController.AddPhotoSql), "Name"));
+        // 2026-12-30: "not confirmed as real" is taken for the unit from outside only.
+        Assert.Null(FakeSql.Arg(Last(SchemeVisitsController.AddPhotoSql), "NotConfirmedReal"));
+        var unsure = new { photoId = "PX", photo = AssessorTestHost.JpegBase64, timeStamp = "t", latitude = "18.5", longitude = "73.8", notConfirmedReal = true };
+        Assert.Equal("1", (await Call("SavePhoto", new() { ["section"] = SchemeVisit.SiteSection, ["index"] = 0, ["photo"] = unsure })).GetProperty("status").GetString());
+        Assert.Equal("True", FakeSql.Arg(Last(SchemeVisitsController.AddPhotoSql), "NotConfirmedReal"));
+        Assert.Equal("1", (await Call("SavePhoto", new() { ["section"] = "technologies", ["index"] = 1, ["point"] = "front", ["photo"] = unsure })).GetProperty("status").GetString());
+        Assert.Null(FakeSql.Arg(Last(SchemeVisitsController.AddPhotoSql), "NotConfirmedReal"));
         Assert.Equal(7, SchemeVisit.Points.Count);
     }
 

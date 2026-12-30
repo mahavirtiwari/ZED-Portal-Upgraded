@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14249,
+  "count": 14250,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -128346,6 +128346,21 @@
       "placeholders": [],
       "files": [
         "staff/photo-caption.ts"
+      ]
+    },
+    {
+      "key": "staff.photoCaption.notConfirmed",
+      "standard": "Not confirmed as real",
+      "kind": "text",
+      "portal": "staff",
+      "page": "photoCaption",
+      "pageName": "Photo caption",
+      "placeholders": [],
+      "files": [
+        "staff/photo-caption.ts",
+        "staff/scheme-verification/scheme-visit-view.ts",
+        "staff/site-review/sa-details.html",
+        "staff/site-review/sa-surveillance.html"
       ]
     },
     {

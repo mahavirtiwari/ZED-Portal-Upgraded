@@ -729,12 +729,14 @@ describe('MilestoneDetailsPage', () => {
         { NcCount: 3, NumOfAccedents: '3', NumOfDeliveriesOntimeFull: '10', ManHoursLast: '9', NumOfDeliveries: '6', LosttimeInjuryfreqRate: '7' },
         { NcCount: 1, NumOfAccedents: '9', NumOfDeliveriesOntimeFull: '7', ManHoursLast: '7', NumOfDeliveries: '4', LosttimeInjuryfreqRate: '7' },
       ],
-      siteExterior: [photo('Site Exterior Photo', 1), photo('Site Interior Photo', 1), photo('Site Exterior Photo', 2), photo('Site Exterior Photo', 3)],
+      siteExterior: [photo('Site Exterior Photo', 1), photo('Site Interior Photo', 1), { ...photo('Site Exterior Photo', 2), notConfirmed: true }, photo('Site Exterior Photo', 3)],
     }));
     await tab('Basic Information');
     // Site photos open first, as Compare (photo x milestone, milestone 2 included).
     const grid = el.querySelector('[data-bi-photos] table')!;
     expect(Array.from(grid.querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['Photo', 'Milestone 1', 'Milestone 2', 'Milestone 3']);
+    // 2026-12-30: the outside picture of milestone 2 was let through without being confirmed as real.
+    expect(Array.from(grid.querySelectorAll('[data-photo-unconfirmed]')).map((c) => c.closest('td')!.getAttribute('data-label'))).toEqual(['Milestone 2']);
     const interior = grid.querySelectorAll('tbody tr')[1];
     expect(interior.querySelectorAll('img').length).toBe(1);
     expect(interior.textContent).toContain('Not captured');

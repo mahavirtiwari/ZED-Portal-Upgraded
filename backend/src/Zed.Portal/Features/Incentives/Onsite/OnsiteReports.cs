@@ -14,6 +14,8 @@ public sealed record OnsitePhoto(string PhotoId, string Kind, string? Title, str
     /// <summary>The item's photo: "section/index" (<see cref="OnsiteVisitItem.Key"/>), and in the new visit which picture of the technology it is.</summary>
     public string? Item { get; init; }
     public string? Point { get; init; }
+    /// <summary>2026-12-30: the unit from outside, let through by the app without being confirmed as a real picture (OutsidePictures).</summary>
+    public bool NotConfirmed { get; init; }
 }
 
 /// <summary>An answer the onsite assessor checks, with its check (Yes / No and the remark) once made.</summary>
@@ -40,7 +42,7 @@ public static class OnsiteReports
     public static readonly IReadOnlyList<string> PhotoFolders = ["Schemes", "SchemeOnsite"];
 
     internal const string PhotosSql =
-        "SELECT PhotoId, Name, TimeStamp, Latitude, Longitude, CreatedDate, PhotoType FROM dbo.FinancialAssistancePhotos " +
+        "SELECT PhotoId, Name, TimeStamp, Latitude, Longitude, CreatedDate, PhotoType, NotConfirmedReal FROM dbo.FinancialAssistancePhotos " +
         "WHERE FinancialAssistanceId = @Id AND Name LIKE 'onsite/%' ORDER BY Id;";
 
     public sealed class PhotoRow
@@ -53,6 +55,7 @@ public static class OnsiteReports
         public DateTime? CreatedDate { get; init; }
         /// <summary>'OnsiteEarlier': a photo of an earlier visit (the visit was started again after the onsite QC sent it back).</summary>
         public string? PhotoType { get; init; }
+        public bool? NotConfirmedReal { get; init; }
     }
 
     internal static async Task<IReadOnlyList<PhotoRow>> PhotoRowsAsync(ISqlExecutor db, int id, ILogger log, CancellationToken ct)
@@ -95,7 +98,7 @@ public static class OnsiteReports
                 : (items.GetValueOrDefault(slot) ?? slot["onsite/".Length..]) + (point.Title is null ? "" : $": {point.Title}");
             var title = earlier ? what : kind == "item" ? what : null;
             return new OnsitePhoto(p.PhotoId!.Trim(), kind, title, $"{fileBase}/{c.Id}/onsite-photos/{Uri.EscapeDataString(p.PhotoId!.Trim())}",
-                p.TimeStamp, p.Latitude, p.Longitude, p.CreatedDate) { Item = kind == "item" ? slot["onsite/".Length..] : null, Point = kind == "item" ? point.Title : null };
+                p.TimeStamp, p.Latitude, p.Longitude, p.CreatedDate) { Item = kind == "item" ? slot["onsite/".Length..] : null, Point = kind == "item" ? point.Title : null, NotConfirmed = p.NotConfirmedReal == true };
         }).ToList();
 
         var places = def is null ? new List<OnsiteCheck>() : OnsitePlacesOf(def, answers, row.NewVisit).Select(pl =>

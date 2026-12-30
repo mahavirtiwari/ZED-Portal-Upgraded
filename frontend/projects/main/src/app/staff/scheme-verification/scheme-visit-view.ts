@@ -45,6 +45,7 @@ interface Tech { item: SchemeVisitItem; photos: SchemeOnsitePhoto[]; rows: Row[]
       <ul class="sv-photos">
         @for (p of visitPhotos(); track p.photoId) {
           <li><a [href]="p.url" target="_blank" rel="noopener"><img [src]="p.url" [alt]="label(p)" loading="lazy" /></a><span>{{ label(p) }}</span>
+            @if (p.notConfirmed) { <span class="sv-real" data-photo-unconfirmed>{{ 'Not confirmed as real' | t: 'staff.photoCaption.notConfirmed' }}</span> }
             @if (p.latitude && p.longitude) { <small>{{ p.latitude }}, {{ p.longitude }}</small> }
             @if (p.timeStamp) { <small>{{ p.timeStamp }}</small> }</li>
         }
@@ -152,6 +153,7 @@ interface Tech { item: SchemeVisitItem; photos: SchemeOnsitePhoto[]; rows: Row[]
     .sv-photos { list-style: none; padding: 0; margin: 0 0 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
     .sv-photos li { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; }
     .sv-photos img { width: 100%; height: 105px; object-fit: cover; border-radius: 8px; border: 1px solid #dde7e8; }
+    .sv-real { align-self: flex-start; background: #fdebc8; color: #7a4a00; font-weight: 700; font-size: 11.5px; border-radius: 4px; padding: 0 6px; }
     .sv-photos small { color: #5f6f70; font-size: 11.5px; overflow-wrap: anywhere; }
     @media (max-width: 767.98px) {
       .sv-two { grid-template-columns: minmax(0, 1fr); }

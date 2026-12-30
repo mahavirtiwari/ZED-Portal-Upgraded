@@ -109,6 +109,9 @@ public sealed class MilestoneReviewController(
 
         /// <summary>2026-12-01: the consultant who took it, by name (site tour photos).</summary>
         public string? AssessorName { get; init; }
+
+        /// <summary>2026-12-30: an outside picture the app let through without confirming it as real (OutsidePictures).</summary>
+        public bool NotConfirmed { get; init; }
     }
 
     /// <summary>
@@ -333,6 +336,7 @@ public sealed class MilestoneReviewController(
         var milestoneRows = Pick(da[0], MilestoneRowFields);
         if (milestoneRows.Count > 0 && await Documents.HandholdingExistingLevel.ReadAsync(db, z, level, log, ct) is { } startedAt)
             foreach (var row in milestoneRows) row["LastestCertification"] = startedAt;
+        var siteExterior = await WithOutsideMarksAsync(Placed(sa[0].Where(Mine).ToList(), z, level), z, level, ct);
         var permissions = new Permissions(
             ctx.CanEdit, fields, bulletsEditable,
             ctx.CanConsultantFinalSubmit, ctx.CoCanReview, ctx.CoCanReview, ctx.CoCanReview);
@@ -356,7 +360,7 @@ public sealed class MilestoneReviewController(
             // The meetings are the lead's (their AssessorId); a co-consultant's own final submit is not among them.
             Meetings(sa[1].Where(Mine), sa[2], sa[5], z, level, MeetingEditor(ctx, OpenMeeting) ? ctx.Milestone : null),
             Meetings(sa[3].Where(Mine), sa[4], sa[8], z, level, MeetingEditor(ctx, CloseMeeting) ? ctx.Milestone : null),
-            Placed(sa[0].Where(Mine).ToList(), z, level),
+            siteExterior,
             siteTour,
             Photos(sa[12].Where(Mine), z, level, "PhotoPath", "src"),
             attendance,
@@ -415,6 +419,22 @@ public sealed class MilestoneReviewController(
     /// </summary>
     internal static List<Photo> Placed(IReadOnlyList<IDictionary<string, object?>> rows, string zedId, string level) =>
         Photos(rows, zedId, level, "src");
+
+    /// <summary>2026-12-30: "Not confirmed as real" on the outside pictures the app let through (migration 0318); without it when it cannot be read.</summary>
+    private async Task<List<Photo>> WithOutsideMarksAsync(List<Photo> photos, string zedId, string level, CancellationToken ct)
+    {
+        if (photos.Count == 0) return photos;
+        try
+        {
+            var marked = await Zed.Core.Assessment.OutsidePictures.MarkedAsync(db, zedId, level, ct);
+            return marked.Count == 0 ? photos : photos.Select(p => p.Id is { } id && marked.Contains(id) ? p with { NotConfirmed = true } : p).ToList();
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Marks of the outside pictures of {ZedId} {Level} not readable", zedId, level);
+            return photos;
+        }
+    }
 
     private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 

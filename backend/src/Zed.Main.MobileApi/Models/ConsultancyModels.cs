@@ -35,6 +35,12 @@ public sealed class PhotoInformation
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? section { get; set; }
+    /// <summary>
+    /// 2026-12-30 (SA/SubmitStartAssessment, a site exterior picture): the app could not confirm it as a real picture after three
+    /// tries, without any sign of a screen (OutsidePictures). Never answered (left out when null).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? notConfirmedReal { get; set; }
 }
 
 public sealed class Participant

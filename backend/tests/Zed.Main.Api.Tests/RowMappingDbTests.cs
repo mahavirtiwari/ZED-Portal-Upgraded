@@ -1486,7 +1486,28 @@ public sealed class RowMappingDbTests
             Zed.Portal.Features.Staff.SiteReview.SiteReviewController.AppSitePhotosSql, args, tx)).ToList();
         Assert.Equal(["Site Exterior Photo 1_u1", "Site Exterior Photo 2_u2"], rows.Select(r => r.PhotoFileName).Where(f => f!.EndsWith("_u1") || f.EndsWith("_u2")));
         Assert.DoesNotContain(rows, r => r.Name == "Opening Meeting Photo");
+
+        // 2026-12-30 (migration 0318): only an outside picture takes the mark "not confirmed as real".
+        foreach (var photo in new[] { "u2", "u3" })
+            await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Core.Assessment.OutsidePictures.MarkSql, new { args.ZedId, PhotoId = photo }, tx);
+        var marked = (await Dapper.SqlMapper.QueryAsync<long>(conn, Zed.Core.Assessment.OutsidePictures.MarkedSql, args, tx)).ToList();
+        Assert.Equal([rows.Single(r => r.PhotoFileName!.EndsWith("_u2")).Id], marked);
         await tx.RollbackAsync();
+    }
+
+    /// <summary>2026-12-30: the outside pictures and their mark on ZED_TEST_SQL's surveillance and consultancy namesakes.</summary>
+    [Fact]
+    public async Task The_outside_pictures_read_on_the_other_portals()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        foreach (var name in new[] { "ZED_SURVEILLANCE", "ZED_CONSULTANT" })
+        {
+            var other = new SqlExecutor(cs.Replace("ZEDCS_V2_LIVE", name));
+            _ = await Zed.Core.Assessment.OutsidePictures.MarkedAsync(other, "ZEDMSME000001", "Silver");
+            if (name == "ZED_SURVEILLANCE")
+                _ = await other.QuerySqlAsync<Zed.Portal.Features.Staff.SiteReview.SiteReviewController.AppSitePhotoRow>(
+                    Zed.Portal.Features.Staff.SiteReview.SiteReviewController.SurveillanceSitePhotosSql, new { ZedId = "ZEDMSME000001", Certification = "Silver" });
+        }
     }
 
     /// <summary>

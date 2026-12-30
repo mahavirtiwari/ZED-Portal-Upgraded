@@ -451,12 +451,13 @@ public sealed class SchemeOnsiteTests : IDisposable
         _app["FormChecks"] = FieldCheck.Serialize(new() { ["onsite:items/1/installed"] = new FieldCheck("No", "In boxes", 1, "OSA1", null) });
         _host.Sql.Queries[OnsiteReports.PhotosSql] = _ =>
         [
-            new { PhotoId = "a.jpg", Name = "onsite/items/0/plate" }, new { PhotoId = "b.jpg", Name = SchemeVisit.SiteSlot },
+            new { PhotoId = "a.jpg", Name = "onsite/items/0/plate" }, new { PhotoId = "b.jpg", Name = SchemeVisit.SiteSlot, NotConfirmedReal = true },
             new { PhotoId = "c.jpg", Name = SchemeVisit.MeetingSlot }, new { PhotoId = "d.jpg", Name = SchemeVisit.PunchOutSlot },
         ];
         var onsite = await SignIn("ONSITE1");
         var report = (await onsite.GetFromJsonAsync<JsonElement>("/api/staff/scheme-onsite/agency/900")).GetProperty("onsite");
         Assert.Equal(["item", "site", "meeting", "out"], report.GetProperty("photos").EnumerateArray().Select(p => p.GetProperty("kind").GetString()));
+        Assert.Equal([false, true, false, false], report.GetProperty("photos").EnumerateArray().Select(p => p.GetProperty("notConfirmed").GetBoolean()));
         Assert.Equal(("items/0", "Name plate: make, model"), (report.GetProperty("photos")[0].GetProperty("item").GetString(), report.GetProperty("photos")[0].GetProperty("point").GetString()));
         var visit = report.GetProperty("visit");
         Assert.Equal(["Suresh Kumar", "Ramesh Mehta"], visit.GetProperty("participants").EnumerateArray().Select(p => p.GetProperty("name").GetString()));

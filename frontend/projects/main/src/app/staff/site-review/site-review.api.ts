@@ -18,6 +18,8 @@ export interface SaPhoto {
   createdDate: string | null;
   /** 2026-12-30: when the phone says it was taken; createdDate is when it was received. */
   takenAt?: string | null;
+  /** 2026-12-30: an outside picture the app let through without confirming it as real. */
+  notConfirmed?: boolean;
   isVerified: string | null;
   assessorRemarks: string | null;
   /** 2026-12-03: where the app took it (null without a fix), shown on one line under the photo. */

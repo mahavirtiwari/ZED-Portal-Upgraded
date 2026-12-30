@@ -65,7 +65,7 @@ export const CLEAR_OUT = 'scheme-out';
 const CLEAR_PHOTOS = 'scheme-photos:';
 export const clearPhotosSection = (slot: string) => CLEAR_PHOTOS + slot;
 
-export type SchemeShot = { base64: string; timeStamp: string; coords: { latitude: number | string; longitude: number | string } | null };
+export type SchemeShot = { base64: string; timeStamp: string; coords: { latitude: number | string; longitude: number | string } | null; real?: 'real' | 'unsure' };
 
 export type SchemeDeps = {
   cache: KeyValueStore;
@@ -248,6 +248,7 @@ export class SchemeVisits {
       latitude: geo(shot.coords?.latitude),
       longitude: geo(shot.coords?.longitude),
       uploaded: false,
+      ...(slot === SITE_PHOTOS_SLOT && shot.real === 'unsure' ? { notConfirmedReal: true as const } : null),
     };
     const row: PhotoData = {
       photoId,
@@ -467,7 +468,7 @@ export class SchemeVisits {
     if (!ref) return null;
     const row = await this.deps.photos.get(ref.photoId);
     if (!row?.photo) return null;
-    return { photoId: ref.photoId, photo: row.photo, timeStamp: ref.timeStamp, latitude: ref.latitude, longitude: ref.longitude };
+    return { photoId: ref.photoId, photo: row.photo, timeStamp: ref.timeStamp, latitude: ref.latitude, longitude: ref.longitude, ...(ref.notConfirmedReal ? { notConfirmedReal: true as const } : null) };
   }
 
   async sendStart(job: SyncJob): Promise<HandlerResult> {

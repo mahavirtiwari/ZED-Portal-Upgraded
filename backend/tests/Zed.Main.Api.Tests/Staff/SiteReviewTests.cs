@@ -264,6 +264,21 @@ public sealed class SiteReviewTests : IDisposable
         Assert.Equal(5L, json.GetProperty("ncCheckpointReplies")[0].GetProperty("photos")[0].GetProperty("id").GetInt64());
     }
 
+    /// <summary>2026-12-30: the outside picture the app let through carries the mark; without the migration the pictures show as before.</summary>
+    [Fact]
+    public async Task The_outside_picture_not_confirmed_as_real_is_marked()
+    {
+        _host.Sql.Queries[SiteReviewController.AppSitePhotosSql] = _ =>
+            [new { Id = 71L, Name = "Site Exterior Photo 1", PhotoFileName = "sx1" }, new { Id = 72L, Name = "Site Exterior Photo 2", PhotoFileName = "sx2" }];
+        _host.Sql.Queries[OutsidePictures.MarkedSql] = _ => [72L];
+        var client = await As("AGENCYSV");
+        async Task<List<(long, bool)>> Shown() => (await client.GetFromJsonAsync<JsonElement>(Base)).GetProperty("saSiteExterior").EnumerateArray()
+            .Where(p => p.GetProperty("name").GetString()!.StartsWith("Site Exterior Photo ")).Select(p => (p.GetProperty("id").GetInt64(), p.GetProperty("notConfirmed").GetBoolean())).ToList();
+        Assert.Equal([(71L, false), (72L, true)], await Shown());
+        _host.Sql.Queries.TryRemove(OutsidePictures.MarkedSql, out _);
+        Assert.Equal([(71L, false), (72L, false)], await Shown());
+    }
+
     [Fact]
     public async Task Review_page_returns_shown_columns_and_authorised_addresses()
     {

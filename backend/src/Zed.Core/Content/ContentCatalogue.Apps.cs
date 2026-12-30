@@ -710,6 +710,7 @@ public static partial class ContentCatalogue
         App("app.assessor.meeting.site.ready", "Site Photos: both photos taken", AssessorApp, Main, "Section ready for submission."),
         App("app.assessor.meeting.site.hint", "Site Photos: tip while photos are missing", AssessorApp, Main, "Ensure the unit name is visible in the frame."),
         App("app.assessor.meeting.site.submit", "Site Photos: Submit button", AssessorApp, Main, "Submit"),
+        App("app.assessor.meeting.site.notConfirmed", "Site Photos: photo kept without being confirmed as real (toast)", AssessorApp, Main, "The picture is kept. It could not be confirmed as a real picture, so your agency will see it marked."),
         App("app.assessor.meeting.site.missing", "Site Photos: Submit without both photos", AssessorApp, Main, "Please capture 2 site exterior photos"),
 
         // Assessor app: Bronze surveillance (2026-11-21: the retired ZED Surveillance app's steps in ZED SA; the steps themselves
@@ -882,6 +883,7 @@ public static partial class ContentCatalogue
         App("app.assessor.schemes.site.title", "Scheme visits: Site photos: page title", AssessorApp, Main, "Site Photos"),
         App("app.assessor.schemes.site.note", "Scheme visits: Site photos: note", AssessorApp, Main, "Take {{Min}} to {{Max}} pictures of the unit from outside. Keep the name of the unit in the frame.", "Min", "Max"),
         App("app.assessor.schemes.site.photo", "Scheme visits: Site photos: photo number", AssessorApp, Main, "Photo {{Number}}", "Number"),
+        App("app.assessor.schemes.site.notConfirmed", "Scheme visits: Site photos: photo kept without being confirmed as real (toast)", AssessorApp, Main, "The picture is kept. It could not be confirmed as a real picture, so your agency will see it marked."),
         App("app.assessor.schemes.site.save", "Scheme visits: Site photos: save button", AssessorApp, Main, "Save site photos"),
         App("app.assessor.schemes.camera.only", "Scheme visits: Camera: only real pictures note", AssessorApp, Main, "Camera only. No gallery and no file upload. A picture of a screen or a photo is not accepted."),
         App("app.assessor.schemes.meeting.title", "Scheme visits: Opening meeting: page title", AssessorApp, Main, "Opening Meeting"),
@@ -3044,6 +3046,7 @@ public static partial class ContentCatalogue
         App("app.consultant.sitePhotos.tapToRetake", "Site Photos: hint under the captured photos", ConsultantApp, Consultancy, "Tap a photo to retake it, or × to remove it."),
         App("app.consultant.sitePhotos.exteriorMissing", "Site Photos: no exterior photo (toast)", ConsultantApp, Consultancy, "Please capture site exterior photo"),
         App("app.consultant.sitePhotos.interiorMissing", "Site Photos: no interior photo (toast)", ConsultantApp, Consultancy, "Please capture site interior photo"),
+        App("app.consultant.sitePhotos.notConfirmed", "Site Photos: exterior photo kept without being confirmed as real (toast)", ConsultantApp, Consultancy, "The picture is kept. It could not be confirmed as a real picture, so your organisation will see it marked."),
         App("app.consultant.sitePhotos.unknownError", "Site Photos: not saved (toast)", ConsultantApp, Consultancy, "Unknown Error Occurred"),
         // Consultant app: Opening and Closing Meeting (src/screens/MeetingScreens.tsx, MeetingScreen)
         App("app.consultant.meeting.title.open", "Opening / Closing Meeting: title (opening)", ConsultantApp, Consultancy, "Opening Meeting"),

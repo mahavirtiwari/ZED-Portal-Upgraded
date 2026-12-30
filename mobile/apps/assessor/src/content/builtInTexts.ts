@@ -127,6 +127,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.meeting.site.hint": "Ensure the unit name is visible in the frame.",
   // Site Photos: Submit button (Main)
   "app.assessor.meeting.site.submit": "Submit",
+  // Site Photos: photo kept without being confirmed as real (toast) (Main)
+  "app.assessor.meeting.site.notConfirmed": "The picture is kept. It could not be confirmed as a real picture, so your agency will see it marked.",
   // Site Photos: Submit without both photos (Main)
   "app.assessor.meeting.site.missing": "Please capture 2 site exterior photos",
   // Bronze surveillance: Home and list: section heading (Main)
@@ -449,6 +451,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.schemes.site.note": "Take {{Min}} to {{Max}} pictures of the unit from outside. Keep the name of the unit in the frame.",
   // Scheme visits: Site photos: photo number (Main)
   "app.assessor.schemes.site.photo": "Photo {{Number}}",
+  // Scheme visits: Site photos: photo kept without being confirmed as real (toast) (Main)
+  "app.assessor.schemes.site.notConfirmed": "The picture is kept. It could not be confirmed as a real picture, so your agency will see it marked.",
   // Scheme visits: Site photos: save button (Main)
   "app.assessor.schemes.site.save": "Save site photos",
   // Scheme visits: Camera: only real pictures note (Main)

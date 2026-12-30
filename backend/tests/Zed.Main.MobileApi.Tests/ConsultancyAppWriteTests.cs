@@ -1,4 +1,5 @@
-﻿using System.Net.Http.Headers;
+﻿using Zed.Core.Assessment;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Zed.Core.Mobile;
@@ -713,6 +714,23 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         var list = AssessorTestHost.Tvp(_t.LastArgs("SP_SA_APP_INSERT_OPEN_MEETING"), "ParticipantsList")!;
         Assert.Equal(["Asha Rao", "Ravi Kumar", "Unit Head"], list.Rows.Cast<System.Data.DataRow>().Select(r => (string)r["Name"]));
         Assert.Equal("Consultant", list.Rows[0]["Designation"]);
+        Assert.Empty(_t.CallsTo(OutsidePictures.MarkSql));
+    }
+
+    /// <summary>2026-12-30: the outside picture the app let through without confirming it as real is marked; the inside one never.</summary>
+    [Fact]
+    public async Task Only_the_exterior_picture_is_marked_not_confirmed_as_real()
+    {
+        _flags["OpenMeetingSubmitted"] = false;
+        object Shot(string id, string name, bool? mark) => new { photoId = id, name, photo = AssessorTestHost.JpegBase64, timeStamp = "t", notConfirmedReal = mark };
+        AssertOk(await _t.Json("/SA/SubmitStartAssessment", new
+        {
+            userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", latitude = "1", longitude = "2", inputComment = "start",
+            assessmentPhotos = new[] { Shot("om1", "Opening Meeting Photo", null), Shot("se1", "Site Exterior Photo", true), Shot("si1", "Site Interior Photo", true) },
+            startParticipants = new[] { new { name = "Unit Head", designation = "Manager" } },
+        }));
+        Assert.Single(_t.CallsTo(OutsidePictures.MarkSql));
+        Assert.Equal("se1", FakeSql.Arg(_t.LastArgs(OutsidePictures.MarkSql), "PhotoId"));
     }
 
     /// <summary>Answers MeetingRecordedSql: 1 for the (consultant, meeting type) pairs given.</summary>

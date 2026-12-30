@@ -137,16 +137,18 @@ export function SiteImagesScreen() {
   }, [app]);
 
   const take = async (which: 'exterior' | 'exterior-2') => {
-    const shot = await capture();
+    const shot = await capture({ real: 'exterior' });
     if (!shot) return;
     const update = (p: PhotoInformation): PhotoInformation => ({
       ...p,
       photo: shot.base64,
       timeStamp: shot.timeStamp,
+      notConfirmedReal: shot.real === 'unsure' ? true : null,
       name: which === 'exterior' ? 'Site Exterior Photo 1' : 'Site Exterior Photo 2',
     });
     if (which === 'exterior') setExterior(update);
     else setExterior2(update);
+    if (shot.real === 'unsure') ui.toast(t('site.notConfirmed'), { long: true });
   };
 
   // 2026-12-04 (the product owner): a captured photo can be removed (after asking) and captured again before Submit.

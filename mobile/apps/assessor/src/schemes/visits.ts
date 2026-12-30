@@ -142,7 +142,7 @@ export type SchemeVisitDetailResponse = BaseServiceResponse & { visit?: SchemeVi
 
 export type SchemeVisitWriteResponse = BaseServiceResponse & { name?: string | null; visitStatus?: string | null; visitStartedOn?: string | null; eligibleAmount?: number | null; on?: string | null };
 
-export type SchemePhotoInput = { photoId: string; photo: string; timeStamp?: string | null; latitude?: string | null; longitude?: string | null };
+export type SchemePhotoInput = { photoId: string; photo: string; timeStamp?: string | null; latitude?: string | null; longitude?: string | null; notConfirmedReal?: true };
 
 export type SchemeCheckInput = { path: string; status: string; remarks?: string | null };
 
@@ -159,6 +159,8 @@ export type DraftPhoto = {
   /** On the server (the send was answered); `name` is the stored file there. */
   uploaded: boolean;
   name?: string | null;
+  /** The unit from outside, kept without being confirmed as real. */
+  notConfirmedReal?: true;
 };
 
 /** The phone's check of an answer: Valid / Not valid with a remark, or '' (the check removed). */

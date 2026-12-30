@@ -10,6 +10,8 @@ import { draftSitePhotos, meetingDraft } from '../src/flows/submissions';
 import { SUBMITTED } from '../src/models';
 import { FakeServer, makeApp } from './helpers/harness';
 import { allocationAnswer, loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
+import { steppedCamera } from '../../../packages/shared/__tests__/helpers/steppedCamera';
+import type { SceneName } from '../../../packages/shared/__tests__/helpers/twoViews';
 
 jest.setTimeout(60000);
 
@@ -133,30 +135,43 @@ describe('Case screen WORKSPACE as design 07', () => {
 
     await act(async () => handler(r, 'option-site-photos').props.onPress());
     expect(byTestId(r, 'site-images')).toHaveLength(1);
+    // 2026-12-30: each photo is checked: taken twice, one step apart; a building too far to tell is kept at the third try, marked.
+    let scene: SceneName = 'machine in a hall';
+    const camera = steppedCamera(zedDevice(), () => scene);
+    const until = async (text: string) => {
+      for (let i = 0; i < 400 && !texts(r).includes(text); i++) await act(async () => new Promise<void>(resolve => setTimeout(resolve, 25)));
+      expect(texts(r)).toContain(text);
+    };
     expect(texts(r)).toEqual(
       expect.arrayContaining(['Site Exterior · 2 photos required', 'Capture front view and approach.', 'All photos geo-tagged automatically', '0 of 2 photos captured', 'Ensure the unit name is visible in the frame.', 'Capture', 'Photo 2', 'Submit']),
     );
-    await act(async () => handler(r, 'site-exterior').props.onPress());
-    await act(async () => handler(r, 'site-exterior-2').props.onPress());
+    act(() => void handler(r, 'site-exterior').props.onPress());
+    await until('1 of 2 photos captured');
+    expect(camera.steps).toEqual(['Now take one step to the side']);
+    act(() => void handler(r, 'site-exterior-2').props.onPress());
+    await until('2 of 2 photos captured');
     expect(texts(r)).toEqual(expect.arrayContaining(['2 of 2 photos captured', 'Section ready for submission.', 'Tap a photo to retake it, or × to remove it.']));
 
     // 2026-12-04: a captured photo can be removed (after asking) and captured again.
-    const alert = jest.spyOn(Alert, 'alert');
     await act(async () => handler(r, 'site-exterior-2-remove').props.onPress());
-    const [, message, buttons] = alert.mock.calls[alert.mock.calls.length - 1]!;
+    const { message, buttons } = camera.messages[camera.messages.length - 1]!;
     expect(message).toBe('Remove this photo? You can capture it again.');
     await act(async () => (buttons as { text: string; onPress?: () => void }[]).find(b => b.text === 'Yes')!.onPress!());
-    alert.mockRestore();
     expect(byTestId(r, 'site-exterior-2-image')).toHaveLength(0);
     expect(byTestId(r, 'site-exterior-2-remove')).toHaveLength(0);
     expect(texts(r)).toEqual(expect.arrayContaining(['1 of 2 photos captured', 'Capture']));
-    await act(async () => handler(r, 'site-exterior-2').props.onPress());
-    expect(texts(r)).toContain('2 of 2 photos captured');
+    scene = 'far building only, 15 to 25 m';
+    camera.steps.length = 0;
+    act(() => void handler(r, 'site-exterior-2').props.onPress());
+    await until('2 of 2 photos captured');
+    expect(camera.steps).toEqual(['Now take one step to the side', 'Please move one step', 'Please move one step']);
+    expect(texts(r)).toContain('The picture is kept. It could not be confirmed as a real picture, so your agency will see it marked.');
+    camera.alert.mockRestore();
     await act(async () => handler(r, 'site-images-proceed').props.onPress());
 
     // Back on the case screen: the photos are in this case's draft, Site Photos is done, the meeting is open.
     expect(byTestId(r, 'site-images')).toHaveLength(0);
-    expect(draftSitePhotos(app).map(p => p.name)).toEqual(['Site Exterior Photo 1', 'Site Exterior Photo 2']);
+    expect(draftSitePhotos(app).map(p => [p.name, p.notConfirmedReal ?? null])).toEqual([['Site Exterior Photo 1', null], ['Site Exterior Photo 2', true]]);
     expect(texts(r)).not.toContain('Locked · finish Site Photos');
     expect(texts(r)).toEqual(expect.arrayContaining(['Completed', 'In progress']));
 

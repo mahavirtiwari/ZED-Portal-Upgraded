@@ -48,6 +48,13 @@ describe('two pictures, one step apart', () => {
     expect(judge('far building only, 15 to 25 m', 1).result).toBe('move');
   });
 
+  it('the unit from outside: nothing speaks against it; a laptop or a print, one step apart, is near', () => {
+    for (const seed of [1, 2, 3]) expect(judge('gate and building, 14 to 25 m', seed)).toMatchObject({ result: 'move', outside: true });
+    expect(judge(LAPTOP, 1).outside).toBe(false);
+    expect(judge('print filling the picture', 1).outside).toBe(false);
+    expect(judge('wall television', 1).outside).toBe(false);
+  });
+
   it('a flat notice board filling the picture is unsure (step back), not a screen', () => {
     expect(judge('notice board, near', 1)).toMatchObject({ result: 'unsure', why: 'flat', harmless: false });
   });
@@ -67,7 +74,7 @@ describe('two pictures, one step apart', () => {
   });
 });
 
-const verdict = (result: RealVerdict['result'], harmless = false): RealVerdict => ({ result, why: '', harmless });
+const verdict = (result: RealVerdict['result'], harmless = false, outside = false, why: RealVerdict['why'] = ''): RealVerdict => ({ result, why, harmless, outside });
 
 describe('several tries', () => {
   it('lets a harmless unsure picture through at the last try', () => {
@@ -96,6 +103,38 @@ describe('several tries', () => {
   });
 });
 
+describe('the site exterior picture (the user: accept after three tries without any sign of a screen, marked for the agency)', () => {
+  const far = verdict('move', false, true);
+  it('counts "not moved" too and lets the third try through', () => {
+    const tries = new RealTries();
+    expect([far, far, far].map(v => tries.next(v, true).accept)).toEqual([false, false, true]);
+    expect(tries.next(far, true).accept).toBe(false);
+  });
+
+  it('any other picture is never let through so', () => {
+    const tries = new RealTries();
+    for (let i = 0; i < 10; i++) expect(tries.next(far).accept).toBe(false);
+  });
+
+  it('never after a try called a screen', () => {
+    const tries = new RealTries();
+    tries.next(verdict('screen'), true);
+    for (let i = 0; i < 10; i++) expect(tries.next(far, true).accept).toBe(false);
+    expect(tries.next(verdict('real'), true).accept).toBe(true);
+  });
+
+  it('something near or a pattern starts again; a blurred try is not counted', () => {
+    const tries = new RealTries();
+    tries.next(far, true);
+    tries.next(far, true);
+    expect(tries.next(verdict('unsure', false, false, 'near'), true).accept).toBe(false);
+    expect(tries.next(far, true).accept).toBe(false);
+    expect(tries.next(verdict('unsure', false, false, 'blurred'), true).accept).toBe(false);
+    expect(tries.next(far, true).accept).toBe(false);
+    expect(tries.next(far, true).accept).toBe(true);
+  });
+});
+
 const native = (p: GreyPicture): NativeGreyPicture => ({
   width: p.width,
   height: p.height,
@@ -120,13 +159,14 @@ describe('the phone side', () => {
   });
 
   /** The camera gives `pictures` one after the other; the messages are answered with `answers` (then Cancel). */
-  function run(pictures: GreyPicture[], answers: boolean[], tries = new RealTries(), label = false) {
+  function run(pictures: GreyPicture[], answers: boolean[], tries = new RealTries(), label = false, exterior = false) {
     const files = new Map<string, GreyPicture>();
     const deleted: string[] = [], asked: string[] = [];
     let n = 0;
     const result = captureReal({
       device: { greyPicture: async uri => native(files.get(uri)!), deleteFile: path => (deleted.push(path), true) },
       label,
+      exterior,
       tries,
       shoot: async () => {
         const p = pictures[n];
@@ -174,6 +214,16 @@ describe('the phone side', () => {
     const d = pair('dark room', 1);
     const { r } = await run([d.first, d.second, d.first, d.second, d.first, d.second], [true, true, true, true, true]);
     expect(r).toMatchObject({ shot: { uri: 'p5' }, real: 'unsure' });
+  });
+
+  it('a gate and a building: the outside picture is kept at the third try, marked unsure; a strict one never', async () => {
+    const g = pair('gate and building, 14 to 25 m', 1);
+    const pictures = [g.first, g.second, g.second, g.second];
+    const kept = await run(pictures, [true, true, true], new RealTries(), false, true);
+    expect(kept.r).toMatchObject({ shot: { uri: 'p1' }, real: 'unsure' });
+    expect(kept.asked).toEqual(['photo.real.second.title', 'photo.real.move.title', 'photo.real.move.title']);
+    expect(kept.deleted).toEqual(['p2', 'p3', 'p4']);
+    expect((await run(pictures, [true, true, true, true])).r).toBeNull();
   });
 
   it('cancelled at the second picture, or not readable: nothing kept', async () => {

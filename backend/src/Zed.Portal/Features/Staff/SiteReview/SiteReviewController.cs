@@ -121,6 +121,8 @@ public sealed class SiteReviewController(
         public bool Pdf { get; init; }
         /// <summary>2026-12-30: when the phone says the picture was taken; <see cref="CreatedDate"/> is when it was received.</summary>
         public string? TakenAt { get; init; }
+        /// <summary>2026-12-30: an outside picture the app let through without confirming it as real (OutsidePictures).</summary>
+        public bool NotConfirmed { get; init; }
     }
 
     public sealed record Meeting(long? Id, string? Comments, IReadOnlyList<Photo> Photos, IReadOnlyList<Dictionary<string, object?>> Participants)
@@ -492,7 +494,8 @@ public sealed class SiteReviewController(
                 siteTour.Where(p => p.Id is not null).Select(p => (p.Id!.Value, p.Name)))
             : null;
 
-        List<Photo> siteExterior = [.. Photos(sa[0], zedId, level), .. await AppSitePhotosAsync(zedId, level, moved, ct)];
+        List<Photo> siteExterior = [.. Photos(sa[0], zedId, level), .. await AppSitePhotosAsync(db, zedId, level, moved, surveillance, ct)];
+        siteExterior = await WithOutsideMarksAsync(db, siteExterior, zedId, level, ct);
         // 2026-12-30 (the user): the hours on site of an onsite visit, marked when below the level's least hours.
         var visit = string.Equals(main.Text("ModeOfAssessment").Trim(), "Remote Assessment", StringComparison.OrdinalIgnoreCase) ? null
             : SiteVisit.Of(MeetingTimes(sa[5], sa[1]), MeetingTimes(sa[8], sa[3]),
@@ -648,6 +651,10 @@ public sealed class SiteReviewController(
         // 2026-12-03 (migration 0126): the original certification was answered on main's questionnaire, so its parameters
         // carry main's "Shown as" numbers (through the main connection, else across databases), not the surveillance ones.
         var numbers = await ParameterNumbers.LoadAsync(mainDb ?? db, mainDb is null ? OriginalNumbersMaster : "dbo", level, log, ct);
+        // 2026-12-30: also the two outside pictures of the ZED SA app, as main's own page shows them.
+        var siteExterior = Photos(sa[0], zedId, level);
+        if (mainDb is not null)
+            siteExterior = await WithOutsideMarksAsync(mainDb, [.. siteExterior, .. await AppSitePhotosAsync(mainDb, mainId, level, moved, false, ct)], mainId, level, ct);
         return new OriginalResponse(
             mainId, level, msme,
             da[1].Select(p => Pick(p, ["Id", "ProductName", "Exported", "IsVerified", "AssessorRemarks", "IsSaVerified", "SaAssessorRemarks"]))
@@ -674,11 +681,11 @@ public sealed class SiteReviewController(
             }).ToList(),
             sa[12].Select(s => new Photo(Long(s, "Id"), "Assessor Selfie",
                 SiteReviewFiles.Url(zedId, level, s.Text("PhotoPath")) ?? SiteReviewFiles.Url(zedId, level, s.Text("src")), Str(s, "CreatedDate"), null, null)).ToList(),
-            Photos(sa[0], zedId, level),
+            siteExterior,
             Photos(sa[6], zedId, level),
             MeetingOf(sa[1], sa[2], sa[5], zedId, level),
             MeetingOf(sa[3], sa[4], sa[8], zedId, level),
-            Locations(da, ["Latitude", "Longitude", "SaLatitude", "SaLongitude"], sa[1], sa[5], Photos(sa[0], zedId, level)));
+            Locations(da, ["Latitude", "Longitude", "SaLatitude", "SaLongitude"], sa[1], sa[5], siteExterior));
     }
 
     /// <summary>Main's questionnaire read from the surveillance database (no main connection configured).</summary>
@@ -822,6 +829,14 @@ public sealed class SiteReviewController(
         "SELECT Id, Name, PhotoFileName, CreatedDate, IsVerified, AssessorRemarks, Latitude, Longitude, [TimeStamp] FROM dbo.SaPhotos " +
         "WHERE ZedId = @ZedId AND Certification = @Certification AND ISNULL(NcCount, 0) = 0 AND Name LIKE 'Site Exterior Photo [0-9]%' ORDER BY Name, Id;";
 
+    /// <summary>
+    /// 2026-12-30: the same on ZED_SURVEILLANCE, whose SaPhotos has no PhotoFileName: its app saves {Name}.jpg (SAController.MeetingPhotoName).
+    /// The agency's surveillance page showed none of these pictures before (the query above failed there).
+    /// </summary>
+    internal const string SurveillanceSitePhotosSql =
+        "SELECT Id, Name, Name AS PhotoFileName, CreatedDate, IsVerified, AssessorRemarks, Latitude, Longitude, [TimeStamp] FROM dbo.SaPhotos " +
+        "WHERE ZedId = @ZedId AND Certification = @Certification AND ISNULL(NcCount, 0) = 0 AND Name LIKE 'Site Exterior Photo [0-9]%' ORDER BY Name, Id;";
+
     internal sealed class AppSitePhotoRow
     {
         public long Id { get; init; }
@@ -835,13 +850,14 @@ public sealed class SiteReviewController(
         public string? TimeStamp { get; init; }
     }
 
-    private async Task<IReadOnlyList<Photo>> AppSitePhotosAsync(string zedId, string level, bool moved, CancellationToken ct)
+    private async Task<IReadOnlyList<Photo>> AppSitePhotosAsync(ISqlExecutor from, string zedId, string level, bool moved, bool surveillance, CancellationToken ct)
     {
         try
         {
-            var rows = await db.QuerySqlAsync<AppSitePhotoRow>(AppSitePhotosSql, new { ZedId = zedId, Certification = level }, ct);
+            var rows = await from.QuerySqlAsync<AppSitePhotoRow>(surveillance ? SurveillanceSitePhotosSql : AppSitePhotosSql, new { ZedId = zedId, Certification = level }, ct);
+            var folder = surveillance ? "surveillancemobileapi/SaPhotos" : $"mobileapi/{(moved ? "SaCertifiedPhotos" : "SaPhotos")}";
             return rows.Where(r => !string.IsNullOrWhiteSpace(r.PhotoFileName)).Select(r => new Photo(r.Id, r.Name,
-                SiteReviewFiles.Url(zedId, level, $"mobileapi/{(moved ? "SaCertifiedPhotos" : "SaPhotos")}/{zedId}/{level}/{r.PhotoFileName!.Trim()}.jpg"),
+                SiteReviewFiles.Url(zedId, level, $"{folder}/{zedId}/{level}/{r.PhotoFileName!.Trim()}.jpg"),
                 Display(r.CreatedDate)?.ToString(), r.IsVerified, r.AssessorRemarks)
             {
                 Latitude = Coordinate(r.Latitude), Longitude = Coordinate(r.Longitude), TakenAt = string.IsNullOrWhiteSpace(r.TimeStamp) ? null : r.TimeStamp.Trim(),
@@ -851,6 +867,22 @@ public sealed class SiteReviewController(
         {
             log.LogWarning(ex, "Site photos of {ZedId} {Level} not readable", zedId, level);
             return [];
+        }
+    }
+
+    /// <summary>2026-12-30: "Not confirmed as real" on the outside pictures the app let through (migration 0318); the pictures show without it when it cannot be read.</summary>
+    private async Task<List<Photo>> WithOutsideMarksAsync(ISqlExecutor from, List<Photo> photos, string zedId, string level, CancellationToken ct)
+    {
+        if (photos.Count == 0) return photos;
+        try
+        {
+            var marked = await OutsidePictures.MarkedAsync(from, zedId, level, ct);
+            return marked.Count == 0 ? photos : photos.Select(p => p.Id is { } id && marked.Contains(id) ? p with { NotConfirmed = true } : p).ToList();
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Marks of the outside pictures of {ZedId} {Level} not readable", zedId, level);
+            return photos;
         }
     }
 

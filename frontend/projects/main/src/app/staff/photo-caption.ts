@@ -52,8 +52,9 @@ export class PhotoName {
 @Component({
   selector: 'zed-photo-meta',
   imports: [TextPipe],
-  template: `@if (time() || coords() || showNone()) {
+  template: `@if (time() || coords() || showNone() || unconfirmed()) {
       <p class="pm" data-photo-meta>
+        @if (unconfirmed()) { <span class="pm-real" data-photo-unconfirmed>{{ 'Not confirmed as real' | t: 'staff.photoCaption.notConfirmed' }}</span> }
         @if (time()) { <span class="pm-time">{{ 'Captured on {date}' | t: 'staff.photoCaption.capturedOn' : { date: time() } }}</span> }
         @if (clock(); as k) {
           <span class="pm-sep" aria-hidden="true">{{ " · " }}</span>
@@ -77,6 +78,7 @@ export class PhotoName {
     .pm-pin { color: var(--zt-ink); flex: none; }
     .pm-none { color: #5c7072; }
     .pm-ahead { color: #b3261e; font-weight: 700; }
+    .pm-real { background: #fdebc8; color: #7a4a00; font-weight: 700; border-radius: 4px; padding: 0 6px; }
     :host(.start) .pm { justify-content: flex-start; }
   `,
 })
@@ -87,6 +89,8 @@ export class PhotoMeta {
   readonly lng = input<string | number | null | undefined>(null);
   /** Shows "No location" when the photo has no coordinates (else nothing). */
   readonly showNone = input(false);
+  /** 2026-12-30: an outside picture the app let through after three tries without confirming it as real. */
+  readonly unconfirmed = input<boolean | undefined>(false);
   protected readonly time = computed(() => photoTime(this.taken()));
   protected readonly coords = computed(() => photoCoordinates(this.lat(), this.lng()));
   /** 2026-12-30: when the server received it; shown when it is not the time the picture shows, or always (the meetings). */
@@ -117,6 +121,7 @@ export class PhotoMeta {
   host: { class: 'pg-host' },
   template: `@if (place()) {
       <span class="pg" [class.pg-none]="!coords()" [class.pg-shade]="shade()" data-geo>
+        @if (unconfirmed()) { <span class="pg-real" data-photo-unconfirmed>{{ 'Not confirmed as real' | t: 'staff.photoCaption.notConfirmed' }}</span><br /> }
         @if (coords(); as c) { <b>{{ c }}</b> } @else { {{ 'Location not recorded' | t: 'staff.photoCaption.noLocationRecorded' }} }
         @if (away(); as a) { · <span [class.pg-far]="far()">{{ '{distance} from the unit' | t: 'staff.photoCaption.fromUnit' : { distance: a } }}</span> }
         @if (time()) { <br /><span class="pg-time">{{ time() }}</span> }
@@ -133,6 +138,7 @@ export class PhotoMeta {
     .pg-far { color: #ffd27a; font-weight: 700; }
     .pg-time { opacity: 0.85; }
     .pg-ahead { display: inline-block; background: #b3261e; color: #fff; font-weight: 700; border-radius: 4px; padding: 0 6px; }
+    .pg-real { display: inline-block; background: #fdebc8; color: #7a4a00; font-weight: 700; border-radius: 4px; padding: 0 6px; }
     .pg.pg-shade { background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); padding-top: 22px; }
   `,
 })
@@ -147,6 +153,8 @@ export class PhotoGeo {
     return k && k.apart ? k : null;
   });
   readonly unit = input<{ lat: number; lng: number } | null>(null);
+  /** 2026-12-30: an outside picture the app let through after three tries without confirming it as real. */
+  readonly unconfirmed = input<boolean | undefined>(false);
   /** 2026-12-15 (approved Trainings mock-up): a light shade at the bottom of the picture instead of the band. */
   readonly shade = input(false);
   /**

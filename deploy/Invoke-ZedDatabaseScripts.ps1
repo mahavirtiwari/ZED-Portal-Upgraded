@@ -643,6 +643,10 @@ $Migrations = @(
     @{ File = '0313_declined_case_leaves_assessor.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_MONITORING_GET_LIST_PAGINATION:V4 0313', 'DEF:dbo.SP_MONITORING_GET_LIST:V4 0313', 'DEF:dbo.SP_DASHBOARD_GET_DETAILS:V4 0313') }
     # 0317 (2026-12-30, the user on rule 64): the onsite visit of an incentive scheme works like the site assessment (new applications).
     @{ File = '0317_technology_visit.sql'; Dbs = @($Main); Markers = @('COL:dbo.FinancialAssistance.VisitVersion', 'COL:dbo.FinancialAssistance.VisitChecklist') }
+    # 0318 (2026-12-30, the user): the mark "Not confirmed as real" of an outside picture the apps let through after three tries.
+    @{ File = '0318_exterior_not_confirmed.sql'; Dbs = @($Main, $Cons, $Surv);
+       DbMarkers = @{ $Main = @('COL:dbo.SaPhotos.NotConfirmedReal', 'COL:dbo.FinancialAssistancePhotos.NotConfirmedReal')
+                      $Cons = @('COL:dbo.SaPhotos.NotConfirmedReal'); $Surv = @('COL:dbo.SaPhotos.NotConfirmedReal') } }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

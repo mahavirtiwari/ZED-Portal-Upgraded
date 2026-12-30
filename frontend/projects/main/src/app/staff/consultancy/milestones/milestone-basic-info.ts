@@ -72,7 +72,7 @@ import type { MilestonePhoto, Row } from './milestones.api';
                           @for (p of cell; track $index) {
                             <figure class="bi-ph">
                               @if (p.url) { <button type="button" class="bi-thumb" (click)="openImage.emit(p.url)"><img [src]="p.url" [alt]="p.name ?? ('Photo' | t: 'staff.milestoneDetails.photoAlt')" /></button> }
-                              <figcaption><zed-photo-meta [taken]="p.takenAt || p.createdDate" [received]="p.createdDate" [lat]="p.latitude" [lng]="p.longitude" [unit]="unit()" /></figcaption>
+                              <figcaption><zed-photo-meta [taken]="p.takenAt || p.createdDate" [received]="p.createdDate" [lat]="p.latitude" [lng]="p.longitude" [unit]="unit()" [unconfirmed]="p.notConfirmed" /></figcaption>
                             </figure>
                           } @empty { <span class="zm-muted">{{ 'Not captured' | t: 'staff.milestoneDetails.basicInfo.notCaptured' }}</span> }
                         </td>
@@ -143,7 +143,7 @@ import type { MilestonePhoto, Row } from './milestones.api';
         }
         <figcaption>
           <b><zed-photo-name [name]="p.name" /></b>
-          <zed-photo-meta [taken]="p.takenAt || p.createdDate" [received]="p.createdDate" [lat]="p.latitude" [lng]="p.longitude" [unit]="unit()" />
+          <zed-photo-meta [taken]="p.takenAt || p.createdDate" [received]="p.createdDate" [lat]="p.latitude" [lng]="p.longitude" [unit]="unit()" [unconfirmed]="p.notConfirmed" />
         </figcaption>
       </figure>
     </ng-template>

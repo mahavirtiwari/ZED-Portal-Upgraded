@@ -310,9 +310,9 @@
       <ng-template #geo let-ph>
         @let g = photoGeo(ph);
         @if (g) {
-          <span class="zb-geo" data-geo><b>{{ g.lat }}, {{ g.lng }}</b>@if (g.distance) { <br /><span [class.zb-far]="g.far">{{ '{distance} from the unit' | t: 'staff.saDetails.basic.fromUnit' : { distance: g.distance } }}</span> }</span>
+          <span class="zb-geo" data-geo>@if (ph?.notConfirmed) { <span class="zb-real" data-photo-unconfirmed>{{ 'Not confirmed as real' | t: 'staff.photoCaption.notConfirmed' }}</span><br /> }<b>{{ g.lat }}, {{ g.lng }}</b>@if (g.distance) { <br /><span [class.zb-far]="g.far">{{ '{distance} from the unit' | t: 'staff.saDetails.basic.fromUnit' : { distance: g.distance } }}</span> }</span>
         } @else {
-          <span class="zb-geo zb-nogeo" data-geo-none>{{ 'Location not recorded' | t: 'staff.saDetails.basic.noLocation' }}</span>
+          <span class="zb-geo zb-nogeo" data-geo-none>@if (ph?.notConfirmed) { <span class="zb-real" data-photo-unconfirmed>{{ 'Not confirmed as real' | t: 'staff.photoCaption.notConfirmed' }}</span><br /> }{{ 'Location not recorded' | t: 'staff.saDetails.basic.noLocation' }}</span>
         }
       </ng-template>
       <!-- 2026-12-15 (the user: the description picture was not in its place, an app PDF did not open): the ZED SA app's product

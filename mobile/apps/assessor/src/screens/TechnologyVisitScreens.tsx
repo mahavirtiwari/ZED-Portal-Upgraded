@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { isNetworkAvailable, isNetworkError, isSuccess, useBackHandler, useNavigation, useUi, type Coordinates, type SyncJob } from '@zed/shared';
+import { isNetworkAvailable, isNetworkError, isSuccess, useBackHandler, useNavigation, useUi, type Coordinates, type RealMode, type SyncJob } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 import { useInlineCapture, type InlinePhoto } from '../photo/capture';
@@ -82,7 +82,7 @@ type Visit = {
   back: () => void;
   sync: () => void;
   /** The camera at the unit; `real`: a picture of a screen or a photo is not accepted. */
-  shoot: (o?: { front?: boolean; real?: true | 'label' }) => Promise<InlinePhoto | null>;
+  shoot: (o?: { front?: boolean; real?: RealMode }) => Promise<InlinePhoto | null>;
   openPhoto: (p: { name?: string | null }) => void;
   openDocument: (f: { name: string; isPdf: boolean }) => void;
 };
@@ -548,9 +548,10 @@ function SitePhotos({ visit }: { visit: Visit }) {
   const min = v.detail.sitePhotosMin ?? 2;
   const max = v.detail.sitePhotosMax ?? 5;
   const add = async () => {
-    const shot = await visit.shoot({ real: true });
+    const shot = await visit.shoot({ real: 'exterior' });
     if (!shot) return;
     await app.schemes.addPhoto(v.detail, SITE_SECTION, 0, shot);
+    if (shot.real === 'unsure') ui.toast(t('site.notConfirmed'), { long: true });
     visit.sync();
   };
   const remove = (p: ShownPhoto) => confirmRemove(ui, t, () => app.schemes.removePhoto(v.detail, SITE_PHOTOS_SLOT, p).then(visit.sync));

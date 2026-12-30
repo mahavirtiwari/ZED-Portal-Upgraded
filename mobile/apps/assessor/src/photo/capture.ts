@@ -93,6 +93,7 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
    * startCamera + the result handler. `coords` given: the camera opens at once (site tour reuses the last fix).
    * `real` (2026-12-30): a second picture is taken one step aside, and a picture of a screen or of a printed photo is refused
    * ("Please capture the real picture."): null as for Cancel, the message already shown. `'label'`: a name plate's close-up.
+   * `'exterior'`: the unit from outside, let through at the third try (`real: 'unsure'`) when there is no sign of a screen.
    */
   const capture = useCallback(
     async (opts: { front?: boolean; coords?: Coordinates | null; locate?: boolean; real?: RealMode } = {}): Promise<InlinePhoto | null> => {
@@ -127,6 +128,7 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
         const picture = await captureReal({
           device,
           label: opts.real === 'label',
+          exterior: opts.real === 'exterior',
           tries: tries.current,
           shoot,
           ask: (title, message, button, cancel) =>

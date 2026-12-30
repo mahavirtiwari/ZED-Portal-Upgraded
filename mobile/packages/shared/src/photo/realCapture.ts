@@ -4,11 +4,12 @@ import { greyFromNative, judgeReal, type RealTries, type RealVerdict } from './r
 /**
  * 2026-12-30 (the user: "Block completely", "Please capture the real picture."): a picture is taken twice, the second one step
  * aside, and is taken over only when the two show a real place (realPicture.ts). A picture of a screen or of a printed photo is
- * never saved. `true`: any picture of a place or a machine; `'label'`: a close-up of a name plate, which is flat itself.
+ * never saved. `true`: any picture of a place or a machine; `'label'`: a close-up of a name plate, which is flat itself;
+ * `'exterior'`: the unit from outside, let through at the third try without any sign of a screen (RealTries), for the agency to see.
  */
-export type RealMode = boolean | 'label';
+export type RealMode = boolean | 'label' | 'exterior';
 
-/** `unsure`: let through after several tries without any sign of a screen (a dark store room). */
+/** `unsure`: let through after several tries without any sign of a screen (a dark store room, the unit from outside). */
 export type RealPicture = { shot: NativeCaptureResult; real: 'real' | 'unsure' };
 
 /** Longer side of the grey picture and the square cut of the middle (a power of 2), in pixels. */
@@ -24,6 +25,8 @@ export async function checkReal(device: Pick<Spec, 'greyPicture'>, first: string
 export type RealCaptureOptions = {
   device: Pick<Spec, 'greyPicture' | 'deleteFile'>;
   label: boolean;
+  /** The site exterior picture. */
+  exterior?: boolean;
   /** Kept by the screen, so that closing the message and starting again does not start a new count. */
   tries: RealTries;
   /** The camera with the app's own checks (clock); null when cancelled or refused, its message already shown. */
@@ -64,7 +67,7 @@ export async function captureReal(o: RealCaptureOptions): Promise<RealPicture | 
       try {
         // A moment for the message to be drawn: the check itself keeps the screen busy for about a second.
         await new Promise<void>(resolve => setTimeout(resolve, 50));
-        v = o.tries.next(await checkReal(o.device, first.uri, second.uri, o.label));
+        v = o.tries.next(await checkReal(o.device, first.uri, second.uri, o.label), o.exterior);
       } catch {
         o.failed();
         return null;

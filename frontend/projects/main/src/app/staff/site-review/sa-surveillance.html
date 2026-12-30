@@ -123,7 +123,7 @@
                           <td>
                             @for (pp of q.onsite; track $index) {
                               <div class="row-data">
-                                <div>@if (pp.url) { <img [src]="pp.url" alt="" /> }<span>{{ q.selfie ? ('Assessor Selfie' | t: 'staff.saDetails.surveillance.basic.selfie.label') : pp.name }}</span></div>
+                                <div>@if (pp.url) { <img [src]="pp.url" alt="" /> }<span>{{ q.selfie ? ('Assessor Selfie' | t: 'staff.saDetails.surveillance.basic.selfie.label') : pp.name }}@if (pp.notConfirmed) { <b class="sv-real" data-photo-unconfirmed>{{ 'Not confirmed as real' | t: 'staff.photoCaption.notConfirmed' }}</b> }</span></div>
                                 <button type="button" class="btn btn-outline-primary btn-sm" (click)="view(pp.url)">{{ 'View' | t: 'staff.saDetails.surveillance.basic.viewButton' }}</button>
                               </div>
                             }
@@ -135,7 +135,7 @@
                         <td>
                           @for (pp of q.surveillance; track $index) {
                             <div class="row-data">
-                              <div>@if (pp.url) { <img [src]="pp.url" alt="" /> }<span>{{ pp.name }}</span></div>
+                              <div>@if (pp.url) { <img [src]="pp.url" alt="" /> }<span>{{ pp.name }}@if (pp.notConfirmed) { <b class="sv-real" data-photo-unconfirmed>{{ 'Not confirmed as real' | t: 'staff.photoCaption.notConfirmed' }}</b> }</span></div>
                               <button type="button" class="btn btn-outline-primary btn-sm" (click)="view(pp.url)">{{ 'View' | t: 'staff.saDetails.surveillance.basic.viewButton' }}</button>
                             </div>
                           }
