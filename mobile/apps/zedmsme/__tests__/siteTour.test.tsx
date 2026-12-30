@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { StackNavigator, UiHost, type PhotoData } from '@zed/shared';
+import { StackNavigator, UiHost, zedDevice, type PhotoData } from '@zed/shared';
 import { SCREENS } from '../App';
 import { AppDrawerHost, AppDrawerOverlay } from '../src/app/AppDrawer';
 import { MsmeAppProvider } from '../src/app/context';
@@ -9,6 +9,8 @@ import { keptTour } from '../src/screens/SiteTourScreen';
 import { FakeServer, makeApp, type SentRequest } from './helpers/harness';
 import { writeLegacyLoginRow, ZED_ID } from './helpers/legacyFixture';
 import { memoryDb } from './helpers/sqljs';
+import { steppedCamera } from '../../../packages/shared/__tests__/helpers/steppedCamera';
+import type { SceneName } from '../../../packages/shared/__tests__/helpers/twoViews';
 
 jest.useFakeTimers();
 jest.setTimeout(60000);
@@ -127,6 +129,36 @@ describe('Site tour of a remote assessment', () => {
     expect(keptTour(app, 'Silver', false).pictures).toHaveLength(1);
     expect((await app.photos.get('P0'))!.photo).toBe('BASE64-0');
     act(() => r.unmount());
+  });
+
+  // 2026-12-30 (the user): "Screen pictures should be blocked completely" - the unit's own tour as the assessor's.
+  it.each([['store'], ['']])('keeps a real picture and refuses one of a screen (section "%s")', async section => {
+    const id = section || 'other';
+    const { app, r } = await start('SiteTour', { certificationType: 'Silver' });
+    let scene: SceneName = 'laptop filling the picture';
+    const camera = steppedCamera(zedDevice(), () => scene);
+    jest.spyOn(zedDevice(), 'capturePhoto').mockResolvedValue({ uri: 'file:///cache/cap.jpg', tempPath: '/cache/cap.jpg' } as never);
+    const take = async () => {
+      pressable(r, `site-tour-add-${id}`)!.props.onPress();
+      for (let i = 0; i < 40; i++) await act(async () => void (await jest.advanceTimersByTimeAsync(100)));
+    };
+    // The refusal's button takes the picture again: Cancel at the second refusal.
+    let refused = 0;
+    const answer = camera.alert.getMockImplementation()!;
+    camera.alert.mockImplementation((title, message, buttons = []) => {
+      if (title === 'Picture not accepted' && ++refused === 2) setTimeout(() => buttons[0]?.onPress?.(), 0);
+      else answer(title, message, buttons);
+    });
+    await take();
+    expect(refused).toBe(2);
+    expect(camera.steps[0]).toBe('Now take one step to the side');
+    expect(keptTour(app, 'Silver', false).pictures).toEqual([]);
+
+    scene = 'machine in a hall';
+    await take();
+    expect(keptTour(app, 'Silver', false).pictures.map(p => p.section)).toEqual([section]);
+    act(() => r.unmount());
+    camera.alert.mockRestore();
   });
 
   it('takes no picture once the assessment is submitted', async () => {

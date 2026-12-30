@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14250,
+  "count": 14320,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -3031,7 +3031,7 @@
     },
     {
       "key": "common.excel.file.templateButton",
-      "standard": "⬇ Download template",
+      "standard": "Download template",
       "kind": "button",
       "portal": "common",
       "page": "excel",
@@ -8391,6 +8391,104 @@
       "placeholders": [],
       "files": [
         "msme/shared/unit-summary.ts"
+      ]
+    },
+    {
+      "key": "common.voice.button",
+      "standard": "Speak to type (hold for Hindi)",
+      "kind": "button",
+      "portal": "common",
+      "page": "voice",
+      "pageName": "Voice",
+      "placeholders": [],
+      "files": [
+        "text-boxes/voice-typing.ts"
+      ]
+    },
+    {
+      "key": "common.voice.cut",
+      "standard": "Only part of what you said was added: this box takes up to {max} characters.",
+      "kind": "text",
+      "portal": "common",
+      "page": "voice",
+      "pageName": "Voice",
+      "placeholders": [
+        "max"
+      ],
+      "files": [
+        "text-boxes/voice-typing.ts"
+      ]
+    },
+    {
+      "key": "common.voice.failed",
+      "standard": "Voice typing could not start, please try again.",
+      "kind": "message",
+      "portal": "common",
+      "page": "voice",
+      "pageName": "Voice",
+      "placeholders": [],
+      "files": [
+        "text-boxes/voice-typing.ts"
+      ]
+    },
+    {
+      "key": "common.voice.noMicrophone",
+      "standard": "No microphone was found. Please connect one and try again.",
+      "kind": "text",
+      "portal": "common",
+      "page": "voice",
+      "pageName": "Voice",
+      "placeholders": [],
+      "files": [
+        "text-boxes/voice-typing.ts"
+      ]
+    },
+    {
+      "key": "common.voice.notAllowed",
+      "standard": "The microphone is blocked. Please allow the microphone for this website in your browser and try again.",
+      "kind": "text",
+      "portal": "common",
+      "page": "voice",
+      "pageName": "Voice",
+      "placeholders": [],
+      "files": [
+        "text-boxes/voice-typing.ts"
+      ]
+    },
+    {
+      "key": "common.voice.nothingHeard",
+      "standard": "Nothing was heard. Please try again.",
+      "kind": "text",
+      "portal": "common",
+      "page": "voice",
+      "pageName": "Voice",
+      "placeholders": [],
+      "files": [
+        "text-boxes/voice-typing.ts"
+      ]
+    },
+    {
+      "key": "common.voice.prompt",
+      "standard": "Speak now",
+      "kind": "text",
+      "portal": "common",
+      "page": "voice",
+      "pageName": "Voice",
+      "placeholders": [],
+      "files": [
+        "text-boxes/voice-typing.ts"
+      ]
+    },
+    {
+      "key": "common.voice.promptHindi",
+      "standard": "Speak now in Hindi",
+      "kind": "text",
+      "portal": "common",
+      "page": "voice",
+      "pageName": "Voice",
+      "placeholders": [],
+      "files": [
+        "text-boxes/voice-typing.ts"
       ]
     },
     {
@@ -20553,6 +20651,18 @@
       ]
     },
     {
+      "key": "msme.incentiveScheme.correction.pickHint",
+      "standard": "If the wrong one was selected, choose the right one from the list. You can then change all its answers and documents.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
       "key": "msme.incentiveScheme.correction.saveButton",
       "standard": "Save",
       "kind": "button",
@@ -20918,6 +21028,7 @@
       "pageName": "Incentive scheme",
       "placeholders": [],
       "files": [
+        "msme/incentive-schemes/incentive-scheme.html",
         "msme/incentive-schemes/scheme-field.ts"
       ]
     },
@@ -53015,6 +53126,18 @@
       ]
     },
     {
+      "key": "staff.cpAnswer.remarkMust",
+      "standard": "Remarks *",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
       "key": "staff.cpAnswer.remarkOptional",
       "standard": "Remarks (optional)",
       "kind": "text",
@@ -53067,6 +53190,94 @@
       "key": "staff.cpAnswer.yes",
       "standard": "Yes",
       "kind": "text",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.yesNote.any",
+      "standard": "To save Yes: add at least one picture.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.yesNote.anyRemark",
+      "standard": "To save Yes: add at least one picture and write at least one remark.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.yesNote.long",
+      "standard": "One remark can be up to 500 characters, all together 1000.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.yesNote.names",
+      "standard": "To save Yes: add a picture for {names}.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [
+        "names"
+      ],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.yesNote.namesRemark",
+      "standard": "To save Yes: add a picture for {names} and write at least one remark.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [
+        "names"
+      ],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.yesNote.remark",
+      "standard": "To save Yes: write at least one remark.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.yesNote.reply",
+      "standard": "Yes needs the evidence of the unit for this NC; it has not sent any.",
+      "kind": "note",
       "portal": "staff",
       "page": "cpAnswer",
       "pageName": "Cp answer",
@@ -53378,8 +53589,32 @@
       ]
     },
     {
+      "key": "staff.cpCard.pointHint",
+      "standard": "One point per line. Press Enter for the next point.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
       "key": "staff.cpCard.remarkOptional",
       "standard": "Add remarks (optional)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.remarkSeen",
+      "standard": "• Write what you saw",
       "kind": "text",
       "portal": "staff",
       "page": "cpCard",
@@ -53443,6 +53678,78 @@
       "key": "staff.cpCard.siteSub",
       "standard": "Seen at the unit by the assessor",
       "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.slot.add",
+      "standard": "Add from site tour",
+      "kind": "button",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.slot.added",
+      "standard": "Picture added",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.slot.change",
+      "standard": "Change",
+      "kind": "button",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.slot.needed",
+      "standard": "Picture needed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.slot.optional",
+      "standard": "Optional",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.slot.upload",
+      "standard": "Upload from site tour",
+      "kind": "button",
       "portal": "staff",
       "page": "cpCard",
       "pageName": "Cp card",
@@ -67196,7 +67503,19 @@
     },
     {
       "key": "staff.esgChecklist.note",
-      "standard": "Answers already given keep the questions as they were asked. The apps get a change the next time they open the checklist.",
+      "standard": "Answers already given keep the questions as they were asked.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.paidNote",
+      "standard": "Changes apply to applications paid from now on. Applications already paid keep the questions they were paid with.",
       "kind": "note",
       "portal": "staff",
       "page": "esgChecklist",
@@ -67220,7 +67539,7 @@
     },
     {
       "key": "staff.esgChecklist.question.disableTooltip",
-      "standard": "The apps no longer ask it; answers already given keep it.",
+      "standard": "Applications paid from now on are not asked it. Applications already paid keep it.",
       "kind": "tooltip",
       "portal": "staff",
       "page": "esgChecklist",
@@ -67256,7 +67575,7 @@
     },
     {
       "key": "staff.esgChecklist.question.enableTooltip",
-      "standard": "The apps ask it again.",
+      "standard": "Applications paid from now on are asked it again.",
       "kind": "tooltip",
       "portal": "staff",
       "page": "esgChecklist",
@@ -90494,6 +90813,18 @@
       ]
     },
     {
+      "key": "staff.incentivesAdmin.editor.fields.certificate",
+      "standard": "Certificate",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/scheme-editor.html"
+      ]
+    },
+    {
       "key": "staff.incentivesAdmin.editor.fields.checked",
       "standard": "Checked",
       "kind": "text",
@@ -92532,6 +92863,18 @@
       "key": "staff.incentivesAdmin.field.cancelButton",
       "standard": "Cancel",
       "kind": "button",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/field-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.field.certificate",
+      "standard": "It is the certificate: to mark it Valid the assessor gives the source of validation and a screenshot",
+      "kind": "label",
       "portal": "staff",
       "page": "incentivesAdmin",
       "pageName": "Incentives admin",
@@ -139339,6 +139682,18 @@
       ]
     },
     {
+      "key": "staff.remote.pictures.additional",
+      "standard": "Additional pictures",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
       "key": "staff.remote.preview.alt",
       "standard": "Preview",
       "kind": "tooltip",
@@ -140189,6 +140544,36 @@
       "placeholders": [],
       "files": [
         "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.tour.short",
+      "standard": "Still needed for the final submit: {sections}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [
+        "sections"
+      ],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.tour.shortOne",
+      "standard": "\"{section}\" ({done} of {min})",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [
+        "section",
+        "done",
+        "min"
+      ],
+      "files": [
+        "staff/remote/remote-assessment.ts"
       ]
     },
     {
@@ -141908,7 +142293,7 @@
     },
     {
       "key": "staff.requirements.card.video.link",
-      "standard": "▶ Watch the video tutorial",
+      "standard": "Watch the video tutorial",
       "kind": "button",
       "portal": "staff",
       "page": "requirements",
@@ -142648,7 +143033,7 @@
     },
     {
       "key": "staff.requirements.form.sample.upload.button",
-      "standard": "⬆ Upload sample",
+      "standard": "Upload sample",
       "kind": "button",
       "portal": "staff",
       "page": "requirements",
@@ -149523,6 +149908,20 @@
       ]
     },
     {
+      "key": "staff.schemeVerification.answers.changedFrom",
+      "standard": "Changed by the unit, earlier: {name}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
       "key": "staff.schemeVerification.answers.checkAria",
       "standard": "Check of {label}",
       "kind": "tooltip",
@@ -149551,6 +149950,30 @@
     {
       "key": "staff.schemeVerification.answers.empty",
       "standard": "No answers.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.answers.fileError",
+      "standard": "Please upload valid document (PDF / JPG / PNG, less than 2 MB).",
+      "kind": "message",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.answers.fileNote",
+      "standard": "(Valid file types: PDF/JPG/PNG, file size < 2MB)",
       "kind": "note",
       "portal": "staff",
       "page": "schemeVerification",
@@ -149595,8 +150018,62 @@
       "pageName": "Scheme verification",
       "placeholders": [],
       "files": [
+        "staff/scheme-verification/check-result.ts",
         "staff/scheme-verification/scheme-parts.ts",
         "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.answers.openAgain",
+      "standard": "Open the document to mark it again.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.answers.openFirst",
+      "standard": "Open the document to mark it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.answers.opened",
+      "standard": "Opened on {time}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [
+        "time"
+      ],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.answers.openedFile",
+      "standard": "File {n} opened on {time}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [
+        "n",
+        "time"
+      ],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
       ]
     },
     {
@@ -149638,6 +150115,117 @@
       ]
     },
     {
+      "key": "staff.schemeVerification.answers.remarks",
+      "standard": "Remarks:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/check-result.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.answers.remarksLabel",
+      "standard": "Remarks (optional)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.answers.removeShot",
+      "standard": "Remove",
+      "kind": "button",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.answers.required",
+      "standard": "This is required.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.answers.screenshot",
+      "standard": "Screenshot {n}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/scheme-verification/check-result.ts",
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.answers.screenshotLabel",
+      "standard": "Upload Screenshot",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.answers.source",
+      "standard": "Source of Validation:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/check-result.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.answers.sourceLabel",
+      "standard": "Source of Validation",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.answers.sourcePlaceholder",
+      "standard": "Name of the source or its web link",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-parts.ts"
+      ]
+    },
+    {
       "key": "staff.schemeVerification.answers.unchecked",
       "standard": "Not checked",
       "kind": "text",
@@ -149659,6 +150247,7 @@
       "pageName": "Scheme verification",
       "placeholders": [],
       "files": [
+        "staff/scheme-verification/check-result.ts",
         "staff/scheme-verification/scheme-parts.ts",
         "staff/scheme-verification/scheme-visit-view.ts"
       ]
@@ -151756,6 +152345,20 @@
         "done",
         "all",
         "no"
+      ],
+      "files": [
+        "staff/scheme-verification/scheme-verify.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.verify.proofRequired",
+      "standard": "{label}: enter the source of validation and upload a screenshot (PDF / JPG / PNG, less than 2 MB) to mark it Valid.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [
+        "label"
       ],
       "files": [
         "staff/scheme-verification/scheme-verify.ts"
@@ -155349,7 +155952,7 @@
     },
     {
       "key": "staff.siteTour.sub",
-      "standard": "The sections the site assessor app files site tour photos under, with the photos each needs. Limit a section to levels and NIC sectors.",
+      "standard": "The sections of the site tour, with the photos each needs. Onsite: the assessor takes them in the ZED SA app. Remote: the unit takes them in the ZED MSME app. Limit a section to levels and NIC sectors.",
       "kind": "note",
       "portal": "staff",
       "page": "siteTour",
@@ -155677,6 +156280,18 @@
       "placeholders": [
         "n"
       ],
+      "files": [
+        "staff/site-tour-cards.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTourCards.pictureName",
+      "standard": "Picture name",
+      "kind": "text",
+      "portal": "staff",
+      "page": "siteTourCards",
+      "pageName": "Site tour cards",
+      "placeholders": [],
       "files": [
         "staff/site-tour-cards.ts"
       ]
@@ -170128,6 +170743,271 @@
       "placeholders": [],
       "files": [
         "staff/settings/texts.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.addTitle",
+      "standard": "Site tour pictures",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.closeAria",
+      "standard": "Close",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.count",
+      "standard": "{count} pictures selected",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.countOne",
+      "standard": "1 picture selected",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.empty",
+      "standard": "No picture in this section yet. New pictures from the unit show here by themselves.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.fromUnit",
+      "standard": "{distance} from the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [
+        "distance"
+      ],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.navAria",
+      "standard": "Site tour sections",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.new.addButton",
+      "standard": "Add picture",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.new.alt",
+      "standard": "New picture",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.new.cancelButton",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.new.name",
+      "standard": "Name of the picture (optional)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.new.to",
+      "standard": "Goes to: {section}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [
+        "section"
+      ],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.notPicture",
+      "standard": "This file is not a picture. Please choose a JPG or PNG picture.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.other",
+      "standard": "Other pictures",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.sub",
+      "standard": "Checkpoint {no} · pictures taken by the unit",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.title",
+      "standard": "Pictures for: {evidence}",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [
+        "evidence"
+      ],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.tooMany",
+      "standard": "At most {max} pictures can be chosen here.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [
+        "max"
+      ],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.uploadButton",
+      "standard": "Upload a new picture",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html",
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.useButton",
+      "standard": "Use these pictures",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.useNoneButton",
+      "standard": "Save without a picture",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/tour-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.tourPicker.useOneButton",
+      "standard": "Use this picture",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tourPicker",
+      "pageName": "Tour picker",
+      "placeholders": [],
+      "files": [
+        "staff/remote/tour-picker.ts"
       ]
     },
     {

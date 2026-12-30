@@ -635,28 +635,28 @@ $Migrations = @(
     @{ File = '0304_nc_full_last_day.sql'; Dbs = @($Main, $Surv); Markers = @('FN:dbo.FN_V4_NC_CLOSES', 'DEF:dbo.SP_ASSESSMENT_DA_FINAL_SUBMIT:V4 0304', 'DEF:dbo.SP_ASSESSMENT_RA_FINAL_SUBMIT:V4 0304') }
     # 0305 (2026-12-29, the user on rule 31): lower certificates still active or suspended under a higher one are UPGRADED now, not at their last day.
     @{ File = '0305_upgraded_certificates_now.sql'; Dbs = @($Main); Markers = @('EP:dbo.MsmeCertifications:V4_0305_UpgradedNow') }
+    # 0306 (2026-12-30, the user's rule 48): a second Final Submit of the same application, surveillance or NC reply changes nothing.
+    @{ File = '0306_final_submit_once.sql'; Dbs = @($Main, $Surv); Markers = @('DEF:dbo.SP_APP_MSME_FINAL_SUBMIT:V4 0306') }
+    # 0307 (2026-12-30, the user on rule 47): an application keeps the ESG checklist of its payment (after 0253, which writes SP_V4_PAID_COPY).
+    @{ File = '0307_paid_esg_checklist.sql'; Dbs = @($Main, $Surv); Markers = @('COL:dbo.MsmeCertifications.PaidEsgChecklist', 'FN:dbo.FN_V4_PAID_ESG_CHECKLIST', 'DEF:dbo.SP_V4_PAID_COPY:V4 0307', 'EP:dbo.MsmeCertifications:V4_0307_PaidEsgChecklist') }
+    # 0308 (2026-12-30, the user on rule 50): scheme claims sent from now on, a document is marked only once its assessor opened it (0306, 0307: other work).
+    @{ File = '0308_scheme_document_rule.sql'; Dbs = @($Main); Markers = @('COL:dbo.FinancialAssistance.DocumentRule') }
+    # 0309 (2026-12-30, the user on rule 47): the ESG Checklist report shows every question and answer (0308: other work).
+    @{ File = '0309_esg_report_all_questions.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_DYNAMIC_REPORT_ESG_CHECK_LIST:V4 0309') }
     # 0310 (2026-12-30, the user): the least hours an onsite visit takes, per level (a shorter visit is marked).
     @{ File = '0310_least_site_hours.sql'; Dbs = @($Main, $Surv); Markers = @('COL:dbo.SectionTypes.LeastSiteHours', 'COL:dbo.SectionTypes.SurveillanceLeastSiteHours') }
     # 0312 (2026-12-30, the user on rules 51 and 52): "Validation required" documents checked at their source, for new applications.
     @{ File = '0312_document_source_rule.sql'; Dbs = @($Main, $Surv); Markers = @('EP:dbo.MsmeEvidences:V4_0312_SourceRule') }
     # 0313 (2026-12-30, the user on rule 55): a case the desktop assessor declined leaves their lists and dashboard cards.
     @{ File = '0313_declined_case_leaves_assessor.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_MONITORING_GET_LIST_PAGINATION:V4 0313', 'DEF:dbo.SP_MONITORING_GET_LIST:V4 0313', 'DEF:dbo.SP_DASHBOARD_GET_DETAILS:V4 0313') }
+    # 0315 (2026-12-30, the user on rule 59): a Yes at the final stage needs its evidence and a remark, for new applications.
+    @{ File = '0315_yes_evidence_rule.sql'; Dbs = @($Main, $Surv, $Cons); Markers = @('EP:dbo.SaRequirementPhotos:V4_0315_YesRule') }
     # 0317 (2026-12-30, the user on rule 64): the onsite visit of an incentive scheme works like the site assessment (new applications).
     @{ File = '0317_technology_visit.sql'; Dbs = @($Main); Markers = @('COL:dbo.FinancialAssistance.VisitVersion', 'COL:dbo.FinancialAssistance.VisitChecklist') }
     # 0318 (2026-12-30, the user): the mark "Not confirmed as real" of an outside picture the apps let through after three tries.
     @{ File = '0318_exterior_not_confirmed.sql'; Dbs = @($Main, $Cons, $Surv);
        DbMarkers = @{ $Main = @('COL:dbo.SaPhotos.NotConfirmedReal', 'COL:dbo.FinancialAssistancePhotos.NotConfirmedReal')
                       $Cons = @('COL:dbo.SaPhotos.NotConfirmedReal'); $Surv = @('COL:dbo.SaPhotos.NotConfirmedReal') } }
-    # 0315 (2026-12-30, the user on rule 59): a Yes at the final stage needs its evidence and a remark, for new applications.
-    @{ File = '0315_yes_evidence_rule.sql'; Dbs = @($Main, $Surv, $Cons); Markers = @('EP:dbo.SaRequirementPhotos:V4_0315_YesRule') }
-    # 0307 (2026-12-30, the user on rule 47): an application keeps the ESG checklist of its payment (after 0253, which writes SP_V4_PAID_COPY).
-    @{ File = '0307_paid_esg_checklist.sql'; Dbs = @($Main, $Surv); Markers = @('COL:dbo.MsmeCertifications.PaidEsgChecklist', 'FN:dbo.FN_V4_PAID_ESG_CHECKLIST', 'DEF:dbo.SP_V4_PAID_COPY:V4 0307', 'EP:dbo.MsmeCertifications:V4_0307_PaidEsgChecklist') }
-    # 0309 (2026-12-30, the user on rule 47): the ESG Checklist report shows every question and answer (0308: other work).
-    @{ File = '0309_esg_report_all_questions.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_DYNAMIC_REPORT_ESG_CHECK_LIST:V4 0309') }
-    # 0306 (2026-12-30, the user's rule 48): a second Final Submit of the same application, surveillance or NC reply changes nothing.
-    @{ File = '0306_final_submit_once.sql'; Dbs = @($Main, $Surv); Markers = @('DEF:dbo.SP_APP_MSME_FINAL_SUBMIT:V4 0306') }
-    # 0308 (2026-12-30, the user on rule 50): scheme claims sent from now on, a document is marked only once its assessor opened it (0306, 0307: other work).
-    @{ File = '0308_scheme_document_rule.sql'; Dbs = @($Main); Markers = @('COL:dbo.FinancialAssistance.DocumentRule') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

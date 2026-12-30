@@ -6,6 +6,7 @@ import {
   htmlToPlain,
   isNetworkAvailable,
   isSuccess,
+  RealTries,
   removePhoto,
   ScreenFrame,
   UNKNOWN_ERROR,
@@ -92,8 +93,14 @@ export function SiteTourScreen() {
   const [tour, setTour] = useState<RemoteTourData>(() => keptTour(app, type, isSurveillance));
   const [expanded, setExpanded] = useState<string[]>([]);
   const busy = useRef(false);
+  const tries = useRef(new RealTries());
   const text = (key: string, fields?: Record<string, string | number>) => {
     const t = app.texts.get(`app.msme.siteTour.${key}`, fields);
+    return t ? htmlToPlain(t.html) : '';
+  };
+
+  const realText = (key: string) => {
+    const t = app.texts.get(`app.msme.${key}`);
     return t ? htmlToPlain(t.html) : '';
   };
 
@@ -123,7 +130,9 @@ export function SiteTourScreen() {
 
   const take = (section: string) =>
     once(async () => {
-      const photo = await capturer.capture('camera');
+      // 2026-12-30 (the user: "Screen pictures should be blocked completely"): as the assessor's site tour, in every
+      // section and under "Other pictures"; a register or a notice is taken with the things around it.
+      const photo = await capturer.capture('camera', { real: { mode: true, tries: tries.current, t: realText } });
       if (photo) await change(list => [...list, { section, photo }]);
     });
 

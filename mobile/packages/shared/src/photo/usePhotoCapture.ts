@@ -16,6 +16,8 @@ import {
 } from '../location/location';
 import { isRequestBusy, PHOTO_SAVE_FAILED, pickSource, storeImage, storePdf, type PhotoSource } from './photoCapture';
 import type { PhotoData } from './photoData';
+import { captureReal, type RealMode } from './realCapture';
+import type { RealTries } from './realPicture';
 
 export type PhotoCaptureOptions = {
   store: PhotoStore;
@@ -29,12 +31,16 @@ export type PhotoCaptureOptions = {
   maxPdfMb?: number;
 };
 
+export type RealCheck = { mode: Exclude<RealMode, false>; tries: RealTries; t: (key: string) => string };
+
 export type Capturer = {
   /**
    * The legacy onAddClick flow: the location is fetched once per screen (latitude/longitude kept), then the camera,
    * gallery or PDF picker opens, then the image is stamped and stored. Resolves the new photo, or null.
+   * `real` (camera only, 2026-12-30): a second picture is taken one step aside, and a picture of a screen or of a printed photo is refused
+   * (realCapture.ts); the tries are the screen's, `t` gives the app's texts `photo.real.*`.
    */
-  capture(source: PhotoSource, options?: { replacePhotoId?: string | null; askName?: () => Promise<string | null> }): Promise<PhotoData | null>;
+  capture(source: PhotoSource, options?: { replacePhotoId?: string | null; askName?: () => Promise<string | null>; real?: RealCheck }): Promise<PhotoData | null>;
   readonly coords: Coordinates | null;
 };
 
@@ -109,9 +115,33 @@ export function usePhotoCapture(options: PhotoCaptureOptions): Capturer {
         if (!coords) return null;
         coordsRef.current = coords;
       }
-      let picked;
+      let picked: Awaited<ReturnType<typeof pickSource>>;
       try {
-        picked = await pickSource(source);
+        const real = source === 'camera' ? opts?.real : undefined;
+        if (real) {
+          const checked = await captureReal({
+            device: zedDevice(),
+            label: real.mode === 'label',
+            exterior: real.mode === 'exterior',
+            tries: real.tries,
+            shoot: async () => {
+              const taken = await pickSource('camera');
+              if (!taken) return null;
+              const shot = { uri: taken.uri, tempPath: taken.tempPath ?? '' };
+              if (!clockRefused(phoneClockProblem())) return shot;
+              if (shot.tempPath) zedDevice().deleteFile(shot.tempPath);
+              return null;
+            },
+            ask: (title, message, button, cancel) =>
+              new Promise<boolean>(resolve =>
+                ui.alert(title, message, [{ text: cancel, style: 'cancel', onPress: () => resolve(false) }, { text: button, onPress: () => resolve(true) }], false),
+              ),
+            busy: text => (text == null ? ui.hideLoading() : ui.showLoading(text)),
+            failed: () => ui.showAlert(PHOTO_SAVE_FAILED),
+            t: real.t,
+          });
+          picked = checked && { uri: checked.shot.uri, tempPath: checked.shot.tempPath || null, size: 0 };
+        } else picked = await pickSource(source);
       } catch (e) {
         // Fixed 2026-12-04: a camera that answered without a photo, or a picker that could not open, rejected out of
         // here unhandled and the screen showed nothing.

@@ -177,6 +177,42 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.siteTour.nothing": "There are no new pictures to send.",
   // Site tour: sending needs the internet (Main)
   "app.msme.siteTour.offline": "Please connect to the Internet to send the pictures. They are kept on this phone.",
+  // Site tour pictures: second picture: title (Main)
+  "app.msme.photo.real.second.title": "Now take one step to the side",
+  // Site tour pictures: second picture: what to do (Main)
+  "app.msme.photo.real.second.text": "Take a second picture of the same place from there. Keep the same things in the picture.",
+  // Site tour pictures: second picture: button (Main)
+  "app.msme.photo.real.second.button": "Take second picture",
+  // Site tour pictures: real picture check: cancel button (Main)
+  "app.msme.photo.real.cancel": "Cancel",
+  // Site tour pictures: real picture check: checking (loading) (Main)
+  "app.msme.photo.real.checking": "Checking the picture. Please wait.",
+  // Site tour pictures: picture of a screen or a printed photo: title (Main)
+  "app.msme.photo.real.screen.title": "Picture not accepted",
+  // Site tour pictures: picture of a screen or a printed photo: message (Main)
+  "app.msme.photo.real.screen.text": "Please capture the real picture. This looks like a picture of a laptop, computer or mobile screen, or of a printed photo. It is not saved.",
+  // Site tour pictures: picture of a screen or a printed photo: button (Main)
+  "app.msme.photo.real.screen.button": "Capture real picture",
+  // Site tour pictures: phone not moved enough: title (Main)
+  "app.msme.photo.real.move.title": "Please move one step",
+  // Site tour pictures: phone not moved enough: message (Main)
+  "app.msme.photo.real.move.text": "Both pictures were taken from almost the same place. Take one step to the left or right. If the place is far away, take three or four steps. Then take the second picture again.",
+  // Site tour pictures: picture not clear enough to check: title (Main)
+  "app.msme.photo.real.unsure.title": "Please take the picture again",
+  // Site tour pictures: picture not clear enough to check: too dark (Main)
+  "app.msme.photo.real.unsure.dark": "The picture is too dark. Switch on a light or use the flash.",
+  // Site tour pictures: picture not clear enough to check: blurred or nothing to see (Main)
+  "app.msme.photo.real.unsure.blurred": "The picture is not clear or shows very little. Hold the phone steady and show more of the place.",
+  // Site tour pictures: picture not clear enough to check: the two pictures differ too much (Main)
+  "app.msme.photo.real.unsure.different": "The two pictures are too different. Take a smaller step and keep the same things in both pictures.",
+  // Site tour pictures: picture not clear enough to check: too close (Main)
+  "app.msme.photo.real.unsure.near": "You are too close. Step back a little and take both pictures again.",
+  // Site tour pictures: picture not clear enough to check: one flat thing only (Main)
+  "app.msme.photo.real.unsure.flat": "Only one flat thing is seen. Step back so that the things around it, the floor or the ground are also seen.",
+  // Site tour pictures: picture not clear enough to check: too little to go by (Main)
+  "app.msme.photo.real.unsure.nodepth": "The picture could not be checked. Step back a little and show more of the place.",
+  // Site tour pictures: picture not clear enough to check: button (Main)
+  "app.msme.photo.real.unsure.button": "Take again",
   // Basic Information: utilization unit note (MainAndSurveillance)
   "app.msme.basicInfo.utilizationNote": "The utilization is in the same unit as the manufacturing capacity.",
   // Basic Information: updated message (MainAndSurveillance)
