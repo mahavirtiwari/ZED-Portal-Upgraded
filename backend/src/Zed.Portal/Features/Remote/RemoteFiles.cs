@@ -152,5 +152,19 @@ public static class RemoteFiles
         return full;
     }
 
+    /// <summary>
+    /// 2026-12-30 (rule 59): a picture the assessor adds to the unit's site tour, where the ZED MSME app's are:
+    /// <c>{storageRoot}/{mobileapi|surveillancemobileapi}/SaPhotos/{zedId}/{certification}/SiteTour/{photoId}.jpg</c>.
+    /// </summary>
+    public static async Task<string> SaveTourAsync(string storageRoot, string app, string zedId, string certification, string photoId, byte[] bytes, CancellationToken ct)
+    {
+        var full = MsmeFilePaths.Resolve(storageRoot, $"{app}/SaPhotos/{zedId}/{certification}/SiteTour/{photoId}.jpg")
+            ?? throw new InvalidOperationException("Photo path outside the storage root.");
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        await using (var output = new FileStream(full, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            await output.WriteAsync(bytes, ct);
+        return full;
+    }
+
     private static bool Eq(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 }

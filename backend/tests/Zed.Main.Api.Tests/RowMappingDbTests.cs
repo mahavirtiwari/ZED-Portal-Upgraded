@@ -22,6 +22,81 @@ public sealed class RowMappingDbTests
         [.. (await db.QuerySqlAsync<IdRow>("SELECT TOP (20) ZedId FROM dbo.MsmeCertifications WHERE CHARINDEX('_', ZedId) = 0 ORDER BY Id DESC;"))
             .Select(r => r.ZedId!.Trim())];
 
+    /// <summary>
+    /// 2026-12-30 (rule 59): every read and write of the evidence rule on the three databases; the pictures of a checkpoint are linked
+    /// twice (nothing doubled), then changed, and all is undone.
+    /// </summary>
+    [Fact]
+    public async Task The_evidence_rule_reads_and_writes_on_each_portal_database()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var main = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs).InitialCatalog;
+        var prefix = main.EndsWith("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase) ? main[..^"ZEDCS_V2_LIVE".Length] : "";
+        SqlExecutor On(string logical) => new(new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs) { InitialCatalog = prefix + logical }.ConnectionString);
+        var log = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        foreach (var logical in new[] { "ZEDCS_V2_LIVE", "ZED_SURVEILLANCE" })
+        {
+            var db = On(logical);
+            var none = new { ZedId = "ZEDNONE", Certification = "Silver", NcCount = 0, Id = 1L, PhotoId = "x" };
+            Assert.Equal(0, (await db.QuerySqlAsync<int>(Zed.Core.Assessment.YesEvidenceRule.AppliesSql, none)).Single());
+            await db.QuerySqlAsync<Zed.Core.Assessment.RemoteSiteTour.CaseRow>(Zed.Core.Assessment.RemoteSiteTour.CaseSql(logical == "ZED_SURVEILLANCE"), none);
+            await db.QuerySqlAsync<long>(Zed.Portal.Features.Remote.RemoteAssessmentController.TourPictureIdSql, none);
+            foreach (var u in (await db.QuerySqlAsync<UnitLevel>("SELECT TOP (15) ZedId, Certification FROM dbo.MsmeCertifications WHERE ZedId IS NOT NULL AND Certification IS NOT NULL ORDER BY Id DESC;"))
+                .Append(new UnitLevel { ZedId = "ZEDNONE", Certification = "Silver" }))
+            {
+                var args = new { u.ZedId, u.Certification, NcCount = 0 };
+                await db.QuerySqlAsync<Zed.Core.Assessment.YesEvidenceRule.PictureRow>(Zed.Core.Assessment.YesEvidenceRule.PicturesSql, args);
+                await db.QuerySqlAsync<Zed.Core.Assessment.SitePictures.Row>(Zed.Core.Assessment.SitePictures.ReadSql, args);
+                await db.QuerySqlAsync<Zed.Core.Assessment.SiteEvidenceChecks.CapturedRow>(Zed.Core.Assessment.SiteEvidenceChecks.CapturedSql, args);
+                await db.QuerySqlAsync<Zed.Core.Assessment.RemoteSiteTour.CaseRow>(Zed.Core.Assessment.RemoteSiteTour.CaseSql(logical == "ZED_SURVEILLANCE"), args);
+                var rows = await db.QuerySqlAsync<Zed.Portal.Features.Remote.RemoteAssessmentController.RoundRow>(Zed.Portal.Features.Remote.RemoteAssessmentController.RoundRowsSql, args);
+                if (rows.Count > 0) await Zed.Core.Assessment.YesEvidenceRule.RequirementProblemAsync(db, u.ZedId!, u.Certification!, rows[0].Id, "Yes", null, 0, default);
+            }
+            // A picture sent twice is one row; linked to a checkpoint, linked again, then another chosen instead.
+            await Assert.ThrowsAsync<UndoException>(() => db.InTransactionAsync<int>(async tx =>
+            {
+                const string zed = "ZEDTEST59", level = "Silver";
+                foreach (var photo in new[] { "A1", "A1", "A2" })
+                    await Zed.Core.Assessment.RemoteSiteTour.InsertAsync(tx, zed, level, photo, "1. Entrance - " + photo, "Dec 30, 2026 11:05 AM", "28.5", "77.2", null, "mobileapi", default);
+                var ids = (await tx.QuerySqlAsync<long>("SELECT CAST(Id AS bigint) FROM dbo.SaPhotos WHERE ZedId = 'ZEDTEST59' ORDER BY Id;")).ToList();
+                Assert.Equal(2, ids.Count);
+                Assert.Equal(ids, (await tx.QuerySqlAsync<long>(Zed.Core.Assessment.SitePictures.TourSql,
+                    new { ZedId = zed, Certification = level, Ids = System.Text.Json.JsonSerializer.Serialize(ids.Append(1L)) })).Order());
+                async Task<string> LinkAsync(params long[] keep)
+                {
+                    await tx.ExecuteSqlAsync(Zed.Core.Assessment.SitePictures.LinkSql, new
+                    {
+                        ZedId = zed, Certification = level, RowId = 7L, OptionCode = "1", Folder = "mobileapi",
+                        Keep = System.Text.Json.JsonSerializer.Serialize(keep.Select(Zed.Core.Assessment.SitePictures.IdOf)),
+                    });
+                    return string.Join(",", (await Zed.Core.Assessment.SitePictures.ReadAsync(tx, zed, level, default)).Select(r => r.PhotoId + "|" + r.Photo?.Contains("/SiteTour/")));
+                }
+                Assert.Equal($"T{ids[0]}|True", await LinkAsync(ids[0]));
+                Assert.Equal($"T{ids[0]}|True,T{ids[1]}|True", await LinkAsync(ids[0], ids[1]));
+                Assert.Equal($"T{ids[1]}|True", await LinkAsync(ids[1]));
+                Assert.Equal(1, await Zed.Core.Assessment.SitePictures.TieAsync(tx, zed, level, 7, "2", ["T" + ids[1]], default));
+                Assert.Equal(1, await tx.ExecuteSqlAsync("UPDATE dbo.SaPhotos SET Name = Name WHERE ZedId = 'ZEDTEST59' AND PhotoId = 'A2';"));
+                throw new UndoException();
+            }));
+            Assert.Empty(await db.QuerySqlAsync<long>("SELECT CAST(Id AS bigint) FROM dbo.SaPhotos WHERE ZedId = 'ZEDTEST59';"));
+            // A case paid before the rule (every one of this copy) is not under it; one paid now is.
+            Assert.Equal(1, (await db.QuerySqlAsync<int>("SET NOCOUNT ON; DECLARE @Id bigint = (SELECT MAX(Id) FROM dbo.MsmeCertifications); DECLARE @ZedId varchar(50), @Certification varchar(50), @R int; " +
+                "BEGIN TRANSACTION; UPDATE dbo.MsmeCertifications SET CreatedDate = DATEADD(day, 1, GETDATE()) WHERE Id = @Id; SELECT @ZedId = ZedId, @Certification = Certification FROM dbo.MsmeCertifications WHERE Id = @Id; " +
+                Zed.Core.Assessment.YesEvidenceRule.AppliesSql + " ROLLBACK TRANSACTION;")).Single());
+        }
+        var hh = On("ZED_CONSULTANT");
+        Assert.False(await Zed.Core.Assessment.YesEvidenceRule.AppliesAsync(hh, "ZEDNONE", "Silver", log, default, handholding: true));
+        Assert.Equal(0, (await hh.QuerySqlAsync<int>(Zed.Core.Assessment.YesEvidenceRule.HandholdingAppliesSql, new { ZedId = "ZEDNONE", Certification = "Silver" })).Single());
+    }
+
+    private sealed class UnitLevel
+    {
+        public string? ZedId { get; init; }
+        public string? Certification { get; init; }
+    }
+
+    private sealed class UndoException : Exception;
+
     /// <summary>2026-12-29: the claims made before the framework, now with the certificate number (Financial Assistance and Technology Upgradation).</summary>
     [Fact]
     public async Task The_earlier_claims_of_a_unit_read()

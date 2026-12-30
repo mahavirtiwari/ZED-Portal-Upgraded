@@ -143,7 +143,8 @@ public static class HandholdingCheckpoints
     {
         if (StageOf(milestone) is not { } stage) return new("The checkpoints are answered in milestones 1 to 3.", 0);
         if (fromWeb && !AnswersCheckpoints(stage)) return new(ReviewAnswersRequirement, 0);
-        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level, requirementId, Master, log, ct);
+        // 2026-12-30 (rule 59): a Yes needs a photo of the requirement whether or not evidences are listed, for a handholding begun since.
+        var checkpoints = await YesEvidenceRule.MarkHandholdingAsync(db, zedId, level, await CheckpointAnswers.LoadAsync(db, zedId, level, requirementId, Master, log, ct), log, ct);
         var args = new { Id = requirementId, ZedId = Ansi(zedId), Certification = Ansi(level) };
         // The app sends the requirement's photos with the same submit (they are stored after the answers are checked).
         var hasPhoto = photoInRequest || (await db.QuerySqlAsync<CountRow>(PhotoCountSql, args, ct)).FirstOrDefault()?.Total > 0;

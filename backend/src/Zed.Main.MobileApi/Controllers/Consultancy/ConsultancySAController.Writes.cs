@@ -743,6 +743,15 @@ public sealed partial class ConsultancySAController
         // An answer without a checkpoint id (an older app's shape) names nothing and is not kept.
         foreach (var r in requirements) r.checkpointAnswers = r.checkpointAnswers?.Where(a => a.id > 0).ToList();
         var answered = requirements.Where(r => r.checkpointAnswers is { Count: > 0 }).ToList();
+        // 2026-12-30 (rule 59): a requirement without checkpoints answered Yes needs a photo too (sent now, or stored before).
+        foreach (var r in requirements.Where(r => r.checkpointAnswers is not { Count: > 0 } && r.capturedEvidences is not { Count: > 0 }
+            && CheckpointAnswers.Normalise(r.conformance) == CheckpointAnswers.Yes))
+        {
+            if (!await YesEvidenceRule.AppliesAsync(db, request.zedId!, request.certificationType!, log, ct, handholding: true)) break;
+            if ((await db.QuerySqlAsync<HandholdingCheckpoints.CountRow>(HandholdingCheckpoints.PhotoCountSql,
+                new { Id = (long)r.id, ZedId = Ansi(request.zedId!.Trim()), Certification = Ansi(request.certificationType!.Trim()) }, ct)).FirstOrDefault()?.Total is null or 0)
+                return $"Requirement {r.code}: Yes needs at least one evidence photo.";
+        }
         if (answered.Count == 0) return null;
         var milestone = await CurrentMilestoneAsync(request.zedId!, request.certificationType!, ct) ?? 0;
         foreach (var r in answered)

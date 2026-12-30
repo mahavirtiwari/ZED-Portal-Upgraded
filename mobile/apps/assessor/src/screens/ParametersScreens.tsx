@@ -4,7 +4,7 @@ import { useBackHandler, useNavigation, useRoute, useUi, VoiceInputButton, ZedTe
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 import { isAttendanceTakenToday, isLoggedOutToday } from '../attendance';
-import { adoptServerAnswers, bulletsOf, bulletText, checksForRequest, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, serverDecided, type EvidenceCheck } from '../listedEvidence';
+import { adoptServerAnswers, bulletsOf, bulletText, checksForRequest, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, optionalOnly, serverDecided, type EvidenceCheck } from '../listedEvidence';
 import {
   areAllParametersCompletedOrSubmitted,
   COMPLETED,
@@ -483,7 +483,7 @@ function QuestionView({
         ui.snackbar(listedIssue);
         return null;
       }
-      if (decided === YES && added.length === 0) {
+      if (decided === YES && added.length === 0 && !optionalOnly(listed)) {
         ui.snackbar(t('questions.needEvidence'));
         return null;
       }
@@ -509,8 +509,12 @@ function QuestionView({
       ui.snackbar(listedIssue);
       return null;
     }
-    if (conformance === YES && added.length === 0) {
+    if (conformance === YES && added.length === 0 && !optionalOnly(listed)) {
       ui.snackbar(t('questions.needEvidence'));
+      return null;
+    }
+    if (conformance === YES && comments === '' && question.remarkForYes) {
+      ui.snackbar(t('questions.remarkForYes'));
       return null;
     }
     if (conformance === NO && comments === '') {
@@ -926,7 +930,7 @@ function ListedEvidenceList({
               </View>
             ) : null}
             {c?.available === 'Yes' && mine.length === 0 ? <Text style={styles.listedWarn}>{t('listedEvidence.needPhoto')}</Text> : null}
-            {c?.available === 'No' ? (
+            {c?.available === 'No' && !e.optional ? (
               <Text style={styles.listedNo}>{e.checkpoint ? t('listedEvidence.notAvailableCheckpoint', { Checkpoint: e.checkpoint }) : t('listedEvidence.notAvailable')}</Text>
             ) : null}
           </Card>

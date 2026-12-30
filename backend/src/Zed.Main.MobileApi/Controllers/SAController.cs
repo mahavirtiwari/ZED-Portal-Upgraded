@@ -416,6 +416,9 @@ public sealed partial class SAController(
     /// <summary>V4: the evidences the Admin lists for each requirement, with the site's earlier answers (<see cref="SiteEvidenceChecks"/>).</summary>
     private async Task AttachListedEvidencesAsync(List<AllottedParameters> parameters, string? zedId, string? level, CancellationToken ct)
     {
+        // Rule 59: a requirement without checkpoints asks its remark for Yes on the phone already (each checkpoint always does).
+        var rule = await YesEvidenceRule.AppliesAsync(db, zedId, level, log, ct);
+        if (rule) foreach (var r in parameters.SelectMany(p => p.requirements ?? []).Where(r => r.options?.Any(o => o.checkpoint is not null) != true)) r.remarkForYes = true;
         if (string.IsNullOrWhiteSpace(zedId) || string.IsNullOrWhiteSpace(level)) return;
         var listed = await SiteEvidenceChecks.LoadAsync(db, zedId, level, "dbo", log, ct);
         if (listed.Count == 0) return;
@@ -432,7 +435,7 @@ public sealed partial class SAController(
             var codes = untied.Select((e, i) => (e.Id, Code: matched[i])).ToDictionary(x => x.Id, x => x.Code);
             r.listedEvidences = mine.Select(e => new ListedEvidenceInfo
             {
-                id = e.Id, name = e.Name, mandatory = e.Mandatory, checkpoint = string.IsNullOrWhiteSpace(e.Checkpoint) ? codes.GetValueOrDefault(e.Id) : e.Checkpoint,
+                id = e.Id, name = e.Name, mandatory = e.Mandatory, optional = rule && !e.Mandatory ? true : null, checkpoint = string.IsNullOrWhiteSpace(e.Checkpoint) ? codes.GetValueOrDefault(e.Id) : e.Checkpoint,
                 uploaded = e.Uploaded, verified = e.Verified, available = e.Available, photoIds = [.. e.PhotoIds],
             }).ToList();
         }
@@ -900,13 +903,26 @@ public sealed partial class SAController(
 
         // V4: a requirement with checkpoints is answered checkpoint by checkpoint, with the web's rules (CheckpointAnswers);
         // its conformance and remarks follow from the answers, not from the app's Yes / No.
-        var checkpoints = await CheckpointAnswers.LoadAsync(db, request.zedId ?? "", request.certificationType ?? "", null, "dbo", log, ct);
+        // 2026-12-30 (rule 59): with what a Yes needs, for a case paid since.
+        var checkpoints = await YesEvidenceRule.MarkSiteAsync(db, request.zedId ?? "", request.certificationType ?? "",
+            await CheckpointAnswers.LoadAsync(db, request.zedId ?? "", request.certificationType ?? "", null, "dbo", log, ct), log, ct);
+        var checkpointPhotos = new List<(int RequirementId, string OptionCode, List<string> PhotoIds)>();
         var decisions = new Dictionary<int, CheckpointAnswers.Decision>();
         var withoutPhotos = new List<int>();
+        bool? yesRule = checkpoints.Any(c => c.YesNeeds is not null) ? true : null;
         foreach (var r in requirements)
         {
             var mine = checkpoints.Where(c => c.RequirementId == r.id).ToList();
-            if (mine.Count == 0) continue;
+            if (mine.Count == 0)
+            {
+                // Rule 59 on a requirement without checkpoints: its own photo and remark.
+                if (CheckpointAnswers.Normalise(r.conformance) != CheckpointAnswers.Yes) continue;
+                yesRule ??= await YesEvidenceRule.AppliesAsync(db, request.zedId, request.certificationType, log, ct);
+                if (yesRule != true) continue;
+                var sent = (r.addedEvidences ?? []).Count(p => !string.IsNullOrWhiteSpace(p.photoId));
+                if (await YesEvidenceRule.RequirementProblemAsync(db, request.zedId!, request.certificationType!, r.id, r.conformance, r.comments, sent, ct) is { } yesProblem) return Fail($"{r.code}: {yesProblem}");
+                continue;
+            }
             if (r.checkpointAnswers is not { Count: > 0 } answers)
             {
                 log.LogWarning("SA app {SaId} sent requirement {Id} of {ZedId} without its checkpoint answers (old app)", request.saId, r.id, request.zedId);
@@ -915,8 +931,23 @@ public sealed partial class SAController(
             // 2026-12-15: an evidence the assessor photographed here counts for Yes (CheckpointAnswers.Check).
             var captured = (r.evidenceChecks ?? []).Where(x => x.photoIds is { Count: > 0 } && !string.Equals(x.available, "No", StringComparison.OrdinalIgnoreCase))
                 .Select(x => (long)x.id).ToHashSet();
+            var sentPhotos = (r.addedEvidences ?? []).Select(p => p.photoId?.Trim() ?? "").Where(p => p.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            List<string>? PhotosOf(CheckpointAnswerInfo a) => a.photoIds?.Select(p => p?.Trim() ?? "").Where(sentPhotos.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            // An app that does not say which photo is of which checkpoint; the answers stay on the phone. The photos of a listed
+            // evidence come with evidenceChecks only (the checkpoint then has no photoIds): Decide checks those.
+            bool Untold(CheckpointAnswerInfo a) => a.photoIds is null && CheckpointAnswers.Normalise(a.answer) == CheckpointAnswers.Yes
+                && mine.FirstOrDefault(c => c.Id == a.id) is { YesNeeds: not null } c && (r.evidenceChecks is null || c.Evidences.Count == 0);
+            if (answers.Any(Untold))
+            {
+                log.LogWarning("SA app {SaId} sent requirement {Id} of {ZedId} without the photos of its checkpoints (old app)", request.saId, r.id, request.zedId);
+                return Fail(CheckpointPhotosNeedUpdate);
+            }
+            // The photos sent replace the requirement's earlier ones, so those do not count; without any the server's stay (a reinstalled phone).
+            if (sentPhotos.Count > 0) mine = mine.Select(c => c.YesNeeds is { } n ? c with { YesNeeds = n with { Pictures = 0 } } : c).ToList();
+            checkpointPhotos.AddRange(mine.Where(c => c.YesNeeds is not null).Select(c => (r.id, c.OptionCode, answers.Where(a => a.id == c.Id).SelectMany(a => PhotosOf(a) ?? []).ToList()))
+                .Where(x => x.Item3.Count > 0));
             var (decision, problem) = CheckpointAnswers.Decide(mine,
-                new CheckpointAnswers.SaveRequest(answers.Select(a => new CheckpointAnswers.AnswerRequest(a.id, a.answer, a.actions, a.remarks)).ToList(), r.comments),
+                new CheckpointAnswers.SaveRequest(answers.Select(a => new CheckpointAnswers.AnswerRequest(a.id, a.answer, a.actions, a.remarks) { PhotoIds = PhotosOf(a) }).ToList(), r.comments),
                 CheckpointAnswers.Stage.Site, captured: captured);
             if (decision is null) return Fail($"{r.code}: {problem}");
             decisions[r.id] = decision;
@@ -930,6 +961,8 @@ public sealed partial class SAController(
         // V4: each evidence the Admin lists for a requirement is answered at the site (Yes with its photo, or No); a No keeps
         // the requirement from conforming (SiteEvidenceChecks).
         var listed = await SiteEvidenceChecks.LoadAsync(db, request.zedId ?? "", request.certificationType ?? "", "dbo", log, ct);
+        // Rule 63: an optional evidence holds nothing back in a case paid since.
+        var optionalFree = listed.Any(e => !e.Mandatory) && (yesRule ?? await YesEvidenceRule.AppliesAsync(db, request.zedId, request.certificationType, log, ct));
         var checked_ = new List<(IReadOnlyList<SiteEvidenceChecks.Listed> Listed, List<SiteEvidenceChecks.Check> Checks)>();
         foreach (var r in requirements)
         {
@@ -944,7 +977,7 @@ public sealed partial class SAController(
             var decided = decisions.GetValueOrDefault(r.id);
             var yes = decided is null ? [] : decided.Answers.Where(a => a.Answer.Value == CheckpointAnswers.Yes).Select(a => a.Checkpoint.OptionCode).ToList();
             var photoIds = (r.addedEvidences ?? []).Select(p => p.photoId?.Trim() ?? "").Where(p => p.Length > 0).ToList();
-            if (SiteEvidenceChecks.Problem(mine, checks, photoIds, yes, decided?.Conformance ?? r.conformance) is { } evidenceProblem)
+            if (SiteEvidenceChecks.Problem(mine, checks, photoIds, yes, decided?.Conformance ?? r.conformance, optionalFree) is { } evidenceProblem)
                 return Fail($"{r.code}: {evidenceProblem}");
             checked_.Add((mine, checks));
         }
@@ -984,6 +1017,9 @@ public sealed partial class SAController(
                 {
                     ZedId = Ansi(request.zedId), Level = Ansi(request.certificationType), Ids = System.Text.Json.JsonSerializer.Serialize(withoutPhotos),
                 }, ct);
+            // 2026-12-30 (rule 59): each photo with its checkpoint, for the website's card.
+            foreach (var (requirementId, optionCode, ids) in checkpointPhotos)
+                await SitePictures.TieAsync(db, request.zedId!, request.certificationType!, requirementId, optionCode, ids, ct);
             foreach (var decision in decisions.Values)
                 await CheckpointAnswers.SaveAsync(db, request.zedId!, request.certificationType!, CheckpointAnswers.Stage.Site, decision, request.saId ?? "", ct);
             foreach (var (mine, checks) in checked_)
@@ -1038,6 +1074,10 @@ public sealed partial class SAController(
 
     /// <summary>The NIC 2-digit sector's name (dbo.Sectors, the sector master).</summary>
     public const string SectorNameSql = "SELECT TOP (1) SectorName FROM dbo.Sectors WHERE LTRIM(RTRIM(SectorCode)) = @Code;";
+
+    /// <summary>2026-12-30 (rule 59): SA/SubmitParameter: a Yes sent without saying which photo is its evidence (an older app).</summary>
+    public const string CheckpointPhotosNeedUpdate =
+        "Please update the ZED SA app: every Yes now needs its own photo and remark. Your answers and photos stay on this phone.";
 
     /// <summary>SA/SubmitParameter: a requirement with listed evidences sent without their checks (an older app).</summary>
     public const string EvidenceNeedUpdate = "Please update the ZED SA app to answer the evidences listed for this requirement.";

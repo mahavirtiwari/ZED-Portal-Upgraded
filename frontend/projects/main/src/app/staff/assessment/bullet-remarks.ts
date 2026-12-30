@@ -9,6 +9,27 @@ export function remarkPoints(text: string | null | undefined): string[] {
   return (text ?? '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim().replace(/^[•\-*]\s*/, '').trim()).filter(Boolean);
 }
 
+/** The points as the text box shows them, each with its "•". */
+export function pointsText(text: string | null | undefined): string {
+  return remarkPoints(text).map((p) => BULLET + p).join('\n');
+}
+
+/** What was typed, every line with its "•" ('' stays empty). */
+export function bulletText(text: string): string {
+  return text.split('\n').map((l) => (l.startsWith(BULLET) || l === '•' ? l : BULLET + l.replace(/^[•\-*]\s*/, ''))).join('\n');
+}
+
+/** Enter in the text box: the next point; the box's new text. */
+export function nextPoint(e: Event): string {
+  e.preventDefault();
+  const el = e.target as HTMLTextAreaElement;
+  const at = el.selectionStart ?? el.value.length;
+  const text = el.value.slice(0, at) + '\n' + BULLET + el.value.slice(el.selectionEnd ?? at);
+  el.value = text;
+  el.selectionStart = el.selectionEnd = at + 1 + BULLET.length;
+  return text;
+}
+
 /**
  * 2026-12-02 (the user: "Make assessor comment in web as mandatory and in bullets"): the assessor's remarks on a requirement as
  * a list of points. Editing is a textarea whose lines carry a "•" (Enter starts the next point); empty lines are dropped and at
@@ -78,17 +99,11 @@ export class BulletRemarks {
 
   /** Every line keeps its "•" while typing. */
   protected onInput(text: string): void {
-    this.draft.set(text.split('\n').map((l) => (l.startsWith(BULLET) || l === '•' ? l : BULLET + l.replace(/^[•\-*]\s*/, ''))).join('\n'));
+    this.draft.set(bulletText(text));
   }
 
   protected newPoint(e: Event): void {
-    e.preventDefault();
-    const el = e.target as HTMLTextAreaElement;
-    const at = el.selectionStart ?? el.value.length;
-    const text = el.value.slice(0, at) + '\n' + BULLET + el.value.slice(el.selectionEnd ?? at);
-    this.draft.set(text);
-    el.value = text;
-    el.selectionStart = el.selectionEnd = at + 1 + BULLET.length;
+    this.draft.set(nextPoint(e));
   }
 
   protected saveIt(): void {

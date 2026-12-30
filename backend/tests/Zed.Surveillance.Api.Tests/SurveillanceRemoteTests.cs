@@ -258,7 +258,7 @@ public sealed class SurveillanceRemoteTests : IDisposable
         _host.Sql.Queries[CheckpointAnswers.EvidenceSql("dbo")] = _ =>
             [new { RequirementRowId = 51L, Id = 81L, OptionCode = "1", EvidenceName = "Policy", Mandatory = true, Uploaded = false }];
         _host.Sql.Queries[SiteAppAnswers.CheckpointsSql] = _ => [new { Id = 701L, Answer = "Yes" }];
-        var captured = new List<object> { 81L };
+        var captured = new List<object> { new { Id = 81L } };
         _host.Sql.Queries[SiteEvidenceChecks.CapturedSql] = _ => captured;
         var lead = await Assessor();
         Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/51/checkpoints/701", new { answer = "No", actions = new[] { "Display it" } })).StatusCode);

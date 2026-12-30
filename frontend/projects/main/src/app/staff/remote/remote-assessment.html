@@ -413,12 +413,16 @@
 
         <!-- ===================================================== site tour -->
         @if (tab() === 'siteTour') {
-          @if (canAddEvidence() && !meetingMode() && d.siteTourPhotos.length < 20) {
+          @if (fromTour()) {
+            <!-- 2026-12-30 (rule 59): the unit takes the tour by section in the ZED MSME app; the assessor may add pictures too. -->
+            @if (tourShort(); as short) { <div class="alert alert-warning" role="status" data-tour-short>{{ 'Still needed for the final submit: {sections}' | t: 'staff.remote.tour.short' : { sections: short } }}</div> }
+            @if (mayAssess()) { <button type="button" class="btn btn-primary mb-3" data-add-tour (click)="tourAdded.set(null); modalError.set(''); addingTour.set(true)">{{ 'Upload a new picture' | t: 'staff.tourPicker.uploadButton' }}</button> }
+          } @else if (canAddEvidence() && !meetingMode() && d.siteTourPhotos.length < 20) {
             <label class="btn btn-primary capture mb-3">{{ 'Upload Photo' | t: 'staff.remote.photo.uploadButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Site tour photo' | t: 'staff.remote.tour.uploadAria'" (change)="pickPhoto('SiteTour', null, 'Site Tour', false, $any($event.target))" /></label>
           }
           @if (d.siteTourSections?.length) {
             <!-- 2026-11-30 (the owner, option A): one card per Admin site tour section, in the Admin's order. -->
-            <zed-site-tour-cards [groups]="d.siteTourSections!" [photos]="d.siteTourPhotos" (open)="preview.set($event)" />
+            <zed-site-tour-cards [byUnit]="!onsiteMode()" [groups]="d.siteTourSections!" [photos]="d.siteTourPhotos" (open)="preview.set($event)" />
           } @else {
           <div class="photo-grid tour">
             @for (pp of d.siteTourPhotos; track pp.id) {
@@ -541,11 +545,11 @@
                           @for (c of cps; track c.id) {
                             @let docs = cpDocs(c, cps, files);
                             <zed-cp-card [cp]="c" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + ($index + 1)" [text]="c.text" [subs]="subNames(r, c)"
-                              [site]="!pn.exempted(s)" [desktop]="pn.exempted(s)" [siteTitle]="siteStageTitle()" [siteSub]="siteStageSub()" [desktopEvidence]="docs" [siteEvidence]="siteEvidenceOf(docs, pics)"
-                              [siteEditable]="assesses(r)" [busy]="busy()" [app]="c.siteApp ?? null"
+                              [site]="!pn.exempted(s)" [desktop]="pn.exempted(s)" [siteTitle]="siteStageTitle()" [siteSub]="siteStageSub()" [desktopEvidence]="docs" [siteEvidence]="fromTour() ? docs : siteEvidenceOf(docs, pics)"
+                              [siteSlots]="slotsOf(c)" (choose)="choosePictures(r, c, no(s) + '.' + t(r, 'RequirementCode') + '.' + ($index + 1), $event)" [siteEditable]="assesses(r)" [busy]="busy()" [app]="c.siteApp ?? null"
                               (saveSite)="answerCheckpoint(r, c, $event)" (open)="preview.set($event)" (doc)="docOpened($event)" />
                           }
-                        @if (!pn.exempted(s) && (!cps.length || canAddPhoto(r))) {
+                        @if (!pn.exempted(s) && (!cps.length || (!fromTour() && canAddPhoto(r)))) {
                           <div class="zp-block zp-site-photos">
                             <div class="zp-block-head">{{ onsiteMode() ? ('Photos (onsite assessment)' | t: 'staff.remote.params.photos.onsiteHeading') : ('Photos (remote assessment)' | t: 'staff.remote.params.photos.remoteHeading') }}</div>
                             <div class="zp-block-body">
@@ -598,7 +602,7 @@
                                   @if (a.desktop) { <div class="zp-cp-docs"><span class="cp-chip" [attr.data-v]="a.desktop" [title]="'Desktop assessment' | t: 'staff.remote.checkpoint.desktop.tooltip'">{{ 'DA: {value}' | t: 'staff.remote.checkpoint.desktop.label' : { value: a.desktop } }}</span></div> }
                                 </div>
                                 @if (cp) {
-                                  <zed-cp-answer [value]="cp.site?.value ?? null" [actions]="cp.actions" [stored]="cp.site?.actions ?? []" [remarks]="cp.site?.remarks ?? null"
+                                  <zed-cp-answer [value]="cp.site?.value ?? null" [actions]="cp.actions" [stored]="cp.site?.actions ?? []" [remarks]="cp.site?.remarks ?? null" [needs]="cp.yesNeeds" [evidences]="cp.evidences"
                                     [editable]="assesses(r)" [busy]="busy()" [app]="cp.siteApp ?? null" (save)="answerCheckpoint(r, cp, $event)" />
                                 } @else if (a.site) {
                                   <span class="cp-chip" [attr.data-v]="a.site">{{ 'SA: {value}' | t: 'staff.remote.checkpoint.site.label' : { value: a.site } }}</span>
@@ -1090,6 +1094,14 @@
     </div>
   </div>
   <div class="modal-backdrop show"></div>
+}
+
+@if (picking() || addingTour()) {
+  @let pk = picking();
+  <zed-tour-picker [heading]="pk ? ('Pictures for: {evidence}' | t: 'staff.tourPicker.title' : { evidence: pk.name }) : ('Site tour pictures' | t: 'staff.tourPicker.addTitle')"
+    [sub]="pk ? ('Checkpoint {no} · pictures taken by the unit' | t: 'staff.tourPicker.sub' : { no: pk.no }) : ''" [choosing]="!!pk" [max]="pk?.max ?? 1" [selected]="picked()" [added]="tourAdded()"
+    [groups]="data()?.siteTourSections ?? []" [photos]="data()?.siteTourPhotos ?? []" [unit]="unitPoint()" [busy]="busy()" [error]="modalError()"
+    (use)="usePictures($event)" (upload)="addTourPicture($event)" (closed)="closeTour()" />
 }
 
 @if (finalSubmit(); as f) {

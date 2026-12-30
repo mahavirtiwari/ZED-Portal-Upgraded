@@ -1,12 +1,12 @@
 import { CoPartLine, ownParameter } from './co-part';
 import { RemoteStartCard } from './remote-start';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { DatesPipe, dateText } from '../date-text';
 import { AttendanceBoard, faceMismatchCount } from '../attendance-board';
 import { SamePanUnits } from '../msme-profile/same-pan';
 import { SiteTourCards } from '../site-tour-cards';
-import { EVIDENCE_NAME_MAX, PhotoMeta, PhotoName } from '../photo-caption';
+import { EVIDENCE_NAME_MAX, PhotoMeta, PhotoName, photoTime } from '../photo-caption';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
@@ -19,6 +19,7 @@ import { FormChecksPanel } from '../assessment/form-checks';
 import { AppFormValuesPanel } from '../assessment/app-form-values';
 import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveRequest, CheckpointValue, checkpointsOf } from '../assessment/checkpoint-dialog';
 import { SaNcProduct, SaNcRound, SiteReviewApi } from '../site-review/site-review.api';
+import { TourPicker, TourUpload, otherTitle, tourPictureName } from './tour-picker';
 import { ProductBlock, ProductSide } from '../case-overview/product-blocks';
 import { ProductDetailsDialog } from '../case-overview/product-details-dialog';
 import { BasicFilter, BasicStatus, basicRows, filtered, isMulti, items, shown } from './basic-info-rows';
@@ -37,7 +38,7 @@ import { FREE_TEXT_STYLES } from '../free-text.styles';
 import { NC_LOG_STYLES } from '../nc-log.styles';
 import { QoSection, QoTarget, requirementTargets } from '../quality/quality.api';
 import { TextPipe, t } from '../../content/page-text';
-import { CpBadge, CpCard, CpEvidence, CpFile, CpStatus, CpStep, CpTone, checkpointFiles, photoEvidence } from '../assessment/cp-card';
+import { CpBadge, CpCard, CpEvidence, CpFile, CpSlot, CpStatus, CpStep, CpTone, checkpointFiles, photoEvidence } from '../assessment/cp-card';
 import * as NcCard from '../assessment/nc-card';
 import { AssessorFinal, AssessorNote, PunchCard } from '../assessment/assessor-page';
 import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/submit-gate';
@@ -136,7 +137,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [CoPartLine, RemoteStartCard, ProductDetailsDialog, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard, AssessorNote, AssessorFinal, PunchCard, DatesPipe, DashIcon],
+  imports: [TourPicker, CoPartLine, RemoteStartCard, ProductDetailsDialog, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard, AssessorNote, AssessorFinal, PunchCard, DatesPipe, DashIcon],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, FREE_TEXT_STYLES, NC_LOG_STYLES],
   styleUrl: './remote-assessment.css',
@@ -524,6 +525,13 @@ export class RemoteAssessmentPage {
   });
 
   // ------------------------------------------------------------------ data
+
+  /** 2026-12-30 (rule 59): while the site tour is open, the pictures the unit sends show by themselves. */
+  private readonly tourWatch = effect((onCleanup) => {
+    if (!this.fromTour() || !this.mayAssess() || !(this.picking() || this.addingTour() || this.tab() === 'siteTour')) return;
+    const timer = setInterval(() => { if (!untracked(this.busy) && !untracked(this.loading)) void this.load(); }, 15000);
+    onCleanup(() => clearInterval(timer));
+  });
 
   private async load(): Promise<void> {
     this.loading.set(true);
@@ -933,6 +941,67 @@ export class RemoteAssessmentPage {
   protected siteEvidenceOf(docs: CpEvidence[], photos: CpEvidence[]): CpEvidence[] {
     return [...docs, ...photos];
   }
+
+  // ------------------------------------------------------------------ 2026-12-30 (rule 59): pictures from the unit's site tour
+
+  /** The assessor gives the evidences their pictures here (a remote assessment's first round, paid since the rule). */
+  protected readonly fromTour = computed(() => this.data()?.evidenceRule?.fromTour ?? false);
+  protected readonly picking = signal<{ requirementId: number; optionId: number; evidenceId: number | null; name: string; no: string; max: number } | null>(null);
+  /** The Site Tour tab's "Upload a new picture". */
+  protected readonly addingTour = signal(false);
+  protected readonly tourAdded = signal<number | null>(null);
+  private readonly picker = viewChild(TourPicker);
+
+  protected slotsOf(c: Checkpoint): CpSlot[] {
+    const rule = this.data()?.evidenceRule;
+    if (!rule?.fromTour) return [];
+    const mine = rule.pictures.filter((p) => p.requirementId === c.requirementId && p.optionCode === c.optionCode);
+    const given = new Set(c.evidences.flatMap((e) => e.photoIds ?? []));
+    const shown = (ids: (id: string) => boolean) => mine.filter((p) => ids(p.id)).map((p) => {
+      const g = (this.data()?.siteTourSections ?? []).find((x) => x.photoIds.includes(Number(p.id.slice(1))));
+      return { id: p.id, url: p.url, name: tourPictureName(p.name, g?.title ?? null), detail: [g ? `${g.number}. ${g.title}` : otherTitle(), photoTime(p.takenOn)].filter(Boolean).join(', ') };
+    });
+    return [
+      ...c.evidences.map((e) => ({ evidenceId: e.id, name: e.name, mandatory: e.mandatory, max: rule.maxPerEvidence, pictures: shown((id) => (e.photoIds ?? []).includes(id)) })),
+      { evidenceId: null, name: t('staff.remote.pictures.additional', 'Additional pictures'), mandatory: false, max: rule.maxExtra, pictures: shown((id) => !given.has(id)) },
+    ];
+  }
+
+  protected choosePictures(r: Row, c: Checkpoint, no: string, s: CpSlot): void {
+    this.modalError.set('');
+    this.tourAdded.set(null);
+    this.picking.set({ requirementId: this.id(r), optionId: c.id, evidenceId: s.evidenceId, name: s.name, no, max: s.max });
+    void this.load();   // the unit may have sent pictures since the page was opened
+  }
+
+  /** The tour pictures the evidence has now. */
+  protected readonly picked = computed(() => {
+    const p = this.picking();
+    const c = p && this.data()?.checkpoints?.find((x) => x.id === p.optionId);
+    return c ? (this.slotsOf(c).find((s) => s.evidenceId === p.evidenceId)?.pictures ?? []).map((x) => Number(x.id.slice(1))) : [];
+  });
+
+  protected async usePictures(ids: number[]): Promise<void> {
+    const p = this.picking();
+    if (p) await this.run(this.api.checkpointPictures(this.zedId, this.certification, p.requirementId, p.optionId, p.evidenceId, ids), () => this.picking.set(null));
+  }
+
+  protected async addTourPicture(u: TourUpload): Promise<void> {
+    await this.run(this.api.addTourPicture(this.zedId, this.certification, u).pipe(tap((x) => this.tourAdded.set(x.id))), () => this.picker()?.saved());
+  }
+
+  protected closeTour(): void {
+    this.picking.set(null);
+    this.addingTour.set(false);
+  }
+
+  /** "Utilities" (1 of 2): the sections whose minimum pictures the final submit still waits for. */
+  protected tourShort(): string {
+    if (!this.fromTour()) return '';
+    return (this.data()?.siteTourSections ?? []).filter((g) => g.photoIds.length < g.min)
+      .map((g) => t('staff.remote.tour.shortOne', '"{section}" ({done} of {min})', { section: g.title, done: g.photoIds.length, min: g.min })).join(', ');
+  }
+
   protected subNames(r: Row, c: Checkpoint): string[] {
     const o = this.optionsOf(r).find((x) => text(x, 'OptionCode').trim() === c.optionCode);
     return o ? this.subOptionsOf(o).map((x) => text(x, 'SubOptionName')).filter(Boolean) : [];

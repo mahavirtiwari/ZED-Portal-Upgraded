@@ -76,33 +76,40 @@ public static class SiteEvidenceChecks
 
     /// <summary>The unit's evidences the site assessor photographed in the ZED SA app (their MsmeEvidences.Id).</summary>
     public const string CapturedSql =
-        "SELECT CAST(Id AS bigint) FROM dbo.MsmeEvidences WHERE ZedId = @ZedId AND SectionType = @Certification " +
+        "SELECT CAST(Id AS bigint) AS Id, SaPhotoIds FROM dbo.MsmeEvidences WHERE ZedId = @ZedId AND SectionType = @Certification " +
         "AND SaAvailable = 'Yes' AND NULLIF(LTRIM(RTRIM(SaPhotoIds)), '') IS NOT NULL;";
 
     /// <summary>
     /// 2026-12-30 (rule 58): the checkpoints with the evidences photographed in the ZED SA app marked
     /// (<see cref="CheckpointAnswers.Evidence.Captured"/>). The web's site saves and page use it, so a Yes the app accepted is not
-    /// refused there because the unit did not upload the document. A remote assessment has no app photographs: nothing is marked.
+    /// refused there because the unit did not upload the document. Rule 59: a remote assessment's evidences have the pictures the
+    /// assessor chose from the site tour (<see cref="SitePictures"/>).
     /// </summary>
     public static async Task<IReadOnlyList<CheckpointAnswers.Checkpoint>> MarkCapturedAsync(ISqlExecutor db, string zedId, string level,
         IReadOnlyList<CheckpointAnswers.Checkpoint> checkpoints, ILogger log, CancellationToken ct)
     {
-        if (!checkpoints.Any(c => c.Evidences.Any(e => e.Mandatory))) return checkpoints;
+        if (!checkpoints.Any(c => c.Evidences.Any(e => e.Mandatory || c.YesNeeds is not null))) return checkpoints;
         try
         {
-            var captured = (await db.QuerySqlAsync<long>(CapturedSql, new
+            var captured = (await db.QuerySqlAsync<CapturedRow>(CapturedSql, new
             {
                 ZedId = new Dapper.DbString { Value = zedId, IsAnsi = true, Length = 50 },
                 Certification = new Dapper.DbString { Value = level, IsAnsi = true, Length = 50 },
-            }, ct)).ToHashSet();
+            }, ct)).ToDictionary(r => r.Id, r => (IReadOnlyList<string>)Ids(r.SaPhotoIds));
             if (captured.Count == 0) return checkpoints;
-            return checkpoints.Select(c => c with { Evidences = c.Evidences.Select(e => captured.Contains(e.Id) ? e with { Captured = true } : e).ToList() }).ToList();
+            return checkpoints.Select(c => c with { Evidences = c.Evidences.Select(e => captured.TryGetValue(e.Id, out var ids) ? e with { Captured = true, PhotoIds = ids } : e).ToList() }).ToList();
         }
         catch (DbException ex)
         {
             log.LogWarning(ex, "Photographed evidences of {ZedId} {Level} not read (is migration 0043 applied?)", zedId, level);
             return checkpoints;
         }
+    }
+
+    public sealed class CapturedRow
+    {
+        public long Id { get; init; }
+        public string? SaPhotoIds { get; init; }
     }
 
     private static List<string> Ids(string? stored) => (stored ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
@@ -113,16 +120,18 @@ public static class SiteEvidenceChecks
     /// <summary>
     /// The first problem of a requirement's checks, or null. <paramref name="photoIds"/>: the photos sent with the
     /// requirement; <paramref name="yesCheckpoints"/>: the option codes of its checkpoints answered Yes;
-    /// <paramref name="conformance"/>: its conformance (from the checkpoints, or the app's Yes / No).
+    /// <paramref name="conformance"/>: its conformance (from the checkpoints, or the app's Yes / No); <paramref name="optionalFree"/>:
+    /// a case paid since rule 63 (2026-12-30): an optional evidence need not be answered and never holds a Yes back.
     /// </summary>
     public static string? Problem(IReadOnlyList<Listed> listed, IReadOnlyList<Check>? checks, IReadOnlyCollection<string> photoIds,
-        IReadOnlyCollection<string> yesCheckpoints, string? conformance)
+        IReadOnlyCollection<string> yesCheckpoints, string? conformance, bool optionalFree = false)
     {
         var given = checks ?? [];
         if (given.Any(c => listed.All(e => e.Id != c.Id)) || given.GroupBy(c => c.Id).Any(g => g.Count() > 1)) return "Invalid request.";
         foreach (var e in listed)
         {
             var c = given.FirstOrDefault(x => x.Id == e.Id);
+            if (optionalFree && !e.Mandatory && Answer(c?.Available) != CheckpointAnswers.Yes) continue;
             if (Answer(c?.Available) is not { } available) return $"Please answer whether \"{e.Name}\" is available at the site.";
             if (available == CheckpointAnswers.Yes)
             {
@@ -147,14 +156,14 @@ public static class SiteEvidenceChecks
     {
         foreach (var e in listed)
         {
-            var c = checks.First(x => x.Id == e.Id);
-            var available = Answer(c.Available)!;
+            var c = checks.FirstOrDefault(x => x.Id == e.Id);
+            var available = Answer(c?.Available) ?? CheckpointAnswers.No;   // an optional one left out (rule 63)
             await db.ExecuteSqlAsync(UpdateSql, new
             {
                 Available = new Dapper.DbString { Value = available, IsAnsi = true, Length = 10 },
                 PhotoIds = new Dapper.DbString
                 {
-                    Value = available == CheckpointAnswers.Yes ? string.Join(',', c.PhotoIds!.Select(p => p.Trim()).Where(p => p.Length > 0).Distinct()) : null,
+                    Value = available == CheckpointAnswers.Yes ? string.Join(',', c!.PhotoIds!.Select(p => p.Trim()).Where(p => p.Length > 0).Distinct()) : null,
                     IsAnsi = true, Length = 200,
                 },
                 AnsweredBy = new Dapper.DbString { Value = userId.Length <= 50 ? userId : userId[..50], IsAnsi = true, Length = 50 },

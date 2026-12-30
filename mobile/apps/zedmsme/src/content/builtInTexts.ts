@@ -131,6 +131,52 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.remote.submit": "Submit",
   // Remote assessment: submitted message (Main)
   "app.msme.remote.submitted": "Remote assessment details submitted.",
+  // Site tour: button on the Remote Assessment screen (Main)
+  "app.msme.siteTour.open": "Site Tour",
+  // Site tour: option of a remote surveillance (Main)
+  "app.msme.siteTour.surveillanceOption": "Surveillance: Site Tour",
+  // Site tour: option of a remote surveillance, second line (Main)
+  "app.msme.siteTour.surveillanceOptionHint": "Take the pictures your assessor asks for.",
+  // Site tour: title (Main)
+  "app.msme.siteTour.title": "Site Tour",
+  // Site tour: line under the title (Main)
+  "app.msme.siteTour.sub": "Remote assessment · {{Level}}",
+  // Site tour: line under the title (surveillance) (Main)
+  "app.msme.siteTour.subSurveillance": "Remote surveillance · {{Level}}",
+  // Site tour: what to do (Main)
+  "app.msme.siteTour.note": "Take the pictures your assessor asks for in the meeting. Put each picture in its section.",
+  // Site tour: pictures cannot be sent now (Main)
+  "app.msme.siteTour.closed": "Pictures cannot be sent now: the assessor has not started the assessment, or it is already submitted.",
+  // Site tour: section chip, pictures still needed (Main)
+  "app.msme.siteTour.needed": "{{Count}} of {{Min}} needed",
+  // Site tour: section chip, pictures added (Main)
+  "app.msme.siteTour.added": "{{Count}} added",
+  // Site tour: pictures of a section already sent (Main)
+  "app.msme.siteTour.sentTile": "{{Count}} sent",
+  // Site tour: section for all other pictures (Main)
+  "app.msme.siteTour.other": "Other pictures",
+  // Site tour: section for all other pictures, second line (Main)
+  "app.msme.siteTour.otherHint": "Any other picture the assessor asks for",
+  // Site tour: take a picture (Main)
+  "app.msme.siteTour.add": "Take a picture",
+  // Site tour: menu of a picture, title (Main)
+  "app.msme.siteTour.picture": "Picture",
+  // Site tour: menu of a picture, view (Main)
+  "app.msme.siteTour.view": "View",
+  // Site tour: menu of a picture, remove (Main)
+  "app.msme.siteTour.remove": "Remove",
+  // Site tour: menu of a picture, cancel (Main)
+  "app.msme.siteTour.cancel": "Cancel",
+  // Site tour: send button (Main)
+  "app.msme.siteTour.send": "Send pictures to the assessor",
+  // Site tour: pictures sent (Main)
+  "app.msme.siteTour.sent": "Pictures sent to the assessor: {{Count}}.",
+  // Site tour: only some pictures sent (Main)
+  "app.msme.siteTour.sentSome": "Pictures sent: {{Count}}. The others are still on this phone; please send them again.",
+  // Site tour: nothing to send (Main)
+  "app.msme.siteTour.nothing": "There are no new pictures to send.",
+  // Site tour: sending needs the internet (Main)
+  "app.msme.siteTour.offline": "Please connect to the Internet to send the pictures. They are kept on this phone.",
   // Basic Information: utilization unit note (MainAndSurveillance)
   "app.msme.basicInfo.utilizationNote": "The utilization is in the same unit as the manufacturing capacity.",
   // Basic Information: updated message (MainAndSurveillance)

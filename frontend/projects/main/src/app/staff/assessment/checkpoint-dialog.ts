@@ -16,6 +16,31 @@ export interface CheckpointEvidence {
   verified: string | null;
   /** 2026-12-30 (rule 58): photographed by the site assessor in the ZED SA app; it counts for Yes at the site (the site assessment API only). */
   captured?: boolean;
+  /** 2026-12-30 (rule 59): the ids of its pictures (a remote assessment's: "T" and the site tour picture's id). */
+  photoIds?: string[] | null;
+}
+
+/** 2026-12-30 (rule 59, the user): what a Yes needs at the final stage of a case paid since the rule came in (YesEvidenceRule.Needs). */
+export interface YesNeeds {
+  /** At least one remark. */
+  remark: boolean;
+  /** A picture of every mandatory evidence; at least one picture when no evidence is listed (rule 63: optional ones are never needed). */
+  picture: boolean;
+  /** An NC round: the unit's reply is the evidence. */
+  ncRound: boolean;
+  /** The pictures the checkpoint has. */
+  pictures: number;
+}
+
+/** What is still missing of the evidence for a Yes: the evidences without a picture, "any" (one picture), "reply" (the unit's), or nothing. */
+export function yesMissing(c: Pick<Checkpoint, 'evidences' | 'yesNeeds'>): { names: string[]; kind: 'names' | 'any' | 'reply' } | null {
+  const needs = c.yesNeeds;
+  if (!needs?.picture) return null;
+  if (needs.ncRound) return needs.pictures ? null : { names: [], kind: 'reply' };
+  const names = c.evidences.filter((e) => e.mandatory && !e.captured).map((e) => e.name);
+  if (names.length) return { names, kind: 'names' };
+  // Rule 63: optional evidences never hold a Yes back; one picture where no evidence is listed at all.
+  return needs.pictures || c.evidences.length ? null : { names: [], kind: 'any' };
 }
 
 export interface CheckpointAnswer {
@@ -45,6 +70,8 @@ export interface Checkpoint {
   review2Done?: string[] | null;
   /** 2026-12-04 (migration 0133): the site assessor's own answer in the ZED SA app, on an onsite review (else null). */
   siteApp?: CheckpointValue | null;
+  /** 2026-12-30 (rule 59): left out on a case paid before the rule and where another step follows. */
+  yesNeeds?: YesNeeds | null;
   /** 2026-12-04 (migration 0135): the consultant's answer in the ZED Consultant app at this handholding stage (else null). */
   consultantApp?: CheckpointValue | null;
 }

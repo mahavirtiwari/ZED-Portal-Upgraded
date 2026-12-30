@@ -409,6 +409,53 @@ public sealed class DesktopAssessmentTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
     }
 
+    /// <summary>
+    /// 2026-12-30 (rule 59): a case whose only step is the desktop assessment: a Yes needs a remark, never a picture; a document not
+    /// asked in the ZED MSME app does not hold it. The desktop part of a case with a visit, and an earlier case, stay as they were.
+    /// </summary>
+    [Theory]
+    [InlineData("Desktop", 1, true)]
+    [InlineData("Desktop", 0, false)]          // paid before the rule
+    [InlineData("DesktopOnsite", 1, false)]    // the final assessment is the visit
+    [InlineData("DesktopRemote", 1, false)]
+    public async Task A_yes_of_a_desktop_only_case_needs_a_remark(string flow, int applies, bool needsRemark)
+    {
+        Checkpoints();
+        _sourceRows = [];
+        _record = FlowRecord(3, flow);
+        _host.Sql.Queries[YesEvidenceRule.AppliesSql] = _ => [applies];
+        _host.Sql.Queries[CheckpointAnswers.EvidenceSql("dbo")] = _ => [];
+        var client = await As("ASSESSOR1");
+        const string first = Base + "/requirements/11/checkpoints/501";
+        var bare = await client.PostAsJsonAsync(first, new { answer = "Yes" });
+        Assert.Equal(needsRemark ? HttpStatusCode.BadRequest : HttpStatusCode.OK, bare.StatusCode);
+        if (needsRemark) Assert.Equal("Checkpoint 1: Yes needs at least one remark.", await bare.ProblemTitle());
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(first, new { answer = "Yes", remarks = "\u2022 Policy checked" })).StatusCode);
+        // Partial and No keep their own rule: the actions needed.
+        Assert.Contains("please tick the actions needed", await (await client.PostAsJsonAsync(first, new { answer = "No" })).ProblemTitle());
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(first, new { answer = "No", actions = new[] { "Display it" } })).StatusCode);
+        var page = (await client.GetFromJsonAsync<JsonElement>(Base)).GetProperty("checkpoints")[0];
+        Assert.Equal(needsRemark, page.TryGetProperty("yesNeeds", out var needs) && needs.ValueKind == JsonValueKind.Object);
+    }
+
+    /// <summary>2026-12-30 (rule 59): the desktop-only final submit names a Yes left without its remark.</summary>
+    [Theory]
+    [InlineData("Desktop", 1, false)]
+    [InlineData("Desktop", 0, true)]
+    [InlineData("DesktopOnsite", 1, true)]
+    public async Task The_final_submit_of_a_desktop_only_case_waits_for_the_remark_of_each_yes(string flow, int applies, bool allowed)
+    {
+        _sourceRows = [];
+        _record = FlowRecord(3, flow);
+        _host.Sql.Queries[YesEvidenceRule.AppliesSql] = _ => [applies];
+        _host.Sql.Queries[global::Zed.Portal.Features.Remote.RemoteAssessmentController.RoundRowsSql] = _ => [new { Id = 11L, Code = "1.2" }];
+        _host.Sql.Queries[CheckpointAnswers.CheckpointSql("dbo")] = _ =>
+            [new { RequirementRowId = 11L, Id = 501L, OptionCode = "1", OptionName = "Has a quality policy", DaAnswer = "Yes", DaRemarks = (string?)null }];
+        var check = await (await (await As("ASSESSOR1")).PostAsync(Base + "/final-submit/check", null)).Content.ReadFromJsonAsync<JsonElement>();
+        const string open = "These checkpoints are Yes without their evidence or remark: 1.2.1. Please complete them before the final submit.";
+        Assert.Equal(!allowed, check.GetProperty("message").GetString() == open);
+    }
+
     [Fact]
     public async Task Assessor_answers_the_checkpoints_and_the_conformance_follows()
     {

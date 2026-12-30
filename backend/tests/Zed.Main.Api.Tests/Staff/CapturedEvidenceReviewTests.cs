@@ -49,7 +49,7 @@ public sealed class CapturedEvidenceReviewTests : IDisposable
             new { RequirementRowId = 51L, Id = 51L, OptionCode = "1", EvidenceName = "Policy", Mandatory = true, Uploaded = false, IsVerified = (string?)null },
             new { RequirementRowId = 51L, Id = 52L, OptionCode = "2", EvidenceName = "Register", Mandatory = true, Uploaded = true, IsVerified = "No" },
         ];
-        _host.Sql.Queries[SiteEvidenceChecks.CapturedSql] = _ => _captured.Select(i => (object)i);
+        _host.Sql.Queries[SiteEvidenceChecks.CapturedSql] = _ => _captured.Select(i => (object)new { Id = i });
         _host.Sql.Queries[SiteAppAnswers.CheckpointsSql] = _ => _app.Select(a => (object)new { Id = a.Key, Answer = a.Value });
         _host.Sql.Queries[RemoteAssessmentController.CoPartSql] = _ => [new { SectionCode = "1", RequirementId = 51L, IsOpen = 0 }];
         _host.Sql.Queries[RemoteAssessmentController.RequirementOwnerSql] = _ => _owner is null ? [] : [_owner];

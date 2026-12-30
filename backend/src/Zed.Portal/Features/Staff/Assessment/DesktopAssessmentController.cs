@@ -308,7 +308,7 @@ public sealed partial class DesktopAssessmentController(
 
         // 2026-11-21 (Assessment Agency UI audit, item 1): the checkpoint texts of the record's level as well.
         // The checkpoints of every round: their requirement rows are the record's (da[4]) and its NC rounds' ones.
-        var checkpoints = texts.AttachTo(await CheckpointAnswers.LoadAsync(db, zedId, level, null, "dbo", log, ct),
+        var checkpoints = texts.AttachTo(await YesEvidenceRule.MarkDesktopAsync(db, zedId, level, await CheckpointAnswers.LoadAsync(db, zedId, level, null, "dbo", log, ct), desktopOnly, log, ct),
             da[4].Concat(rounds.SelectMany(r => r.Requirements.Select(x => (IDictionary<string, object?>)x))));
         var allotment = await AgencyAllotmentAsync(zedId, level, record, user, ct);
         // 2026-12-09 (migration 0156): an exempted parameter's proof (verification URL, screenshots).
@@ -446,6 +446,9 @@ public sealed partial class DesktopAssessmentController(
         if (OpenedDocuments.Message(await OpenedDocuments.UnopenedAsync(db, zedId, level!, id, ct)) is { } unopened) return this.Problem400(unopened);
         if (conformance == "Yes" && (await SourceValidation.LoadAsync(db, zedId, level!, ct)).FirstOrDefault(r => r.RequirementRowId == id && r.Holds && !r.Given) is { } open)
             return this.Problem400($"Please check \"{open.Name}\" at its source first (source and proof file).");
+        // 2026-12-30 (rule 59): a desktop assessment that is the case's only step: a Yes needs a remark.
+        if (conformance == "Yes" && remarks is null && record!.DesktopOnlyOn(host.System) && await YesEvidenceRule.AppliesAsync(db, zedId, level, log, ct))
+            return this.Problem400("Yes needs at least one remark.");
 
         // As before only Id/Conformance/remark are passed: with the ZED ID the procedure would also reset
         // the certification status, which the old action never did.
@@ -492,7 +495,7 @@ public sealed partial class DesktopAssessmentController(
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
-        var checkpoints = await DeskCheckpointsAsync(db, zedId, level!, id, ct);
+        var checkpoints = await DeskCheckpointsAsync(db, zedId, level!, id, record!, ct);
         // 2026-12-22 (migration 0264, approved NC review design): every file of the checkpoint's NC reply is opened first.
         if (checkpoints.FirstOrDefault(c => c.Id == optionId) is { } answered &&
             await NcReplyLockAsync(zedId, level!, id, [answered.OptionCode], ct) is { } locked)
@@ -575,7 +578,7 @@ public sealed partial class DesktopAssessmentController(
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
-        var checkpoints = await DeskCheckpointsAsync(db, zedId, level!, id, ct);
+        var checkpoints = await DeskCheckpointsAsync(db, zedId, level!, id, record!, ct);
         if (CheckpointAnswers.TypedProblem(req.Answers) is { } unsaved) return this.Problem400(unsaved);
         var (decision, problem) = CheckpointAnswers.Decide(checkpoints, req, CheckpointAnswers.Stage.Desktop);
         if (decision is null) return this.Problem400(problem!);
@@ -717,7 +720,7 @@ public sealed partial class DesktopAssessmentController(
     private async Task RefuseAsync(ISqlExecutor tx, string zedId, string level, SourceValidation.Row document, string remarks, CancellationToken ct)
     {
         if (document.RequirementRowId is not { } requirementId) return;
-        var checkpoints = await DeskCheckpointsAsync(tx, zedId, level, requirementId, ct);
+        var checkpoints = await DeskCheckpointsAsync(tx, zedId, level, requirementId, null, ct);
         if (checkpoints.Count == 0)
         {
             await tx.ExecuteSqlAsync(SourceValidation.RefuseRequirementSql, new
@@ -739,10 +742,26 @@ public sealed partial class DesktopAssessmentController(
                 }));
     }
 
-    /// <summary>A requirement's checkpoints as the desktop answers them: the documents not asked, and those to check at their source.</summary>
-    private async Task<IReadOnlyList<CheckpointAnswers.Checkpoint>> DeskCheckpointsAsync(ISqlExecutor on, string zedId, string level, long? requirementId, CancellationToken ct) =>
-        SourceValidation.Mark(await CheckpointAnswers.LoadAsync(on, zedId, level, requirementId, "dbo", log, ct, await NotAskedAsync(level, ct)),
-            await SourceValidation.LoadAsync(on, zedId, level, ct));
+    /// <summary>
+    /// A requirement's checkpoints as the desktop answers them: the documents not asked, those to check at their source, and (rule 59)
+    /// the remark a Yes needs when the desktop is the case's only step.
+    /// </summary>
+    private async Task<IReadOnlyList<CheckpointAnswers.Checkpoint>> DeskCheckpointsAsync(ISqlExecutor on, string zedId, string level, long? requirementId,
+        CertificationRecord? record, CancellationToken ct) =>
+        await YesEvidenceRule.MarkDesktopAsync(on, zedId, level,
+            SourceValidation.Mark(await CheckpointAnswers.LoadAsync(on, zedId, level, requirementId, "dbo", log, ct, await NotAskedAsync(level, ct)),
+                await SourceValidation.LoadAsync(on, zedId, level, ct)), record?.DesktopOnlyOn(host.System) == true, log, ct);
+
+    /// <summary>2026-12-30 (rule 59): a desktop-only case's final submit waits for the remark of every Yes.</summary>
+    private async Task<FinalSubmitCheck> WithYesRemarks(FinalSubmitCheck check, string zedId, string level, CertificationRecord record, CancellationToken ct)
+    {
+        if (!check.Allowed || record.Nc > 0 || !record.DesktopOnlyOn(host.System) || !await YesEvidenceRule.AppliesAsync(db, zedId, level, log, ct)) return check;
+        var rows = (await db.QuerySqlAsync<Remote.RemoteAssessmentController.RoundRow>(Remote.RemoteAssessmentController.RoundRowsSql,
+            new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level), NcCount = 0 }, ct)).ToDictionary(r => r.Id, r => r.Code ?? "");
+        var checkpoints = (await DeskCheckpointsAsync(db, zedId, level, null, record, ct)).Where(c => rows.ContainsKey(c.RequirementId));
+        return YesEvidenceRule.SubmitProblem(checkpoints, CheckpointAnswers.Stage.Desktop, id => rows[id]) is { } message
+            ? check with { Allowed = false, Message = message } : check;
+    }
 
     /// <summary>2026-12-30 (rules 51 and 52): the final submit waits for the source of every document its Yes answers rest on.</summary>
     private async Task<FinalSubmitCheck> WithSources(FinalSubmitCheck check, string zedId, string level, CertificationRecord record, CancellationToken ct)
@@ -989,7 +1008,7 @@ public sealed partial class DesktopAssessmentController(
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
         if (!record!.CanFinalSubmit(CurrentUser)) return Forbidden("This assessment cannot be submitted now.");
-        var check = await WithRejectionHold(await WithSources(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ExemptionAsked(record!, level!), ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, ct);
+        var check = await WithRejectionHold(await WithYesRemarks(await WithSources(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ExemptionAsked(record!, level!), ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, ct);
         var asked = await SubmissionChecklists.AskedAsync(HttpContext.RequestServices.GetRequiredService<IPortalSettings>(),
             SubmissionChecklists.AssessorSubmitKind, SubmissionChecklists.Desktop, ct);
         return check with
@@ -1071,7 +1090,7 @@ public sealed partial class DesktopAssessmentController(
         {
             if (await StillSubmittable(zedId, certification, record, ct) is { } submitted) return submitted;
             // The old page sent "isNcRaised" from the browser; the procedure's own answer is used instead.
-            check = await WithRejectionHold(await WithSources(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ExemptionAsked(record!, level!), ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, ct);
+            check = await WithRejectionHold(await WithYesRemarks(await WithSources(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ExemptionAsked(record!, level!), ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, ct);
             if (!check.Allowed) return this.Problem400(check.Message ?? "Please complete the assessment before final submit.");
             // 2026-12-04: the answers are still the ones the confirm step summarised (else 409 "digest" with the new summary).
             if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await Summary(zedId, level!, record, check, ct));

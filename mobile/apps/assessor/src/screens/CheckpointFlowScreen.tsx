@@ -4,7 +4,7 @@ import { useBackHandler, useNavigation, useRoute, useUi, VoiceInputButton, ZedTe
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 import { actionsFor, capturedEvidence, checkpointOptions, checkpointProblem, conformanceOf, initialAnswers, PARTIAL, requirementCode } from '../checkpoints';
-import { bulletsOf, bulletText, checksForRequest, evidenceCheckpoints, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, type EvidenceCheck } from '../listedEvidence';
+import { bulletsOf, bulletText, checksForRequest, evidenceCheckpoints, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, optionalOnly, type EvidenceCheck } from '../listedEvidence';
 import { COMPLETED, IN_PROGRESS, NO, YES, parameterNo, type CheckpointAnswer, type ListedEvidence, type Option, type PhotoInformation, type RequirementDetails } from '../models';
 import { RequirementVideoButton } from '../components/RequirementVideoButton';
 import { Badge, C, Card, HeroHeader, Page, z, ZButton, ZIcon, ZScroll, useBottomInset } from '../ui/zed';
@@ -212,7 +212,7 @@ export function CheckpointFlowScreen() {
     const out: StepErrors = {};
     if (!a.answer) out.answer = t('cpflow.error.answer');
     if (a.answer === YES) {
-      const missing = linked(o).find(e => photosOf(e).length === 0);
+      const missing = linked(o).find(e => !e.optional && photosOf(e).length === 0);
       if (missing) out.evidence = t('cpflow.error.evidence', { Evidence: missing.name });
       else if (isFree(k) && ownPhotos(k, list).length === 0) out.evidence = t('cpflow.error.photo');
       const name = t('checkpoint.problem.name', { Code: o.code ?? '' });
@@ -338,7 +338,7 @@ export function CheckpointFlowScreen() {
 
   const evidenceShown = answer.answer === YES || answer.answer === PARTIAL;
   const evidenceHere = linked(option);
-  const evidenceRequired = answer.answer === YES;
+  const evidenceRequired = answer.answer === YES && !optionalOnly(evidenceHere);
 
   return (
     <Page testID="checkpoint-flow">
@@ -400,7 +400,7 @@ export function CheckpointFlowScreen() {
                   {t('cpflow.evidence')}
                   {evidenceRequired ? <Text style={styles.star}> *</Text> : null}
                 </Text>
-                <Text style={styles.sectionNote}>{evidenceRequired ? t('cpflow.evidenceRequired') : t('cpflow.evidenceOptional')}</Text>
+                <Text style={styles.sectionNote}>{evidenceRequired ? t('cpflow.evidenceRequired') : answer.answer === YES ? t('cpflow.ev.optional') : t('cpflow.evidenceOptional')}</Text>
               </View>
               {/* 2026-12-04 (the product owner): a line between the evidences, and the photos taken shown under each. */}
               {evidenceHere.length > 0 ? (
@@ -529,6 +529,7 @@ function EvidenceStatus({ evidence: e, testID }: { evidence: ListedEvidence; tes
   const verified = (e.verified ?? '').trim().toLowerCase();
   const chips: { key: string; bg: string; fg: string; id: string }[] = [];
   if (e.mandatory) chips.push({ key: 'cpflow.ev.mandatory', bg: C.dangerBg, fg: C.dangerText, id: 'mandatory' });
+  else if (e.optional) chips.push({ key: 'cpflow.ev.optional', bg: C.muted, fg: C.tSecondary, id: 'optional' });
   chips.push(e.uploaded ? { key: 'cpflow.ev.uploaded', bg: C.successBg, fg: C.successText, id: 'uploaded' } : { key: 'cpflow.ev.notUploaded', bg: C.muted, fg: C.tSecondary, id: 'not-uploaded' });
   if (verified === 'yes') chips.push({ key: 'cpflow.ev.verified', bg: C.successBg, fg: C.successText, id: 'verified' });
   else if (verified === 'no') chips.push({ key: 'cpflow.ev.notVerified', bg: C.dangerBg, fg: C.dangerText, id: 'not-verified' });

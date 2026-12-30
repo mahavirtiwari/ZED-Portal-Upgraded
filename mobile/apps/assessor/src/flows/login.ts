@@ -124,6 +124,8 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
     const listed = new Map<string, RequirementDetails['listedEvidences']>();
     for (const p of loginResp.allottedParameters ?? []) for (const r of p?.requirements ?? []) if (r?.listedEvidences) listed.set(String(r.id), r.listedEvidences);
     for (const p of d.allottedParameters ?? []) for (const r of p?.requirements ?? []) if (r && listed.has(String(r.id))) r.listedEvidences = listed.get(String(r.id));
+    const remark = new Set((loginResp.allottedParameters ?? []).flatMap(p => (p?.requirements ?? []).filter(r => r?.remarkForYes).map(r => String(r!.id))));
+    for (const p of d.allottedParameters ?? []) for (const r of p?.requirements ?? []) if (r && remark.has(String(r.id))) r.remarkForYes = true;
     // 2026-11-08: the Admin's requirement videos as the server has them now (also for an assessment already on the phone).
     mergeRequirementVideos(d, loginResp);
     await app.update();

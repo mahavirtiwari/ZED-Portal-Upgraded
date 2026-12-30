@@ -221,6 +221,28 @@ describe('QuestionsFragment', () => {
     expect(p.status).toBe(IN_PROGRESS);
     expect(p.requirements![0]!.reviewNeeded).toBe(true);
   });
+
+  // 2026-12-30 (rule 59): a requirement without checkpoints; an application paid before the rule has no remarkForYes.
+  it.each([[true], [undefined]])('"Yes" of a new application needs a remark too (remarkForYes: %s)', async remarkForYes => {
+    const answer = loginAnswer();
+    const q = answer.allottedParameters![1]!.requirements![0]!;
+    q.remarkForYes = remarkForYes;
+    q.addedEvidences = [{ photoId: 'e1', name: 'Register', photo: 'AAAA' } as never];
+    const app = await appWith(answer);
+    const saved = () => app.details!.allottedParameters!.find(x => x.parameterId === '9102')!;
+    const r = render(app, 'QuestionsPager', { parameterId: '9102', parameterName: 'Test Parameter Two' });
+    await act(async () => {});
+    await act(async () => handler(r, 'q-yes').props.onPress());
+    await act(async () => handler(r, 'q-save').props.onPress());
+    if (remarkForYes) {
+      expect(texts(r)).toContain('Please add at least one remark for Yes');
+      expect(saved().status).not.toBe(COMPLETED);
+      act(() => handler(r, 'q-comment', 'onChangeText').props.onChangeText('Register seen'));
+      act(() => handler(r, 'q-comment-add').props.onPress());
+      await act(async () => handler(r, 'q-save').props.onPress());
+    }
+    expect(saved().status).toBe(COMPLETED);
+  });
 });
 
 describe('evidences listed by the Admin (redesign)', () => {

@@ -78,7 +78,7 @@ interface Card<P> {
                       <zed-photo-geo [taken]="pp.takenAt || pp.createdDate" [received]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" [unit]="unit()" [place]="place()" />
                     </div>
                     <div class="st-cap">
-                      <span class="st-k">{{ 'Assessor remark' | t: 'staff.siteTourCards.remark' }}</span>
+                      <span class="st-k">{{ byUnit() ? ('Picture name' | t: 'staff.siteTourCards.pictureName') : ('Assessor remark' | t: 'staff.siteTourCards.remark') }}</span>
                       @let r = g.title ? remark(pp.name, g.title) : (pp.name ?? '');
                       @if (r) { <span class="st-r">{{ r }}</span> } @else { <span class="st-none">{{ 'No remark' | t: 'staff.siteTourCards.noRemark' }}</span> }
                     </div>
@@ -101,6 +101,8 @@ export class SiteTourCards<P extends SiteTourPhoto = SiteTourPhoto> {
   readonly unit = input<{ lat: number; lng: number } | null>(null);
   /** 2026-12-21: false: the photos say when they were taken only (the applicant's page, which gets no locations). */
   readonly place = input(true);
+  /** 2026-12-30 (rule 59): the unit took the tour (a remote assessment): the text under a picture is its name. */
+  readonly byUnit = input(false);
   /** A photo's address, to show it large. */
   readonly open = output<string>();
 

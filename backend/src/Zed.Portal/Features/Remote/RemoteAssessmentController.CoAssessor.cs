@@ -137,7 +137,9 @@ public sealed partial class RemoteAssessmentController
                 .Where(m => codes.Any(c => m.StartsWith(c, StringComparison.OrdinalIgnoreCase))).ToList();
             if (RequirementRemarks.MissingMessage(missing) is { } message) return new FinalSubmitCheck(false, message, false);
         }
-        return new FinalSubmitCheck(true, null, false);
+        // 2026-12-30 (rule 59): the own Yes answers with their evidence and remarks.
+        return await WithYesEvidence(new FinalSubmitCheck(true, null, false), zedId, level, record, ct,
+            rows.Where(r => r.RequirementId is not null).Select(r => r.RequirementId!.Value).ToHashSet());
     }
 
     /// <summary>The co-assessor's final submit: the own part of the round is closed, and the lead can final submit the assessment.</summary>

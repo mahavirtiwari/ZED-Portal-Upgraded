@@ -35,6 +35,7 @@ import {
 import { useMsme } from '../app/context';
 import { useScreenCapture } from '../components/capture';
 import { MSME_REMOTE_ASSESSMENT } from '../forms';
+import { useSiteTourOffered } from './SiteTourScreen';
 import { remoteAssessmentFor, type CertificationType, type RemoteAssessmentData } from '../models';
 
 const NETWORK_UNAVAILABLE = 'Network Unavailable';
@@ -179,6 +180,9 @@ export function RemoteAssessmentDetailsScreen() {
   const submittedText = useAppText('app.msme.remote.submitted');
   const data = app.user!.remoteAssessmentData;
   const locked = data.isSelfieSubmitted;
+  // 2026-12-30 (rule 59): once the details are submitted, the unit takes the site tour's pictures.
+  const tourOffered = useSiteTourOffered(type, false, locked);
+  const tourText = plain(useAppText('app.msme.siteTour.open'));
   const [errors, setErrors] = useState<Map<string, string>>(new Map());
   const [, rerender] = useState(0);
   const update = (fn: () => void, key?: string) => {
@@ -316,9 +320,12 @@ export function RemoteAssessmentDetailsScreen() {
         {def.fields.filter(f => !def.sections.some(s => s.key === f.section)).map(renderField)}
         {/* ZED MSME: no "Start Assessment": video calls (Twilio) were removed from ZED; the assessor contacts the unit. */}
         {locked ? (
-          <Text style={styles.value} testID="remote-submitted">
-            {submittedText ? htmlToPlain(submittedText.html) : 'Remote assessment details submitted.'}
-          </Text>
+          <>
+            <Text style={styles.value} testID="remote-submitted">
+              {submittedText ? htmlToPlain(submittedText.html) : 'Remote assessment details submitted.'}
+            </Text>
+            {tourOffered ? <ZedButton title={tourText || 'Site Tour'} onPress={() => nav.push('SiteTour', { certificationType: type })} testID="remote-site-tour" /> : null}
+          </>
         ) : (
           <ZedButton title={submitText ? htmlToPlain(submitText.html) : 'Submit'} onPress={submit} testID="remote-submit-selfie" />
         )}

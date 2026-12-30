@@ -273,7 +273,7 @@ describe('SiteTourSectionsPage portal switch', () => {
   it('offers the three portals and names the app whose site tour the sections are', async () => {
     let el = await open(null);
     expect([...el.querySelectorAll('.ps-tab')].map((t) => t.textContent!.trim())).toEqual(['ZED Certification', 'Consultancy', 'Surveillance']);
-    expect(el.querySelector('.page-sub')!.textContent).toContain('the site assessor app files');
+    expect(el.querySelector('.page-sub')!.textContent).toContain('Remote: the unit takes them in the ZED MSME app.');
 
     TestBed.resetTestingModule();
     el = await open('consultancy');

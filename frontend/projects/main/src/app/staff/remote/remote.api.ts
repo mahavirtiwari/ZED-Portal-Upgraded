@@ -25,6 +25,8 @@ export interface RemotePhoto {
   url: string | null;
   /** 2026-12-03 (the owner): when and where it was taken, on one line under the photo (null when unknown). */
   createdDate?: string | null;
+  /** The phone's own time of a site tour picture (rule 59). */
+  takenAt?: string | null;
   latitude?: string | null;
   longitude?: string | null;
 }
@@ -50,6 +52,25 @@ export interface RemoteStart {
   started: boolean;
   /** The questions of the Admin's Remote Assessment form, in its wording. */
   details: { key: string; label: string; received: boolean }[];
+}
+
+/** 2026-12-30 (rule 59): a picture given to a checkpoint; id is "T" and the site tour picture's id. */
+export interface CheckpointPicture {
+  id: string;
+  optionCode: string;
+  requirementId: number;
+  name: string | null;
+  url: string | null;
+  takenOn?: string | null;
+}
+
+/** 2026-12-30 (rule 59): a case paid since the rule came in (RemoteAssessmentController.EvidenceRule). */
+export interface EvidenceRule {
+  /** The assessor chooses the pictures from the unit's site tour (a remote assessment's first round). */
+  fromTour: boolean;
+  maxPerEvidence: number;
+  maxExtra: number;
+  pictures: CheckpointPicture[];
 }
 
 export interface RemoteDetails {
@@ -85,6 +106,7 @@ export interface RemoteDetails {
   meetingLink?: string | null;
   /** Surveillance only: recording links of the closing meeting (at most 6). */
   recordingLinks?: { id: number; url: string }[];
+  evidenceRule?: EvidenceRule | null;
   /** The checkpoints of the requirements with the desktop and site answers (migration 0039). */
   checkpoints?: Checkpoint[];
   /** 2026-11-16: the assessors' punch-in / punch-out by day (selfies, locations) and the assessors. */
@@ -206,6 +228,14 @@ export class RemoteApi {
   /** 2026-12-02: one checkpoint answered on its own row; the site conformance once every checkpoint is answered (else null). */
   checkpoint(zedId: string, certification: string, id: number, optionId: number, body: { answer: string; actions: string[]; remarks: string | null }): Observable<{ message: string; conformance: string | null }> {
     return this.http.post<{ message: string; conformance: string | null }>(`${this.base(zedId, certification)}/requirements/${id}/checkpoints/${optionId}`, body);
+  }
+  /** 2026-12-30 (rule 59): the pictures of a checkpoint's evidence (null: its additional ones), chosen from the unit's site tour. */
+  checkpointPictures(zedId: string, certification: string, id: number, optionId: number, evidenceId: number | null, photoIds: number[]): Observable<{ checkpoint: Checkpoint; pictures: CheckpointPicture[] }> {
+    return this.http.post<{ checkpoint: Checkpoint; pictures: CheckpointPicture[] }>(`${this.base(zedId, certification)}/requirements/${id}/checkpoints/${optionId}/pictures`, { evidenceId, photoIds });
+  }
+  /** 2026-12-30 (rule 59): a picture the assessor adds to the unit's site tour. */
+  addTourPicture(zedId: string, certification: string, body: { section: string; name: string; image: string }): Observable<{ id: number; photos: RemotePhoto[]; sections: SiteTourGroup[] }> {
+    return this.http.post<{ id: number; photos: RemotePhoto[]; sections: SiteTourGroup[] }>(`${this.base(zedId, certification)}/tour-pictures`, body);
   }
   /** 2026-12-22 (migration 0264): a file of the unit's NC reply opened by the lead assessor (a reply document or a checkpoint photo). */
   ncViewed(zedId: string, certification: string, kind: 'evidence' | 'photo', id: number): Observable<MessageResponse> {

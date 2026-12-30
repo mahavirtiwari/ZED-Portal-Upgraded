@@ -1,7 +1,8 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TextPipe, t } from '../../content/page-text';
-import { CheckpointValue } from './checkpoint-dialog';
+import { bulletText, nextPoint, pointsText, remarkPoints } from './bullet-remarks';
+import { CheckpointValue, YesNeeds, yesMissing } from './checkpoint-dialog';
 
 /** What a checkpoint's row saves (the server checks it as the dialog's save: CheckpointAnswers.Check). */
 export interface CheckpointAnswerSave {
@@ -71,11 +72,13 @@ export function answerLabel(v: CheckpointValue): string {
     }
     @if (shown()) {
       <div class="cpa-box" data-remark-box>
-        <span class="cpa-box-title">{{ remarkRequired() ? ('What is needed' | t: 'staff.cpAnswer.remarkTitle') : ('Remarks (optional)' | t: 'staff.cpAnswer.remarkOptional') }}</span>
+        <span class="cpa-box-title">{{ bullets() && shown() === 'Yes' ? ('Remarks *' | t: 'staff.cpAnswer.remarkMust') : remarkRequired() ? ('What is needed' | t: 'staff.cpAnswer.remarkTitle') : ('Remarks (optional)' | t: 'staff.cpAnswer.remarkOptional') }}</span>
         @if (editable()) {
-          <textarea [ngModel]="remarkText()" (ngModelChange)="editRemark($event)" maxlength="1000" [attr.aria-label]="'Remarks' | t: 'staff.cpAnswer.remarkAria'"></textarea>
+          @if (yesNote(); as n) { <span class="cpa-err" data-yes-note>{{ n[0] }}<b>{{ n[1] }}</b>{{ n[2] }}</span> }
+          <textarea [ngModel]="remarkText()" (ngModelChange)="editRemark($event)" (keydown.enter)="enter($event)" [attr.maxlength]="maxTyped()" [attr.aria-label]="'Remarks' | t: 'staff.cpAnswer.remarkAria'"></textarea>
           <div class="brm-bar"><button type="button" class="btn btn-primary btn-sm" data-save-remark [disabled]="!canSaveRemark()" (click)="saveRemark()">{{ 'Save' | t: 'staff.cpAnswer.saveButton' }}</button></div>
-        } @else { <span>{{ remarks() || '—' }}</span> }
+        } @else if (points().length > 1) { <ul class="cpa-read-acts">@for (p of points(); track $index) { <li>{{ p }}</li> }</ul>
+        } @else { <span>{{ points()[0] || '—' }}</span> }
       </div>
     }
   `,
@@ -92,7 +95,35 @@ export class CheckpointAnswerRow {
   readonly busy = input(false);
   /** 2026-12-04: the site assessor's own answer in the ZED SA app (onsite review); Partial / No keeps Yes disabled. */
   readonly app = input<CheckpointValue | null>(null);
+  /**
+   * 2026-12-30 (rule 59, approved design): what a Yes needs, and the checkpoint's evidences to say what is missing. With it the
+   * remarks are points ("•"), a Yes is saved with Save once its pictures and a remark are there (never at the click).
+   */
+  readonly needs = input<YesNeeds | null | undefined>(null);
+  readonly evidences = input<{ id: number; name: string; mandatory: boolean; uploaded: boolean; verified: string | null; captured?: boolean }[]>([]);
   readonly save = output<CheckpointAnswerSave>();
+
+  protected readonly bullets = computed(() => !!this.needs()?.remark);
+  protected readonly points = computed(() => remarkPoints(this.remarks()));
+  protected readonly maxTyped = computed(() => (this.bullets() ? 1200 : 1000));
+  private readonly missing = computed(() => yesMissing({ evidences: this.evidences(), yesNeeds: this.needs() }));
+  /** The remark as it is saved: points one per line under the rule, else the text. */
+  protected readonly remarkValue = computed(() => (this.bullets() ? remarkPoints(this.remarkText()).join('\n') : this.remarkText().trim()));
+  private readonly tooLong = computed(() => this.bullets() && (this.remarkValue().length > 1000 || remarkPoints(this.remarkText()).some((p) => p.length > 500)));
+  /** "To save Yes: add a picture for Safety policy and write at least one remark.": the text before, the names, the text after. */
+  protected readonly yesNote = computed<[string, string, string] | null>(() => {
+    if (this.shown() !== 'Yes' || !this.bullets()) return null;
+    const m = this.missing();
+    const remark = !this.remarkValue();
+    if (!m) return remark ? [t('staff.cpAnswer.yesNote.remark', 'To save Yes: write at least one remark.'), '', '']
+      : this.tooLong() ? [t('staff.cpAnswer.yesNote.long', 'One remark can be up to 500 characters, all together 1000.'), '', ''] : null;
+    if (m.kind === 'reply') return [t('staff.cpAnswer.yesNote.reply', 'Yes needs the evidence of the unit for this NC; it has not sent any.'), '', ''];
+    if (m.kind === 'any') return [remark ? t('staff.cpAnswer.yesNote.anyRemark', 'To save Yes: add at least one picture and write at least one remark.')
+      : t('staff.cpAnswer.yesNote.any', 'To save Yes: add at least one picture.'), '', ''];
+    const [before, after = ''] = (remark ? t('staff.cpAnswer.yesNote.namesRemark', 'To save Yes: add a picture for {names} and write at least one remark.')
+      : t('staff.cpAnswer.yesNote.names', 'To save Yes: add a picture for {names}.')).split('{names}');
+    return [before, m.names.join(', '), after];
+  });
 
   protected readonly yesLocked = computed(() => this.app() === 'Partial' || this.app() === 'No');
   protected readonly lockText = computed(() => {
@@ -108,7 +139,7 @@ export class CheckpointAnswerRow {
   /** 2026-12-15 (the user: "I want to add remarks. But not able to do so as assessor"): the remark being typed, with any answer. */
   private readonly remarkEdit = signal<string | null>(null);
   /** The remark shown: the one being typed, else the draft's, else the stored one. */
-  protected readonly remarkText = computed(() => this.remarkEdit() ?? (this.draft() ? this.remark() : this.remarks() ?? ''));
+  protected readonly remarkText = computed(() => this.remarkEdit() ?? (this.bullets() ? pointsText(this.draft() && this.draft() !== 'Yes' ? this.remark() : this.remarks()) : this.draft() ? this.remark() : this.remarks() ?? ''));
   /** The remark is the answer itself (Partial / No when the Admin gave no actions); else it is optional. */
   protected readonly remarkRequired = computed(() => (this.shown() === 'Partial' || this.shown() === 'No') && !this.actions().length);
   /**
@@ -118,13 +149,17 @@ export class CheckpointAnswerRow {
   protected readonly canSaveRemark = computed(() => {
     const answer = this.shown();
     if (!answer || this.busy()) return false;
-    const text = this.remarkText().trim();
+    const text = this.remarkValue();
+    if (this.tooLong() || (answer === 'Yes' && this.bullets() && (!text || !!this.missing()))) return false;
     if (answer !== 'Yes' && (this.actions().length ? !this.valid().length : !text)) return false;
-    return !!this.draft() || text !== (this.remarks() ?? '').trim();
+    return !!this.draft() || text !== this.storedRemark();
   });
   /** The remark kept with a new answer or ticks (the one typed, else the stored one). */
   private keptRemark(): string | null {
-    return (this.remarkEdit() ?? this.remarks() ?? '').trim() || null;
+    return (this.bullets() ? this.remarkValue() : (this.remarkEdit() ?? this.remarks() ?? '').trim()) || null;
+  }
+  private storedRemark(): string {
+    return this.bullets() ? this.points().join('\n') : (this.remarks() ?? '').trim();
   }
   protected readonly shown = computed(() => this.draft() ?? this.value());
   protected readonly ticked = computed(() => this.draftTicked() ?? (this.value() === 'Yes' ? [] : this.stored()));
@@ -147,7 +182,7 @@ export class CheckpointAnswerRow {
       if (was.length !== now.length || now.some((a) => !was.includes(a))) return true;
     }
     const r = this.remarkEdit();
-    return r !== null && r.trim() !== (this.remarks() ?? '').trim();
+    return r !== null && this.remarkValue() !== this.storedRemark();
   });
 
   protected label(v: CheckpointValue): string {
@@ -156,6 +191,11 @@ export class CheckpointAnswerRow {
 
   protected pick(v: CheckpointValue): void {
     if (v === 'Yes' && this.yesLocked()) return;
+    if (v === 'Yes' && this.bullets()) {
+      this.draft.set(this.value() === 'Yes' ? null : 'Yes');
+      this.draftTicked.set(null);
+      return;
+    }
     if (v === 'Yes') {
       this.draft.set(null);
       this.draftTicked.set(null);
@@ -181,13 +221,19 @@ export class CheckpointAnswerRow {
   }
 
   protected editRemark(text: string): void {
-    this.remarkEdit.set(text);
+    this.remarkEdit.set(this.bullets() && text ? bulletText(text) : text);
+  }
+
+  /** Enter starts the next point where the remarks are points. */
+  protected enter(e: Event): void {
+    if (!this.bullets() || (e as KeyboardEvent).isComposing) return;
+    this.remarkEdit.set(bulletText(nextPoint(e)));
   }
 
   protected saveRemark(): void {
     const answer = this.shown();
     if (!answer || !this.canSaveRemark()) return;
-    this.emit(answer, answer === 'Yes' ? [] : this.valid(), this.remarkText().trim() || null);
+    this.emit(answer, answer === 'Yes' ? [] : this.valid(), this.remarkValue() || null);
   }
 
   private emit(answer: CheckpointValue, actions: string[], remarks: string | null): void {

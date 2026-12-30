@@ -351,6 +351,93 @@ describe('RemoteAssessmentPage', () => {
     expect(card().querySelector('[data-remarks], [data-remarks-required]')).toBeNull();
   });
 
+  // 2026-12-30 (rule 59, the user's approved design): the evidences get their pictures from the unit's site tour.
+  describe('a case under the evidence rule', () => {
+    const checkpoint = {
+      id: 701, requirementId: 51, optionCode: '1', text: 'Policy on display', actions: ['Display the policy'],
+      evidences: [{ id: 81, name: 'Safety policy', mandatory: true, uploaded: true, verified: 'Yes', captured: false, photoIds: [] as string[] }],
+      desktop: null, site: null, baseline: null, review1: null, review2: null, yesNeeds: { remark: true, picture: true, ncRound: false, pictures: 0 },
+    };
+    const photo = (id: number, name: string) => ({ id, name, url: `${BASE}/files/SaPhotos/ZEDMSME000001/Silver/SiteTour/${id}.jpg` });
+    const underRule = (more: Partial<RemoteDetails> = {}): RemoteDetails => ({
+      ...details(), checkpoints: [checkpoint], siteTourPhotos: [photo(85, '1. Entrance - Policy board'), photo(86, 'Loose picture')],
+      siteTourSections: [{ id: 'gate', number: 1, title: 'Entrance', min: 2, max: 3, photoIds: [85] }] as unknown as RemoteDetails['siteTourSections'],
+      evidenceRule: { fromTour: true, maxPerEvidence: 3, maxExtra: 5, pictures: [] }, ...more,
+    });
+    const slot = (key: string) => el.querySelector<HTMLElement>(`[data-slot="${key}"]`)!;
+    const press = async (q: string, root: ParentNode = el) => {
+      root.querySelector<HTMLButtonElement>(q)!.click();
+      await settle(fixture);
+    };
+
+    it('gives the evidence its picture, then Yes is saved with a remark', async () => {
+      await create(underRule());
+      await openTab('Parameters');
+      expect(slot('81').querySelector('[data-slot-state]')!.textContent!.trim()).toBe('Picture needed');
+      expect(slot('81').querySelector<HTMLButtonElement>('[data-slot-view]')!.disabled).toBe(true);
+      expect(slot('more').textContent).toContain('Additional pictures');
+      await press('[data-side="site"] [data-answer="Yes"]');
+      expect(el.querySelector('[data-yes-note]')!.textContent).toBe('To save Yes: add a picture for Safety policy and write at least one remark.');
+
+      await press('[data-slot-choose]', slot('81'));
+      await reload(underRule());   // the unit may have sent more pictures
+      expect(el.querySelector('#tourPickTitle')!.textContent).toBe('Pictures for: Safety policy');
+      await press('[data-tour-photo="85"]');
+      expect(el.querySelector('[data-picked]')!.textContent).toBe('1 picture selected');
+      await press('[data-use-pictures]');
+      const req = http.expectOne(BASE + '/requirements/51/checkpoints/701/pictures');
+      expect(req.request.body).toEqual({ evidenceId: 81, photoIds: [85] });
+      const given = { ...checkpoint, evidences: [{ ...checkpoint.evidences[0], captured: true, photoIds: ['T85'] }], yesNeeds: { ...checkpoint.yesNeeds, pictures: 1 } };
+      const pictures = [{ id: 'T85', optionCode: '1', requirementId: 51, name: '1. Entrance - Policy board', url: photo(85, '').url }];
+      req.flush({ checkpoint: given, pictures });
+      await reload(underRule({ checkpoints: [given], evidenceRule: { fromTour: true, maxPerEvidence: 3, maxExtra: 5, pictures } }));
+      expect(el.querySelector('zed-tour-picker')).toBeNull();
+      expect(slot('81').querySelector('[data-slot-state]')!.textContent!.trim()).toBe('Picture added');
+      expect(slot('81').querySelector('[data-slot-choose]')!.textContent!.trim()).toBe('Change');
+      expect(slot('81').querySelector('[data-slot-picture]')!.textContent).toContain('Policy board');
+
+      expect(el.querySelector('[data-yes-note]')!.textContent).toBe('To save Yes: write at least one remark.');
+      const ta = el.querySelector<HTMLTextAreaElement>('[data-side="site"] textarea')!;
+      ta.value = 'Seen at the gate';
+      ta.dispatchEvent(new Event('input'));
+      await settle(fixture);
+      await press('[data-side="site"] [data-save-remark]');
+      const saved = http.expectOne(BASE + '/requirements/51/checkpoints/701');
+      expect(saved.request.body).toEqual({ answer: 'Yes', actions: [], remarks: 'Seen at the gate' });
+      saved.flush({ message: 'Data Updated', conformance: 'Yes' });
+      await reload();
+    });
+
+    it('names the sections still short of pictures on the Site Tour tab', async () => {
+      await create(underRule());
+      await openTab('Site Tour');
+      expect(el.querySelector('[data-tour-short]')!.textContent).toBe('Still needed for the final submit: "Entrance" (1 of 2)');
+      expect(el.querySelector('[data-add-tour]')).not.toBeNull();
+    });
+
+    it('a requirement without checkpoints keeps its photo section', async () => {
+      await create(underRule({ checkpoints: [] }));
+      await openTab('Parameters');
+      expect(el.querySelector('.zp-site-photos')).not.toBeNull();
+      expect(el.querySelector('[data-slot]')).toBeNull();
+    });
+
+    it('is read-only for who may not assess', async () => {
+      await create(underRule({ permissions: { isLeadAssessor: false, canAssess: false } }));
+      await openTab('Parameters');
+      expect(slot('81')).not.toBeNull();
+      expect(el.querySelector('[data-slot-choose]')).toBeNull();
+      expect(el.querySelector('.zp-site-photos')).toBeNull();
+    });
+
+    it('a case paid before the rule has no picture rows', async () => {
+      await create({ ...details(), checkpoints: [{ ...checkpoint, yesNeeds: null }] });
+      await openTab('Parameters');
+      expect(el.querySelector('[data-slot]')).toBeNull();
+      expect(el.querySelector('.zp-site-photos')).not.toBeNull();
+    });
+  });
+
   it('takes only a JPEG upload and saves it under the name given', async () => {
     await create(details());
     await openTab('Site Tour');

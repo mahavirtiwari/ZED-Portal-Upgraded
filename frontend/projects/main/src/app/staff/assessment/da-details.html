@@ -478,7 +478,7 @@
                                   }
                                 </div>
                                 @if (!previewMode() && cp) {
-                                  <zed-cp-answer [value]="cp.desktop?.value ?? null" [actions]="cp.actions" [stored]="cp.desktop?.actions ?? []" [remarks]="cp.desktop?.remarks ?? null"
+                                  <zed-cp-answer [value]="cp.desktop?.value ?? null" [actions]="cp.actions" [stored]="cp.desktop?.actions ?? []" [remarks]="cp.desktop?.remarks ?? null" [needs]="cp.yesNeeds" [evidences]="cp.evidences"
                                     [editable]="canAnswer(r)" [busy]="busy()" (save)="answerCheckpoint(r, cp, $event)" />
                                 }
                               </div>

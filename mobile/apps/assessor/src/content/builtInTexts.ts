@@ -1321,6 +1321,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.questions.needDetails": "Please enter required details",
   // Requirement: yes without evidence (message) (Main)
   "app.assessor.questions.needEvidence": "Please add at least one Evidence",
+  // Requirement: yes without a remark (message) (Main)
+  "app.assessor.questions.remarkForYes": "Please add at least one remark for Yes",
   // Requirement: no without comments (message) (Main)
   "app.assessor.questions.commentsMandatory": "Comments are mandatory when conformance is 'No'",
   // Requirement: answer not saved (toast) (Main)
@@ -1379,6 +1381,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.cpflow.evidence": "EVIDENCE OF THIS CHECKPOINT",
   // Checkpoint: evidence chip, mandatory (Main)
   "app.assessor.cpflow.ev.mandatory": "Mandatory",
+  // Checkpoint: evidence chip, optional (also the note when none is needed for Yes) (Main)
+  "app.assessor.cpflow.ev.optional": "Optional",
   // Checkpoint: evidence chip, the unit uploaded it (Main)
   "app.assessor.cpflow.ev.uploaded": "Uploaded by unit",
   // Checkpoint: evidence chip, the unit did not upload it (Main)

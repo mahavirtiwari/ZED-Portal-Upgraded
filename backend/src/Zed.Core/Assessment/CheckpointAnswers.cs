@@ -34,6 +34,9 @@ public static class CheckpointAnswers
         /// </summary>
         public bool Captured { get; init; }
 
+        /// <summary>2026-12-30 (rule 59): the ids of those pictures (dbo.SaRequirementPhotos.PhotoId), for the website's card.</summary>
+        public IReadOnlyList<string>? PhotoIds { get; init; }
+
         /// <summary>
         /// 2026-12-07 (migration 0132, the product owner: "apply this for only desktop"): the Admin does not ask it from the unit in
         /// the ZED MSME app (Ask in MSME app unticked), so it is never uploaded. Set only by the desktop assessor's pages
@@ -76,10 +79,22 @@ public static class CheckpointAnswers
         /// again and counts as Yes. Set by <see cref="MarkNcRaisedAsync"/> only; false elsewhere.
         /// </summary>
         public bool Settled { get; init; }
+        /// <summary>
+        /// 2026-12-30 (rule 59, migration 0315): what a Yes needs at the final stage of a case paid since (<see cref="YesEvidenceRule"/>);
+        /// null for an earlier case and at a stage that is not the final one.
+        /// </summary>
+        public YesEvidenceRule.Needs? YesNeeds { get; init; }
     }
 
     /// <param name="Version">2026-12-04: the checkpoint's version the web page shows (<see cref="AnswerVersions"/>); null (the apps) = not checked.</param>
-    public sealed record AnswerRequest(long Id, string? Answer, List<string>? Actions, string? Remarks, string? Version = null);
+    public sealed record AnswerRequest(long Id, string? Answer, List<string>? Actions, string? Remarks, string? Version = null)
+    {
+        /// <summary>
+        /// 2026-12-30 (rule 59): the photos the ZED SA or Consultant app took for this checkpoint; null when not told (the website,
+        /// whose pictures are linked before the answer, and older apps).
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore] public IReadOnlyList<string>? PhotoIds { get; init; }
+    }
 
     /// <param name="Remarks">The requirement's remarks for the unit; when empty and not conforming, the answers are summarised.</param>
     /// <param name="Version">2026-12-04: the requirement row's version the web page shows; null = not checked.</param>
@@ -350,6 +365,8 @@ public static class CheckpointAnswers
         var remarks = string.IsNullOrWhiteSpace(a!.Remarks) ? null : a.Remarks.Trim();
         if (remarks?.Length > MaxRemarks) return (null, $"{name}: the remark can be up to {MaxRemarks} characters.");
         if (remarks is not null && remarks.Any(ch => char.IsControl(ch) && ch is not '\n' and not '\r')) return (null, $"{name}: the remark contains invalid characters.");
+        // 2026-12-30 (rule 59): one point per line, as the requirement's remarks; a bullet without text is no remark.
+        if (c.YesNeeds is { Remark: true } && remarks is not null) remarks = string.Join("\n", RequirementRemarks.Points(remarks)) is { Length: > 0 } points ? points : null;
 
         if (review) return CheckReview(c, a, value, hasPhoto, name);
         var ticked = (a.Actions ?? []).Select(x => x?.Trim() ?? "").Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)
@@ -362,8 +379,10 @@ public static class CheckpointAnswers
             // 2026-12-07: at the desktop, a mandatory evidence the Admin does not ask from the unit (never uploaded) is not waited for.
             // 2026-12-30 (rules 51 and 52): a "Validation required" document needs its source and proof instead, sent or not.
             if (stage == Stage.Desktop && SourceValidation.Problem(c) is { } unchecked_) return (null, $"{name}: {unchecked_}");
+            // 2026-12-30 (rule 59): the evidence and the remark a Yes needs at the final stage of a case paid since.
+            if (YesEvidenceRule.Problem(c, stage, remarks, hasPhoto, captured, a.PhotoIds) is { } needed) return (null, $"{name}: {needed}");
             var mandatory = c.Evidences.Where(e => e.Mandatory && !(stage == Stage.Desktop && (e.NotAsked || e.NeedsSource)))
-                .Where(e => !(stage == Stage.Site && (e.Captured || captured?.Contains(e.Id) == true))).ToList();
+                .Where(e => !(stage == Stage.Site && (c.YesNeeds is { Picture: true, NcRound: false } || e.Captured || captured?.Contains(e.Id) == true))).ToList();
             if (stage is Stage.Desktop or Stage.Site)
             {
                 // A document not sent that the desktop assessor found valid at its source is not missing at the site either.
@@ -405,6 +424,7 @@ public static class CheckpointAnswers
         if (value == Yes && done.Count < items.Count) return (null, $"{name}: Yes needs every actionable item completed.");
         if (value != Yes && items.Count > 0 && items.All(i => done.Contains(i)))
             return (null, $"{name}: every actionable item is completed, so the answer is Yes.");
+        if (value == Yes && YesEvidenceRule.Problem(c, Stage.Review1, null, hasPhoto, null, a.PhotoIds) is { } needed) return (null, $"{name}: {needed}");
         if (value == Yes && c.Evidences.Any(e => e.Mandatory) && !hasPhoto)
             return (null, $"{name}: Yes needs the mandatory evidence; please add a photo of it to this parameter first.");
         return (new Answer(value, done.Select(x => x!).ToList(), null), null);
@@ -465,7 +485,9 @@ public static class CheckpointAnswers
         {
             var kept = s.Actions.Where(x => c.Actions.Contains(x, StringComparer.OrdinalIgnoreCase)).ToList();
             var again = new AnswerRequest(c.Id, s.Value, kept, s.Remarks);
-            return kept.Count == s.Actions.Count || Check(c, again, stage, hasPhoto).Answer is not null ? again : null;
+            // 2026-12-30 (rule 59): a stored Yes that misses its evidence or remark is not answered yet; it does not hold the others.
+            var asked = kept.Count != s.Actions.Count || (c.YesNeeds is not null && s.Value == Yes);
+            return !asked || Check(c, again, stage, hasPhoto).Answer is not null ? again : null;
         }
         return checkpoints.Where(c => !Carried(c, stage)).Select(c => given is not null && c.Id == given.Id ? given
             : Stored(c) is { } s ? Again(c, s) : null).ToList();

@@ -122,6 +122,9 @@ public sealed class RequirementDetails
     /// <summary>V4, SA app: the site assessor's answer for each listed evidence (SA/SubmitParameter).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<EvidenceCheckInfo>? evidenceChecks { get; set; }
+    /// <summary>2026-12-30 (rule 59), SA app: true when a Yes of this requirement (one without checkpoints) needs a remark; absent otherwise.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? remarkForYes { get; set; }
 }
 
 /// <summary>An evidence the Admin lists for the requirement (dbo.MsmeEvidences) and the site's earlier answer.</summary>
@@ -130,6 +133,9 @@ public sealed class ListedEvidenceInfo
     public long id { get; set; }
     public string? name { get; set; }
     public bool mandatory { get; set; }
+    /// <summary>2026-12-30 (rule 63): true when it never holds a Yes back (not mandatory, a case paid since); absent otherwise.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? optional { get; set; }
     /// <summary>The checkpoint's option code it belongs to, or null.</summary>
     public string? checkpoint { get; set; }
     public bool uploaded { get; set; }
@@ -201,6 +207,8 @@ public sealed class CheckpointAnswerInfo
     public string? answer { get; set; }
     public List<string>? actions { get; set; }
     public string? remarks { get; set; }
+    /// <summary>The photos taken for this checkpoint, among the requirement's addedEvidences (the app sends them since 2026-12-04; rule 59 reads them).</summary>
+    public List<string>? photoIds { get; set; }
 }
 
 public sealed class SubOption

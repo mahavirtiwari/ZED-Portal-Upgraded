@@ -385,6 +385,10 @@ describe('listed evidence rules and comment bullets', () => {
       [...photos, { photoId: 'p2', type: 1 }, { photoId: 'p3', type: 2 }, { photoId: 'p4', type: 1 }], yes, 'No')).toBe('"Policy" takes at most 3 photos.');
     const partial = [{ id: 501, answer: 'Yes', actions: [] }, { id: 502, answer: 'Partial', actions: ['x'] }];
     expect(listedProblem(q, [{ id: 31, available: 'Yes', photoIds: ['p1'] }, { id: 32, available: 'No', photoIds: [] }], photos, partial, 'No')).toBeNull();
+    // Rule 63: an optional one is never asked for.
+    const free = { ...q, listedEvidences: [q.listedEvidences[0]!, { ...q.listedEvidences[1]!, optional: true }] };
+    expect(listedProblem(free, [{ id: 31, available: 'Yes', photoIds: ['p1'] }], photos, yes, 'Yes')).toBeNull();
+    expect(listedProblem(free, [{ id: 31, available: 'No', photoIds: [] }], photos, yes, 'Yes')).toContain('"Policy" is not available');
     expect(initialChecks({ ...q, listedEvidences: [{ ...q.listedEvidences[0]!, available: 'Yes', photoIds: ['gone', 'p1'] }] }, photos)).toEqual([{ id: 31, available: 'Yes', photoIds: ['p1'] }]);
   });
 

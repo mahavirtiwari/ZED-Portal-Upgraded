@@ -147,6 +147,8 @@ export type RequirementDetails = {
   listedEvidences?: ListedEvidence[] | null;
   /** V4: the site's answer for each listed evidence, sent with the parameter. */
   evidenceChecks?: Array<{ id: number; available: string | null; photoIds: string[] }> | null;
+  /** 2026-12-30 (rule 59): a Yes of this requirement (one without checkpoints) needs a remark; absent for an earlier application. */
+  remarkForYes?: boolean | null;
   /** 2026-11-08: the Admin's video for the requirement (SA/Login); absent when none. */
   videoUrl?: string | null;
 };
@@ -156,6 +158,8 @@ export type ListedEvidence = {
   id: number;
   name: string;
   mandatory: boolean;
+  /** 2026-12-30 (rule 63): it never holds a Yes back; absent for a mandatory one and for an application paid before the rule. */
+  optional?: boolean | null;
   checkpoint?: string | null;
   uploaded: boolean;
   verified?: string | null;

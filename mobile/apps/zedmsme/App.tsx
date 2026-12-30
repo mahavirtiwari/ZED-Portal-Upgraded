@@ -36,6 +36,7 @@ import { MyDocumentsScreen } from './src/screens/MyDocumentsScreen';
 import { ChangePasswordScreen, ForgotPasswordScreen } from './src/screens/PasswordScreens';
 import { RegistrationScreen } from './src/screens/RegistrationScreen';
 import { ProductScreen } from './src/screens/ProductScreen';
+import { SiteTourScreen } from './src/screens/SiteTourScreen';
 import { RemoteAssessmentDetailsScreen, RemoteAssessmentInitialScreen } from './src/screens/RemoteAssessmentScreens';
 
 export const SCREENS: ScreenMap = {
@@ -67,6 +68,8 @@ export const SCREENS: ScreenMap = {
   NcRequirement: NcRequirementScreen,
   RemoteAssessmentInitial: RemoteAssessmentInitialScreen,
   RemoteAssessmentDetails: RemoteAssessmentDetailsScreen,
+  // 2026-12-30 (rule 59): the unit's site tour of a remote assessment (certification and surveillance).
+  SiteTour: SiteTourScreen,
   Payment: PaymentScreen,
   // 2026-11-21: Handholding Support and its milestone payments in the app (were the web).
   Handholding: HandholdingScreen,

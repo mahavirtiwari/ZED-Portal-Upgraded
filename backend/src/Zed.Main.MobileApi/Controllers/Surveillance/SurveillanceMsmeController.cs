@@ -150,6 +150,25 @@ public sealed class SurveillanceMsmeController(
         return LegacyJson(new ServiceResponse { status = "1" });
     }
 
+    /// <summary>2026-12-30 (rule 59): the unit's site tour of a remote surveillance, with the rules of the certification's (<see cref="RemoteTourFlow"/>).</summary>
+    [HttpPost]
+    public async Task<IActionResult> GetRemoteSiteTour(BaseServiceRequest request, CancellationToken ct)
+    {
+        var (unit, refused) = await UnitAsync(nameof(GetRemoteSiteTour), request.userName, request.certificationType, ncOpen: false, ct);
+        if (refused is not null) return refused;
+        return LegacyJson(await RemoteTourFlow.GetAsync(db, HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), request.userName!.Trim(),
+            unit!.Certification!.Trim(), surveillance: true, log, ct));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> SubmitRemoteSiteTourPhoto(RemoteTourPhotoRequest request, CancellationToken ct)
+    {
+        var (unit, refused) = await UnitAsync(nameof(SubmitRemoteSiteTourPhoto), request.userName, request.certificationType, ncOpen: false, ct);
+        if (refused is not null) return refused;
+        return LegacyJson(await RemoteTourFlow.SaveAsync(db, HttpContext.RequestServices.GetRequiredService<IPortalSettings>(),
+            HttpContext.RequestServices.GetRequiredService<MobileStorage>(), request.userName!.Trim(), unit!.Certification!.Trim(), request, surveillance: true, log, ct));
+    }
+
     // ------------------------------------------------------------------ Per-call checks
 
     /// <summary>

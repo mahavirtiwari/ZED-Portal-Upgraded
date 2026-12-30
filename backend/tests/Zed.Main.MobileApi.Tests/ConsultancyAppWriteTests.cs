@@ -432,6 +432,29 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         AssertOk(await _t.Json("/SA/SubmitBaselineDiagnostic", Parameter(Lead, Req(new { id = 801, answer = "Yes" }, photo: true))));
     }
 
+    /// <summary>2026-12-30 (rule 59): handholding: any Yes needs a photo, also without a listed evidence; its remark stays optional.</summary>
+    [Theory]
+    [InlineData(1, false, "Requirement R1: Checkpoint 1: Yes needs evidence; please add a photo of it to this requirement first.")]
+    [InlineData(1, true, null)]
+    [InlineData(0, false, null)]   // the first milestone was paid before the rule
+    public async Task A_handholding_yes_needs_a_photo_and_no_remark(int applies, bool photo, string? message)
+    {
+        const string master = global::Zed.Core.Assessment.HandholdingCheckpoints.Master;
+        _t.Fake.Queries[global::Zed.Core.Assessment.YesEvidenceRule.HandholdingAppliesSql] = _ => [applies];
+        _t.Fake.Queries[global::Zed.Core.Assessment.CheckpointAnswers.CheckpointSql(master)] = args => FakeSql.Arg(args, "ZedId") == Zed
+            ? [new { RequirementRowId = 11L, Id = 801L, OptionCode = "1", OptionName = "Written policy", ActionsNeeded = "Write the policy" }]
+            : [];
+        _t.Fake.Queries[ConsultancySAController.CurrentMilestoneSql] = _ => [1];
+        _t.Fake.Queries[global::Zed.Core.Assessment.HandholdingCheckpoints.PhotoCountSql] = _ => [new { Total = 0 }];
+        var e = await _t.Json("/SA/SubmitBaselineDiagnostic", Parameter(Lead, new
+        {
+            id = 210, planRequirementId = 11, code = "R1", conformance = "Yes", gapsIdentified = new[] { "Gap A" },
+            capturedEvidences = photo ? new[] { new { photoId = "c1", name = "captured" } } : null,
+            checkpointAnswers = new[] { new { id = 801, answer = "Yes" } },
+        }));
+        if (message is null) AssertOk(e); else AssertFail(e, message);
+    }
+
     [Fact]
     public async Task Handholding_action_plan_sends_days_activities_and_both_photo_lists()
     {

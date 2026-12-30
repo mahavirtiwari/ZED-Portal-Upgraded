@@ -647,6 +647,8 @@ $Migrations = @(
     @{ File = '0318_exterior_not_confirmed.sql'; Dbs = @($Main, $Cons, $Surv);
        DbMarkers = @{ $Main = @('COL:dbo.SaPhotos.NotConfirmedReal', 'COL:dbo.FinancialAssistancePhotos.NotConfirmedReal')
                       $Cons = @('COL:dbo.SaPhotos.NotConfirmedReal'); $Surv = @('COL:dbo.SaPhotos.NotConfirmedReal') } }
+    # 0315 (2026-12-30, the user on rule 59): a Yes at the final stage needs its evidence and a remark, for new applications.
+    @{ File = '0315_yes_evidence_rule.sql'; Dbs = @($Main, $Surv, $Cons); Markers = @('EP:dbo.SaRequirementPhotos:V4_0315_YesRule') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

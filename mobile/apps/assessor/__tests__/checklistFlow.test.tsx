@@ -284,6 +284,22 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
     expect(texts(r)).toContain('Please add at least one evidence photo.');
   });
 
+  // 2026-12-30 (rule 63): only a mandatory evidence holds a Yes back; an application paid before the rule has no "optional".
+  it.each([[true], [undefined]])('an optional evidence without a photo and Yes (optional: %s)', async optional => {
+    const app = await appWith(answer({ listedEvidences: [{ id: 71, name: 'Training register', mandatory: false, optional, checkpoint: '1', uploaded: false }] as never }));
+    const r = render(app);
+    await press(r, 'param-1-header');
+    await press(r, 'param-1-req-0');
+    await act(async () => undefined);
+    await press(r, 'cp-answer-yes');
+    await remark(r, 'Staff trained');
+    expect(texts(r).includes('Required for Yes')).toBe(!optional);
+    expect(byTestId(r, 'cp-ev-71-optional').length > 0).toBe(!!optional);
+    await press(r, 'cp-save-next');
+    expect(texts(r).includes('Please capture the evidence: Training register.')).toBe(!optional);
+    expect(byTestId(r, 'checkpoint-1').length > 0).toBe(!!optional);
+  });
+
   it('an evidence listed without a checkpoint but in the words of a checkpoint is asked on that checkpoint only (2026-12-04)', async () => {
     const app = await appWith(answer({ listedEvidences: [{ id: 72, name: 'Training is recorded.', mandatory: true, checkpoint: null, uploaded: true, verified: 'Yes' }] as never }));
     const r = render(app);

@@ -93,7 +93,7 @@
                   }
                 </dl>
               </div>
-              <zed-cp-answer [value]="c.site?.value ?? null" [actions]="c.actions" [stored]="c.site?.actions ?? []" [remarks]="c.site?.remarks ?? null"
+              <zed-cp-answer [value]="c.site?.value ?? null" [actions]="c.actions" [stored]="c.site?.actions ?? []" [remarks]="c.site?.remarks ?? null" [needs]="c.yesNeeds" [evidences]="c.evidences"
                 [editable]="editable" [busy]="!!sa()?.busy()" [app]="appAnswer(c)" (save)="sa()?.answerCheckpoint(r['Id'], c.id, $event)" />
             </div>
           </div>

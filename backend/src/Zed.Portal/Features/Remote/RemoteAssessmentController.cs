@@ -185,6 +185,8 @@ public sealed partial class RemoteAssessmentController(
     {
         /// <summary>2026-12-03 (the owner): when and where the photo was taken, shown on one line under it (null when unknown).</summary>
         public string? CreatedDate { get; init; }
+        /// <summary>2026-12-30 (rule 59): the phone's own time of a site tour picture, which the unit may send later.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? TakenAt { get; init; }
         public string? Latitude { get; init; }
         public string? Longitude { get; init; }
     }
@@ -243,6 +245,9 @@ public sealed partial class RemoteAssessmentController(
 
         /// <summary>The checkpoints of the requirements, by MsmeRequirements.Id, with the desktop and site answers (migration 0039).</summary>
         public IReadOnlyList<CheckpointAnswers.Checkpoint> Checkpoints { get; init; } = [];
+
+        /// <summary>2026-12-30 (rule 59): what the checkpoint cards need of a case paid since; null on an earlier one.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EvidenceRule? EvidenceRule { get; init; }
 
         /// <summary>
         /// An open NC round (status 14): its number and whether the MSME has submitted its answers. The round's rows come
@@ -383,13 +388,15 @@ public sealed partial class RemoteAssessmentController(
             return d;
         }).ToList();
 
-        var checkpoints = (await SiteEvidenceChecks.MarkCapturedAsync(db, zedId, level!, await CheckpointAnswers.LoadAsync(db, zedId, level!, null, "dbo", log, ct), log, ct))
+        var checkpoints = (await WithEvidenceAsync(zedId, level!, await CheckpointAnswers.LoadAsync(db, zedId, level!, null, "dbo", log, ct), ct))
             .Select(c => app.Checkpoint(c.Id) is { } answer ? c with { SiteApp = answer } : c).ToList();
         var sitePhotoUrl = MeetingMode || sa[12].Count == 0 ? null : await SitePhotoUrlAsync(zedId, level!, ct);
         // Main's level settings, also on Surveillance (as its certificates read them).
         var settings = await CertLevels.CertificationLevels.FindAsync(db, level, log, ct, fromOtherDatabase: host.System == PortalSystem.Surveillance);
-        var siteTourPhotos = Photos(sa[6]);
-        var siteTourGroups = OnsiteReview(record!)
+        var evidenceRule = await EvidenceRuleAsync(zedId, level!, record!, checkpoints, ct);
+        IReadOnlyList<RemotePhoto> siteTourPhotos = evidenceRule is null ? Photos(sa[6]) : TourPhotos(sa[6], zedId, level!);
+        // 2026-12-30 (rule 59): a remote assessment's too, once the unit takes the tour by section in the ZED MSME app.
+        var siteTourGroups = OnsiteReview(record!) || evidenceRule is not null
             ? Zed.Core.Assessment.SiteTourSections.Groups(
                 await Zed.Core.Assessment.SiteTourSections.UnitAsync(HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), db, zedId, level!, ct),
                 siteTourPhotos.Select(p => (p.Id, p.Name)))
@@ -433,6 +440,7 @@ public sealed partial class RemoteAssessmentController(
                     .Where(r => r.Url is not null).Select(r => new RecordingLink(r.Id, r.Url!)).ToList()
                 : null,
             CoAssessor = coPart,
+            EvidenceRule = evidenceRule,
             Start = IsRemoteCase(record!) ? await StartOfAsync(zedId, level!, record!, await UnitRowAsync(zedId, level!, ct), ct) : null,
             Checkpoints = checkpoints,
             Versions = canAssess ? await AnswerVersions.ReadAsync(db, zedId, level!, false, ct) : new Dictionary<string, string>(),
@@ -567,6 +575,10 @@ public sealed partial class RemoteAssessmentController(
         // 2026-12-04: an onsite review cannot raise the ZED SA app's No to Yes (SiteAppAnswers).
         if (SiteAppAnswers.RequirementProblem((await AppAnswersAsync(zedId, level!, record!, ct)).Requirement(id), conformance) is { } appProblem)
             return this.Problem400(appProblem);
+        // 2026-12-30 (rule 59): a Yes needs its evidence and a remark here too.
+        if (conformance == "Yes" && await YesEvidenceRule.AppliesAsync(db, zedId, level, log, ct) &&
+            await YesEvidenceRule.RequirementProblemAsync(db, zedId, level!, id, conformance, remarks, 0, ct) is { } needed)
+            return this.Problem400(needed);
 
         await AnswerVersions.ExecuteProcAsync(db, zedId, AnswerVersions.Of(AnswerVersions.GuardOf(AnswerVersions.Kind.Requirement, id, req.Version)),
             "SP_ASSESSMENT_RA_UPDATE_REQUIREMENT", new Dictionary<string, object?>
@@ -668,8 +680,8 @@ public sealed partial class RemoteAssessmentController(
     /// 2026-12-30 (rule 58): with the evidences photographed in the ZED SA app marked, so a Yes given there can be put back here.
     /// </summary>
     private async Task<IReadOnlyList<CheckpointAnswers.Checkpoint>> RoundCheckpointsAsync(string zedId, string level, long id, CancellationToken ct) =>
-        await SiteEvidenceChecks.MarkCapturedAsync(db, zedId, level,
-            await CheckpointAnswers.MarkNcRaisedAsync(db, zedId, level, id, await CheckpointAnswers.LoadAsync(db, zedId, level, id, "dbo", log, ct), log, ct), log, ct);
+        await WithEvidenceAsync(zedId, level,
+            await CheckpointAnswers.MarkNcRaisedAsync(db, zedId, level, id, await CheckpointAnswers.LoadAsync(db, zedId, level, id, "dbo", log, ct), log, ct), ct);
 
     /// <summary>The round's requirements without a site conformance yet.</summary>
     internal const string RoundRequirementsOpenSql = """
@@ -1115,7 +1127,7 @@ public sealed partial class RemoteAssessmentController(
         // 2026-12-29: the co-assessor submits the own part; the lead's submit waits for it.
         if (IsCo(record!)) return await CoCheckAsync(zedId, level!, record!, ct);
         if (await WaitsForCoAsync(zedId, level!, record!, ct) is { } waits) return waits;
-        var check = await WithRejectionHold(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, ct);
+        var check = await WithRejectionHold(await WithYesEvidence(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, ct);
         var (_, asked) = await ChecklistAsync(zedId, level!, record!, ct);
         return check with
         {
@@ -1191,7 +1203,7 @@ public sealed partial class RemoteAssessmentController(
             if (await WaitsForCoAsync(zedId, level!, now, ct) is { } waits) return this.Problem400(waits.Message!);
 
             // The old FinalSubmit ran without these checks and took "NC raised" from the browser.
-            check = await WithRejectionHold(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, now, ct), zedId, level!, now, ct), zedId, level!, now, ct), zedId, level!, ct);
+            check = await WithRejectionHold(await WithYesEvidence(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, now, ct), zedId, level!, now, ct), zedId, level!, now, ct), zedId, level!, now, ct), zedId, level!, ct);
             if (!check.Allowed) return this.Problem400(check.Message ?? "Please complete the assessment before final submit.");
             // 2026-12-04: the answers are still the ones the confirm step summarised (else 409 "digest" with the new summary).
             if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await Summary(zedId, level!, now, check, ct));

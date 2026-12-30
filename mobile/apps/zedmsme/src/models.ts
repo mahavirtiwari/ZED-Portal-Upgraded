@@ -357,6 +357,20 @@ export type RemoteAssessmentData = {
   certificationType?: CertificationType | null;
 };
 
+/** 2026-12-30 (rule 59): the site tour of a remote assessment as the server last gave it, and the pictures not sent yet. */
+export type RemoteTourData = {
+  /** The server takes pictures now. */
+  open: boolean;
+  sections: RemoteTourSection[];
+  /** "Other pictures": how many the server has and can take. */
+  otherCount: number;
+  otherMax: number;
+  /** Taken on this phone, to send; `section` is empty for "Other pictures". */
+  pictures: Array<{ section: string; photo: PhotoData }>;
+};
+
+export type RemoteTourSection = { id: string; title: string; hint?: string | null; min: number; max: number; count: number };
+
 /**
  * 2026-12-29 (the user, rule 33): the Remote Assessment form for this level's case. The app keeps one form, and one that was sent
  * stayed locked, so the next level's (or a renewal's) could not be filled in. The kept form stays while it is this level's;
@@ -488,6 +502,8 @@ export type LoginResponse = BaseServiceResponse & {
   MsmeDetails?: MsmeDetails | null;
   parameters?: Element[] | null;
   remoteAssessmentData: RemoteAssessmentData;
+  /** 2026-12-30 (rule 59): the site tours of remote assessments, by certification/surveillance and level. */
+  remoteTours?: Record<string, RemoteTourData> | null;
   /** New in V4 (audit C1): the app sign-in token of a successful login; taken out before the answer is stored. */
   appToken?: string | null;
 };

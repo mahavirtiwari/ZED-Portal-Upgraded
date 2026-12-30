@@ -788,6 +788,91 @@ public sealed class SaWriteTests : IDisposable
             "R1: \"Policy\" takes at most 3 photos.");
     }
 
+    /// <summary>
+    /// 2026-12-30 (rule 59): an onsite visit of a case paid since: every Yes has its own photo and remark; an older app is told to
+    /// update and keeps its answers on the phone. Partial and No need their actions only. An earlier case is not touched.
+    /// </summary>
+    [Fact]
+    public async Task Every_yes_of_a_new_case_has_its_own_photo_and_remark()
+    {
+        Checkpoints();
+        _t.Fake.Queries[SiteEvidenceChecks.Sql("dbo")] = _ =>
+            [new { RequirementRowId = 21L, Id = 31L, OptionCode = "1", EvidenceName = "Policy", Mandatory = true, Uploaded = true, IsVerified = "Yes" }];
+        _t.Fake.Queries[YesEvidenceRule.AppliesSql] = _ => [1];
+        object[] checks = [new { id = 31, available = "Yes", photoIds = new[] { "p1" } }];
+        object Answers(string? firstRemark, string[] second, string? secondRemark = "\u2022 Displayed") => EvidenceParameter(
+            [new { id = 501, answer = "Yes", remarks = firstRemark, photoIds = new[] { "p1" } }, new { id = 502, answer = "Yes", remarks = secondRemark, photoIds = second }], checks, ["p1", "p2"]);
+
+        AssertFail(await _t.Json("/SA/SubmitParameter", EvidenceParameter(AllYes, checks, ["p1"])), SAController.CheckpointPhotosNeedUpdate);
+        AssertFail(await _t.Json("/SA/SubmitParameter", Answers(null, ["p2"])), "R1: Checkpoint 1: Yes needs at least one remark.");
+        AssertFail(await _t.Json("/SA/SubmitParameter", Answers("\u2022 Policy seen", [])), "R1: Checkpoint 2: Yes needs at least one picture.");
+        // A photo id that is not among the photos sent is no evidence.
+        AssertFail(await _t.Json("/SA/SubmitParameter", Answers("\u2022 Policy seen", ["p9"])), "R1: Checkpoint 2: Yes needs at least one picture.");
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PARAMETER"));
+
+        var saved = await _t.Json("/SA/SubmitParameter", Answers("\u2022 Policy seen", ["p2"]));
+        Assert.True(saved.GetProperty("status").GetString() == "1", saved.ToString());
+        Assert.Equal([("1", "[\"p1\"]"), ("2", "[\"p2\"]")], _t.CallsTo(SitePictures.TieSql).Select(c => (FakeSql.Arg(c.Args, "OptionCode")!, FakeSql.Arg(c.Args, "Ids")!)).Order());
+
+        // As the app sends it: the photo of a listed evidence comes with the evidence, its checkpoint names none.
+        object AsTheApp(string[] ofEvidence) => EvidenceParameter(
+            [new { id = 501, answer = "Yes", remarks = "\u2022 Policy seen" }, new { id = 502, answer = "Yes", remarks = "\u2022 Displayed", photoIds = new[] { "p2" } }],
+            [new { id = 31, available = ofEvidence.Length > 0 ? "Yes" : "No", photoIds = ofEvidence }], ["p1", "p2"]);
+        AssertOk(await _t.Json("/SA/SubmitParameter", AsTheApp(["p1"])));
+        AssertFail(await _t.Json("/SA/SubmitParameter", AsTheApp([])), "R1: Checkpoint 1: Yes needs a picture of \"Policy\".");
+
+        // Rule 63: an optional evidence without a photo holds nothing back, alone at its checkpoint or beside a mandatory one.
+        _t.Fake.Queries[SiteEvidenceChecks.Sql("dbo")] = _ =>
+            [new { RequirementRowId = 21L, Id = 31L, OptionCode = "1", EvidenceName = "Policy", Mandatory = true, Uploaded = true, IsVerified = "Yes" },
+             new { RequirementRowId = 21L, Id = 32L, OptionCode = "1", EvidenceName = "Board", Mandatory = false, Uploaded = false, IsVerified = (string?)null },
+             new { RequirementRowId = 21L, Id = 33L, OptionCode = "2", EvidenceName = "Register", Mandatory = false, Uploaded = false, IsVerified = (string?)null }];
+        _t.Fake.Queries[CheckpointAnswers.EvidenceSql("dbo")] = _ =>
+            [new { RequirementRowId = 21L, Id = 31L, OptionCode = "1", EvidenceName = "Policy", Mandatory = true, Uploaded = true, IsVerified = "Yes" },
+             new { RequirementRowId = 21L, Id = 33L, OptionCode = "2", EvidenceName = "Register", Mandatory = false, Uploaded = false, IsVerified = (string?)null }];
+        object Optional(params object[] others) => EvidenceParameter(
+            [new { id = 501, answer = "Yes", remarks = "\u2022 Policy seen" }, new { id = 502, answer = "Yes", remarks = "\u2022 Displayed" }],
+            [new { id = 31, available = "Yes", photoIds = new[] { "p1" } }, .. others], ["p1"]);
+        AssertOk(await _t.Json("/SA/SubmitParameter", Optional(new { id = 32, available = "No" }, new { id = 33, available = "No" })));
+        AssertOk(await _t.Json("/SA/SubmitParameter", Optional()));
+        _t.Fake.Queries[YesEvidenceRule.AppliesSql] = _ => [0];   // paid before the rule: every listed one, as it was
+        AssertFail(await _t.Json("/SA/SubmitParameter", Optional(new { id = 32, available = "No" }, new { id = 33, available = "No" })),
+            "R1: Checkpoint 1 cannot be Yes: \"Board\" is not available at the site.");
+        _t.Fake.Queries[YesEvidenceRule.AppliesSql] = _ => [1];
+        _t.Fake.Queries.Remove(CheckpointAnswers.EvidenceSql("dbo"), out var _);
+        _t.Fake.Queries[SiteEvidenceChecks.Sql("dbo")] = _ =>
+            [new { RequirementRowId = 21L, Id = 31L, OptionCode = "1", EvidenceName = "Policy", Mandatory = true, Uploaded = true, IsVerified = "Yes" }];
+
+        // Partial: the actions needed, no photo and no remark.
+        object Partial(string[]? actions) => EvidenceParameter(
+            [new { id = 501, answer = "Yes", remarks = "\u2022 Policy seen", photoIds = new[] { "p1" } }, new { id = 502, answer = "Partial", actions, photoIds = Array.Empty<string>() }], checks, ["p1"]);
+        AssertFail(await _t.Json("/SA/SubmitParameter", Partial(null)), "R1: Checkpoint 2: please tick the actions needed.");
+        AssertOk(await _t.Json("/SA/SubmitParameter", Partial(["Train supervisors"])));
+    }
+
+    [Theory]
+    [InlineData(1, "", 0, "R1: Yes needs at least one picture as evidence.")]
+    [InlineData(1, "", 1, "R1: Yes needs at least one remark.")]
+    [InlineData(1, "\u2022 Seen", 1, null)]
+    [InlineData(0, "", 0, null)]   // paid before the rule
+    public async Task A_yes_of_a_requirement_without_checkpoints_needs_its_photo_and_remark(int applies, string comments, int photos, string? message)
+    {
+        _t.Fake.Queries[YesEvidenceRule.AppliesSql] = _ => [applies];
+        var e = await _t.Json("/SA/SubmitParameter", new
+        {
+            saId = Co, zedId = Zed, certificationType = "Silver",
+            allottedParameterObj = new
+            {
+                parameterId = "1", parameterCode = "A1",
+                requirements = new object[]
+                {
+                    new { id = 21, code = "R1", conformance = "Yes", comments, addedEvidences = Enumerable.Range(0, photos).Select(i => Photo("e" + i)).ToArray() },
+                    new { id = 22, code = "R2", conformance = "No", comments = "" },
+                },
+            },
+        });
+        if (message is null) AssertOk(e); else AssertFail(e, message);
+    }
+
     // 2026-12-15 (the user: "I have captured all the evidences in Site Assessor app but not able to sync"): a mandatory evidence the
     // unit did not upload (or the desktop assessor refused) counts for Yes once the site assessor photographs it.
     [Fact]

@@ -15,6 +15,9 @@ export const MAX_EVIDENCE_PHOTOS = 3;
 
 export const listedOf = (q: RequirementDetails): ListedEvidence[] => (q.listedEvidences ?? []).filter(Boolean);
 
+/** Rule 63: evidences are listed and none of them is needed for a Yes. */
+export const optionalOnly = (listed: readonly ListedEvidence[]) => listed.length > 0 && listed.every(e => e.optional === true);
+
 /** The site's earlier answers (a photo is kept only when it is still among the requirement's photos). */
 export function initialChecks(q: RequirementDetails, photos: readonly PhotoInformation[]): EvidenceCheck[] {
   const kept = new Set(photos.map(p => p.photoId));
@@ -47,6 +50,8 @@ export function listedProblem(
   const yes = yesCheckpoints(q.options ?? [], answers);
   for (const e of listedOf(q)) {
     const c = checks.find(x => x.id === e.id);
+    // 2026-12-30 (rule 63): an optional evidence need not be answered and never holds a Yes back.
+    if (e.optional && c?.available !== 'Yes') continue;
     if (!c?.available) return t('listedEvidence.problem.answer', { Evidence: e.name });
     if (c.available === 'Yes') {
       if (c.photoIds.length === 0 || c.photoIds.some(id => !photoIds.has(id))) return t('listedEvidence.problem.photo', { Evidence: e.name });

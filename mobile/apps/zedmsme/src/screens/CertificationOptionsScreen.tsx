@@ -36,6 +36,7 @@ import {
   Status,
   type CertificationType,
 } from '../models';
+import { useSiteTourOffered } from './SiteTourScreen';
 import { levelDisplayName, publicLevel, v4LevelImage } from '../levels';
 
 /** CertificationOptionsFragment */
@@ -92,6 +93,9 @@ export function CertificationOptionsScreen() {
   // Only the surveillance round's NC replies (status "3"): status "1", the surveillance itself, is the desktop
   // assessor's data entry in the ZED Surveillance app.
   const showSurveillanceNc = details ? isSurveillanceNcActive(details) : false;
+  // 2026-12-30 (rule 59): a remote surveillance: the unit takes the site tour's pictures (asked quietly for a certified level).
+  const showSurveillanceTour = useSiteTourOffered(type, true, showCertificate);
+  const surveillanceTourText = useAppText('app.msme.siteTour.surveillanceOption');
   // ZED-X and (2026-11-08) the levels the Admin added: the Admin's logo and name.
   const image =
     type === 'Bronze'
@@ -181,6 +185,16 @@ export function CertificationOptionsScreen() {
               right={sharedIcons.ic_forward_arrow}
               onPress={() => nav.push('RemoteAssessmentInitial', { certificationType: type })}
               testID="option-remote"
+            />
+          ) : null}
+          {showSurveillanceTour ? (
+            <ClickableOption
+              label={surveillanceTourText ? htmlToPlain(surveillanceTourText.html) : 'Surveillance: Site Tour'}
+              description={plainText(app, 'app.msme.siteTour.surveillanceOptionHint')}
+              tint={tint}
+              right={sharedIcons.ic_forward_arrow}
+              onPress={() => nav.push('SiteTour', { certificationType: type, isSurveillance: true })}
+              testID="option-surveillance-tour"
             />
           ) : null}
           {showSurveillanceNc ? (

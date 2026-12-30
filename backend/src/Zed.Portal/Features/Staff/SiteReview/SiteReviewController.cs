@@ -485,10 +485,14 @@ public sealed class SiteReviewController(
             user.RoleId == (int)UserRole.DesktopAssessor && record.Status is 13 or 14 &&
             (Is(record.SiteAssessorId, user.UserId) || Is(record.CoAssessorId, user.UserId)));
 
-        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level, null, "dbo", log, ct);
+        // 2026-12-30 (rule 59): with what a Yes needs and the pictures there are, for a case paid since.
+        var checkpoints = await SiteEvidenceChecks.MarkCapturedAsync(db, zedId, level,
+            await YesEvidenceRule.MarkSiteAsync(db, zedId, level, await CheckpointAnswers.LoadAsync(db, zedId, level, null, "dbo", log, ct), log, ct), log, ct);
         var siteTour = Photos(sa[6], zedId, level);
-        // The site tour of an onsite assessment (the SA app files its photos under the Admin's sections), not a remote one's.
-        var siteTourGroups = !surveillance && string.Equals(main.Text("ModeOfAssessment").Trim(), Remote.RemoteAssessmentController.OnsiteMode, StringComparison.OrdinalIgnoreCase)
+        // The site tour of an onsite assessment (the SA app files its photos under the Admin's sections); a remote one's since
+        // 2026-12-30 (rule 59), where the unit takes it by section in the ZED MSME app.
+        var siteTourGroups = (!surveillance && string.Equals(main.Text("ModeOfAssessment").Trim(), Remote.RemoteAssessmentController.OnsiteMode, StringComparison.OrdinalIgnoreCase))
+            || (siteTour.Count > 0 && await YesEvidenceRule.AppliesAsync(db, zedId, level, log, ct))
             ? Zed.Core.Assessment.SiteTourSections.Groups(
                 await Zed.Core.Assessment.SiteTourSections.UnitAsync(HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), db, zedId, level, ct),
                 siteTour.Where(p => p.Id is not null).Select(p => (p.Id!.Value, p.Name)))

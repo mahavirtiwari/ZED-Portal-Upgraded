@@ -41,6 +41,19 @@ export interface CpEvidence {
   source?: CpSource;
 }
 
+/**
+ * 2026-12-30 (rule 59, the user's approved design): an evidence of a remote assessment's checkpoint, with the pictures the assessor
+ * gave it from the unit's site tour; evidenceId null = the checkpoint's "Additional pictures".
+ */
+export interface CpSlot {
+  evidenceId: number | null;
+  name: string;
+  mandatory: boolean;
+  /** The most pictures it can have. */
+  max: number;
+  pictures: { id: string; name: string; detail: string; url: string | null }[];
+}
+
 /** The colours of a checkpoint column. */
 export type CpTone = 'desktop' | 'site' | 'nc' | 'nc-prev';
 /** A column's state on its head ("Waiting for the unit", "Replied · to review", "Reviewed"). */
@@ -200,6 +213,26 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
     .cpk-view:hover, .cpk-view:focus { background: var(--c); filter: brightness(0.9); }
     .cpk-view.cpk-opened { background: #fff; color: var(--c) !important; box-shadow: inset 0 0 0 1px var(--evb); }
     .cpk-view.cpk-opened::before { content: '\\2713\\00a0'; color: #1f7a41; }
+    .cpe { max-width: 720px; margin-bottom: 8px; padding: 9px 12px; border: 1px solid var(--evb); border-radius: 10px; background: var(--ev); }
+    .cpe.cpe-more { background: #fff; border-style: dashed; }
+    .cpe:last-child { margin-bottom: 0; }
+    .cpe-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+    .cpe-h b { min-width: 0; overflow-wrap: anywhere; }
+    .cpe-chip { flex: none; padding: 2px 9px; border-radius: 10px; background: #e6ebee; color: #34474f; font-size: 11.5px; font-weight: 600; }
+    .cpe-chip.cpe-ok { background: #dcf2e2; color: #17683a; }
+    .cpe-chip.cpe-need { background: #fdeccf; color: #7a4b00; }
+    .cpe-b { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+    .cpe-b button { border: 0; font-weight: 600; }
+    .cpe-b button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .cpe-b .cpe-lt { background: #fff; color: var(--c) !important; box-shadow: inset 0 0 0 1px var(--c); }
+    .cpe-ps { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; }
+    .cpe-p { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; line-height: 1.4; }
+    .cpe-p button { flex: none; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 7px; overflow: hidden; background: #dfe7e8; }
+    .cpe-p img { width: 100%; height: 100%; object-fit: cover; }
+    .cpe-p small { display: block; font-size: 11.5px; color: #546a70; }
+    .cpk-pts { margin: 0; padding-left: 16px; }
+    .cpr-lab .cpr-rq { color: #b3261e; }
+    @media (max-width: 600px) { .cpe-b { margin-left: 0; width: 100%; } }
     .cpk-none, .cpk-muted { font-size: 13px; color: #5c7072; }
     .cpk-muted:not(:first-child) { margin-left: 6px; }
     .cpk-comment { margin: 8px 0 0; font-size: 13px; }
@@ -255,6 +288,37 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
     <div class="cpr-kv">
       <div class="cpr-lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>{{ heading() || ('Evidence' | t: 'staff.cpCard.evidence') }}</div>
       <div class="cpr-val" data-evidence-cell>
+        <!-- 2026-12-30 (rule 59, approved design): each evidence with its pictures from the unit's site tour. -->
+        @for (s of slots(); track s.evidenceId) {
+          <div class="cpe" [class.cpe-more]="s.evidenceId === null" [attr.data-slot]="s.evidenceId ?? 'more'">
+            <div class="cpe-h"><b>{{ s.name }}</b>
+              @if (s.mandatory) {
+                <span class="cpe-chip">{{ 'Mandatory' | t: 'staff.cpCard.mandatory' }}</span>
+                @if (s.pictures.length) { <span class="cpe-chip cpe-ok" data-slot-state="added">{{ 'Picture added' | t: 'staff.cpCard.slot.added' }}</span> }
+                @else { <span class="cpe-chip cpe-need" data-slot-state="needed">{{ 'Picture needed' | t: 'staff.cpCard.slot.needed' }}</span> }
+              } @else { <span class="cpe-chip">{{ 'Optional' | t: 'staff.cpCard.slot.optional' }}</span> }
+              <span class="cpe-b">
+                @if (s.evidenceId !== null) {
+                  <button type="button" class="cpk-view cpe-lt" data-slot-view [disabled]="!s.pictures[0]?.url" (click)="open.emit(s.pictures[0].url!)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>{{ 'View' | t: 'staff.cpCard.view' }}</button>
+                }
+                @if (editable()) {
+                  <button type="button" class="cpk-view" [class.cpe-lt]="s.evidenceId === null" data-slot-choose [disabled]="busy()" (click)="choose.emit(s)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="m21 16-5-5-8 8" /></svg>{{ s.pictures.length ? ('Change' | t: 'staff.cpCard.slot.change')
+                    : s.evidenceId === null ? ('Add from site tour' | t: 'staff.cpCard.slot.add') : ('Upload from site tour' | t: 'staff.cpCard.slot.upload') }}</button>
+                }
+              </span>
+            </div>
+            @if (s.pictures.length) {
+              <div class="cpe-ps">
+                @for (p of s.pictures; track p.id) {
+                  <span class="cpe-p" data-slot-picture>
+                    <button type="button" [disabled]="!p.url" (click)="open.emit(p.url!)" [attr.aria-label]="'View' | t: 'staff.cpCard.view'">@if (p.url) { <img [src]="p.url" [alt]="p.name" /> }</button>
+                    <span><b>{{ p.name }}</b><small>{{ p.detail }}</small></span>
+                  </span>
+                }
+              </div>
+            }
+          </div>
+        }
         @for (e of evidence(); track $index) {
           <div class="cpk-evr" [attr.data-evidence-row]="e.photo ? 'photo' : 'doc'">
             @if (e.photo) {
@@ -308,7 +372,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
             }
           </div>
         } @empty {
-          <span class="cpk-none">{{ empty() || ('No evidence' | t: 'staff.cpCard.noEvidence') }}</span>
+          @if (!slots().length) { <span class="cpk-none">{{ empty() || ('No evidence' | t: 'staff.cpCard.noEvidence') }}</span> }
         }
         @if (track() && unopened()) { <span class="cpr-note" data-open-first>{{ 'Open every document before answering.' | t: 'staff.cpCard.openFirst' }}</span> }
         @if (comment()) { <p class="cpk-comment" data-side-comment>{{ comment() }}</p> }
@@ -328,6 +392,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
           <!-- 2026-12-22 (approved NC review design): the NC reply's files are opened before the answer (every file of the checkpoint). -->
           @if (viewLocked()) { <span class="cpr-lock" data-view-lock><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>{{ viewLockText() }}</span> }
           @if (sourceLock(); as lock) { <span class="cpr-lock" data-source-lock><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>{{ lock }}</span> }
+          @if (yesNote(); as n) { <span class="cpr-note" data-yes-note>{{ n[0] }}<b>{{ n[1] }}</b>{{ n[2] }}</span> }
           @if (yesLocked()) { <span class="cpr-lock" data-app-lock><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>{{ lockText() }}</span> }
         } @else if (value(); as v) {
           <span [class]="'cpk-chip cpk-' + v.toLowerCase()" data-answer-chip>{{ label(v) }}</span>
@@ -362,18 +427,20 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
           <span class="cpk-muted">{{ 'None' | t: 'staff.cpCard.noActions' }}</span>
         }
       </div>
-      <div class="cpr-lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>{{ 'Remarks' | t: 'staff.cpCard.remarks' }}</div>
+      <div class="cpr-lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg><span>{{ 'Remarks' | t: 'staff.cpCard.remarks' }}@if (answerable() && bullets() && shown() === 'Yes') { <span class="cpr-rq" data-remark-must> *</span> }</span></div>
       <div class="cpr-val" data-remarks-row>
         <!-- 2026-12-15 (the user: "I want to add remarks. But not able to do so as assessor"): a remark with any answer; it is
              required only for Partial / No when the Admin gave no actions. -->
         @if (answerable() && shown()) {
-          @let ph = remarkRequired() ? ('What is needed' | t: 'staff.cpCard.whatNeeded') : ('Add remarks (optional)' | t: 'staff.cpCard.remarkOptional');
-          <span data-remark-box><textarea class="cpk-ta" maxlength="1000" [value]="remarkText()" (input)="editRemark($any($event.target).value)"
+          @let ph = bullets() && shown() === 'Yes' ? ('• Write what you saw' | t: 'staff.cpCard.remarkSeen') : remarkRequired() ? ('What is needed' | t: 'staff.cpCard.whatNeeded') : ('Add remarks (optional)' | t: 'staff.cpCard.remarkOptional');
+          <span data-remark-box><textarea class="cpk-ta" [attr.maxlength]="maxTyped()" [value]="remarkText()" (input)="editRemark($any($event.target).value)" (keydown.enter)="enter($event)"
                     [attr.aria-label]="ph" [attr.placeholder]="ph"></textarea>
-          <span class="cpk-sv"><span class="cpr-cnt" data-remark-count>{{ remarkText().length }} / 1000</span><button type="button" class="cpk-save" data-save-remark
+          <span class="cpk-sv"><span class="cpr-cnt">@if (bullets()) { {{ 'One point per line. Press Enter for the next point.' | t: 'staff.cpCard.pointHint' }} }<span data-remark-count>{{ remarkValue().length }} / 1000</span></span><button type="button" class="cpk-save" data-save-remark
             [disabled]="!canSaveRemark()" (click)="saveRemark()">{{ 'Save' | t: 'staff.cpCard.save' }}</button></span></span>
+        } @else if (points().length > 1) {
+          <ul class="cpk-pts" data-remark-points>@for (p of points(); track $index) { <li>{{ p }}</li> }</ul>
         } @else if (remarks()) {
-          <span class="cpk-text">{{ remarks() }}</span>
+          <span class="cpk-text">{{ points()[0] }}</span>
         } @else {
           <span class="cpk-muted">—</span>
         }
@@ -411,6 +478,10 @@ export class CpSide extends CheckpointAnswerRow {
       : look === 'site' ? t('staff.cpCard.siteSub', 'Seen at the unit by the assessor') : '';
   });
   readonly evidence = input<readonly CpEvidence[]>([]);
+  /** 2026-12-30 (rule 59): a remote assessment's evidences with their pictures; empty where the pictures come another way. */
+  readonly slots = input<readonly CpSlot[]>([]);
+  /** The pictures of an evidence are to be chosen from the unit's site tour. */
+  readonly choose = output<CpSlot>();
   /**
    * 2026-12-19 (approved assessor pages design): the desktop assessor's own page: each document's Opened / Not opened yet chip,
    * "Open every document before answering." while one is not opened, "Answer" as the row's name.
@@ -527,12 +598,12 @@ export class CpSide extends CheckpointAnswerRow {
       <div class="cpr-bands">
         @if (desktop()) {
           <zed-cp-side side="desktop" [tone]="desktopTone()" [title]="desktopTitle()" [heading]="desktopLabel()" [empty]="desktopEmpty()" [comment]="desktopComment()" [badge]="desktopBadge()" [value]="answer(cp().desktop)" [actions]="cp().actions" [stored]="cp().desktop?.actions ?? []"
-            [remarks]="cp().desktop?.remarks ?? null" [answers]="answers()" [editable]="desktopEditable()" [track]="desktopTrack()" [busy]="busy()" [evidence]="desktopEvidence()"
+            [remarks]="cp().desktop?.remarks ?? null" [needs]="cp().yesNeeds?.picture ? null : cp().yesNeeds" [answers]="answers()" [editable]="desktopEditable()" [track]="desktopTrack()" [busy]="busy()" [evidence]="desktopEvidence()"
             (save)="saveDesktop.emit($event)" (open)="open.emit($event)" (doc)="doc.emit($event)" (check)="check.emit($event)" />
         }
         @if (site()) {
           <zed-cp-side side="site" [tone]="siteTone()" [title]="siteTitle()" [sub]="siteSub()" [heading]="siteLabel()" [empty]="siteEmpty()" [comment]="siteComment()" [note]="siteNote()" [badge]="siteBadge()" [value]="answer(cp().site)" [actions]="cp().actions" [stored]="cp().site?.actions ?? []"
-            [remarks]="cp().site?.remarks ?? null" [answers]="answers()" [editable]="siteEditable()" [gate]="siteGate()" [busy]="busy()" [app]="app()" [evidence]="siteEvidence()"
+            [remarks]="cp().site?.remarks ?? null" [needs]="cp().yesNeeds" [evidences]="cp().evidences" [slots]="siteSlots()" (choose)="choose.emit($event)" [answers]="answers()" [editable]="siteEditable()" [gate]="siteGate()" [busy]="busy()" [app]="app()" [evidence]="siteEvidence()"
             (save)="saveSite.emit($event)" (open)="open.emit($event)" (doc)="doc.emit($event)" (seen)="seen.emit($event)" />
         }
       </div>
@@ -553,6 +624,9 @@ export class CpCard {
   readonly siteSub = input('');
   readonly desktopEvidence = input<readonly CpEvidence[]>([]);
   readonly siteEvidence = input<readonly CpEvidence[]>([]);
+  /** 2026-12-30 (rule 59): the site part's evidences with their pictures from the unit's site tour. */
+  readonly siteSlots = input<readonly CpSlot[]>([]);
+  readonly choose = output<CpSlot>();
   readonly desktopEditable = input(false);
   /** 2026-12-19: the desktop assessor's own page: the documents' Opened chips, and the answer only after they are opened. */
   readonly desktopTrack = input(false);

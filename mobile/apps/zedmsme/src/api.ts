@@ -36,7 +36,7 @@ import {
 import type { FeedbackAnswers, FeedbackResponse } from './feedback';
 import type { FinancialAssistance } from './financialAssistance';
 import type { SchemeAccount, SchemePage, SchemesDashboard, SchemeUpload } from './incentiveSchemes';
-import type { BasicInformation, CertificationType, Element, LoginResponse, MsmeStatus, NcDetails, ProductDetailsNc } from './models';
+import type { BasicInformation, CertificationType, Element, LoginResponse, MsmeStatus, NcDetails, ProductDetailsNc, RemoteTourSection } from './models';
 
 export type EsgField = {
   id: string;
@@ -410,6 +410,14 @@ export interface RejectMilestoneResponse extends BaseServiceResponse {
 }
 
 export type MilestoneAction = 'accept' | 'reject';
+
+/** Msme/GetRemoteSiteTour. */
+export type RemoteSiteTourResponse = BaseServiceResponse & {
+  open?: boolean;
+  sections?: RemoteTourSection[] | null;
+  otherCount?: number;
+  otherMax?: number;
+};
 
 export class MsmeApi {
   readonly http: HttpClient;
@@ -998,6 +1006,16 @@ export class MsmeApi {
 
   checkAssessment(username: string, certificationType: string) {
     return this.http.postJson<RemoteAssessmentStatusResponse>(this.remote + 'CheckAssessment', this.req(username, { certificationType }));
+  }
+
+  /** 2026-12-30 (rule 59): the site tour sections of a remote assessment and what the server has; `open`: pictures can be sent. */
+  getRemoteSiteTour(username: string, certificationType: string, surveillance: boolean) {
+    return this.http.postJson<RemoteSiteTourResponse>(this.ncBase(surveillance) + 'GetRemoteSiteTour', this.req(username, { certificationType }));
+  }
+
+  /** One picture of the site tour; no section: "Other pictures". The same picture sent again is answered as saved. */
+  submitRemoteSiteTourPhoto(username: string, certificationType: string, surveillance: boolean, section: string | null, photo: PhotoData) {
+    return this.http.postJson<BaseServiceResponse>(this.ncBase(surveillance) + 'SubmitRemoteSiteTourPhoto', this.req(username, { certificationType, section, photo }));
   }
 
   // ----- Portal payment -----
