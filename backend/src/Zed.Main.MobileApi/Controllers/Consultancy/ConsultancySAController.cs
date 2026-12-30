@@ -549,7 +549,8 @@ public sealed partial class ConsultancySAController(
             }
             var loose = untied.Where(e => e.RequirementRowId == plan).ToList();
             var shown = (r.options ?? []).Where(o => o.checkpoint is not null && !string.IsNullOrWhiteSpace(o.code)).ToList();
-            if (rule && shown.Count == 0 && loose.Count > 0 && loose.All(e => !e.Mandatory)) r.evidenceOptional = true;
+            // Sent (true or false) only for a handholding begun since the rule: the app asks a photo for Yes alone there, not for Partial.
+            if (rule) r.evidenceOptional = shown.Count == 0 && loose.Count > 0 && loose.All(e => !e.Mandatory);
             if (loose.Count == 0 || shown.Count == 0) continue;
             var codes = EvidenceCheckpointMatch.Assign(shown.Select(o => (Code: o.code!.Trim(), Text: o.label)).ToList(), loose.Select(e => e.EvidenceName).ToList());
             for (var i = 0; i < loose.Count; i++)

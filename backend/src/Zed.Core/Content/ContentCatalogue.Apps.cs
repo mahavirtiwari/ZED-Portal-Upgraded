@@ -2365,6 +2365,8 @@ public static partial class ContentCatalogue
         App("app.consultant.requirement.evidence.label", "Requirement: evidence section label", ConsultantApp, Consultancy, "Evidence ({{Count}} of 5)", "Count"),
         App("app.consultant.requirement.evidence.add", "Requirement: add evidence (photo label)", ConsultantApp, Consultancy, "Add Evidence"),
         App("app.consultant.requirement.evidence.note", "Requirement: evidence note", ConsultantApp, Consultancy, "At least 1 photograph is needed for “Yes” and “Partial”; maximum 5 allowed."),
+        App("app.consultant.requirement.evidence.noteYes", "Requirement: evidence note, handholding begun since 2026-12-30", ConsultantApp, Consultancy, "At least 1 photograph is needed for “Yes”; maximum 5 allowed."),
+        App("app.consultant.requirement.evidence.noteOptional", "Requirement: evidence note, only optional evidences listed", ConsultantApp, Consultancy, "Photographs are optional; maximum 5 allowed."),
         App("app.consultant.requirement.gaps.label", "Requirement: gaps identified (section label)", ConsultantApp, Consultancy, "Gaps Identified"),
         App("app.consultant.requirement.gaps.add", "Requirement: add gap button", ConsultantApp, Consultancy, "Add gap"),
         App("app.consultant.requirement.gaps.addAnother", "Requirement: add another gap button", ConsultantApp, Consultancy, "Add another gap"),

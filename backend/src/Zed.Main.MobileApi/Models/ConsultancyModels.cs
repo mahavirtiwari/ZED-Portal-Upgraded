@@ -145,7 +145,10 @@ public sealed class RequirementDetails
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? review1ProposedActivity { get; set; }
-    /// <summary>2026-12-30 (rule 63): a requirement without checkpoints whose listed evidences are all optional: Yes needs no photo. Absent otherwise.</summary>
+    /// <summary>
+    /// 2026-12-30 (rules 59 and 63), for a handholding begun since; absent for an earlier one. True: a requirement without checkpoints whose
+    /// listed evidences are all optional, so Yes needs no photo. False: Yes needs its evidence. Partial and No never need a photo.
+    /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public bool? evidenceOptional { get; set; }
     public string? baselineRemarks { get; set; }

@@ -213,7 +213,10 @@ export type RequirementDetails = {
   planRequirementId?: number | null;
   /** 2026-11-16: the checkpoint answers of the baseline (2026-12-14: the progress reviews no longer answer checkpoints). */
   checkpointAnswers?: CheckpointAnswer[] | null;
-  /** 2026-12-30 (rule 63): without checkpoints, and every listed evidence is optional: Yes needs no photo. */
+  /**
+   * 2026-12-30 (rules 59 and 63), in a handholding begun since; absent in an earlier one. True: without checkpoints, and every listed
+   * evidence is optional, so Yes needs no photo. False: Yes needs its evidence. Partial and No never need a photo.
+   */
   evidenceOptional?: boolean | null;
 };
 
@@ -233,7 +236,9 @@ function yesWithoutPhoto(r: RequirementDetails): boolean {
 /** RequirementDetails validation methods */
 export function isBaselineDiagnosticInfoValid(r: RequirementDetails): boolean {
   if (blank(r.conformance)) return false;
-  if ((r.conformance === YES || r.conformance === PARTIAL) && empty(r.capturedEvidences) && !yesWithoutPhoto(r)) return false;
+  // Rule 63: a photo is asked for Yes only; a handholding begun before the rule asks one for Partial too, as it did.
+  const asksPhoto = r.conformance === YES || (r.conformance === PARTIAL && r.evidenceOptional == null);
+  if (asksPhoto && empty(r.capturedEvidences) && !yesWithoutPhoto(r)) return false;
   return r.conformance === YES || !empty(r.gapsIdentified);
 }
 

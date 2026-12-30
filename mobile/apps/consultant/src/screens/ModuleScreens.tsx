@@ -727,7 +727,9 @@ function RequirementPage({
       <Card style={styles.evidence}>
         <PhotosField label={t('requirement.evidence.add')} photos={photos} onChange={setEvidence} capturer={capturer} store={app.photos} maxPhotos={5} testID="req-evidence" />
       </Card>
-      <Text style={styles.note}>{t('requirement.evidence.note')}</Text>
+      <Text style={styles.note} testID="req-evidence-note">
+        {t(r.evidenceOptional == null ? 'requirement.evidence.note' : r.evidenceOptional ? 'requirement.evidence.noteOptional' : 'requirement.evidence.noteYes')}
+      </Text>
     </>
   ) : null;
 

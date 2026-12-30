@@ -121,6 +121,15 @@ describe('milestone sections (AllottedParameters.onRequirementUpdated, the valid
     expect(isBaselineDiagnosticInfoValid(r)).toBe(false);
     r.gapsIdentified = ['No written procedure'];
     expect(isBaselineDiagnosticInfoValid(r)).toBe(true);
+    // 2026-12-30 (rule 63): Partial needs no photo in a handholding begun since the rule (the server's mark, true or false).
+    r.conformance = 'Partial';
+    expect(isBaselineDiagnosticInfoValid(r)).toBe(false);
+    r.evidenceOptional = false;
+    expect(isBaselineDiagnosticInfoValid(r)).toBe(true);
+    r.conformance = 'Yes';
+    expect(isBaselineDiagnosticInfoValid(r)).toBe(false);
+    r.evidenceOptional = true;
+    expect(isBaselineDiagnosticInfoValid(r)).toBe(true);
 
     const param = p();
     onRequirementUpdated(param, 'baselineDiagnostic');

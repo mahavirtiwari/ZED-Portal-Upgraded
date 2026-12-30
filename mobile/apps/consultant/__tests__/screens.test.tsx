@@ -290,6 +290,23 @@ describe('Baseline diagnostic study (2026-12-04: the checklist; a requirement wi
     // Back on the checklist: the requirement's gap is counted.
     expect(texts(r)).toEqual(expect.arrayContaining(['1 of 3 requirements', '1 gap(s)']));
   });
+
+  // 2026-12-30 (rules 59 and 63): a picture is needed for Yes only; a handholding begun earlier asks one for Partial too.
+  it.each([[undefined, false], [false, true]])('a Partial without a photo (mark %s) is accepted: %s', async (mark, accepted) => {
+    const app = await appWith(loginAnswer({ isOpenMeetingSubmitted: true }));
+    app.details!.allottedParameters![1]!.requirements![0]!.evidenceOptional = mark;
+    const r = render(app, 'Module', { module: 'baselineDiagnostic' });
+    await act(async () => handler(r, 'module-param-1-header').props.onPress());
+    await act(async () => handler(r, 'module-param-1-req-0').props.onPress());
+    expect(texts(r)).toContain(accepted ? 'At least 1 photograph is needed for “Yes”; maximum 5 allowed.' : 'At least 1 photograph is needed for “Yes” and “Partial”; maximum 5 allowed.');
+    await act(async () => handler(r, 'req-conformance-partial').props.onPress());
+    act(() => void handler(r, 'req-gaps-add').props.onPress());
+    act(() => handler(r, 'comment-input', 'onChangeText').props.onChangeText('Training not recorded'));
+    await act(async () => handler(r, 'comment-add').props.onPress());
+    await act(async () => handler(r, 'req-proceed').props.onPress());
+    expect(app.details!.baselineDiagnosticStudyData!.parameters[1]!.status === COMPLETED).toBe(accepted);
+    expect(texts(r).includes('Missing/Invalid Data')).toBe(!accepted);
+  });
 });
 
 describe('Basic information (nine groups)', () => {

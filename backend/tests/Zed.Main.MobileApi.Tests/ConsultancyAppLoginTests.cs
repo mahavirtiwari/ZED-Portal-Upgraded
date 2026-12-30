@@ -293,9 +293,19 @@ public sealed class ConsultancyAppLoginTests : IDisposable
         Assert.Equal([true, false], c.GetProperty("evidences").EnumerateArray().Select(x => x.GetProperty("mandatory").GetBoolean()));
         // 2026-12-30 (rule 63): marked optional only in a handholding begun since the rule.
         Assert.All(c.GetProperty("evidences").EnumerateArray(), x => Assert.False(x.TryGetProperty("optional", out var _)));
+        async Task<System.Text.Json.JsonElement> Requirement() => (await Login()).GetProperty("allottedParameters")[0].GetProperty("requirements")[0];
+        Assert.False((await Requirement()).TryGetProperty("evidenceOptional", out var _));
         _t.Fake.Queries[global::Zed.Core.Assessment.YesEvidenceRule.HandholdingAppliesSql] = _ => [1];
-        c = (await Login()).GetProperty("allottedParameters")[0].GetProperty("requirements")[0].GetProperty("options")[0].GetProperty("checkpoint");
+        var under = await Requirement();
+        // The mark alone tells the app that only a Yes asks for a photo.
+        Assert.False(under.GetProperty("evidenceOptional").GetBoolean());
+        c = under.GetProperty("options")[0].GetProperty("checkpoint");
         Assert.Equal([false, true], c.GetProperty("evidences").EnumerateArray().Select(x => x.TryGetProperty("optional", out var o) && o.GetBoolean()));
+        // Without checkpoints: true with optional evidences only, false with none listed.
+        _t.Fake.Queries[global::Zed.Core.Assessment.CheckpointAnswers.CheckpointSql(master)] = _ => [];
+        Assert.True((await Requirement()).GetProperty("evidenceOptional").GetBoolean());
+        _t.Fake.Queries[global::Zed.Core.Assessment.CheckpointAnswers.UntiedEvidenceSql(master)] = _ => [];
+        Assert.False((await Requirement()).GetProperty("evidenceOptional").GetBoolean());
     }
 
     [Fact]

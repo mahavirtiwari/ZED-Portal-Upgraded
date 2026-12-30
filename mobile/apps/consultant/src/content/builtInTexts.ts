@@ -697,6 +697,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.requirement.evidence.add": "Add Evidence",
   // Requirement: evidence note (Consultancy)
   "app.consultant.requirement.evidence.note": "At least 1 photograph is needed for “Yes” and “Partial”; maximum 5 allowed.",
+  // Requirement: evidence note, handholding begun since 2026-12-30 (Consultancy)
+  "app.consultant.requirement.evidence.noteYes": "At least 1 photograph is needed for “Yes”; maximum 5 allowed.",
+  // Requirement: evidence note, only optional evidences listed (Consultancy)
+  "app.consultant.requirement.evidence.noteOptional": "Photographs are optional; maximum 5 allowed.",
   // Requirement: gaps identified (section label) (Consultancy)
   "app.consultant.requirement.gaps.label": "Gaps Identified",
   // Requirement: add gap button (Consultancy)
