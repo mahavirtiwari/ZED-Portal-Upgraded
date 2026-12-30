@@ -756,7 +756,7 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
 
         // The co-consultant's final submit does not check it.
         _flags["FinalSubmissionDone"] = false;
-        Assert.Equal("1", (await _t.Json("/SA/SubmitEndAssessment", new { saId = Co, zedId = Zed, certificationType = "Silver", userType = 2 })).GetProperty("status").GetString());
+        Assert.Equal("1", (await _t.Json("/SA/SubmitEndAssessment", new { saId = Co, zedId = Zed, certificationType = "Silver", userType = 2, endComment = "done" })).GetProperty("status").GetString());
         _flags["FinalSubmissionDone"] = true;
 
         // Every minimum met.

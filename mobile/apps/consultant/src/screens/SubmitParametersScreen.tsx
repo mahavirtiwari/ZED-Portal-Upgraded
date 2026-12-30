@@ -252,6 +252,12 @@ export function SubmitParametersScreen() {
     }
     const request = await app.store.meeting(app.userId, false);
     if (!request) return false;
+    // 2026-12-30 (rule 54): saved by an older app without its comments: they are entered now.
+    if (!request.endComment?.trim()) {
+      if (report) return refuse(t(request.userType === 2 ? 'finalComments.commentMissingFinal' : 'finalComments.commentMissing'));
+      nav.push('FinalComments', { closeMeetingData: request, finalSubmission: request.userType === 2 });
+      return false;
+    }
     // 2026-12-26: every punch first; a refused one is the consultant's choice.
     if (!(await punchesDone(t('sync.closingWait')))) return false;
     let r: ServiceResponse | null = null;

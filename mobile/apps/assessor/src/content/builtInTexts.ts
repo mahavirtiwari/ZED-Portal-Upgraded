@@ -777,6 +777,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.finalComments.checklistCount": "{{Ticked}} of {{Total}}",
   // Closing meeting: checklist not ticked toast (Main)
   "app.assessor.finalComments.tickAll": "Please tick every item of the checklist before you submit.",
+  // Closing meeting: comments not entered (toast) (Main)
+  "app.assessor.finalComments.commentMissing": "Please enter the closing meeting comments.",
+  // Closing meeting: final comments not entered (toast, co-assessor) (Main)
+  "app.assessor.finalComments.commentMissingFinal": "Please enter your final comments.",
   // Closing meeting: data missing toast (Main)
   "app.assessor.finalComments.dataMissing": "Data Missing",
   // Closing meeting: no network and not saved toast (Main)

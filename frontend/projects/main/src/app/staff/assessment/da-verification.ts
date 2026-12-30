@@ -216,7 +216,7 @@ export class DaVerificationPage {
 
   /**
    * All, to accept and to assess (the chips of the toolbar; a click filters the list). 2026-12-14 (the user): no "Rejected by me";
-   * the rejected cases are listed under Rejected Certification.
+   * 2026-12-30 (rule 55): a case the assessor declined leaves their login (lists, counts and the unit's profile) until it is allotted again.
    */
   protected readonly chips = computed<FilterChip[]>(() => {
     const rows = this.rows();

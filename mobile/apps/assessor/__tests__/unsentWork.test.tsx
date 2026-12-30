@@ -41,7 +41,7 @@ const names = (s: FakeServer) => s.requests.map(name);
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000);
 
 const sendOneSelfie = (app: SaApp) => app.api.submitSelfie({ saId: SA_ID, zedId: ZED_ID, certificationType: 'Silver' } as never);
-const closing = (userType = 1) => ({ saId: SA_ID, zedId: ZED_ID, certificationType: 'Silver', userType });
+const closing = (userType = 1) => ({ saId: SA_ID, zedId: ZED_ID, certificationType: 'Silver', userType, endComment: 'All sections done' });
 const PUNCH_NOT_SENT = 'The assessment is not closed yet, because a punch in Attendance could not be sent.';
 
 /** Everything answered and synced; the punches as given. */
@@ -91,6 +91,27 @@ describe('punch out after a closing meeting saved on the phone', () => {
     const kept = await app.store.load(SA_ID + ZED_ID);
     expect(kept!.allottedParameters![0]!.status).toBe(COMPLETED);
     expect(await app.store.meeting(SA_ID + ZED_ID, false)).not.toBeNull();
+  });
+});
+
+describe('the closing comments (2026-12-30, rule 54)', () => {
+  it('are asked before anything is sent, also for a closing saved without them', async () => {
+    const server = new FakeServer();
+    const app = await readyToClose(server, [true, true]);
+    await saveCloseMeeting(app, { ...closing(), endComment: '' });
+    const r = render(app, 'SubmitParameters');
+    await settle();
+    await act(async () => void handler(r, 'sync-closeMeeting').props.onPress());
+    await settle();
+    // Sync opens the comments page; Submit without them sends nothing.
+    await act(async () => void handler(r, 'final-submit').props.onPress());
+    await settle();
+    expect(names(server)).toEqual([]);
+    act(() => r.root.findAll(n => n.props.testID === 'final-comment' && typeof n.props.onChangeText === 'function')[0]!.props.onChangeText('Closed with the owner'));
+    await act(async () => void handler(r, 'final-submit').props.onPress());
+    await settle();
+    expect(names(server)).toEqual(['SubmitEndAssessment']);
+    expect(JSON.stringify(server.last('SubmitEndAssessment'))).toContain('Closed with the owner');
   });
 });
 

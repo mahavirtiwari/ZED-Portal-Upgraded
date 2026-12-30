@@ -1171,6 +1171,7 @@ public sealed partial class SAController(
             if (!st.OpenMeetingSubmitted) return Fail(OpenNotSubmitted + request.zedId);
             if (st.FinalSubmissionDone) return Fail("MSME SA Final Submission done for the ZEDID: " + request.zedId);
             if (!st.AllParametersSyncedByCo) return Fail(NotSynced + request.zedId);
+            if (CheckEndComment(request.endComment, co: true) is { } noComment) return Fail(noComment);
             return LegacyJson(await RecordChecklistAsync(await SaveMeetingAsync(request, null, null, "Final Submit", request.endComment, ct), request, asked, "Co-assessor", ct));
         }
 
@@ -1183,6 +1184,7 @@ public sealed partial class SAController(
         var sections = await UnitSiteTourSectionsAsync(request.zedId!, request.certificationType!, ct);
         var counts = SiteTourSections.Count(sections, (await SiteTourSections.PhotosAsync(db, request.zedId!, request.certificationType!, ct)).Select(r => (r.PhotoId, r.Name)));
         if (SiteTourSections.Shortfall(sections, counts) is { } shortfall) return Fail(shortfall);
+        if (CheckEndComment(request.endComment, co: false) is { } missing) return Fail(missing);
 
         var participants = Participants(request.endParticipants);
         var photos = await SaveMeetingPhotosAsync(request, ct);

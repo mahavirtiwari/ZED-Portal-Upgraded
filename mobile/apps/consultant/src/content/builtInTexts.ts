@@ -237,6 +237,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.finalComments.placeholder.summary": "Add a point of the consultancy summary",
   // Final submission: comments placeholder (co-consultant) (Consultancy)
   "app.consultant.finalComments.placeholder.comments": "Add a comment",
+  // Closing meeting comments: comments not entered (toast) (Consultancy)
+  "app.consultant.finalComments.commentMissing": "Please enter the closing meeting comments.",
+  // Closing meeting comments: final comments not entered (toast, co-consultant) (Consultancy)
+  "app.consultant.finalComments.commentMissingFinal": "Please enter your final comments.",
   // Closing meeting comments: meeting data missing (toast) (Consultancy)
   "app.consultant.finalComments.dataMissing": "Data Missing",
   // Closing meeting comments: sync the site tour first (alert) (Consultancy)

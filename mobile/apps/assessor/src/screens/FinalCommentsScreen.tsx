@@ -79,7 +79,8 @@ export function FinalCommentsScreen() {
   const nav = useNavigation();
   const { params } = useRoute<{ closeMeetingData?: SubmitAssessmentRequest; finalSubmission?: boolean }>();
   const request = params.closeMeetingData;
-  const [comment, setComment] = useState('');
+  // 2026-12-30: a closing saved on the phone without its comments comes back here (Sync Assessment).
+  const [comment, setComment] = useState(request?.endComment ?? '');
   const [ticked, setTicked] = useState<string[]>([]);
   const onSuccess = useSubmissionSuccess();
   const punchesDone = usePunchesBeforeClosing();
@@ -158,6 +159,8 @@ export function FinalCommentsScreen() {
   };
 
   const onSubmit = async () => {
+    // 2026-12-30 (rule 54, the user: "Opening meeting and closing meeting [comments] should always be mandatory").
+    if (!comment.trim()) return ui.toast(t(d.userType === 2 ? 'finalComments.commentMissingFinal' : 'finalComments.commentMissing'));
     if (!allTicked) return ui.toast(t('finalComments.tickAll'));
     request.userType = d.userType;
     request.endComment = comment;
@@ -251,7 +254,7 @@ export function FinalCommentsScreen() {
             </Card>
           </View>
         ) : null}
-        <SubmitButton title={t('common.submit')} ready={allTicked} onPress={onSubmit} style={{ marginTop: 8 }} testID="final-submit" />
+        <SubmitButton title={t('common.submit')} ready={allTicked && !!comment.trim()} onPress={onSubmit} style={{ marginTop: 8 }} testID="final-submit" />
       </ZScroll>
     </Page>
   );

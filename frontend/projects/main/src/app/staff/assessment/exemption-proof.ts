@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, HostListener, computed, input, output, signal } from '@angular/core';
+import { Component, HostListener, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TextPipe, t } from '../../content/page-text';
 import { SideDrawer } from '../side-drawer';
@@ -31,7 +31,12 @@ export interface ExemptionProofInput {
   url: string;
   remarks: string;
   files: File[];
+  /** 2026-12-30 (rule 52): the document whose source and proof files are used instead of a new upload. */
+  fromEvidence?: string;
 }
+
+/** A document of the parameter already checked at a web address, with its proof files. */
+export interface GivenProof { id: string; name: string; url: string }
 
 export const EXEMPTION_MAX_URL = 500;
 export const EXEMPTION_MAX_REMARKS = 1000;
@@ -75,6 +80,15 @@ export function validExemptionFiles(files: File[]): boolean {
   template: `
     <zed-side-drawer id="exemption-panel" [title]="'Exempt from remote / site assessment' | t: 'staff.exemption.panel.title'" [subtitle]="parameter()" (closed)="closed.emit()">
       <p class="ep-intro">{{ 'Give the address where you verified the certificate and a screenshot of it. The parameter is then left out of the remote / site assessment.' | t: 'staff.exemption.panel.intro' }}</p>
+      @if (given().length) {
+        <div class="ep-field" role="radiogroup" [attr.aria-label]="'Proof' | t: 'staff.exemption.panel.proof'" data-given-proofs>
+          @for (g of given(); track g.id) {
+            <label class="ep-given"><input type="radio" name="epFrom" [checked]="from() === g.id" (change)="use(g.id)" /> <span>{{ 'Use the proof already given for {name}' | t: 'staff.exemption.panel.useGiven' : { name: g.name } }}<small>{{ g.url }}</small></span></label>
+          }
+          <label class="ep-given"><input type="radio" name="epFrom" [checked]="!from()" (change)="use('')" /> <span>{{ 'Give another proof' | t: 'staff.exemption.panel.useNew' }}</span></label>
+        </div>
+      }
+      @if (!from()) {
       <div class="ep-field">
         <label for="epUrl">{{ 'Verification URL' | t: 'staff.exemption.panel.url.label' }} <span class="ep-req" aria-hidden="true">*</span></label>
         <input id="epUrl" type="url" class="form-control" [maxlength]="maxUrl" placeholder="https://" autocomplete="off" required [ngModel]="url()" (ngModelChange)="url.set($event); localError.set('')" />
@@ -90,6 +104,7 @@ export function validExemptionFiles(files: File[]): boolean {
           </ul>
         }
       </div>
+      }
       <div class="ep-field">
         <label for="epRemarks">{{ 'Remarks (optional)' | t: 'staff.exemption.panel.remarks.label' }}</label>
         <textarea id="epRemarks" class="form-control" rows="3" [maxlength]="maxRemarks" [ngModel]="remarks()" (ngModelChange)="remarks.set($event)"></textarea>
@@ -105,6 +120,9 @@ export function validExemptionFiles(files: File[]): boolean {
     .ep-intro { margin: 0 0 16px; font-size: 13px; color: #46595c; }
     .ep-field { margin-bottom: 16px; }
     .ep-field label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--zt-ink); }
+    .ep-field .ep-given { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; overflow-wrap: anywhere; }
+    .ep-given span { min-width: 0; }
+    .ep-given small { display: block; font-size: 12px; color: #5c7072; }
     .ep-req { color: #b42318; }
     .ep-hint { display: block; margin-top: 4px; font-size: 12px; color: #6f8487; }
     .ep-files { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--zt-ink); overflow-wrap: anywhere; }
@@ -118,6 +136,16 @@ export class ExemptionPanel {
   readonly busy = input(false);
   /** The server's refusal of the last save. */
   readonly error = input('');
+  /** 2026-12-30 (rule 52): the parameter's documents already checked at their source; the first one's proof is offered. */
+  readonly given = input<GivenProof[]>([]);
+  /** The first proof's id as a plain value: a new list at each refresh of the page must not undo the choice. */
+  private readonly firstGiven = computed(() => this.given()[0]?.id ?? '');
+  protected readonly from = linkedSignal(() => this.firstGiven());
+  protected use(id: string): void {
+    this.localError.set('');
+    this.files.set([]);
+    this.from.set(id);
+  }
   readonly saved = output<ExemptionProofInput>();
   readonly closed = output<void>();
 
@@ -148,11 +176,12 @@ export class ExemptionPanel {
   }
 
   protected save(): void {
-    if (!validExemptionUrl(this.url())) {
+    const given = this.given().find((g) => g.id === this.from());
+    if (!given && !validExemptionUrl(this.url())) {
       this.localError.set(t('staff.exemption.panel.urlError', 'Please enter a valid verification URL starting with http:// or https://.'));
       return;
     }
-    if (this.files().length === 0) {
+    if (!given && this.files().length === 0) {
       this.localError.set(t('staff.exemption.panel.noFileError', 'Please upload at least one screenshot of the verification.'));
       return;
     }
@@ -161,7 +190,8 @@ export class ExemptionPanel {
       return;
     }
     this.localError.set('');
-    this.saved.emit({ url: this.url().trim(), remarks: this.remarks().trim(), files: this.files() });
+    this.saved.emit(given ? { url: given.url, remarks: this.remarks().trim(), files: [], fromEvidence: given.id }
+      : { url: this.url().trim(), remarks: this.remarks().trim(), files: this.files() });
   }
 }
 

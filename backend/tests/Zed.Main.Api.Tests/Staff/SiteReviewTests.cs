@@ -532,6 +532,9 @@ public sealed class SiteReviewTests : IDisposable
         Assert.Equal(["AGENCYSV", "GONE"], (IEnumerable<string>)lookup.Args!.GetType().GetProperty("UserIds")!.GetValue(lookup.Args)!);
     }
 
+    /// <summary>The first fifteen result sets as rows that can be replaced.</summary>
+    private static List<IEnumerable<object>> Rows(global::Zed.Core.Data.ResultSets sets) => [.. Enumerable.Range(0, 15).Select(i => sets[i].Cast<object>())];
+
     /// <summary>
     /// 2026-12-30 (the user): the pictures are measured from the site exterior pictures, the unit's own and the assessor's; a meeting
     /// shows the time its picture was taken and the time it was received, and the hours count the earlier of the two.
@@ -542,7 +545,7 @@ public sealed class SiteReviewTests : IDisposable
         var da = _host.Sql.Procs["SP_ASSESSMENT_DA_DETAILS"];
         _host.Sql.Procs["SP_ASSESSMENT_DA_DETAILS"] = args =>
         {
-            var sets = da(args).Select(s => s.Cast<object>()).ToList();
+            var sets = Rows(da(args));
             sets[8] = [new { Id = 61, PhotoId = "777", PhotoType = "SiteExteriorPhotos", Latitude = "28.61", Longitude = "77.21" }];
             sets[9] = [new { Latitude = "20.1", Longitude = "70.1" }];
             return FakeSql.Sets([.. sets]);
@@ -550,7 +553,7 @@ public sealed class SiteReviewTests : IDisposable
         var sa = _host.Sql.Procs["SP_ASSESSMENT_SA_DETAILS"];
         _host.Sql.Procs["SP_ASSESSMENT_SA_DETAILS"] = args =>
         {
-            var sets = sa(args).Select(s => s.Cast<object>()).ToList();
+            var sets = Rows(sa(args));
             sets[0] = [new { Id = 9, name = "Site Interior Photo", src = "", Latitude = "1", Longitude = "1" },
                        new { Id = 1, name = "Site Exterior Photo", src = $"{Host}/mobileapi/SaPhotos/{Zed}/Silver/ext.jpg", Latitude = "28.62", Longitude = "77.22" }];
             sets[3] = [new { Id = 72, Comments = "Closing", MeetingType = "Close Meeting", CreatedDate = "December 30, 2026 16:00 PM" }];
@@ -558,14 +561,14 @@ public sealed class SiteReviewTests : IDisposable
             sets[8] = [new { Id = 3, src = $"{Host}/mobileapi/SaPhotos/{Zed}/Silver/close.jpg", TimeStamp = "Dec 30, 2026 7:00 PM", CreatedDate = "December 30, 2026 16:00 PM" }];
             return FakeSql.Sets([.. sets]);
         };
-        _host.Sql.Queries[Zed.Portal.Features.CertLevels.LevelSiteHours.ReadSql] = _ => [new { Code = "Silver", LeastSiteHours = (decimal?)8m, SurveillanceLeastSiteHours = (decimal?)null }];
+        _host.Sql.Queries[global::Zed.Portal.Features.CertLevels.LevelSiteHours.ReadSql] = _ => [new { Code = "Silver", LeastSiteHours = (decimal?)8m, SurveillanceLeastSiteHours = (decimal?)null }];
 
         var details = await (await As("AGENCYSV")).GetFromJsonAsync<JsonElement>(Base);
         var location = details.GetProperty("location");
         Assert.Equal(("28.61", "77.21", "28.62", "77.22"), (location.GetProperty("Latitude").GetString(), location.GetProperty("Longitude").GetString(),
             location.GetProperty("SaLatitude").GetString(), location.GetProperty("SaLongitude").GetString()));
         var photo = details.GetProperty("closeMeeting").GetProperty("photos")[0];
-        Assert.Equal(("Dec 30, 2026 7:00 PM", "December 30, 2026 16:00 PM"), (photo.GetProperty("takenAt").GetString(), photo.GetProperty("createdDate").GetString()));
+        Assert.Equal(("Dec 30, 2026 7:00 PM", "December 30, 2026 04:00 PM"), (photo.GetProperty("takenAt").GetString(), photo.GetProperty("createdDate").GetString()));
         var visit = details.GetProperty("visit");
         Assert.Equal((360, 8m, true), (visit.GetProperty("minutes").GetInt32(), visit.GetProperty("leastHours").GetDecimal(), visit.GetProperty("short").GetBoolean()));
     }

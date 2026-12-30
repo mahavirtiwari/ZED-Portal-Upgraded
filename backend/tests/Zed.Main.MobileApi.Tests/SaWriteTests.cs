@@ -962,6 +962,17 @@ public sealed class SaWriteTests : IDisposable
         Assert.DoesNotContain(_t.Fake.Calls, c => c.Name == "SP_SA_APP_INSERT_OPEN_MEETING");
     }
 
+    /// <summary>2026-12-30 (rule 54): the closing meeting and the final submission need their comments.</summary>
+    [Fact]
+    public async Task Closing_meeting_and_final_submit_need_their_comments()
+    {
+        foreach (var none in new[] { null, "", "  " })
+            AssertFail(await _t.Json("/SA/SubmitEndAssessment", new { userType = 2, saId = Co, zedId = Zed, certificationType = "Silver", endComment = none }), SAController.FinalSubmitNoComment);
+        _flags["FinalSubmissionDone"] = true;
+        AssertFail(await _t.Json("/SA/SubmitEndAssessment", new { userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", endComment = " " }), SAController.CloseMeetingNoComment);
+        Assert.Empty(_t.CallsTo("SP_SA_APP_INSERT_OPEN_MEETING"));
+    }
+
     [Fact]
     public async Task Co_assessor_final_submit_and_lead_closing_meeting()
     {
@@ -1068,7 +1079,7 @@ public sealed class SaWriteTests : IDisposable
         _flags["FinalSubmissionDone"] = true;
         AssertFail(await _t.Json("/SA/SubmitEndAssessment", new
         {
-            userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", assessmentPhotos = new[] { Photo("..\\..\\x", "a") },
+            userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", endComment = "closed", assessmentPhotos = new[] { Photo("..\\..\\x", "a") },
         }), "Invalid Data.");
         Assert.Empty(_t.AllFiles());
     }

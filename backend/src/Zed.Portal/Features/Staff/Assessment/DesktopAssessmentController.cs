@@ -261,6 +261,10 @@ public sealed partial class DesktopAssessmentController(
         if (system == PortalSystem.Main && await EvidenceAsk.LoadAsync(db, level, log, ct) is { Count: > 0 } notAsked)
             foreach (var e in evidences)
                 if (notAsked.Contains(e.Text("SectionCode"), e.Text("RequirementCode"), e.Text("EvidenceName"))) e["NotAsked"] = true;
+        // 2026-12-30 (rules 51 and 52): the documents the assessor checks at their source, and those the exemption's proof covers.
+        foreach (var r in await SourceValidation.LoadAsync(db, zedId, level, ct))
+            if (evidences.FirstOrDefault(e => e.Text("Id") == r.Id.ToString(CultureInfo.InvariantCulture)) is { } e)
+                (e["CheckAtSource"], e["SourceHolds"], e["SourceGiven"], e["SourceFromExemption"]) = (true, r.Holds, r.Given, r.Given && !r.OwnProof);
         // The procedure sends Silver's result sets for every level but Bronze, and (2026-11-15, migration 0079) for a Bronze
         // with a visit too: the screenshots are set 21 then, else set 10 (Bronze's sets).
         var visitSets = !bronze || da.Count > 21;
@@ -438,6 +442,10 @@ public sealed partial class DesktopAssessmentController(
         // A requirement with checkpoints takes its conformance from them (Checkpoints below), not a direct Yes / No.
         if ((await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct)).Count > 0)
             return this.Problem400("This requirement is answered checkpoint by checkpoint. Please reload the page.");
+        // 2026-12-30 (rule 56): after every document of the requirement is opened.
+        if (OpenedDocuments.Message(await OpenedDocuments.UnopenedAsync(db, zedId, level!, id, ct)) is { } unopened) return this.Problem400(unopened);
+        if (conformance == "Yes" && (await SourceValidation.LoadAsync(db, zedId, level!, ct)).FirstOrDefault(r => r.RequirementRowId == id && r.Holds && !r.Given) is { } open)
+            return this.Problem400($"Please check \"{open.Name}\" at its source first (source and proof file).");
 
         // As before only Id/Conformance/remark are passed: with the ZED ID the procedure would also reset
         // the certification status, which the old action never did.
@@ -484,11 +492,14 @@ public sealed partial class DesktopAssessmentController(
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
-        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct, await NotAskedAsync(level!, ct));
+        var checkpoints = await DeskCheckpointsAsync(db, zedId, level!, id, ct);
         // 2026-12-22 (migration 0264, approved NC review design): every file of the checkpoint's NC reply is opened first.
         if (checkpoints.FirstOrDefault(c => c.Id == optionId) is { } answered &&
             await NcReplyLockAsync(zedId, level!, id, [answered.OptionCode], ct) is { } locked)
             return this.Problem400(locked);
+        // 2026-12-30 (rule 56): in the first round after every document of the checkpoint is opened.
+        if (OpenedDocuments.Problem(await OpenedDocuments.UnopenedAsync(db, zedId, level!, id, ct), checkpoints, [optionId]) is { } unopened)
+            return this.Problem400(unopened);
         var remarks = await RequirementRemarks.ReadAsync(db, id, zedId, level!, site: false, ct);
         CheckpointAnswers.AnswerRequest answer = new(optionId, req.Answer, req.Actions, req.Remarks, req.Version);
         var (decision, one, problem) = CheckpointAnswers.DecideOne(checkpoints, answer, CheckpointAnswers.Stage.Desktop, remarks);
@@ -564,12 +575,16 @@ public sealed partial class DesktopAssessmentController(
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
-        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct, await NotAskedAsync(level!, ct));
+        var checkpoints = await DeskCheckpointsAsync(db, zedId, level!, id, ct);
+        if (CheckpointAnswers.TypedProblem(req.Answers) is { } unsaved) return this.Problem400(unsaved);
         var (decision, problem) = CheckpointAnswers.Decide(checkpoints, req, CheckpointAnswers.Stage.Desktop);
         if (decision is null) return this.Problem400(problem!);
         // 2026-12-22 (migration 0264): every file of each answered checkpoint's NC reply is opened first.
         if (await NcReplyLockAsync(zedId, level!, id, decision.Answers.Select(a => (string?)a.Checkpoint.OptionCode), ct) is { } locked)
             return this.Problem400(locked);
+        // 2026-12-30 (rule 56): in the first round after every document of the checkpoints is opened.
+        if (OpenedDocuments.Problem(await OpenedDocuments.UnopenedAsync(db, zedId, level!, id, ct), checkpoints, decision.Answers.Select(a => a.Checkpoint.Id)) is { } unopened)
+            return this.Problem400(unopened);
 
         // The answers and the conformance in one transaction (as Conformance: Id / Conformance / remark only), after the guards
         // of the versions the page sent (2026-12-04).
@@ -660,7 +675,10 @@ public sealed partial class DesktopAssessmentController(
         // Section/requirement/evidence codes come from the database row, never from the browser.
         var evidence = await AssessmentRecords.ItemAsync(db, AssessmentRecords.EvidenceSql, id, zedId, level!, ct);
         if (evidence is null || (evidence.NcCount ?? 0) != record!.Nc) return NotFound();
-        if (evidence.ValidationRequired != true) return this.Problem400("This evidence does not need validation.");
+        // 2026-12-30 (rules 51 and 52): the documents under the rule (SourceValidation); one the unit did not send may be checked too.
+        var rows = await SourceValidation.LoadAsync(db, zedId, level!, ct);
+        if (rows.FirstOrDefault(r => r.Id == id) is not { } document) return this.Problem400("This evidence does not need validation.");
+        if (document.Uploaded && !document.Opened) return this.Problem400("Please open the document before you check it.");
         if (!EvidenceUploads.IsCode(evidence.SectionCode) || !EvidenceUploads.IsCode(evidence.RequirementCode) || !EvidenceUploads.IsCode(evidence.EvidenceCode))
         {
             log.LogWarning("Evidence {Id} of {ZedId} has codes that cannot form a folder name", id, zedId);
@@ -674,25 +692,13 @@ public sealed partial class DesktopAssessmentController(
         var saved = await EvidenceUploads.SaveAsync(StorageRoot, folder, checkedFiles, ct);
         try
         {
-            var p = new Dictionary<string, object?>
-            {
-                ["Id"] = id.ToString(CultureInfo.InvariantCulture),
-                ["ZedId"] = zedId,
-                ["CertificationType"] = level,
-                ["IsVerified"] = verified,
-                ["SourceOfValidation"] = source,
-                ["Remark"] = remarks,
-            };
-            if (saved.Count > 0)
-            {
-                var table = new DataTable();
-                table.Columns.Add("FileName", typeof(string));
-                foreach (var (name, _) in saved) table.Rows.Add(name);
-                p["Screenshots"] = table.AsTableValuedParameter("FileDetails");
-            }
             // 2026-12-04: after the guard of the version the page sent, in one transaction.
-            await AnswerVersions.ExecuteProcAsync(db, zedId, AnswerVersions.Of(AnswerVersions.GuardOf(AnswerVersions.Kind.Evidence, id, form.Version)),
-                "SP_ASSESSMENT_DA_UPDATE_EVIDENCES", p, ct);
+            await db.InTransactionAsync(async tx =>
+            {
+                await AnswerVersions.ExecuteAsync(tx, zedId, AnswerVersions.Of(AnswerVersions.GuardOf(AnswerVersions.Kind.Evidence, id, form.Version)),
+                    SourceValidation.SaveSql, SourceValidation.SaveArgs(id, zedId, level!, verified, source, remarks, saved.Select(f => f.FileName).ToList()), ct);
+                if (verified == "No") await RefuseAsync(tx, zedId, level!, document, remarks!, ct);
+            }, ct);
         }
         catch
         {
@@ -701,6 +707,51 @@ public sealed partial class DesktopAssessmentController(
         }
         log.LogInformation("Assessor {UserId} validated evidence {Id} of {ZedId} {Certification} ({Files} files)", UserId, id, zedId, level, saved.Count);
         return new SavedResponse("Data Updated", await AnswerVersions.ItemAsync(db, AnswerVersions.Kind.Evidence, id, zedId, ct));
+    }
+
+    /// <summary>
+    /// 2026-12-30 (rule 52): a document marked not valid makes its requirement non-conforming by itself. The checkpoints that listed it
+    /// become No with its remarks (a Partial / No already given stays), and the requirement follows its checkpoints as for any answer;
+    /// one without checkpoints becomes No.
+    /// </summary>
+    private async Task RefuseAsync(ISqlExecutor tx, string zedId, string level, SourceValidation.Row document, string remarks, CancellationToken ct)
+    {
+        if (document.RequirementRowId is not { } requirementId) return;
+        var checkpoints = await DeskCheckpointsAsync(tx, zedId, level, requirementId, ct);
+        if (checkpoints.Count == 0)
+        {
+            await tx.ExecuteSqlAsync(SourceValidation.RefuseRequirementSql, new
+            {
+                Remarks = remarks, RequirementId = requirementId, ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level),
+            }, ct);
+            return;
+        }
+        var refused = new CheckpointAnswers.Answer(CheckpointAnswers.No, [], remarks);
+        bool Changes(CheckpointAnswers.Checkpoint c) => c.Desktop?.Value is null or CheckpointAnswers.Yes && c.Evidences.Any(e => e.Id == document.Id);
+        foreach (var c in checkpoints.Where(Changes))
+            await CheckpointAnswers.SaveOneAsync(tx, zedId, level, CheckpointAnswers.Stage.Desktop, c, refused, UserId, ct);
+        var now = checkpoints.Select(c => Changes(c) ? c with { Desktop = refused } : c).ToList();
+        if (CheckpointAnswers.DecideStored(now, CheckpointAnswers.Stage.Desktop, await RequirementRemarks.ReadAsync(tx, requirementId, zedId, level, site: false, ct)) is { } decision)
+            await CheckpointAnswers.SaveAsync(tx, zedId, level, CheckpointAnswers.Stage.Desktop, decision, UserId, ct,
+                new("SP_ASSESSMENT_DA_UPDATE_REQUIREMENT", new Dictionary<string, object?>
+                {
+                    ["Id"] = requirementId.ToString(CultureInfo.InvariantCulture), ["Conformance"] = decision.Conformance, ["AssessorRemark"] = decision.Remarks,
+                }));
+    }
+
+    /// <summary>A requirement's checkpoints as the desktop answers them: the documents not asked, and those to check at their source.</summary>
+    private async Task<IReadOnlyList<CheckpointAnswers.Checkpoint>> DeskCheckpointsAsync(ISqlExecutor on, string zedId, string level, long? requirementId, CancellationToken ct) =>
+        SourceValidation.Mark(await CheckpointAnswers.LoadAsync(on, zedId, level, requirementId, "dbo", log, ct, await NotAskedAsync(level, ct)),
+            await SourceValidation.LoadAsync(on, zedId, level, ct));
+
+    /// <summary>2026-12-30 (rules 51 and 52): the final submit waits for the source of every document its Yes answers rest on.</summary>
+    private async Task<FinalSubmitCheck> WithSources(FinalSubmitCheck check, string zedId, string level, CertificationRecord record, CancellationToken ct)
+    {
+        if (!check.Allowed || record.Nc > 0) return check;
+        var rows = await SourceValidation.LoadAsync(db, zedId, level, ct);
+        if (rows.Count == 0) return check;
+        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level, null, "dbo", log, ct);
+        return SourceValidation.SubmitProblem(checkpoints, rows) is { } message ? check with { Allowed = false, Message = message } : check;
     }
 
     /// <summary>
@@ -714,6 +765,8 @@ public sealed partial class DesktopAssessmentController(
         public string? Url { get; set; }
         public string? Remarks { get; set; }
         public List<IFormFile>? Files { get; set; }
+        /// <summary>2026-12-30 (rule 52, nothing is entered twice): the document of the parameter whose source and proof files are used.</summary>
+        public long? FromEvidence { get; set; }
     }
 
     /// <summary>Parameters with at least one "Validation required" evidence (first round) offer the exemption.</summary>
@@ -761,6 +814,7 @@ public sealed partial class DesktopAssessmentController(
         if (!allowed) return Forbidden("The exemption of this parameter cannot be changed now.");
 
         string? url = null, remarks = null;
+        SourceValidation.Row? given = null;
         if (value == "Yes")
         {
             // Only a parameter with a certificate the desktop assessor validates from a source may be exempted.
@@ -768,11 +822,18 @@ public sealed partial class DesktopAssessmentController(
                 (await db.QuerySqlAsync<int>(ValidationRequiredSql, new { ZedId = AssessmentInput.Ansi(zedId), Level = AssessmentInput.Ansi(level), SectionCode = section.SectionCode }, ct))
                     .FirstOrDefault() == 0)
                 return this.Problem400("This parameter has no evidence that needs validation, so it cannot be exempted.");
-            (url, var urlError) = ExemptionProofs.CheckUrl(form.Url);
+            if (form.FromEvidence is { } from)
+            {
+                given = (await SourceValidation.LoadAsync(db, zedId, level, ct)).FirstOrDefault(r => r.Id == from && r.OwnProof
+                    && string.Equals(r.SectionCode, section.SectionCode!.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (given is null) return this.Problem400("This document has no proof to use. Please reload the page.");
+            }
+            (url, var urlError) = ExemptionProofs.CheckUrl(given?.SourceOfValidation ?? form.Url);
             if (urlError is not null) return this.Problem400(urlError);
             remarks = AssessmentInput.Text(form.Remarks);
             if (remarks?.Length > ExemptionProofs.MaxRemarksLength) return this.Problem400($"Remarks must be at most {ExemptionProofs.MaxRemarksLength} characters.");
-            if (files.Count == 0) return this.Problem400("Please upload at least one screenshot of the verification.");
+            if (Zed.Core.Data.LegacyText.Problem(remarks, "remarks") is { } unsaved) return this.Problem400(unsaved);   // 2026-12-30 (rule 57)
+            if (files.Count == 0 && given is null) return this.Problem400("Please upload at least one screenshot of the verification.");
         }
         else if (files.Count > 0) return this.Problem400("Screenshots are uploaded only when the parameter is exempted.");
 
@@ -781,9 +842,10 @@ public sealed partial class DesktopAssessmentController(
 
         var (checkedFiles, fileError) = await EvidenceUploads.CheckAsync(files, ct);
         if (fileError is not null) return this.Problem400(fileError);
-        var saved = checkedFiles.Count > 0
+        var saved = given is not null ? await CopyProofAsync(zedId, level, given, ct) : checkedFiles.Count > 0
             ? await EvidenceUploads.SaveAsync(StorageRoot, ExemptionProofs.Folder(zedId, level, section.SectionCode!, host.System), checkedFiles, ct)
             : [];
+        if (value == "Yes" && saved.Count == 0) return this.Problem400("Please upload at least one screenshot of the verification.");
         try
         {
             await db.ExecuteSqlAsync(ExemptionProofs.SaveSql, new
@@ -806,6 +868,26 @@ public sealed partial class DesktopAssessmentController(
         return new MessageResponse(value == "Yes"
             ? "Parameter exempted from Remote/Site Assessment"
             : "Parameter not exempted from Remote/Site Assessment");
+    }
+
+    /// <summary>The proof files of a document copied to its parameter's exemption (the exemption keeps its own, as when they are uploaded).</summary>
+    private async Task<List<(string FileName, string FullPath)>> CopyProofAsync(string zedId, string level, SourceValidation.Row document, CancellationToken ct)
+    {
+        var copied = new List<(string, string)>();
+        if (!EvidenceUploads.IsCode(document.SectionCode) || !EvidenceUploads.IsCode(document.RequirementCode) || !EvidenceUploads.IsCode(document.EvidenceCode)) return copied;
+        var from = DaFiles.ScreenshotFolder(zedId, level, document.SectionCode!, document.RequirementCode!, document.EvidenceCode!, host.System);
+        var to = ExemptionProofs.Folder(zedId, level, document.SectionCode!, host.System);
+        foreach (var name in await db.QuerySqlAsync<string>(SourceValidation.FilesSql,
+            new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level), document.Id }, ct))
+        {
+            if (name.Contains('/') || name.Contains('\\')) continue;
+            if (MsmeFilePaths.Resolve(StorageRoot, $"{from}/{name.Trim()}") is not { } source || !System.IO.File.Exists(source)
+                || MsmeFilePaths.Resolve(StorageRoot, $"{to}/{name.Trim()}") is not { } target) continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            System.IO.File.Copy(source, target, overwrite: true);
+            copied.Add((name.Trim(), target));
+        }
+        return copied;
     }
 
     public sealed record OpenedRequest(string? Type, long Id);
@@ -907,7 +989,7 @@ public sealed partial class DesktopAssessmentController(
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
         if (!record!.CanFinalSubmit(CurrentUser)) return Forbidden("This assessment cannot be submitted now.");
-        var check = await WithRejectionHold(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ExemptionAsked(record!, level!), ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, ct);
+        var check = await WithRejectionHold(await WithSources(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ExemptionAsked(record!, level!), ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, ct);
         var asked = await SubmissionChecklists.AskedAsync(HttpContext.RequestServices.GetRequiredService<IPortalSettings>(),
             SubmissionChecklists.AssessorSubmitKind, SubmissionChecklists.Desktop, ct);
         return check with
@@ -989,7 +1071,7 @@ public sealed partial class DesktopAssessmentController(
         {
             if (await StillSubmittable(zedId, certification, record, ct) is { } submitted) return submitted;
             // The old page sent "isNcRaised" from the browser; the procedure's own answer is used instead.
-            check = await WithRejectionHold(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ExemptionAsked(record!, level!), ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, ct);
+            check = await WithRejectionHold(await WithSources(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ExemptionAsked(record!, level!), ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, ct);
             if (!check.Allowed) return this.Problem400(check.Message ?? "Please complete the assessment before final submit.");
             // 2026-12-04: the answers are still the ones the confirm step summarised (else 409 "digest" with the new summary).
             if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await Summary(zedId, level!, record, check, ct));

@@ -674,6 +674,23 @@ public sealed class RemoteAssessmentTests : IDisposable
 
     private int Count(string proc) => _host.Sql.Calls.Count(c => c.Name == proc);
 
+    /// <summary>2026-12-30 (rule 57): Hindi letters are refused in the lead assessor's remarks and comments; nothing is saved.</summary>
+    [Theory]
+    [InlineData("/requirements/51/conformance", "{\"conformance\":\"No\",\"remarks\":\"#\"}")]
+    [InlineData("/requirements/51/assessor-remarks", "{\"remarks\":\"#\"}")]
+    [InlineData("/sections/41/ofi", "{\"comments\":\"#\"}")]
+    [InlineData("/site-exterior/validate", "{\"isVerified\":\"No\",\"remarks\":\"#\"}")]
+    [InlineData("/final-submit", "{\"comments\":\"#\"}")]
+    public async Task Hindi_letters_are_refused_in_the_lead_assessors_texts(string path, string body)
+    {
+        var lead = await As("ASSESSOR1");
+        var r = await lead.PostAsync(Base + path, new StringContent(body.Replace("#", "\u092e\u0947\u0930\u093e \u0928\u093e\u092e"), System.Text.Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("Please use English letters", await r.ProblemTitle());
+        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT"));
+        Assert.False(Called("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
+    }
+
     [Fact]
     public async Task Comments_and_participants_need_ids_of_the_unit()
     {

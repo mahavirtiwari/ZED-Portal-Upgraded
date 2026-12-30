@@ -736,6 +736,7 @@ public sealed partial class RemoteAssessmentController(
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
         if (await NotOwnAsync(id, zedId, level!, record!, ct) is { } others) return others;
         var checkpoints = await RoundCheckpointsAsync(zedId, level!, id, ct);
+        if (CheckpointAnswers.TypedProblem(req.Answers) is { } unsaved) return this.Problem400(unsaved);
         var (decision, problem) = CheckpointAnswers.Decide(checkpoints, req, CheckpointAnswers.Stage.Site);
         if (decision is null) return this.Problem400(problem!);
         // 2026-12-22 (migration 0264): every file of each answered checkpoint's NC reply is opened first.

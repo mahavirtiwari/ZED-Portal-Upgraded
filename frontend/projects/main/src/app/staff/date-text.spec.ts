@@ -1,4 +1,4 @@
-import { dateText } from './date-text';
+import { pictureClock, dateText } from './date-text';
 
 describe('dateText', () => {
   it('writes every stored date the same way', () => {
@@ -21,5 +21,15 @@ describe('dateText', () => {
     expect(dateText('18 Dec 2026')).toBe('18 Dec 2026');
     expect(dateText('Not yet')).toBe('Not yet');
     expect(dateText(null)).toBe('');
+  });
+});
+
+describe('pictureClock (2026-12-30): a picture against the time it was received', () => {
+  it('finds a picture dated later than it was received, and one received later without a fault', () => {
+    expect(pictureClock('Dec 30, 2026 7:00 PM', 'December 30, 2026 04:00 PM')).toEqual({ received: '30 Dec 2026, 04:00 PM', ahead: true, apart: true });
+    expect(pictureClock('Dec 30, 2026 10:00 AM', 'December 30, 2026 04:00 PM')).toMatchObject({ ahead: false, apart: true });
+    expect(pictureClock('Dec 30, 2026 4:05 PM', 'December 30, 2026 04:00 PM')).toMatchObject({ ahead: false, apart: false });
+    expect(pictureClock('Dec 30, 2026', 'December 30, 2026 04:00 PM')).toBeNull();
+    expect(pictureClock(null, 'December 30, 2026 04:00 PM')).toBeNull();
   });
 });

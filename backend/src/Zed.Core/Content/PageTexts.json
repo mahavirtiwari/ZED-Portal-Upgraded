@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14177,
+  "count": 14211,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -53301,6 +53301,18 @@
       ]
     },
     {
+      "key": "staff.cpCard.notUploaded",
+      "standard": "Not uploaded by the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
       "key": "staff.cpCard.now",
       "standard": "now",
       "kind": "text",
@@ -53336,7 +53348,8 @@
       "pageName": "Cp card",
       "placeholders": [],
       "files": [
-        "staff/assessment/cp-card.ts"
+        "staff/assessment/cp-card.ts",
+        "staff/assessment/da-details.html"
       ]
     },
     {
@@ -53436,6 +53449,134 @@
       "placeholders": [],
       "files": [
         "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.source.change",
+      "standard": "Change check",
+      "kind": "button",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts",
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.cpCard.source.check",
+      "standard": "Check at source",
+      "kind": "button",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts",
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.cpCard.source.exempt",
+      "standard": "Checked with the exemption proof",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts",
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.cpCard.source.invalid",
+      "standard": "Not valid",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts",
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.cpCard.source.lockInvalid",
+      "standard": "A document is not valid, so the answer cannot be Yes.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.source.lockOpen",
+      "standard": "Check the documents at their source to answer Yes.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.source.open",
+      "standard": "To be checked at source",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts",
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.cpCard.source.openFirst",
+      "standard": "Open the document first.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.source.proof",
+      "standard": "Proof {n}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.source.valid",
+      "standard": "Valid at source",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts",
+        "staff/assessment/da-details.html"
       ]
     },
     {
@@ -54540,6 +54681,18 @@
       ]
     },
     {
+      "key": "staff.daDetails.basic.decide.openPhotos",
+      "standard": "Open every photo to decide.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
       "key": "staff.daDetails.basic.decide.photosAsk",
       "standard": "Do the photos show the unit's exterior and its name board?",
       "kind": "note",
@@ -55068,138 +55221,6 @@
       "key": "staff.daDetails.esg.social.heading",
       "standard": "Social/OHS Check List",
       "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.ts"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidence.fileSize.note",
-      "standard": "(File size: < 2MB)",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidence.fileTypes.note",
-      "standard": "(Valid file types: PDF/JPG)",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidence.files.label",
-      "standard": "Upload Screenshots",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidence.filesError",
-      "standard": "Please upload valid document (PDF / JPG), less than 2 MB each.",
-      "kind": "message",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.ts"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidence.noFileError",
-      "standard": "Please upload valid pdf document.",
-      "kind": "message",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.ts"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidence.remarks.label",
-      "standard": "Remarks",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidence.source.label",
-      "standard": "Source of Validation",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidence.sourceError",
-      "standard": "Please enter the source of validation.",
-      "kind": "message",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.ts"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidence.title",
-      "standard": "Validate Evidence",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidence.verified.label",
-      "standard": "Verified",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidence.verifiedError",
-      "standard": "Please select whether the evidence is verified.",
-      "kind": "message",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
@@ -56737,18 +56758,6 @@
       "placeholders": [
         "code"
       ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.params.req.openFirst",
-      "standard": "Open every uploaded document of this requirement to answer its checkpoints.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
       "files": [
         "staff/assessment/da-details.html"
       ]
@@ -68011,6 +68020,18 @@
       ]
     },
     {
+      "key": "staff.exemption.panel.proof",
+      "standard": "Proof",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
       "key": "staff.exemption.panel.remarks.label",
       "standard": "Remarks (optional)",
       "kind": "label",
@@ -68086,6 +68107,32 @@
       "key": "staff.exemption.panel.urlError",
       "standard": "Please enter a valid verification URL starting with http:// or https://.",
       "kind": "message",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.useGiven",
+      "standard": "Use the proof already given for {name}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.useNew",
+      "standard": "Give another proof",
+      "kind": "text",
       "portal": "staff",
       "page": "exemption",
       "pageName": "Exemption",
@@ -96923,6 +96970,78 @@
       ]
     },
     {
+      "key": "staff.levels.edit.siteHours.assessment.label",
+      "standard": "Assessment",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.siteHours.assessment.placeholder",
+      "standard": "Not set",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.siteHours.label",
+      "standard": "Least hours on site",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.siteHours.note",
+      "standard": "Hours from the opening to the closing meeting of an onsite visit. A shorter visit is marked in red on the agency's assessment page; nothing is refused. Leave blank for no mark.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.siteHours.surveillance.label",
+      "standard": "Surveillance",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.siteHours.surveillance.placeholder",
+      "standard": "Not set",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
       "key": "staff.levels.edit.surveillance.firstAria",
       "standard": "First surveillance due after (months)",
       "kind": "tooltip",
@@ -97544,6 +97663,30 @@
     {
       "key": "staff.levels.error.reminders",
       "standard": "The reminders must be 0 to 5.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.error.siteHoursAssessment",
+      "standard": "Least hours on site (assessment) must be 0.5 to 100, in half hours.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.error.siteHoursSurveillance",
+      "standard": "Least hours on site (surveillance) must be 0.5 to 100, in half hours.",
       "kind": "message",
       "portal": "staff",
       "page": "levels",
@@ -128205,6 +128348,38 @@
       ]
     },
     {
+      "key": "staff.photoCaption.receivedAhead",
+      "standard": "Time does not match: received on {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "photoCaption",
+      "pageName": "Photo caption",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/assessment/cp-card.ts",
+        "staff/attendance-board.ts",
+        "staff/photo-caption.ts"
+      ]
+    },
+    {
+      "key": "staff.photoCaption.receivedOn",
+      "standard": "Received on {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "photoCaption",
+      "pageName": "Photo caption",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/assessment/cp-card.ts",
+        "staff/attendance-board.ts",
+        "staff/photo-caption.ts"
+      ]
+    },
+    {
       "key": "staff.pledgeCertificate.title",
       "standard": "ZED Pledge Certificate",
       "kind": "heading",
@@ -145119,6 +145294,46 @@
       ]
     },
     {
+      "key": "staff.saDetails.fact.siteHours.days",
+      "standard": "{count} days",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.fact.siteHours.label",
+      "standard": "Hours on site",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.fact.siteHours.short",
+      "standard": "Shorter than the least {hours} hours",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "hours"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
       "key": "staff.saDetails.fact.siteLocation.label",
       "standard": "Site assessment location",
       "kind": "label",
@@ -146565,7 +146780,7 @@
     },
     {
       "key": "staff.saDetails.place.site.title",
-      "standard": "Site assessment location (the site assessor's punch-in)",
+      "standard": "Site assessment location (the site assessor's site exterior picture)",
       "kind": "heading",
       "portal": "staff",
       "page": "saDetails",
@@ -146577,7 +146792,7 @@
     },
     {
       "key": "staff.saDetails.place.unit.title",
-      "standard": "Unit location (from the documents in the ZED MSME app)",
+      "standard": "Unit location (the unit's site exterior picture in the ZED MSME app)",
       "kind": "heading",
       "portal": "staff",
       "page": "saDetails",
@@ -155177,6 +155392,222 @@
       "placeholders": [],
       "files": [
         "staff/site-review/site-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.cancel",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.files",
+      "standard": "Proof file",
+      "kind": "label",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.filesError",
+      "standard": "Please upload up to 5 files (PDF / JPG / PNG), less than 2 MB each.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.filesHint",
+      "standard": "Up to 5 files, PDF / JPG / PNG, less than 2 MB each",
+      "kind": "note",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.missing",
+      "standard": "The unit has not uploaded this document. If you find it valid at its source, the answer can be Yes.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.noFileError",
+      "standard": "Please upload a proof file.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.notValid",
+      "standard": "Not valid",
+      "kind": "button",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.notValidHint",
+      "standard": "The requirement then becomes non-conforming and the unit sees these remarks.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.remarks",
+      "standard": "Remarks",
+      "kind": "label",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.remarksError",
+      "standard": "Please enter remarks.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.remarksOptional",
+      "standard": "Remarks (optional)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.result",
+      "standard": "Result",
+      "kind": "text",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.save",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.source",
+      "standard": "Source or link",
+      "kind": "label",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.sourceError",
+      "standard": "Please enter the source or link.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.sourceHint",
+      "standard": "Where you checked the document, for example the web address of the issuing department",
+      "kind": "note",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.title",
+      "standard": "Check at source",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
+      ]
+    },
+    {
+      "key": "staff.sourceCheck.valid",
+      "standard": "Valid",
+      "kind": "button",
+      "portal": "staff",
+      "page": "sourceCheck",
+      "pageName": "Source check",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/source-check.ts"
       ]
     },
     {

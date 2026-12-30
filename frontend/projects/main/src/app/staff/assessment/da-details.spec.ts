@@ -300,6 +300,23 @@ describe('DaDetailsPage', () => {
       expect(card.querySelector('[data-open-first]')!.textContent!.trim()).toBe('Open every document before answering.');
     });
 
+    // 2026-12-30 (rule 56): each checkpoint waits for its own documents only.
+    it('holds only the checkpoint whose document is not opened', async () => {
+      const file = (Id: number, OptionCode: string, EvidenceName: string, Opened: boolean) => ({ ...notUploaded, Id, OptionCode, EvidenceName, Opened, SyncedDate: 'Dec 1', FileUrl: BASE + '/files/mobileapi/Photos/ZEDMSME000001/Bronze/Evidences/' + Id + '.pdf' });
+      const own = (id: number, evidence: number, name: string) => ({ ...cp(id), evidences: [{ id: evidence, name, mandatory: true, uploaded: true, verified: null }] });
+      await open(details({
+        requirements: [{ Id: 11, SectionCode: '1', RequirementCode: '2', Conformance: null, OpenedFlag: null }],
+        evidences: [file(41, '1', 'Chart', true), file(42, '2', 'Record', false)], checkpoints: [own(501, 41, 'Chart'), own(502, 42, 'Record'), cp(503)],
+      }));
+      tab('Parameters');
+      await settle();
+      const answers = (id: number) => [...el.querySelectorAll('[data-checkpoint="' + id + '"] .cpk-opt')].map((b) => b.textContent!.trim());
+      expect(answers(501)).toEqual(['Yes', 'Partial', 'No']);
+      expect(answers(502)).toEqual([]);
+      expect(answers(503)).toEqual(['Yes', 'Partial', 'No']);
+      expect(el.querySelectorAll('[data-open-first]').length).toBe(1);
+    });
+
     it('shows actions ticked before the Admin changed the list, and sends only the current ones', async () => {
       await open(details({ checkpoints: [cp(501, { value: 'Partial', actions: ['Old action'], remarks: null }, ['raw material area', 'production area'])] }));
       tab('Parameters');
@@ -681,6 +698,59 @@ describe('DaDetailsPage', () => {
     const card = el.querySelector('[data-before-accept]')!;
     expect(card.querySelector('.zc-ba-head')!.textContent!.trim()).toBe('Checks on this unit · 1 check');
     expect(card.querySelector('[data-check="photos"]')).toBeNull();
+  });
+
+  // 2026-12-30 (rules 51 and 52): a "Validation required" document is checked at its source before a Yes.
+  it('asks the source and a proof file before Yes, and shows the check on the document', async () => {
+    const point = { id: 501, requirementId: 11, optionCode: '1', text: 'Has a fire NOC', actions: ['Get it'], evidences: [{ id: 31, name: 'Fire NOC', mandatory: true, uploaded: false, verified: null }],
+      desktop: null, site: null, baseline: null, review1: null, review2: null };
+    const doc = { Id: 31, SectionCode: '1', RequirementCode: '2', EvidenceName: 'Fire NOC', ValidationRequired: true, Opened: false, FileUrl: null, NcCount: 0, Screenshots: [],
+      CheckAtSource: true, SourceHolds: true, SourceGiven: false, SourceFromExemption: false };
+    await open(details({ evidences: [doc], checkpoints: [point] } as Partial<DaDetails>));
+    tab('Parameters');
+    await settle();
+    const card = () => el.querySelector('[data-checkpoint="501"]')!;
+    const yes = () => card().querySelector<HTMLButtonElement>('[data-answer="Yes"]')!;
+    expect(card().querySelector('[data-evidence-row="doc"]')!.textContent).toContain('Not uploaded by the unit');
+    expect(yes().disabled).toBe(true);
+    expect(card().querySelector('[data-source-lock]')).toBeTruthy();
+    expect(card().querySelector<HTMLButtonElement>('[data-answer="No"]')!.disabled).toBe(false);
+
+    card().querySelector<HTMLButtonElement>('[data-check-source]')!.click();
+    await settle();
+    const panel = () => el.querySelector('[data-drawer="source-panel"]')!;
+    expect(panel().querySelector('[data-source-missing]')).toBeTruthy();
+    const save = () => panel().querySelector<HTMLButtonElement>('[data-source-save]')!;
+    panel().querySelector<HTMLButtonElement>('[data-verdict="No"]')!.click();
+    await settle();
+    save().click();
+    await settle();
+    expect(panel().textContent).toContain('Please enter remarks.');
+    panel().querySelector<HTMLButtonElement>('[data-verdict="Yes"]')!.click();
+    await settle();
+    const source = panel().querySelector<HTMLInputElement>('#scSource')!;
+    source.value = 'https://fire.example.gov.in/1';
+    source.dispatchEvent(new Event('input'));
+    save().click();
+    await settle();
+    expect(panel().textContent).toContain('Please upload a proof file.');
+    const files = panel().querySelector<HTMLInputElement>('#scFiles')!;
+    Object.defineProperty(files, 'files', { value: [new File(['x'], 'noc.pdf', { type: 'application/pdf' })] });
+    files.dispatchEvent(new Event('change'));
+    await settle();
+    save().click();
+    await settle();
+    const req = http.expectOne(BASE + '/evidences/31/validate');
+    const body = req.request.body as FormData;
+    expect([body.get('IsVerified'), body.get('SourceOfValidation'), body.getAll('Files').length]).toEqual(['Yes', 'https://fire.example.gov.in/1', 1]);
+    req.flush({ message: 'ok' });
+    await settle();
+    http.expectOne(BASE).flush(details({ checkpoints: [point], evidences: [{ ...doc, IsVerified: 'Yes', SourceOfValidation: 'https://fire.example.gov.in/1', Screenshots: ['/s/noc.pdf'], SourceGiven: true }] } as Partial<DaDetails>));
+    await settle();
+    expect(el.querySelector('[data-drawer="source-panel"]')).toBeNull();
+    expect(yes().disabled).toBe(false);
+    const row = card().querySelector('[data-source="valid"]')!;
+    expect([...row.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['https://fire.example.gov.in/1', '/s/noc.pdf']);
   });
 
   it('shows evidences as PDF chips, tinted once opened', async () => {

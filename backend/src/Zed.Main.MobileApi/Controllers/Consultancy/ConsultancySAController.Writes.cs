@@ -341,6 +341,7 @@ public sealed partial class ConsultancySAController
             if (!st.OpenMeetingSubmitted) return Fail(OpenNotSubmitted + request.zedId);
             if (st.FinalSubmissionDone) return Fail(FinalDone + request.zedId);
             if (!st.AllParametersSyncedByCo) return Fail(NotSynced + request.zedId);
+            if (SAController.CheckEndComment(request.endComment, co: true) is { } noComment) return Fail(noComment);
             return LegacyJson(await SaveMeetingAsync(request, null, null, "Final Submit", request.endComment, ct));
         }
 
@@ -364,6 +365,7 @@ public sealed partial class ConsultancySAController
         }
         // 2026-12-01: milestone 3's closing meeting waits for the Owner Video Byte (video and owner photograph on the server).
         if (milestone == OwnerVideoMilestone && !await HasOwnerVideoAsync(zedId, certification, OwnerVideoMilestone, ct)) return Fail(OwnerVideoPending);
+        if (SAController.CheckEndComment(request.endComment, co: false) is { } missing) return Fail(missing);
 
         var participants = Participants(request.endParticipants);
         var photos = await SaveMeetingPhotosAsync(request, certification, ct);

@@ -43,6 +43,14 @@ describe('checkpoint card evidences (2026-12-11)', () => {
     expect(photoEvidence({ name: 'X', url: null }, null).detail).toBe('Location not recorded');
   });
 
+  it('lists a mandatory document to check at its source though the unit did not send it (2026-12-30, rule 51)', () => {
+    const all = [cp(1, [{ id: 31, name: 'Fire NOC', mandatory: true }])];
+    const source = { state: 'open' as const, holds: true, at: '', remarks: '', files: [] };
+    const file = { name: 'Fire NOC', url: null, date: '', id: '31', source };
+    expect(checkpointFiles(all[0], all, [file]).map((e) => [e.name, e.detail, e.url])).toEqual([['Fire NOC', 'Not uploaded by the unit', null]]);
+    expect(checkpointFiles(all[0], all, [{ ...file, source: { ...source, holds: false } }])).toEqual([]);
+  });
+
   it('gives a photo its place and time apart, for the row icons (2026-12-19)', () => {
     const p = photoEvidence({ name: 'Board', url: '/p/1.jpg', latitude: '21.2131', longitude: '72.8506', createdDate: null }, { lat: 21.2131, lng: 72.8506 });
     expect(p.place).toContain('from the unit');

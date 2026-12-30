@@ -6,6 +6,7 @@ import { photoCoordinates, photoTime } from '../photo-caption';
 import { openFileChecked } from './open-file';
 import { Checkpoint, CheckpointAnswer } from './checkpoint-dialog';
 import { CheckpointAnswerRow, CheckpointAnswerSave } from './cp-answer';
+import { CpSource } from './source-check';
 
 /** A row of a checkpoint panel's Evidences: a unit document or a photo, opened with View. */
 export interface CpEvidence {
@@ -36,6 +37,8 @@ export interface CpEvidence {
    */
   view?: { kind: 'evidence' | 'photo'; id: number };
   viewed?: boolean;
+  /** 2026-12-30 (rules 51 and 52): a "Validation required" document and its check at the source. */
+  source?: CpSource;
 }
 
 /** The colours of a checkpoint column. */
@@ -57,6 +60,7 @@ export interface CpFile {
   row?: Record<string, unknown>;
   opened?: boolean;
   tags?: string[];
+  source?: CpSource;
 }
 
 /** A site photo of the requirement. */
@@ -80,12 +84,13 @@ const key = (s: string | null | undefined) => (s ?? '').trim().toLowerCase();
 export function checkpointFiles(cp: Checkpoint, all: readonly Checkpoint[], sentAndUnsent: readonly CpFile[]): CpEvidence[] {
   // 2026-12-14 (the user: "Please only show the submitted evidence"): only the documents with a file; no row for an evidence
   // not sent (nor one "Not asked from the unit" without a file).
-  const files = sentAndUnsent.filter((f) => !!f.url);
+  // 2026-12-30 (rule 51): but a mandatory document to check at its source is listed though not sent (the assessor may find it there).
+  const files = sentAndUnsent.filter((f) => !!f.url || f.source?.holds);
   const mine = (e: Checkpoint['evidences'][number], f: CpFile) => (!!f.id && String(e.id) === f.id) || key(e.name) === key(f.name);
   const claimed = (f: CpFile) => all.some((c) => c.evidences.some((e) => mine(e, f)));
   const doc = (f: CpFile, mandatory = false): CpEvidence => ({
-    name: f.name, url: f.url, photo: false, mandatory, row: f.row, opened: f.opened, tags: f.tags,
-    detail: f.date ? t('staff.cpCard.uploaded', 'Uploaded {date}', { date: dateText(f.date) }) : t('staff.cpCard.uploadedByUnit', 'Uploaded by the unit'),
+    name: f.name, url: f.url, photo: false, mandatory, row: f.row, opened: f.opened, tags: f.tags, source: f.source,
+    detail: !f.url ? t('staff.cpCard.notUploaded', 'Not uploaded by the unit') : f.date ? t('staff.cpCard.uploaded', 'Uploaded {date}', { date: dateText(f.date) }) : t('staff.cpCard.uploadedByUnit', 'Uploaded by the unit'),
   });
   const out: CpEvidence[] = [];
   for (const e of cp.evidences) {
@@ -182,6 +187,14 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
     .cpr-meta svg, .cpk-view svg { width: 13px; height: 13px; flex: none; }
     .cpk-evn .cpk-far { color: #875300; font-weight: 600; }
     .cpk-evn .cpk-ahead { color: #b3261e; font-weight: 700; }
+    .cpk-evr { flex-wrap: wrap; }
+    .cpk-evn { flex-basis: 220px; }
+    .cpk-evn .cpk-src { display: flex; flex-wrap: wrap; gap: 2px 10px; overflow-wrap: anywhere; }
+    .cpk-src b { font-size: 12px; }
+    .cpk-src a { color: var(--c); text-decoration: underline; }
+    .cpk-evn .cpk-ok { color: #1f7a41; }
+    .cpk-check { border: 0; }
+    .cpk-check:disabled { opacity: 0.55; cursor: not-allowed; }
     .cpk-evn .cpk-gone { color: #b3261e; font-weight: 600; }
     .cpk-view { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 8px; background: var(--c); color: #fff !important; font-size: 12.5px; flex: none; }
     .cpk-view:hover, .cpk-view:focus { background: var(--c); filter: brightness(0.9); }
@@ -259,7 +272,28 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
               } @else {
                 <small [class.cpk-far]="e.far">{{ e.detail }}</small>
               }
-              @if (e.url && gone().has(e.url)) { <small class="cpk-gone" data-file-missing>{{ 'This file is not on the server. Ask the unit to upload it again.' | t: 'staff.cpCard.fileMissing' }}</small> }</span>
+              @if (e.url && gone().has(e.url)) { <small class="cpk-gone" data-file-missing>{{ 'This file is not on the server. Ask the unit to upload it again.' | t: 'staff.cpCard.fileMissing' }}</small> }
+              <!-- 2026-12-30 (rules 51 and 52): the document's check at its source. -->
+              @if (e.source; as src) {
+                <small class="cpk-src" [attr.data-source]="src.state">
+                  @switch (src.state) {
+                    @case ('valid') { <b class="cpk-ok">{{ 'Valid at source' | t: 'staff.cpCard.source.valid' }}</b> @if (link(src.at)) { <a [href]="src.at" target="_blank" rel="noopener noreferrer">{{ src.at }}</a> } @else { <span>{{ src.at }}</span> } }
+                    @case ('exempt') { <b class="cpk-ok">{{ 'Checked with the exemption proof' | t: 'staff.cpCard.source.exempt' }}</b> }
+                    @case ('invalid') { <b class="cpk-ahead">{{ 'Not valid' | t: 'staff.cpCard.source.invalid' }}</b> }
+                    @default { <b class="cpk-far">{{ 'To be checked at source' | t: 'staff.cpCard.source.open' }}</b> }
+                  }
+                  @if (src.state === 'valid' || src.state === 'invalid') {
+                    @if (src.remarks) { <span>{{ src.remarks }}</span> }
+                    @for (f of src.files; track f) { <a [href]="f" target="_blank" rel="noopener" data-proof>{{ 'Proof {n}' | t: 'staff.cpCard.source.proof' : { n: $index + 1 } }}</a> }
+                  }
+                </small>
+              }</span>
+            @if (e.source; as src) {
+              @if (track()) {
+                <button type="button" class="cpk-view cpk-check" [class.cpk-seen]="src.state !== 'open'" [disabled]="busy() || (!!e.url && !e.opened)" data-check-source
+                  [attr.title]="!!e.url && !e.opened ? ('Open the document first.' | t: 'staff.cpCard.source.openFirst') : null" (click)="check.emit(e)">{{ src.state === 'valid' || src.state === 'invalid' ? ('Change check' | t: 'staff.cpCard.source.change') : ('Check at source' | t: 'staff.cpCard.source.check') }}</button>
+              }
+            }
             @if (e.url) {
               @if (gate() && e.view && e.viewed) { <span class="cpr-tag" data-viewed><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>{{ 'Viewed' | t: 'staff.cpCard.viewed' }}</span> }
               @if (e.photo) {
@@ -276,23 +310,24 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
         } @empty {
           <span class="cpk-none">{{ empty() || ('No evidence' | t: 'staff.cpCard.noEvidence') }}</span>
         }
-        @if (track() && (unopened() || locked())) { <span class="cpr-note" data-open-first>{{ 'Open every document before answering.' | t: 'staff.cpCard.openFirst' }}</span> }
+        @if (track() && unopened()) { <span class="cpr-note" data-open-first>{{ 'Open every document before answering.' | t: 'staff.cpCard.openFirst' }}</span> }
         @if (comment()) { <p class="cpk-comment" data-side-comment>{{ comment() }}</p> }
       </div>
       @if (answers()) {
       <div class="cpr-lab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>{{ editable() || track() ? ('Answer' | t: 'staff.cpCard.answer') : ('Conformance' | t: 'staff.cpCard.conformance') }}</div>
       <div class="cpr-val" data-answer-row>
-        @if (editable()) {
+        @if (answerable()) {
           <span class="cpk-seg" role="radiogroup" [attr.aria-label]="'Answer' | t: 'staff.cpCard.answer'">
             @for (v of values; track v) {
               <button type="button" role="radio" [class]="'cpk-opt cpk-' + v.toLowerCase()" [class.on]="shown() === v" [attr.aria-checked]="shown() === v" [attr.data-answer]="v"
-                [disabled]="busy() || viewLocked() || (v === 'Yes' && yesLocked())" [attr.title]="v === 'Yes' && yesLocked() ? lockText() : null" (click)="pick(v)">{{ label(v) }}</button>
+                [disabled]="busy() || viewLocked() || (v === 'Yes' && (yesLocked() || !!sourceLock()))" [attr.title]="v === 'Yes' && yesLocked() ? lockText() : null" (click)="pick(v)">{{ label(v) }}</button>
             }
           </span>
           @if (!shown()) { <small class="cpk-muted" data-not-answered>{{ 'Not answered' | t: 'staff.cpCard.notAnswered' }}</small> }
           <!-- 2026-12-19 (approved assessor pages design): the ZED SA app's lock as a line under the buttons. -->
           <!-- 2026-12-22 (approved NC review design): the NC reply's files are opened before the answer (every file of the checkpoint). -->
           @if (viewLocked()) { <span class="cpr-lock" data-view-lock><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>{{ viewLockText() }}</span> }
+          @if (sourceLock(); as lock) { <span class="cpr-lock" data-source-lock><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>{{ lock }}</span> }
           @if (yesLocked()) { <span class="cpr-lock" data-app-lock><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>{{ lockText() }}</span> }
         } @else if (value(); as v) {
           <span [class]="'cpk-chip cpk-' + v.toLowerCase()" data-answer-chip>{{ label(v) }}</span>
@@ -306,7 +341,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
       <div class="cpr-lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2" /></svg>{{ 'Action items' | t: 'staff.cpCard.actions' }}</div>
       <div class="cpr-val" data-actions-row>
         @if ((shown() === 'Partial' || shown() === 'No') && actions().length) {
-          @if (editable()) {
+          @if (answerable()) {
             <span data-actions-box>
             <span class="cpk-hint">{{ 'Shown for Partial or No. Tick what the unit must do.' | t: 'staff.cpCard.tickHint' }}</span>
             @for (a of actions(); track a) {
@@ -321,7 +356,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
           } @else {
             <ul class="cpk-list" data-action-items>@for (a of ticked(); track a) { <li>{{ a }}</li> } @empty { <li>—</li> }</ul>
           }
-        } @else if (editable() && shown() === 'Yes') {
+        } @else if (answerable() && shown() === 'Yes') {
           <span class="cpk-muted" data-no-actions>{{ 'Not needed for Yes' | t: 'staff.cpCard.notNeededYes' }}</span>
         } @else {
           <span class="cpk-muted">{{ 'None' | t: 'staff.cpCard.noActions' }}</span>
@@ -331,7 +366,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
       <div class="cpr-val" data-remarks-row>
         <!-- 2026-12-15 (the user: "I want to add remarks. But not able to do so as assessor"): a remark with any answer; it is
              required only for Partial / No when the Admin gave no actions. -->
-        @if (editable() && shown()) {
+        @if (answerable() && shown()) {
           @let ph = remarkRequired() ? ('What is needed' | t: 'staff.cpCard.whatNeeded') : ('Add remarks (optional)' | t: 'staff.cpCard.remarkOptional');
           <span data-remark-box><textarea class="cpk-ta" maxlength="1000" [value]="remarkText()" (input)="editRemark($any($event.target).value)"
                     [attr.aria-label]="ph" [attr.placeholder]="ph"></textarea>
@@ -378,11 +413,15 @@ export class CpSide extends CheckpointAnswerRow {
   readonly evidence = input<readonly CpEvidence[]>([]);
   /**
    * 2026-12-19 (approved assessor pages design): the desktop assessor's own page: each document's Opened / Not opened yet chip,
-   * "Open every document before answering." while one is not opened or the answer is locked for that (locked), "Answer" as the row's name.
+   * "Open every document before answering." while one is not opened, "Answer" as the row's name.
    */
   readonly track = input(false);
-  readonly locked = input(false);
   protected readonly unopened = computed(() => this.evidence().some((e) => !e.photo && !!e.url && !e.opened));
+  /**
+   * 2026-12-30 (the user on rule 56: "If there are 10 evidences, he has to open all, then only conformance marking will be visible"):
+   * Yes / Partial / No show once every document of this checkpoint is opened; a checkpoint without documents is answered as usual.
+   */
+  protected readonly answerable = computed(() => this.editable() && !(this.track() && this.unopened()));
   /**
    * 2026-12-22 (migration 0264; approved NC review design; the user: "In a particular checkpoint, till all evidences are not being
    * opened, their respective conformance level should not be visible"): the assessor's own NC round: Yes / Partial / No stay locked
@@ -406,6 +445,17 @@ export class CpSide extends CheckpointAnswerRow {
   readonly doc = output<CpEvidence>();
   /** 2026-12-22: a file of the NC reply opened that was not yet (the page records it for this assessor). */
   readonly seen = output<CpEvidence>();
+  /** 2026-12-30 (rules 51 and 52): "Check at source" of a document. */
+  readonly check = output<CpEvidence>();
+  /** Why Yes waits for a document's check at its source (the server refuses it too: SourceValidation.Problem); '' when nothing holds it. */
+  protected readonly sourceLock = computed(() => {
+    const held = this.evidence().filter((e) => e.source?.holds);
+    if (held.some((e) => e.source!.state === 'invalid')) return t('staff.cpCard.source.lockInvalid', 'A document is not valid, so the answer cannot be Yes.');
+    return held.some((e) => e.source!.state === 'open') ? t('staff.cpCard.source.lockOpen', 'Check the documents at their source to answer Yes.') : '';
+  });
+  protected link(at: string): boolean {
+    return /^https?:\/\/\S+$/i.test(at);
+  }
 
   protected see(e: CpEvidence): void {
     if (this.gate() && e.view && !e.viewed) this.seen.emit(e);
@@ -419,10 +469,9 @@ export class CpSide extends CheckpointAnswerRow {
     const url = e.url;
     const how = await openFileChecked(ev, url);
     if (how === 'missing') this.gone.update((s) => new Set([...s, url!]));
-    else {
-      this.doc.emit(e);
-      this.see(e);
-    }
+    // 2026-12-30: a file missing on the server counts as looked at (its row says so), else its checkpoint could never be answered.
+    this.doc.emit(e);
+    this.see(e);
   }
 }
 
@@ -478,8 +527,8 @@ export class CpSide extends CheckpointAnswerRow {
       <div class="cpr-bands">
         @if (desktop()) {
           <zed-cp-side side="desktop" [tone]="desktopTone()" [title]="desktopTitle()" [heading]="desktopLabel()" [empty]="desktopEmpty()" [comment]="desktopComment()" [badge]="desktopBadge()" [value]="answer(cp().desktop)" [actions]="cp().actions" [stored]="cp().desktop?.actions ?? []"
-            [remarks]="cp().desktop?.remarks ?? null" [answers]="answers()" [editable]="desktopEditable()" [track]="desktopTrack()" [locked]="desktopLocked()" [busy]="busy()" [evidence]="desktopEvidence()"
-            (save)="saveDesktop.emit($event)" (open)="open.emit($event)" (doc)="doc.emit($event)" />
+            [remarks]="cp().desktop?.remarks ?? null" [answers]="answers()" [editable]="desktopEditable()" [track]="desktopTrack()" [busy]="busy()" [evidence]="desktopEvidence()"
+            (save)="saveDesktop.emit($event)" (open)="open.emit($event)" (doc)="doc.emit($event)" (check)="check.emit($event)" />
         }
         @if (site()) {
           <zed-cp-side side="site" [tone]="siteTone()" [title]="siteTitle()" [sub]="siteSub()" [heading]="siteLabel()" [empty]="siteEmpty()" [comment]="siteComment()" [note]="siteNote()" [badge]="siteBadge()" [value]="answer(cp().site)" [actions]="cp().actions" [stored]="cp().site?.actions ?? []"
@@ -505,9 +554,8 @@ export class CpCard {
   readonly desktopEvidence = input<readonly CpEvidence[]>([]);
   readonly siteEvidence = input<readonly CpEvidence[]>([]);
   readonly desktopEditable = input(false);
-  /** 2026-12-19: the desktop assessor's own page (the documents' Opened chips) and its answer locked until they are opened. */
+  /** 2026-12-19: the desktop assessor's own page: the documents' Opened chips, and the answer only after they are opened. */
   readonly desktopTrack = input(false);
-  readonly desktopLocked = input(false);
   /** 2026-12-15 (approved NC design): the columns' colours, evidence headings, empty text, unit's comment, locked note and head state. */
   readonly desktopTone = input<CpTone | null>(null);
   readonly siteTone = input<CpTone | null>(null);
@@ -538,6 +586,8 @@ export class CpCard {
   readonly doc = output<CpEvidence>();
   /** 2026-12-22: a file of the NC reply opened for the first time (the page records it). */
   readonly seen = output<CpEvidence>();
+  /** 2026-12-30 (rules 51 and 52): "Check at source" of a document of the desktop part. */
+  readonly check = output<CpEvidence>();
 
   protected answer(a: CheckpointAnswer | null | undefined): CheckpointAnswer['value'] | null {
     return a?.value ?? null;

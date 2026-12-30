@@ -200,6 +200,32 @@ describe('Owner Video Byte (milestone 3, the approved designs 08 / 08a / 11a / 1
     expect(byTestId(r, 'owner-video-empty')).toHaveLength(1);
   });
 
+  it("records and takes no video while the phone's time can be wrong", async () => {
+    const app = await appAtMilestone3();
+    const r = render(app, 'OwnerVideo');
+    for (let i = 0; i < OWNER_POINTS.length; i++)
+      await act(async () => handler(r, `owner-point-${i}`).props.onPress());
+    const good = { autoTime: true, utcOffsetMinutes: 330, now: 0, serverTime: 0 };
+    const clock = jest.spyOn(zedDevice(), 'getClock').mockReturnValue({ ...good, autoTime: false });
+    const capture = jest.spyOn(zedDevice(), 'captureVideo').mockResolvedValue(VIDEO);
+    const pick = jest.spyOn(zedDevice(), 'pickVideo').mockResolvedValue(VIDEO);
+    await act(async () => handler(r, 'owner-video-start').props.onPress());
+    await act(async () => handler(r, 'owner-video-gallery').props.onPress());
+    expect(alert).toHaveBeenCalledWith(expect.anything(), standard('autoTime.notAutomatic'), expect.anything(), expect.anything());
+    expect(capture).not.toHaveBeenCalled();
+    expect(pick).not.toHaveBeenCalled();
+
+    // Changed while the camera was open: the video goes.
+    clock.mockReturnValue(good);
+    capture.mockImplementation(async () => {
+      clock.mockReturnValue({ ...good, utcOffsetMinutes: 240 });
+      return { ...VIDEO, path: '/files/OwnerVideos/late.mp4' };
+    });
+    await act(async () => handler(r, 'owner-video-start').props.onPress());
+    expect(deletedFiles).toContain('/files/OwnerVideos/late.mp4');
+    expect(app.details!.ownerVideo?.videoPath ?? null).toBeNull();
+  });
+
   it('attaches once the video, the points, the photograph, the name and the designation are in; Sync Data uploads it', async () => {
     const server = new FakeServer();
     const app = await appAtMilestone3(server);

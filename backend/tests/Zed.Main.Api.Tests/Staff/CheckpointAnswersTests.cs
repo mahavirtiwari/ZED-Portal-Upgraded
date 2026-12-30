@@ -26,6 +26,26 @@ public sealed class CheckpointAnswersTests
         Assert.Contains("is not uploaded", Decide([notUploaded], Answers(new AnswerRequest(1, "Yes", null, null)), Stage.Desktop, captured: new HashSet<long> { 5 }).Problem);
     }
 
+    /// <summary>2026-12-30 (rule 56): each checkpoint waits for its own documents; one of no checkpoint where the page lists it.</summary>
+    [Fact]
+    public void A_checkpoint_waits_for_its_own_documents()
+    {
+        static OpenedDocuments.Row Doc(long id, string name) => new() { Id = id, EvidenceName = name };
+        var one = Point(1, "1", null, new Evidence(5, "Policy", true, true, null), new Evidence(6, "Register", true, true, null));
+        var two = Point(2, "2", null, new Evidence(7, "Chart", true, true, null));
+        var none = Point(3, "3");
+        Assert.Null(OpenedDocuments.Problem([], [one, two], [1, 2]));
+        Assert.Equal("Please open every document before answering: Policy, Register.", OpenedDocuments.Problem([Doc(5, "Policy"), Doc(6, "Register"), Doc(7, "Chart")], [one, two], [1]));
+        Assert.Null(OpenedDocuments.Problem([Doc(5, "Policy")], [one, two], [2]));
+        // The same document sent under another row: by its name, as the page shows it.
+        Assert.NotNull(OpenedDocuments.Problem([Doc(8, "policy ")], [one, two], [1]));
+        // Of no checkpoint: the first one, or the one without documents of its own.
+        Assert.NotNull(OpenedDocuments.Problem([Doc(9, "Other")], [one, two], [1]));
+        Assert.Null(OpenedDocuments.Problem([Doc(9, "Other")], [one, two], [2]));
+        Assert.Null(OpenedDocuments.Problem([Doc(9, "Other")], [one, two, none], [1]));
+        Assert.NotNull(OpenedDocuments.Problem([Doc(9, "Other")], [one, two, none], [3]));
+    }
+
     [Fact]
     public void Every_checkpoint_needs_an_answer_of_its_own()
     {
@@ -336,5 +356,30 @@ public sealed class CheckpointAnswersTests
         Assert.Equal(No, decision.Conformance);
         // No remarks at all is fine at a review too (the app asks them; the server keeps the answer).
         Assert.Null(Decide([gap], Answers(new AnswerRequest(2, "No", null, null)), Stage.Review2).Problem);
+    }
+
+    // 2026-12-30 (rules 51 and 52): a Yes whose document lost its proof (an exemption withdrawn) or was marked not valid holds the final submit.
+    [Fact]
+    public void The_final_submit_names_the_documents_still_to_check()
+    {
+        SourceValidation.Row Row(long id, string name, bool exempted = false, string? verdict = null, bool mandatory = true) =>
+            new() { Id = id, RequirementRowId = 11, EvidenceName = name, Mandatory = mandatory, Exempted = exempted, IsVerified = verdict };
+        var tied = Point(1, "1", null, new Evidence(5, "Fire NOC", true, false, null)) with { Desktop = new Answer(Yes, [], null) };
+        Assert.Null(SourceValidation.SubmitProblem([tied], []));
+        Assert.Null(SourceValidation.SubmitProblem([tied], [Row(5, "Fire NOC", exempted: true)]));
+        Assert.Null(SourceValidation.SubmitProblem([tied], [Row(5, "Fire NOC", mandatory: false)]));   // optional and not sent
+        Assert.Contains("Fire NOC", SourceValidation.SubmitProblem([tied], [Row(5, "Fire NOC")]));
+        Assert.Contains("Fire NOC", SourceValidation.SubmitProblem([tied], [Row(5, "Fire NOC", exempted: true, verdict: "No")]));
+        Assert.Null(SourceValidation.SubmitProblem([tied with { Desktop = new Answer(No, [], "x") }], [Row(5, "Fire NOC")]));
+        // A document of no checkpoint belongs to the requirement's first one, as the page lists it.
+        Assert.Contains("Licence", SourceValidation.SubmitProblem([tied], [Row(5, "Fire NOC", exempted: true), Row(6, "Licence")]));
+    }
+
+    // Rule 51: found valid at its source by the desktop, the document is not missing at the site either.
+    [Fact]
+    public void A_document_not_sent_but_checked_at_its_source_does_not_stop_the_site_yes()
+    {
+        var point = Point(1, "1", null, new Evidence(5, "Fire NOC", true, false, "Yes"));
+        Assert.Null(Decide([point], Answers(new AnswerRequest(1, "Yes", null, null)), Stage.Site).Problem);
     }
 }

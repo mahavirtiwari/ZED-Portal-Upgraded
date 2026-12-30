@@ -376,12 +376,13 @@ export class AssessmentApi {
     certification: string,
     id: unknown,
     isAssessmentExcempted: 'Yes' | 'No',
-    proof?: { url: string; remarks: string; files: File[] },
+    proof?: { url: string; remarks: string; files: File[]; fromEvidence?: string },
   ): Observable<MessageResponse> {
     const form = new FormData();
     form.append('IsAssessmentExcempted', isAssessmentExcempted);
     if (isAssessmentExcempted === 'Yes' && proof) {
       form.append('Url', proof.url);
+      if (proof.fromEvidence) form.append('FromEvidence', proof.fromEvidence);
       form.append('Remarks', proof.remarks);
       for (const f of proof.files) form.append('Files', f, f.name);
     }

@@ -133,7 +133,13 @@ describe('Final submission checklist (V4, 2026-11-17)', () => {
     await act(async () => handler(r, 'check-coi').props.onPress());
     await act(async () => handler(r, 'check-answers').props.onPress());
     expect(texts(r)).toContain('2 of 2');
+    // 2026-12-30 (rule 54): the comments are mandatory; spaces are none.
+    act(() => r.root.findAll(n => n.props.testID === 'final-comment' && typeof n.props.onChangeText === 'function')[0]!.props.onChangeText('  '));
     await act(async () => handler(r, 'final-submit').props.onPress());
+    expect((request as { endComment?: string }).endComment).toBeUndefined();
+    act(() => r.root.findAll(n => n.props.testID === 'final-comment' && typeof n.props.onChangeText === 'function')[0]!.props.onChangeText('All parameters done'));
+    await act(async () => handler(r, 'final-submit').props.onPress());
+    expect((request as { endComment?: string }).endComment).toBe('All parameters done');
     // Parameters still to sync: saved on the phone with the ticks, sent with SubmitEndAssessment later.
     expect((request as { submitChecklist?: string[] }).submitChecklist).toEqual(['coi', 'answers']);
   });

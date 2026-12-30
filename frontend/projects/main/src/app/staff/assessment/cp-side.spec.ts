@@ -37,6 +37,21 @@ describe('CpSide on the assessor pages', () => {
     expect(el.querySelectorAll('.cpr-lab')[1].textContent!.trim()).toBe('Answer');
   });
 
+  // 2026-12-30 (rule 56, the user: "If there are 10 evidences, he has to open all, then only conformance marking will be visible").
+  it('shows Yes / Partial / No only once every document is opened, and at once without documents', async () => {
+    const { fixture, el } = await start((h) => h.evidence.set([doc('Chart', true), doc('Record', false)]));
+    const answers = () => [...el.querySelectorAll('.cpk-opt')].map((b) => b.textContent!.trim());
+    expect(answers()).toEqual([]);
+    expect(el.querySelector('[data-not-answered]')).not.toBeNull();
+    fixture.componentInstance.evidence.set([doc('Chart', true), doc('Record', true)]);
+    fixture.detectChanges();
+    expect(answers()).toEqual(['Yes', 'Partial', 'No']);
+    expect(el.querySelector('[data-open-first]')).toBeNull();
+    fixture.componentInstance.evidence.set([]);
+    fixture.detectChanges();
+    expect(answers()).toEqual(['Yes', 'Partial', 'No']);
+  });
+
   it('shows no Opened chips or note off the assessor page', async () => {
     const { el } = await start((h) => { h.track.set(false); h.editable.set(false); h.evidence.set([doc('Record', false)]); });
     expect(el.querySelector('[data-opened]')).toBeNull();

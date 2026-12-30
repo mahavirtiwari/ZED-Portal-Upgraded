@@ -233,6 +233,7 @@ public sealed class AppFormChecks(ISqlExecutor db, AppForms forms, ILogger<AppFo
         var remark = string.IsNullOrWhiteSpace(remarks) ? null : remarks.Trim();
         if (verdict == "No" && remark is null) return "Please enter a remark: why the answer is not valid.";
         if (remark?.Length > MaxRemarks) return $"The remark is too long ({MaxRemarks} characters at most).";
+        if (LegacyText.Problem(remark, "remarks") is { } unsaved) return unsaved;   // 2026-12-30 (rule 57): as every other remark
 
         var item = (await ItemsAsync(system, zedId, certification, round, ct))
             .FirstOrDefault(i => string.Equals(i.Form, form?.Trim(), StringComparison.OrdinalIgnoreCase) && string.Equals(i.Key, key?.Trim(), StringComparison.OrdinalIgnoreCase));

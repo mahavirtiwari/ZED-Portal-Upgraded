@@ -34,6 +34,13 @@ public static class CheckpointAnswers
         /// (<see cref="LoadAsync"/> with the level's <see cref="EvidenceAsk.Hidden"/>); the desktop Yes does not wait for it.
         /// </summary>
         public bool NotAsked { get; init; }
+
+        /// <summary>
+        /// 2026-12-30 (rules 51 and 52, <see cref="SourceValidation"/>): a "Validation required" document the desktop assessor checks
+        /// at its source before a Yes, sent by the unit or not, and whether that is done. Set by <see cref="SourceValidation.Mark"/> only.
+        /// </summary>
+        public bool NeedsSource { get; init; }
+        public bool SourceGiven { get; init; }
     }
 
     public sealed record Answer(string Value, IReadOnlyList<string> Actions, string? Remarks);
@@ -304,6 +311,13 @@ public static class CheckpointAnswers
     }
 
     /// <summary>
+    /// 2026-12-30 (rule 57): a remark typed on the website in Hindi letters is refused (the requirement's summary, a varchar column,
+    /// repeats it). The apps' remarks are turned into English letters by their server instead, so no captured answer is held back.
+    /// </summary>
+    public static string? TypedProblem(IEnumerable<AnswerRequest>? answers) =>
+        (answers ?? []).Select(a => LegacyText.Problem(a.Remarks, "remarks")).FirstOrDefault(p => p is not null);
+
+    /// <summary>
     /// 2026-12-04 (the user: "whatever is confirmed, means yes marked by the consultant during the baseline diagnostic study, it
     /// will not go to the next milestone"): a handholding checkpoint answered Yes at the baseline is not asked at progress review 1,
     /// and one answered Yes at the baseline or at review 1 is not asked at review 2. It stays done and counts as Yes.
@@ -340,11 +354,14 @@ public static class CheckpointAnswers
         if (value == Yes)
         {
             // 2026-12-07: at the desktop, a mandatory evidence the Admin does not ask from the unit (never uploaded) is not waited for.
-            var mandatory = c.Evidences.Where(e => e.Mandatory && !(stage == Stage.Desktop && e.NotAsked))
+            // 2026-12-30 (rules 51 and 52): a "Validation required" document needs its source and proof instead, sent or not.
+            if (stage == Stage.Desktop && SourceValidation.Problem(c) is { } unchecked_) return (null, $"{name}: {unchecked_}");
+            var mandatory = c.Evidences.Where(e => e.Mandatory && !(stage == Stage.Desktop && (e.NotAsked || e.NeedsSource)))
                 .Where(e => !(stage == Stage.Site && captured?.Contains(e.Id) == true)).ToList();
             if (stage is Stage.Desktop or Stage.Site)
             {
-                if (mandatory.FirstOrDefault(e => !e.Uploaded) is { } missing)
+                // A document not sent that the desktop assessor found valid at its source is not missing at the site either.
+                if (mandatory.FirstOrDefault(e => !e.Uploaded && e.Verified != Yes) is { } missing)
                     return (null, $"{name}: Yes needs every mandatory evidence; \"{missing.Name}\" is not uploaded.");
                 if (mandatory.FirstOrDefault(e => e.Verified == No) is { } refused)
                     return (null, $"{name}: Yes needs every mandatory evidence; \"{refused.Name}\" was not verified.");
@@ -354,7 +371,9 @@ public static class CheckpointAnswers
         }
         // 2026-12-04 (approved BDS redesign of the consultant app): in the baseline, the gap identified (the remark) stands in for
         // ticked actions, which are planned in the Handholding Action Plan only.
-        else if (c.Actions.Count > 0 && actions.Count == 0 && !(stage == Stage.Baseline && remarks is not null))
+        // 2026-12-30 (rule 52): a document marked not valid is the reason itself; its remarks stand in for the actions.
+        else if (c.Actions.Count > 0 && actions.Count == 0 && !(stage == Stage.Baseline && remarks is not null)
+            && !(stage == Stage.Desktop && remarks is not null && c.Evidences.Any(e => e.NeedsSource && e.Verified == No)))
             return (null, $"{name}: please tick the actions needed.");
         else if (c.Actions.Count == 0 && remarks is null)
             return (null, $"{name}: please write what is needed.");
@@ -396,6 +415,7 @@ public static class CheckpointAnswers
     public static (Decision? Decision, (Checkpoint Checkpoint, Answer Answer)? One, string? Problem) DecideOne(
         IReadOnlyList<Checkpoint> checkpoints, AnswerRequest req, Stage stage, string? requirementRemarks, bool hasPhoto = false)
     {
+        if (TypedProblem([req]) is { } unsaved) return (null, null, unsaved);
         if (checkpoints.FirstOrDefault(c => c.Id == req.Id) is not { } checkpoint) return (null, null, "Invalid request.");
         if (Carried(checkpoint, stage)) return (null, null, $"Checkpoint {checkpoint.OptionCode} was confirmed Yes at an earlier stage; it is not answered again.");
         var (answer, problem) = Check(checkpoint, req, stage, hasPhoto);

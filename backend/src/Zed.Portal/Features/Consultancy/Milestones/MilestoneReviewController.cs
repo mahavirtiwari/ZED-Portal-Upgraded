@@ -447,6 +447,7 @@ public sealed class MilestoneReviewController(
         if (row is null || row.NcCount != 1) return NotFound();
         if (!CanTouchSection(ctx, await OwnSectionsAsync(ctx, ct), row.SectionCode)) return Forbidden("This parameter is not allotted to you.");
 
+        if (CheckpointAnswers.TypedProblem(req.Answers) is { } unsaved) return this.Problem400(unsaved);   // 2026-12-30 (rule 57)
         // 2026-11-16: shared with the consultant app (Zed.Core HandholdingCheckpoints).
         // 2026-12-04 (fromWeb): an answer the ZED Consultant app gave Partial / No cannot be raised to Yes here (migration 0135).
         var result = await HandholdingCheckpoints.SaveAsync(db, ctx.ZedId, ctx.Level, ctx.Milestone, id, req, UserId, log, ct, fromWeb: true);

@@ -14,6 +14,16 @@ public sealed partial class SAController
     public const string OpenMeetingNoRemarks = "Please enter the opening meeting remarks.";
     public const string OpenMeetingNoUnitParticipant = "Please add at least one participant from the unit (besides the assessors).";
 
+    public const string CloseMeetingNoComment = "Please enter the closing meeting comments.";
+    public const string FinalSubmitNoComment = "Please enter your final comments.";
+
+    /// <summary>
+    /// 2026-12-30 (rule 54, the user: "Opening meeting and closing meeting [comments] should always be mandatory"): the refusal of a
+    /// closing meeting (lead) or final submission (co) without its comments, or null. Shared with the consultancy build.
+    /// </summary>
+    internal static string? CheckEndComment(string? comment, bool co) =>
+        !string.IsNullOrWhiteSpace(comment) ? null : co ? FinalSubmitNoComment : CloseMeetingNoComment;
+
     /// <summary>The allotted assessors of the case with their names (dbo.Users.UserName, as the app's login shows them).</summary>
     public const string MeetingAssessorsSql = """
         SELECT TOP (1) C.SiteAssessorId, L.UserName AS LeadName, C.CoAssessorId, O.UserName AS CoName

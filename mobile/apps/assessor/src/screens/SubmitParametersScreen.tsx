@@ -144,6 +144,8 @@ export function SubmitParametersScreen() {
       // Closing meeting / final comments: the lead's basic information first.
       const request = await app.store.meeting(app.userId, false);
       if (!request) return;
+      // 2026-12-30 (rule 54): saved by an older app without its comments: they are entered now.
+      if (!request.endComment?.trim()) return nav.push('FinalComments', { closeMeetingData: request, finalSubmission: request.userType === 2 });
       if (needsBasicInfoFirst(app) && d.saBasicInformation) {
         ui.showLoading();
         const b = await submitBasicInformation(app, d.saBasicInformation);

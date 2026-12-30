@@ -281,6 +281,32 @@ public sealed class MilestoneReviewTests : IDisposable
 
     // ------------------------------------------------------------------ edits
 
+    /// <summary>2026-12-30 (rule 57): Hindi letters are refused in every text the consultant types; nothing is saved.</summary>
+    [Fact]
+    public async Task Hindi_letters_are_refused_in_the_consultants_texts()
+    {
+        const string hindi = "\u092e\u0947\u0930\u093e \u0928\u093e\u092e";
+        var lead = await As(Lead);
+        foreach (var (path, body) in new (string, object)[]
+        {
+            ("/requirements/11", new { field = "BaselineRemarks", value = hindi }),
+            ("/bullets", new { requirementId = 11, reqType = "BaselineDiagnostic", text = hindi }),
+            ("/requirements/11/checkpoints", new { answers = new[] { new { id = 801, answer = "No", remarks = hindi } } }),
+            ("/trainings/31/remarks", new { remarks = hindi }),
+            ("/meetings/1/remarks", new { remarks = hindi }),
+            ("/consultant/final-submit", new { remarks = hindi, checklist = ConsultantTicks }),
+        })
+        {
+            var r = await lead.PostAsJsonAsync(Base + path, body);
+            Assert.True(r.StatusCode == HttpStatusCode.BadRequest, path + " " + r.StatusCode);
+            Assert.Contains("Please use English letters", await r.ProblemTitle());
+        }
+        // The final comments of a milestone are edited by the Consultant Organisation.
+        var co = await (await As(Co, UserRole.Agency)).PostAsJsonAsync(Base + "/final-comments", new { remarks = hindi });
+        Assert.Contains("Please use English letters", await co.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => IsUpdate(c.Name));
+    }
+
     [Fact]
     public async Task Requirement_edits_use_a_constant_statement_for_an_allow_listed_column()
     {

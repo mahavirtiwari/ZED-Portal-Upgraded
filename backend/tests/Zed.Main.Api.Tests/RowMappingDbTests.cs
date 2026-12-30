@@ -367,6 +367,35 @@ public sealed class RowMappingDbTests
         Assert.True(no.Withdrawn);
     }
 
+    /// <summary>
+    /// 2026-12-30 (rules 51 and 52): the documents checked at their source, on the real tables: the rows map for an application paid
+    /// after the rule (none before it), and the save, rolled back, keeps every proof file and replaces the earlier ones.
+    /// </summary>
+    [Fact]
+    public async Task The_document_source_check_reads_and_saves_on_the_real_evidences()
+    {
+        if (Db() is not { } db) return;
+        var e = (await db.QuerySqlAsync<SourceProbe>("SELECT TOP (1) CAST(e.Id AS bigint) AS Id, e.ZedId, e.SectionType FROM dbo.MsmeEvidences e WHERE e.ValidationRequired = 1 AND ISNULL(e.NcCount, 0) = 0 " +
+            "AND EXISTS (SELECT 1 FROM dbo.MsmeCertifications c WHERE c.ZedId = e.ZedId AND c.Certification = e.SectionType AND c.CreatedDate IS NOT NULL) ORDER BY e.Id DESC;")).FirstOrDefault();
+        if (e is null) return;
+        const string rule = "UPDATE dbo.V4Settings SET SettingValue = @From WHERE SettingKey = 'Evidence.SourceRuleFrom'; ";
+        async Task<Zed.Core.Assessment.SourceValidation.Row?> Read(string from, string save, IReadOnlyList<string> files)
+        {
+            var p = Zed.Core.Assessment.SourceValidation.SaveArgs(e.Id, e.ZedId!, e.SectionType!, "Yes", "https://www.bis.gov.in/1", null, files);
+            p.Add("From", from);
+            return (await db.QuerySqlAsync<Zed.Core.Assessment.SourceValidation.Row>(
+                "SET NOCOUNT ON; BEGIN TRANSACTION; " + rule + save + Zed.Core.Assessment.SourceValidation.RowsSql + " ROLLBACK TRANSACTION;", p)).FirstOrDefault(r => r.Id == e.Id);
+        }
+        Assert.Null(await Read("2999-01-01T00:00:00", "", []));
+        Assert.NotNull(await Read("2000-01-01T00:00:00", "", []));
+        var given = await Read("2000-01-01T00:00:00", Zed.Core.Assessment.SourceValidation.SaveSql, ["a.pdf", "b.png"]);
+        Assert.True(given is { OwnProof: true, Given: true, SourceOfValidation: "https://www.bis.gov.in/1" });
+        var args = Zed.Core.Assessment.SourceValidation.SaveArgs(e.Id, e.ZedId!, e.SectionType!, "Yes", "x", null, ["a.pdf", "b.png"]);
+        Assert.Equal(["a.pdf", "b.png"], await db.QuerySqlAsync<string>("SET NOCOUNT ON; BEGIN TRANSACTION; " + Zed.Core.Assessment.SourceValidation.SaveSql
+            + Zed.Core.Assessment.SourceValidation.SaveSql + Zed.Core.Assessment.SourceValidation.FilesSql + " ROLLBACK TRANSACTION;", args));
+    }
+
+    private sealed class SourceProbe { public long Id { get; init; } public string? ZedId { get; init; } public string? SectionType { get; init; } }
     private sealed class SectionRow { public long Id { get; init; } }
 
     private sealed class AllottedProbe
@@ -2065,6 +2094,61 @@ public sealed class RowMappingDbTests
         }
         await db.QuerySqlAsync<Zed.Portal.Features.Staff.Dashboard.StaffDashboardController.LevelCountRow>(
             Zed.Portal.Features.Staff.Dashboard.StaffDashboardController.OtherLevelsSql, new { OwnUserId = "SAX1" });
+    }
+
+    /// <summary>
+    /// 2026-12-30 (rules 55 and 56) on the real tables, rolled back: a case its desktop assessor declined leaves the Rejected list, the
+    /// dashboard cards and the profile (the agency keeps it); the documents not opened yet are read.
+    /// </summary>
+    [Fact]
+    public async Task A_declined_case_leaves_the_assessors_lists_and_unopened_documents_are_read()
+    {
+        if (Db() is not { } db) return;
+        await using var conn = new Microsoft.Data.SqlClient.SqlConnection(Environment.GetEnvironmentVariable("ZED_TEST_SQL"));
+        await conn.OpenAsync();
+        var c = (await Dapper.SqlMapper.QueryAsync<DeclinedProbe>(conn, "SELECT TOP (1) CAST(c.Id AS bigint) AS Id, c.ZedId, c.Certification, c.DesktopAssessorId, c.CertificationBodyUserId " +
+            "FROM dbo.MsmeCertifications c JOIN dbo.Msme m ON m.ZedId = c.ZedId JOIN dbo.MsmeBasicInformation b ON b.ZedId = c.ZedId " +
+            "WHERE c.DesktopAssessorId <> '' AND c.CertificationBodyUserId <> '' AND ISNULL(c.SiteAssessorId, '') = '' AND ISNULL(c.CoAssessorId, '') = '' ORDER BY c.Id DESC")).FirstOrDefault();
+        if (c is null) return;
+        await using var tx = await conn.BeginTransactionAsync();
+        async Task Set(string? reason, int accepted) => await Dapper.SqlMapper.ExecuteAsync(conn,
+            "UPDATE dbo.MsmeCertifications SET CertificationStatus = 99, DesktopReasonForRejection = @reason, DesktopAccepted = @accepted WHERE Id = @Id", new { c.Id, reason, accepted }, tx);
+        async Task<(bool Listed, int Profile, string Cards)> Seen(string user, int role)
+        {
+            var args = new { UserId = user, Status = 99, CertificationType = c.Certification, c.ZedId, RoleId = role.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+            var listed = false;
+            using (var r = await Dapper.SqlMapper.QueryMultipleAsync(conn, "dbo.SP_MONITORING_GET_LIST_PAGINATION", args, tx, commandType: System.Data.CommandType.StoredProcedure))
+                listed = r.Read().Cast<IDictionary<string, object>>().Any(x => x.TryGetValue("RejectedZedId", out var z) && string.Equals(z?.ToString()?.Trim(), c.ZedId!.Trim(), StringComparison.OrdinalIgnoreCase));
+            var rows = await Dapper.SqlMapper.QueryAsync<DeclinedProbe>(conn, Zed.Portal.Features.Staff.MsmeProfile.StaffMsmeProfileController.AllotmentsSql, new { c.ZedId, Copies = c.ZedId + "[_]%" }, tx);
+            var cards = Dapper.SqlMapper.Query(conn, "dbo.SP_DASHBOARD_GET_DETAILS", new { UserId = user, RoleId = args.RoleId }, tx, commandType: System.Data.CommandType.StoredProcedure).FirstOrDefault();
+            return (listed, rows.Count(x => x.Certification == c.Certification && string.Equals(role == 3 ? x.DesktopAssessorId : x.CertificationBodyUserId, user, StringComparison.OrdinalIgnoreCase)),
+                cards is null ? "" : string.Join("|", ((IDictionary<string, object>)cards).Select(k => k.Key + "=" + k.Value)));
+        }
+        await Set(null, 1);
+        var mine = await Seen(c.DesktopAssessorId!, 3);
+        await Set("On leave", 0);
+        var after = await Seen(c.DesktopAssessorId!, 3);
+        var agency = await Seen(c.CertificationBodyUserId!, 2);
+        Assert.True(mine.Listed);
+        Assert.False(after.Listed);
+        Assert.True(agency.Listed);
+        Assert.Equal((mine.Profile - 1, 1), (after.Profile, Math.Min(1, agency.Profile)));
+        if (c.Certification is "Bronze" or "Silver" or "Gold") Assert.NotEqual(mine.Cards, after.Cards);
+        await tx.RollbackAsync();
+
+        var doc = (await db.QuerySqlAsync<SourceProbe>("SELECT TOP (1) CAST(r.Id AS bigint) AS Id, r.ZedId, r.SectionType FROM dbo.MsmeRequirements r JOIN dbo.MsmeEvidences e ON e.ZedId = r.ZedId " +
+            "AND e.SectionType = r.SectionType AND e.SectionCode = r.SectionCode AND e.RequirementCode = r.RequirementCode WHERE ISNULL(r.NcCount, 0) = 0 AND ISNULL(e.NcCount, 0) = 0 " +
+            "AND e.SyncedDate IS NOT NULL AND e.EvidenceId IS NOT NULL AND e.DocumentOpenedTime IS NULL ORDER BY r.Id DESC;")).FirstOrDefault();
+        if (doc is not null) Assert.NotEmpty(await Zed.Core.Assessment.OpenedDocuments.UnopenedAsync(db, doc.ZedId!, doc.SectionType!, doc.Id, default));
+    }
+
+    private sealed class DeclinedProbe
+    {
+        public long Id { get; init; }
+        public string? ZedId { get; init; }
+        public string? Certification { get; init; }
+        public string? DesktopAssessorId { get; init; }
+        public string? CertificationBodyUserId { get; init; }
     }
 
     /// <summary>

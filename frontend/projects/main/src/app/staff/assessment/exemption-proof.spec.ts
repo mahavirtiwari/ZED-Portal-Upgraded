@@ -52,6 +52,23 @@ describe('exemption proof', () => {
       fixture.detectChanges();
     }
 
+    it('uses the proof already given for a document of the parameter (2026-12-30, rule 52)', async () => {
+      fixture.componentRef.setInput('given', [{ id: '31', name: 'BIS licence', url: 'https://www.bis.gov.in/1' }]);
+      await settle(fixture);
+      expect(el.querySelector('#epUrl')).toBeNull();
+      save();
+      expect(saved).toEqual([{ url: 'https://www.bis.gov.in/1', remarks: '', files: [], fromEvidence: '31' }]);
+      el.querySelectorAll<HTMLInputElement>('[data-given-proofs] input')[1].dispatchEvent(new Event('change'));
+      await settle(fixture);
+      save();
+      expect(saved.length).toBe(1);
+      expect(el.querySelector('#epUrl')).toBeTruthy();
+      // The page hands over a new list at each refresh: the choice stays.
+      fixture.componentRef.setInput('given', [{ id: '31', name: 'BIS licence', url: 'https://www.bis.gov.in/1' }]);
+      await settle(fixture);
+      expect(el.querySelector('#epUrl')).toBeTruthy();
+    });
+
     it('is the right side panel with the parameter as its subtitle', () => {
       const drawer = el.querySelector('[data-drawer="exemption-panel"]')!;
       expect(drawer).toBeTruthy();

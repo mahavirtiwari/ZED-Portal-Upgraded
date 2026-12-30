@@ -53,7 +53,8 @@ import { SentBackNoteComponent } from '../sent-back-note';
 import { RemarksTrail } from '../remarks-trail';
 import { NewTab } from '../new-tab';
 import { paramNo } from '../../msme/shared/parameter-number';
-import { ExemptionPanel, ExemptionProof, ExemptionProofInput, exemptionOf } from './exemption-proof';
+import { ExemptionPanel, ExemptionProof, ExemptionProofInput, exemptionOf, GivenProof, validExemptionUrl } from './exemption-proof';
+import { SourceCheckInput, SourcePanel, sourceOf } from './source-check';
 
 /**
  * 2026-11-17 (the user's staff design 14): the tab bar's names. 2026-11-18 (the new staff-14 series): five tabs: the NC 1 … NC 5
@@ -71,12 +72,9 @@ export function tabLabel(id: number): string {
   }
 }
 
-const MAX_FILE_BYTES = 2 * 1024 * 1024;
-const MAX_FILES = 5;
 
 interface ConformanceEdit { requirement: Row; conformance: string; remarks: string }
 interface ValidationEdit { row: Row | null; verified: string; remarks: string }
-interface EvidenceEdit { evidence: Row; verified: string; source: string; remarks: string; files: File[] }
 interface FinalSubmitEdit { check: FinalSubmitCheck; remarks: string; confirmed: boolean; ticked: string[]; eligible: '' | 'Yes' | 'No' }
 
 /** A key fact of the assessment summary card (label above, value below; `sub` grey beside it, e.g. the agency's ID). */
@@ -104,7 +102,7 @@ export function submitToast(status: number, ncAfter: number, reviewing: boolean,
 
 @Component({
   selector: 'zed-staff-da-details',
-  imports: [ExemptionPanel, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, ProductPartTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel, CpCard, SentBackNoteComponent, PartialRejectionNote, RemarksTrail, AssessorNote, AssessorFinal, DatesPipe],
+  imports: [ExemptionPanel, SourcePanel, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, ProductPartTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel, CpCard, SentBackNoteComponent, PartialRejectionNote, RemarksTrail, AssessorNote, AssessorFinal, DatesPipe],
   templateUrl: './da-details.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES, NC_LOG_STYLES],
   styleUrls: ['./da-details.css', './da-details.params.css', './da-details.basic.css', './da-details.nc.css', './da-details.submit.css'],
@@ -160,7 +158,6 @@ export class DaDetailsPage {
   protected readonly checkpointEdit = signal<{ requirement: Row; checkpoints: Checkpoint[]; title: string } | null>(null);
   protected readonly productEdit = signal<ValidationEdit | null>(null);
   protected readonly siteExteriorEdit = signal<ValidationEdit | null>(null);
-  protected readonly evidenceEdit = signal<EvidenceEdit | null>(null);
   protected readonly finalSubmitEdit = signal<FinalSubmitEdit | null>(null);
 
   private request = 0;
@@ -685,17 +682,6 @@ export class DaDetailsPage {
     return ids.size ? this.evidencesOf(r, rows).filter((e) => ids.has(text(e, 'Id'))) : [];
   }
 
-  /** The assessor may validate this evidence now (opened, validation required, the assessment open to them). */
-  protected canValidate(e: Row): boolean {
-    return this.canChange(0) && flag(e, 'ValidationRequired') && flag(e, 'Opened');
-  }
-
-  /** The evidence a checkpoint's Validate button opens: the first not yet validated, else the first (Edit). */
-  protected evidenceToValidate(list: Row[]): Row | null {
-    const open = list.filter((e) => this.canValidate(e));
-    return open.find((e) => !text(e, 'IsVerified')) ?? open[0] ?? null;
-  }
-
   /** The evidences of a requirement that belong to none of its checkpoints (the whole requirement's). */
   protected looseEvidences(r: Row, rows: Row[] | undefined): Row[] {
     const ids = new Set(checkpointsOf(this.data()?.checkpoints, r['Id']).flatMap((c) => c.evidences.map((e) => String(e.id))));
@@ -751,10 +737,13 @@ export class DaDetailsPage {
   protected autoCount(c: AutoConformance): string {
     return autoCountLine(c);
   }
-  /** The assessor may answer this requirement's checkpoints (the old Validate rule: its documents opened, or already answered). */
+  /**
+   * The assessor may answer a requirement without checkpoints: every document of it opened (2026-12-30, the user on rule 56; one with
+   * checkpoints is opened and answered checkpoint by checkpoint, CpSide.answerable). Not by the legacy OpenedFlag: the payment sets it
+   * already for requirements without a mandatory document, though the unit may send others.
+   */
   protected canAnswer(r: Row): boolean {
-    return this.canChange(0) && (this.f(r, 'OpenedFlag') || !!text(r, 'Conformance') || this.autoOf(r).open < checkpointsOf(this.data()?.checkpoints, r['Id']).length
-      || this.uploadedOpened(r));
+    return this.canChange(0) && this.uploadedOpened(r);
   }
   /**
    * 2026-12-07 (the user: "I have done the entire assessment but not able to submit", ZEDM000037 Bronze 2.1): the legacy
@@ -768,9 +757,9 @@ export class DaDetailsPage {
     const uploaded = this.evidencesOf(r, this.data()?.evidences).filter((e) => num(e, 'NcCount') === 0 && !!text(e, 'SyncedDate'));
     return uploaded.every((e) => flag(e, 'Opened'));
   }
-  /** The checkpoints are locked until the documents are opened: says so under the heading (none of them answerable yet). */
+  /** A requirement without checkpoints waits for its documents to be opened: said beside its conformance. */
   protected openFirst(r: Row): boolean {
-    return this.canChange(0) && this.hasCheckpoints(r) && !this.canAnswer(r);
+    return this.canChange(0) && !this.uploadedOpened(r);
   }
   protected answerCheckpoint(r: Row, cp: Checkpoint, a: CheckpointAnswerSave): void {
     const d = this.data();
@@ -1049,7 +1038,7 @@ export class DaDetailsPage {
     const notAsked = t('staff.daDetails.evidenceTable.notAsked.chip', 'Not asked from the unit');
     return this.evidencesOf(r, rows).map((e) => ({
       name: text(e, 'EvidenceName'), url: text(e, 'FileUrl') || null, date: text(e, 'SyncedDate'), id: text(e, 'Id'), row: e,
-      opened: flag(e, 'Opened'), tags: flag(e, 'NotAsked') ? [notAsked] : [],
+      opened: flag(e, 'Opened'), tags: flag(e, 'NotAsked') ? [notAsked] : [], source: sourceOf(e),
     }));
   }
   protected cpDocs(c: Checkpoint, all: Checkpoint[], files: CpFile[]): CpEvidence[] {
@@ -1130,38 +1119,30 @@ export class DaDetailsPage {
     await this.save(this.api.validateSiteExterior(d.zedId, d.certification, e.verified, e.remarks.trim()), () => this.siteExteriorEdit.set(null));
   }
 
-  protected editEvidence(ev: Row): void {
+  // ------------------------------------------------------------------ 2026-12-30 (rules 51 and 52): documents checked at their source
+  /** The document whose check is open in the side panel. */
+  protected readonly checkFor = signal<Row | null>(null);
+  protected readonly sourceOf = sourceOf;
+
+  protected openCheck(ev: Row): void {
     this.modalError.set('');
-    this.evidenceEdit.set({ evidence: ev, verified: text(ev, 'IsVerified'), source: text(ev, 'SourceOfValidation'), remarks: text(ev, 'AssessorRemarks'), files: [] });
+    this.checkFor.set(ev);
   }
 
-  protected pickFiles(event: Event): void {
-    const e = this.evidenceEdit();
-    if (!e) return;
-    const files = Array.from((event.target as HTMLInputElement).files ?? []);
-    const ok = files.length <= MAX_FILES && files.every((f) => f.size > 0 && f.size <= MAX_FILE_BYTES && (f.type === 'application/pdf' || f.type.startsWith('image/')));
-    if (!ok) {
-      (event.target as HTMLInputElement).value = '';
-      this.modalError.set(t('staff.daDetails.evidence.filesError', 'Please upload valid document (PDF / JPG), less than 2 MB each.'));
-      this.evidenceEdit.set({ ...e, files: [] });
-      return;
-    }
-    this.modalError.set('');
-    this.evidenceEdit.set({ ...e, files });
-  }
-
-  protected async saveEvidence(): Promise<void> {
-    const e = this.evidenceEdit();
+  protected async saveCheck(c: SourceCheckInput): Promise<void> {
+    const ev = this.checkFor();
     const d = this.data();
-    if (!e || !d) return;
-    if (!e.verified) return this.modalError.set(t('staff.daDetails.evidence.verifiedError', 'Please select whether the evidence is verified.'));
-    if (e.verified === 'Yes' && !e.source.trim()) return this.modalError.set(t('staff.daDetails.evidence.sourceError', 'Please enter the source of validation.'));
-    if (e.verified === 'Yes' && e.files.length === 0) return this.modalError.set(t('staff.daDetails.evidence.noFileError', 'Please upload valid pdf document.'));
-    if (e.verified === 'No' && !e.remarks.trim()) return this.modalError.set(t('staff.daDetails.remarksError', 'Please enter remarks.'));
-    await this.save(
-      this.api.validateEvidence(d.zedId, d.certification, e.evidence['Id'], e.verified, e.source.trim(), e.remarks.trim(), e.files),
-      () => this.evidenceEdit.set(null),
-    );
+    if (!ev || !d) return;
+    await this.save(this.api.validateEvidence(d.zedId, d.certification, ev['Id'], c.verified, c.source, c.remarks, c.files), () => this.checkFor.set(null));
+  }
+
+  /** The documents of a parameter already checked at a web address: their proof can be used for the exemption (nothing twice). */
+  protected proofsGiven(section: Row): GivenProof[] {
+    return (this.data()?.evidences ?? [])
+      .filter((e) => text(e, 'SectionCode') === text(section, 'SectionCode') && num(e, 'NcCount') === 0)
+      .map((e) => ({ e, s: sourceOf(e) }))
+      .filter(({ s }) => s?.state === 'valid' && !!s.files.length && validExemptionUrl(s.at))
+      .map(({ e, s }) => ({ id: text(e, 'Id'), name: text(e, 'EvidenceName'), url: s!.at }));
   }
 
   /** 2026-12-09 (migration 0156): the parameter whose exemption proof the assessor is giving (right side panel), and the server's refusal. */

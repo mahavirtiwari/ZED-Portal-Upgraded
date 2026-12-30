@@ -212,6 +212,8 @@
                       @if (se && canChange(0) && n(se, 'DocumentOpenedTime') === 0) {
                         <input type="button" [value]="'Accept' | t: 'staff.daDetails.basic.decide.accept'" class="btn btn-primary btn-sm" data-accept [disabled]="busy()" (click)="acceptSiteExterior()" />
                         <input type="button" [value]="'Not accept…' | t: 'staff.daDetails.basic.decide.reject'" class="btn btn-danger btn-sm" data-reject [disabled]="busy()" (click)="rejectSiteExterior(se)" />
+                      } @else if (se && canChange(0)) {
+                        <p data-open-first>{{ 'Open every photo to decide.' | t: 'staff.daDetails.basic.decide.openPhotos' }}</p>
                       }
                     } @else {
                       <span class="zb-dchip">{{ 'No photo: needs attention' | t: 'staff.daDetails.basic.noPhotoAttention.chip' }}</span>
@@ -447,16 +449,15 @@
                           <!-- 2026-12-19 (approved assessor pages design): "Open every document before answering." on each checkpoint. -->
                           @for (c of cps; track c.id) {
                             <zed-cp-card [cp]="c" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + ($index + 1)" [text]="c.text" [subs]="subNames(r, c, d.options, d.subOptions)"
-                              [site]="false" [desktopEvidence]="cpDocs(c, cps, files)" [desktopEditable]="!previewMode() && canAnswer(r)"
-                              [desktopTrack]="!previewMode() && canChange(0)" [desktopLocked]="openFirst(r)" [busy]="busy()"
-                              (saveDesktop)="answerCheckpoint(r, c, $event)" (doc)="docOpened($event)" />
+                              [site]="false" [desktopEvidence]="cpDocs(c, cps, files)" [desktopEditable]="!previewMode() && canChange(0)"
+                              [desktopTrack]="!previewMode() && canChange(0)" [busy]="busy()"
+                              (saveDesktop)="answerCheckpoint(r, c, $event)" (doc)="docOpened($event)" (check)="$event.row && openCheck($event.row)" />
                           }
                         </div>
                       } @else {
                       <div class="zp-req-body">
                         @if (optionsOf(r, d.options).length) {
                           <div class="zp-cp-label">{{ withCheckpoints && canAnswer(r) ? ('Checkpoints · answer each one' | t: 'staff.daDetails.params.req.answerEach.label') : ('Checkpoints' | t: 'staff.daDetails.params.req.checkpoints.heading') }}</div>
-                          @if (openFirst(r)) { <p class="zp-open-first" data-open-first>{{ 'Open every uploaded document of this requirement to answer its checkpoints.' | t: 'staff.daDetails.params.req.openFirst' }}</p> }
                         }
                         <div class="zp-block zp-checkpoints">
                           @for (o of optionsOf(r, d.options); track $index) {
@@ -511,7 +512,8 @@
                               } @else {
                                 <span class="zp-chip">{{ 'Not given' | t: 'staff.daDetails.params.req.notGiven.chip' }}</span>
                               }
-                              @if (canChange(0) && (t(r, 'Conformance') || f(r, 'OpenedFlag'))) {
+                              @if (openFirst(r)) { <span class="zp-muted" data-open-first>{{ 'Open every document before answering.' | t: 'staff.cpCard.openFirst' }}</span> }
+                              @if (canAnswer(r)) {
                                 <input type="button" [value]="t(r, 'Conformance') ? ('Edit' | t: 'staff.daDetails.editButton') : ('Validate' | t: 'staff.daDetails.validateButton')" class="btn btn-sm zp-btn" [class.btn-primary]="!t(r, 'Conformance')" [class.btn-outline-primary]="!!t(r, 'Conformance')" (click)="editConformance(r)" />
                               }
                             </div>
@@ -1084,58 +1086,12 @@
 
 <!-- 2026-12-09 (migration 0156): exempting a parameter asks for the verification URL and screenshots in the right side panel. -->
 @if (exemptFor(); as xs) {
-  <zed-exemption-panel [parameter]="t(xs, 'SectionName')" [busy]="busy()" [error]="exemptError()" (saved)="saveExemption($event)" (closed)="exemptFor.set(null)" />
+  <zed-exemption-panel [parameter]="t(xs, 'SectionName')" [given]="proofsGiven(xs)" [busy]="busy()" [error]="exemptError()" (saved)="saveExemption($event)" (closed)="exemptFor.set(null)" />
 }
-@if (evidenceEdit(); as e) {
-  <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="daEvTitle">
-    <div class="modal-dialog modal-popup">
-      <div class="modal-content">
-        <form (ngSubmit)="saveEvidence()" novalidate>
-          <div class="modal-header justify-content-between">
-            <h5 class="modal-title" id="daEvTitle">{{ 'Validate Evidence' | t: 'staff.daDetails.evidence.title' }}</h5>
-            <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.daDetails.dialog.closeAria'" (click)="evidenceEdit.set(null)"></button>
-          </div>
-          <div class="modal-body">
-            <div class="row mb-3">
-              <span class="col-sm-4">{{ 'Verified' | t: 'staff.daDetails.evidence.verified.label' }}</span>
-              <div class="col-sm-8">
-                <label class="radio-label"><input type="radio" class="option-input yes radio" name="evVerified" value="Yes" [(ngModel)]="e.verified" /> {{ 'Yes' | t: 'staff.daDetails.dialog.yes.label' }}&nbsp;</label>
-                <label class="radio-label"><input type="radio" class="option-input no radio" name="evVerified" value="No" [(ngModel)]="e.verified" /> {{ 'No' | t: 'staff.daDetails.dialog.no.label' }}</label>
-              </div>
-            </div>
-            @if (e.verified === 'Yes') {
-              <div class="row mb-3">
-                <label class="col-sm-4" for="daEvSource">{{ 'Source of Validation' | t: 'staff.daDetails.evidence.source.label' }}</label>
-                <div class="col-sm-8">
-                  <input type="text" id="daEvSource" name="source" class="form-control" maxlength="200" [(ngModel)]="e.source" />
-                </div>
-              </div>
-              <div class="row mb-3">
-                <label class="col-sm-4" for="daEvFiles">{{ 'Upload Screenshots' | t: 'staff.daDetails.evidence.files.label' }}</label>
-                <div class="col-sm-8">
-                  <input type="file" id="daEvFiles" class="form-control" accept="image/*,application/pdf" multiple (change)="pickFiles($event)" />
-                  <div class="file-hint"><span>{{ '(Valid file types: PDF/JPG)' | t: 'staff.daDetails.evidence.fileTypes.note' }}</span><span>{{ '(File size: < 2MB)' | t: 'staff.daDetails.evidence.fileSize.note' }}</span></div>
-                </div>
-              </div>
-            }
-            <div class="row mb-3">
-              <label class="col-sm-4" for="daEvRemarks">{{ 'Remarks' | t: 'staff.daDetails.evidence.remarks.label' }}</label>
-              <div class="col-sm-8">
-                <textarea id="daEvRemarks" name="evRemarks" class="form-control" maxlength="1000" rows="4" [(ngModel)]="e.remarks"></textarea>
-              </div>
-            </div>
-            @if (modalError()) { <div class="alert alert-danger" role="alert">{{ modalError() }}</div> }
-          </div>
-          <div class="modal-footer">
-            <input type="submit" class="btn btn-primary btn-block" [value]="'Submit' | t: 'staff.daDetails.dialog.submitButton'" [disabled]="busy()" />
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-  <div class="modal-backdrop show"></div>
+<!-- 2026-12-30 (rules 51 and 52): a "Validation required" document checked at its source in the right side panel (was a pop-up without a button). -->
+@if (checkFor(); as ev) {
+  <zed-source-panel [document]="t(ev, 'EvidenceName')" [missing]="!t(ev, 'FileUrl')" [was]="sourceOf(ev) ?? null" [busy]="busy()" [error]="modalError()" (saved)="saveCheck($event)" (closed)="checkFor.set(null)" />
 }
-
 @if (finalSubmitEdit(); as e) {
   @let sr = submitRound();
   <!-- 2026-12-23: the desktop raises NCs only in a Desktop only case, whatever the level. -->
@@ -1291,6 +1247,11 @@
           <span class="zp-doc-name">{{ t(e, 'EvidenceName') }}</span>
         }
         @if (f(e, 'NotAsked')) { <span class="zp-tag">{{ 'Not asked from the unit' | t: 'staff.daDetails.evidenceTable.notAsked.chip' }}</span> }
+        @if (sourceOf(e); as src) {
+          <span class="zp-tag" [attr.data-source]="src.state">{{ src.state === 'open' ? ('To be checked at source' | t: 'staff.cpCard.source.open') : src.state === 'invalid' ? ('Not valid' | t: 'staff.cpCard.source.invalid') : src.state === 'exempt' ? ('Checked with the exemption proof' | t: 'staff.cpCard.source.exempt') : ('Valid at source' | t: 'staff.cpCard.source.valid') }}</span>
+          @if (src.state === 'valid') { <span class="zp-doc-src">{{ src.at }}</span> }
+          @if (canChange(0) && !previewMode()) { <button type="button" class="btn btn-primary btn-sm zp-btn" data-check-source [disabled]="busy() || (!!t(e, 'FileUrl') && !f(e, 'Opened'))" (click)="openCheck(e)">{{ src.state === 'valid' || src.state === 'invalid' ? ('Change check' | t: 'staff.cpCard.source.change') : ('Check at source' | t: 'staff.cpCard.source.check') }}</button> }
+        }
         @if (t(e, 'AssessorRemarks') && !previewMode()) { <div class="zp-ev-remarks">{{ 'Remarks: {remarks}' | t: 'staff.daDetails.evidenceTable.remarksText' : { remarks: t(e, 'AssessorRemarks') } }}</div> }
       </div>
     }

@@ -351,7 +351,9 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         "SUM(CASE WHEN CertificationStatus = 99 OR ZedId LIKE '%[_]D%' THEN 1 ELSE 0 END) AS Rejected " +
         "FROM dbo.MsmeCertifications WHERE Certification NOT IN ('Bronze', 'Silver', 'Gold', 'ZEDX') " +
         // 2026-12-17: a site assessor's own cases too (SiteAssessorId), as SP_V4_DASHBOARD_ANALYTICS counts an assessor's.
-        "AND (@OwnUserId IS NULL OR CertificationBodyUserId = @OwnUserId OR DesktopAssessorId = @OwnUserId OR SiteAssessorId = @OwnUserId " +
+        "AND (@OwnUserId IS NULL OR CertificationBodyUserId = @OwnUserId OR SiteAssessorId = @OwnUserId " +
+        // 2026-12-30 (the user, rule 55): not a case the desktop assessor declined, here and in the stamp below.
+        "OR (DesktopAssessorId = @OwnUserId AND (ISNULL(DesktopReasonForRejection, '') = '' OR DesktopAccepted = 1)) " +
         "OR CHARINDEX(',' + @OwnUserId + ',', ',' + REPLACE(ISNULL(CoAssessorId, ''), ' ', '') + ',') > 0) GROUP BY LTRIM(RTRIM(Certification));";
 
     public sealed class OtherLevelCase
@@ -381,7 +383,7 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         "SELECT COUNT(*) AS Cases, ISNULL(CHECKSUM_AGG(CHECKSUM(Id, Certification, CertificationStatus, CertificationStatusDate, " +
         "DaCertificateNo, SaCertificateNo, CertificationBodyUserId, DesktopAssessorId, SiteAssessorId, CoAssessorId)), 0) AS Stamp " +
         "FROM dbo.MsmeCertifications WHERE (@RoleId = '2' AND CertificationBodyUserId = @UserId) " +
-        "OR (@RoleId = '3' AND (DesktopAssessorId = @UserId OR SiteAssessorId = @UserId " +
+        "OR (@RoleId = '3' AND ((DesktopAssessorId = @UserId AND (ISNULL(DesktopReasonForRejection, '') = '' OR DesktopAccepted = 1)) OR SiteAssessorId = @UserId " +
         "OR CHARINDEX(',' + @UserId + ',', ',' + REPLACE(ISNULL(CoAssessorId, ''), ' ', '') + ',') > 0));";
 
     public sealed record OwnCasesStamp(int Cases, int Stamp);

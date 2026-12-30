@@ -637,6 +637,10 @@ $Migrations = @(
     @{ File = '0305_upgraded_certificates_now.sql'; Dbs = @($Main); Markers = @('EP:dbo.MsmeCertifications:V4_0305_UpgradedNow') }
     # 0310 (2026-12-30, the user): the least hours an onsite visit takes, per level (a shorter visit is marked).
     @{ File = '0310_least_site_hours.sql'; Dbs = @($Main, $Surv); Markers = @('COL:dbo.SectionTypes.LeastSiteHours', 'COL:dbo.SectionTypes.SurveillanceLeastSiteHours') }
+    # 0312 (2026-12-30, the user on rules 51 and 52): "Validation required" documents checked at their source, for new applications.
+    @{ File = '0312_document_source_rule.sql'; Dbs = @($Main, $Surv); Markers = @('EP:dbo.MsmeEvidences:V4_0312_SourceRule') }
+    # 0313 (2026-12-30, the user on rule 55): a case the desktop assessor declined leaves their lists and dashboard cards.
+    @{ File = '0313_declined_case_leaves_assessor.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_MONITORING_GET_LIST_PAGINATION:V4 0313', 'DEF:dbo.SP_MONITORING_GET_LIST:V4 0313', 'DEF:dbo.SP_DASHBOARD_GET_DETAILS:V4 0313') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

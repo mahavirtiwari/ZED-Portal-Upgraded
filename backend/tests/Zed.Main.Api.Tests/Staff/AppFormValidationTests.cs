@@ -172,6 +172,9 @@ public sealed class AppFormValidationTests : IDisposable
         var notMine = await client.PostAsJsonAsync(Base + "/form-checks", new { form = Msme, key = "cf_notes", status = "Yes" });
         Assert.Equal(HttpStatusCode.BadRequest, notMine.StatusCode);
 
+        // 2026-12-30 (rule 57): Hindi letters cannot be saved.
+        var hindi = await client.PostAsJsonAsync(Base + "/form-checks", new { form = Msme, key = "cf_gst", status = "No", remarks = "\u092E\u0947\u0930\u093E" });
+        Assert.Contains("Please use English letters", await hindi.Content.ReadAsStringAsync());
         var ok = await client.PostAsJsonAsync(Base + "/form-checks", new { form = Msme, key = "cf_gst", status = "No", remarks = "Number does not match the certificate" });
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         var write = _host.Sql.Calls.Last(c => c.Name == AppFormChecks.CheckSql).Args;

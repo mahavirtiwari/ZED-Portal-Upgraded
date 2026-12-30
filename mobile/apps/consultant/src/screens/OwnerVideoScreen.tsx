@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   ensureCameraPermission,
   fileUri,
+  phoneClockProblem,
   removePhoto,
   useNavigation,
   useUi,
@@ -12,7 +13,7 @@ import {
 } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT, type T } from '../content/texts';
-import { useSaPhotoCapture } from '../photo/capture';
+import { clockText, useSaPhotoCapture } from '../photo/capture';
 import {
   OWNER_VIDEO_MAX_BYTES,
   OWNER_VIDEO_MAX_SECONDS,
@@ -162,6 +163,8 @@ export function OwnerVideoScreen() {
       zedDevice().deleteFile(video.path);
       ui.showAlert(message);
     };
+    const wrongTime = phoneClockProblem();
+    if (wrongTime) return refuse(clockText(t, wrongTime));
     if (video.mimeType && !/mp4/i.test(video.mimeType))
       return refuse(t('ownerVideo.notMp4'));
     // 2026-12-04 (audit L3): a length that could not be read (0) is no proof of "at most a minute".
@@ -184,8 +187,16 @@ export function OwnerVideoScreen() {
   const pointsTicked = () =>
     (latest.current.covered ?? []).length >= OWNER_POINT_KEYS.length;
 
+  /** 2026-12-30: no video while the phone's time can be wrong, as for a picture. */
+  const clockRefused = (): boolean => {
+    const wrongTime = phoneClockProblem();
+    if (wrongTime) ui.showAlert(clockText(t, wrongTime));
+    return !!wrongTime;
+  };
+
   const record = async () => {
     if (!pointsTicked()) return ui.showAlert(t('ownerVideo.tickPointsFirst'));
+    if (clockRefused()) return;
     if (!(await ensureCameraPermission()))
       return ui.showAlert(t('ownerVideo.cameraPermission'));
     try {
@@ -201,6 +212,7 @@ export function OwnerVideoScreen() {
    */
   const choose = async () => {
     if (!pointsTicked()) return ui.showAlert(t('ownerVideo.tickPointsFirst'));
+    if (clockRefused()) return;
     let video: NativeVideo | null = null;
     try {
       const picking = zedDevice().pickVideo();

@@ -95,7 +95,8 @@ export function FinalCommentsScreen() {
   const { params } = useRoute<{ closeMeetingData?: SubmitAssessmentRequest; finalSubmission?: boolean }>();
   const request = params.closeMeetingData;
   // Comments as "• point" lines, 1000 characters in all as before.
-  const comments = useBulletComment(COMMENT_MAX);
+  // 2026-12-30: a closing saved on the phone without its comments comes back here (Sync Data).
+  const comments = useBulletComment(COMMENT_MAX, request?.endComment ?? '');
   const onSuccess = useSubmissionSuccess(t('finalComments.completed'));
   const punchesDone = usePunchesBeforeClosing();
   const d = app.details!;
@@ -167,6 +168,8 @@ export function FinalCommentsScreen() {
       // A point still being typed is part of the comment.
       const comment = comments.final();
       if (comment == null) return;
+      // 2026-12-30 (rule 54, the user: "Opening meeting and closing meeting [comments] should always be mandatory").
+      if (!comment.trim()) return ui.toast(t(isLead(d) ? 'finalComments.commentMissing' : 'finalComments.commentMissingFinal'));
       request.userType = d.userType;
       request.endComment = comment;
       if (allowCloseMeetingSubmission(d)) {
@@ -219,7 +222,7 @@ export function FinalCommentsScreen() {
         <BulletComments b={comments} placeholder={isLead(d) ? t('finalComments.placeholder.summary') : t('finalComments.placeholder.comments')} testID="final-comment" />
       </ZScroll>
       <Footer>
-        <SubmitButton title={t('common.submit')} ready onPress={onSubmit} testID="final-submit" />
+        <SubmitButton title={t('common.submit')} ready={!!(comments.comment.trim() || comments.point.trim())} onPress={onSubmit} testID="final-submit" />
       </Footer>
     </Page>
   );

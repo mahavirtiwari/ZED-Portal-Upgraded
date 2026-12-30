@@ -388,7 +388,10 @@ public static class SubmitSummaries
 
     public sealed class IdRow { public long Id { get; init; } }
 
-    /// <summary>The counts of an assessment round: the requirements' conformance, products and evidences answered No.</summary>
+    /// <summary>
+    /// The counts of an assessment round: the requirements' conformance, products and evidences answered No. 2026-12-30 (rule 52): a
+    /// document marked not valid makes its requirement non-conforming, so it is counted there, not a second time.
+    /// </summary>
     public static string CountsSql(bool site) => $"""
         SELECT
             (SELECT COUNT(*) FROM dbo.MsmeRequirements r WHERE r.ZedId = @ZedId AND r.SectionType = @Certification AND ISNULL(r.NcCount, 0) = @NcCount) AS Requirements,
@@ -400,7 +403,9 @@ public static class SubmitSummaries
                 AND LTRIM(RTRIM(p.{(site ? "IsSaVerified" : "IsVerified")})) = 'No') AS ProductsNotVerified,
             {(site ? "0" : """
             (SELECT COUNT(*) FROM dbo.MsmeEvidences e WHERE e.ZedId = @ZedId AND e.SectionType = @Certification AND ISNULL(e.NcCount, 0) = @NcCount
-                AND LTRIM(RTRIM(e.IsVerified)) = 'No')
+                AND LTRIM(RTRIM(e.IsVerified)) = 'No' AND NOT EXISTS (SELECT 1 FROM dbo.MsmeRequirements q WHERE q.ZedId = e.ZedId
+                    AND q.SectionType = e.SectionType AND q.SectionCode = e.SectionCode AND q.RequirementCode = e.RequirementCode
+                    AND ISNULL(q.NcCount, 0) = @NcCount AND LTRIM(RTRIM(q.Conformance)) = 'No'))
             """)} AS EvidencesNotVerified;
         """;
 

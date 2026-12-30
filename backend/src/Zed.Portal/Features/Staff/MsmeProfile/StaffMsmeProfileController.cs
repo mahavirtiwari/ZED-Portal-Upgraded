@@ -318,7 +318,10 @@ public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host,
         await db.QuerySqlAsync<Allotment>(AllotmentsSql, new { ZedId = AssessmentInput.Ansi(id), Copies = AssessmentInput.Ansi(id + "[_]%", 60) }, ct);
 
     internal const string AllotmentsSql =
-        "SELECT ZedId, Certification, CertificationBodyUserId, DesktopAssessorId, SiteAssessorId, CoAssessorId FROM MsmeCertifications " +
+        "SELECT ZedId, Certification, CertificationBodyUserId, " +
+        // 2026-12-30 (the user, rule 55): a case the desktop assessor declined is no longer theirs, so its profile does not open either.
+        "CASE WHEN ISNULL(DesktopReasonForRejection, '') = '' OR DesktopAccepted = 1 THEN DesktopAssessorId END AS DesktopAssessorId, " +
+        "SiteAssessorId, CoAssessorId FROM MsmeCertifications " +
         "WHERE ZedId = @ZedId OR ZedId LIKE @Copies";
 
     /// <summary>The unit's own row (not a rejected copy).</summary>

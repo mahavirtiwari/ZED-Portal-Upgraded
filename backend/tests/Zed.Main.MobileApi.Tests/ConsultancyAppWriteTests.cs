@@ -649,15 +649,17 @@ public sealed class ConsultancyAppWriteTests : IDisposable
             "SP_SA_APP_INSERT_OPEN_MEETING");
         AssertNotAllotted(await _t.Json("/SA/SubmitEndAssessment", new { saId = Lead, zedId = Zed, certificationType = "Silver", userType = 2 }),
             "SP_SA_APP_INSERT_OPEN_MEETING");
+        AssertFail(await _t.Json("/SA/SubmitEndAssessment", new { saId = Co, zedId = Zed, certificationType = "Silver", userType = 2 }), SAController.FinalSubmitNoComment);   // rule 54
         AssertOk(await _t.Json("/SA/SubmitEndAssessment", new { saId = Co, zedId = Zed, certificationType = "Silver", userType = 2, endComment = "done" }));
         Assert.Equal("Final Submit", ConsultancyAppHost.Arg(_t.LastArgs("SP_SA_APP_INSERT_OPEN_MEETING"), "PhotoType"));
 
         AssertFail(await _t.Json("/SA/SubmitEndAssessment", new { saId = Lead, zedId = Zed, certificationType = "Silver", userType = 1 }),
             "Final submissions not synced yet by Assessors for the ZEDID: " + Zed);
         _flags["FinalSubmissionDone"] = true;
+        AssertFail(await _t.Json("/SA/SubmitEndAssessment", new { saId = Lead, zedId = Zed, certificationType = "Silver", userType = 1 }), SAController.CloseMeetingNoComment);
         AssertOk(await _t.Json("/SA/SubmitEndAssessment", new
         {
-            saId = Lead, zedId = Zed, certificationType = "Silver", userType = 1, assessmentPhotos = new[] { Photo("cm1", "Closing Meeting Photo") },
+            saId = Lead, zedId = Zed, certificationType = "Silver", userType = 1, endComment = "closed", assessmentPhotos = new[] { Photo("cm1", "Closing Meeting Photo") },
         }));
         Assert.Equal("Close Meeting", ConsultancyAppHost.Arg(_t.LastArgs("SP_SA_APP_INSERT_OPEN_MEETING"), "PhotoType"));
         Assert.True(File.Exists(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "Closing Meeting Photo_cm1.jpg")));
@@ -752,7 +754,7 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         {
             saId = Lead, zedId = Zed, certificationType = "Silver", userType = 1, assessmentPhotos = new[] { Photo("cm1", "Closing Meeting Photo") },
         }));
-        AssertOk(await _t.Json("/SA/SubmitEndAssessment", new { saId = Co, zedId = Zed, certificationType = "Silver", userType = 2 }));
+        AssertOk(await _t.Json("/SA/SubmitEndAssessment", new { saId = Co, zedId = Zed, certificationType = "Silver", userType = 2, endComment = "done" }));
         Assert.Empty(_t.CallsTo("SP_SA_APP_INSERT_OPEN_MEETING"));
         Assert.Empty(_t.AllFiles());
         // A co-consultant's final submit never stands in for the lead's closing meeting.
@@ -1102,7 +1104,7 @@ public sealed class ConsultancyAppWriteTests : IDisposable
             allocatedParameters = new[] { new { parameterId = "1", parameterCode = "1", assigneeId = Co } },
         }));
         AssertOk(await _t.Json("/SA/SubmitOfiComments", new { saId = Lead, zedId = Zed, certificationType = "Silver", parameterId = "1", parameterCode = "1", ofiComments = "x" }));
-        AssertOk(await _t.Json("/SA/SubmitEndAssessment", new { saId = Co, zedId = Zed, certificationType = "Silver", userType = 2 }));
+        AssertOk(await _t.Json("/SA/SubmitEndAssessment", new { saId = Co, zedId = Zed, certificationType = "Silver", userType = 2, endComment = "done" }));
 
         foreach (var (name, args) in _t.Fake.Calls)
         {

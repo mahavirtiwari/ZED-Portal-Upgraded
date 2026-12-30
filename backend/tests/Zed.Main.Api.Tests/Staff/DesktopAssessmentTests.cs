@@ -23,6 +23,13 @@ public sealed class DesktopAssessmentTests : IDisposable
     private int _validationRequired = 1;
     private int _openingMeetings;
     private object[] _proofs = [];
+    private object[] _sourceRows = [SourceRow()];
+
+    private static object SourceRow(bool uploaded = true, bool opened = true, string? verified = null, bool proof = false, bool exempted = false, string? source = null) => new
+    {
+        Id = 31L, RequirementRowId = 11L, SectionCode = "1", RequirementCode = "2", EvidenceCode = "3", EvidenceName = "Policy", Conformance = (string?)null,
+        Mandatory = true, Uploaded = uploaded, Opened = opened, IsVerified = verified, SourceOfValidation = source, HasProof = proof, Exempted = exempted,
+    };
 
     // Sets 8 (the unit's photos) and 9 (the procedure's lat/long row) of SP_ASSESSMENT_DA_DETAILS.
     private object[] _daPhotoRows = [new { Id = 61, PhotoId = "777", PhotoType = "SiteExteriorPhotos", Latitude = "28.6", Longitude = "77.2", DocumentOpenedTime = 0 }];
@@ -50,6 +57,8 @@ public sealed class DesktopAssessmentTests : IDisposable
         // 2026-12-09: parameter 1 has a "Validation required" evidence (it may be exempted); the proofs saved (none by default).
         q[DesktopAssessmentController.ValidationRequiredSql] = args => FakeSql.Arg(args, "SectionCode") == "1" ? [_validationRequired] : [0];
         q[ExemptionProofs.Sql] = _ => _proofs;
+        // 2026-12-30 (rules 51 and 52): document 31 is checked at its source (an application under the rule).
+        q[SourceValidation.RowsSql] = _ => _sourceRows;
         q[DesktopAssessmentController.OpeningMeetingSql] = _ => [_openingMeetings];
 
         _host.Sql.Procs["SP_ASSESSMENT_DA_DETAILS"] = args =>
@@ -387,6 +396,7 @@ public sealed class DesktopAssessmentTests : IDisposable
     public async Task A_mandatory_document_not_asked_from_the_unit_does_not_stop_the_desktop_yes()
     {
         Checkpoints();
+        _sourceRows = [];   // an application paid before the source rule (2026-12-30)
         _host.Sql.Queries[CheckpointAnswers.EvidenceSql("dbo")] = _ =>
             [new { RequirementRowId = 11L, Id = 31L, OptionCode = "1", SectionCode = "1", RequirementCode = "2", EvidenceName = "Policy", Mandatory = true, Uploaded = false, IsVerified = (string?)null }];
         var client = await As("ASSESSOR1");
@@ -403,6 +413,7 @@ public sealed class DesktopAssessmentTests : IDisposable
     public async Task Assessor_answers_the_checkpoints_and_the_conformance_follows()
     {
         Checkpoints();
+        _sourceRows = [];   // an application paid before the source rule (2026-12-30)
         var client = await As("ASSESSOR1");
         var missing = await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints", new { answers = new[] { new { id = 501, answer = "Yes" } } });
         Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
@@ -657,6 +668,7 @@ public sealed class DesktopAssessmentTests : IDisposable
     public async Task Assessor_answers_checkpoint_by_checkpoint_and_the_last_one_sets_the_conformance()
     {
         Checkpoints();
+        _sourceRows = [];   // an application paid before the source rule (2026-12-30)
         _host.Sql.Queries[RequirementRemarks.ReadSql(site: false)] = _ => ["Policy seen"];
         var client = await As("ASSESSOR1");
 
@@ -683,6 +695,78 @@ public sealed class DesktopAssessmentTests : IDisposable
     }
 
     /// <summary>
+    /// 2026-12-30 (rule 56, the user: "If there are 10 evidences, he has to open all, then only conformance marking will be visible"):
+    /// a checkpoint waits for its own documents only; one without documents is answered as usual.
+    /// </summary>
+    [Fact]
+    public async Task A_checkpoint_is_answered_only_after_all_its_documents_were_opened()
+    {
+        Checkpoints();
+        _sourceRows = [];
+        _host.Sql.Queries[RequirementRemarks.ReadSql(site: false)] = _ => ["Policy seen"];
+        object[] unopened = [new { Id = 31L, EvidenceName = "Policy" }];
+        _host.Sql.Queries[OpenedDocuments.UnopenedSql] = args => Mine(args, 11) ? unopened : [];
+        var client = await As("ASSESSOR1");
+
+        foreach (var answer in new object[] { new { answer = "Yes" }, new { answer = "No", actions = new[] { "Display it" } } })
+        {
+            var refused = await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints/501", answer);
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+            Assert.Equal("Please open every document before answering: Policy.", await refused.ProblemTitle());
+        }
+        Assert.Contains("Policy", await (await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints",
+            new { answers = new object[] { new { id = 501, answer = "Yes" }, new { id = 502, answer = "Partial", actions = new[] { "Train the staff" } } } })).ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith(CheckpointAnswers.SaveBatchStart, StringComparison.Ordinal));
+
+        // Checkpoint 2 has no document: not held by checkpoint 1's.
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints/502", new { answer = "Yes" })).StatusCode);
+        unopened = [];
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints/501", new { answer = "Yes" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_requirement_without_checkpoints_waits_for_its_documents_too()
+    {
+        _sourceRows = [];
+        object[] unopened = [new { Id = 31L, EvidenceName = "Policy" }];
+        _host.Sql.Queries[OpenedDocuments.UnopenedSql] = args => Mine(args, 11) ? unopened : [];
+        var client = await As("ASSESSOR1");
+        Assert.Equal("Please open every document before answering: Policy.",
+            await (await client.PostAsJsonAsync(Base + "/requirements/11/conformance", new { conformance = "Yes" })).ProblemTitle());
+        unopened = [];
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(Base + "/requirements/11/conformance", new { conformance = "Yes" })).StatusCode);
+    }
+
+    /// <summary>2026-12-30 (rule 57): Hindi letters and the rupee sign are refused in every text the desktop assessor types; nothing is saved.</summary>
+    [Fact]
+    public async Task Hindi_letters_are_refused_in_every_remark_of_the_desktop_assessor()
+    {
+        Checkpoints();
+        _sourceRows = [];
+        const string hindi = "\u092e\u0947\u0930\u093e \u0928\u093e\u092e";
+        var client = await As("ASSESSOR1");
+        foreach (var (path, body) in new (string, object)[]
+        {
+            ("/requirements/11/checkpoints/501", new { answer = "No", actions = new[] { "Display it" }, remarks = hindi }),
+            ("/requirements/11/checkpoints", new { answers = new object[] { new { id = 501, answer = "Yes" }, new { id = 502, answer = "Partial", actions = new[] { "Train the staff" }, remarks = hindi } } }),
+            ("/requirements/11/assessor-remarks", new { remarks = hindi }),
+            ("/products/21/validate", new { isVerified = "No", remarks = hindi }),
+            ("/site-exterior/validate", new { isVerified = "No", remarks = "Cost \u20b9500" }),
+            ("/final-submit", new { remarks = hindi }),
+        })
+        {
+            var r = await client.PostAsJsonAsync(Base + path, body);
+            Assert.True(r.StatusCode == HttpStatusCode.BadRequest, path);
+            Assert.Contains("Please use English letters", await r.ProblemTitle());
+        }
+        _record = FlowRecord(3, "DesktopOnsite");   // a desktop-only case has no exemption
+        var exemption = await client.PostAsync(Base + "/sections/41/exemption", ExemptionForm("Yes", "https://www.bis.gov.in/1", hindi, ("shot.png", Png, "image/png")));
+        Assert.Contains("Please use English letters", await exemption.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith(CheckpointAnswers.SaveBatchStart, StringComparison.Ordinal));
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name is "SP_ASSESSMENT_DA_UPDATE_PRODUCT" or "SP_ASSESSMENT_DA_UPDATE_SITE_EXTERIOR" or "SP_ASSESSMENT_DA_FINAL_SUBMIT");
+    }
+
+    /// <summary>
     /// 2026-12-22 (migration 0264; approved NC review design, the user: "In a particular checkpoint, till all evidences are not being
     /// opened, their respective conformance level should not be visible"): an NC round's checkpoint is answered only after the
     /// assessor opened every file of its reply (the requirement's document and the checkpoint's own photos), each recorded per file.
@@ -691,6 +775,7 @@ public sealed class DesktopAssessmentTests : IDisposable
     public async Task An_nc_checkpoint_is_answered_only_after_every_file_of_its_reply_was_opened()
     {
         Checkpoints();
+        _sourceRows = [];   // an NC round has no source check (2026-12-30)
         _host.Sql.Queries[RequirementRemarks.ReadSql(site: false)] = _ => ["Policy seen"];
         var viewed = new HashSet<(string, long)> { ("evidence", 71) };
         _host.Sql.Queries[NcReplyViews.FilesSql] = args => FakeSql.Arg(args, "Id") == "11" && FakeSql.Arg(args, "ZedId") == Zed
@@ -1078,7 +1163,7 @@ public sealed class DesktopAssessmentTests : IDisposable
         var noSource = await client.PostAsync(url, EvidenceForm("Yes", null, null, ("report.pdf", Pdf)));
         Assert.Equal(HttpStatusCode.BadRequest, noSource.StatusCode);
 
-        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_DA_UPDATE_EVIDENCES");
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == SourceValidation.SaveSql);
         Assert.False(Directory.Exists(Path.Combine(_host.StorageRoot, "Uploads")));
     }
 
@@ -1095,11 +1180,9 @@ public sealed class DesktopAssessmentTests : IDisposable
         Assert.Equal(Pdf, await File.ReadAllBytesAsync(file));
         Assert.False(File.Exists(Path.Combine(_host.StorageRoot, "evil.pdf")));
 
-        var call = DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_DA_UPDATE_EVIDENCES").Single();
-        Assert.Equal("31", FakeSql.Arg(call.Args, "Id"));
-        Assert.Equal(Zed, FakeSql.Arg(call.Args, "ZedId"));
-        Assert.Equal("Yes", FakeSql.Arg(call.Args, "IsVerified"));
-        Assert.Equal("GST portal", FakeSql.Arg(call.Args, "SourceOfValidation"));
+        var call = Assert.Single(_host.Sql.Calls, c => c.Name == SourceValidation.SaveSql);
+        Assert.Equal(("31", Zed, "Yes", "GST portal", Path.GetFileName(file)), (FakeSql.Arg(call.Args, "Id"), FakeSql.Arg(call.Args, "ZedId"),
+            FakeSql.Arg(call.Args, "Value"), FakeSql.Arg(call.Args, "Source"), FakeSql.Arg(call.Args, "File0")));
 
         // The stored screenshot is served to users who may see the record, and only to them.
         var path = "/files/Uploads/DA/ZEDMSME000001/Bronze/1.2.3/" + Path.GetFileName(file);
@@ -1141,5 +1224,92 @@ public sealed class DesktopAssessmentTests : IDisposable
         var r = await client.GetAsync(Base + "/files/mobileapi/Photos/ZEDMSME000001/Bronze/Evidences/5551.pdf");
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Equal("application/pdf", r.Content.Headers.ContentType?.MediaType);
+    }
+
+    // ------------------------------------------------------------------ 2026-12-30: rules 51 and 52 (documents checked at their source)
+
+    private void PolicyEvidence(bool uploaded, string? verified) => _host.Sql.Queries[CheckpointAnswers.EvidenceSql("dbo")] = _ =>
+        [new { RequirementRowId = 11L, Id = 31L, OptionCode = "1", SectionCode = "1", RequirementCode = "2", EvidenceName = "Policy", Mandatory = true, Uploaded = uploaded, IsVerified = verified }];
+
+    private const string FirstCheckpoint = Base + "/requirements/11/checkpoints/501";
+
+    /// <summary>Rule 51: the unit did not upload the document; the assessor found it at its source, so Yes is allowed.</summary>
+    [Fact]
+    public async Task A_missing_document_checked_at_its_source_allows_yes()
+    {
+        Checkpoints();
+        PolicyEvidence(uploaded: false, verified: null);
+        _sourceRows = [SourceRow(uploaded: false, opened: false)];
+        var client = await As("ASSESSOR1");
+        var refused = await client.PostAsJsonAsync(FirstCheckpoint, new { answer = "Yes" });
+        Assert.Equal("Checkpoint 1: please check \"Policy\" at its source first (source and proof file).", await refused.ProblemTitle());
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync(Base + "/evidences/31/validate", EvidenceForm("Yes", "Fire department portal", null, ("noc.pdf", Pdf)))).StatusCode);
+        PolicyEvidence(uploaded: false, verified: "Yes");
+        _sourceRows = [SourceRow(uploaded: false, opened: false, verified: "Yes", proof: true, source: "Fire department portal")];
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(FirstCheckpoint, new { answer = "Yes" })).StatusCode);
+    }
+
+    /// <summary>Rule 52: a sent document needs its source too, unless its parameter's exemption already has the proof; earlier applications go on as before.</summary>
+    [Fact]
+    public async Task A_sent_document_needs_its_source_or_the_exemptions_proof()
+    {
+        Checkpoints();
+        PolicyEvidence(uploaded: true, verified: null);
+        var client = await As("ASSESSOR1");
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(FirstCheckpoint, new { answer = "Yes" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(FirstCheckpoint, new { answer = "Partial", actions = new[] { "Display it" } })).StatusCode);
+
+        _sourceRows = [SourceRow(exempted: true)];
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(FirstCheckpoint, new { answer = "Yes" })).StatusCode);
+        var shown = (await client.GetFromJsonAsync<JsonElement>(Base)).GetProperty("evidences").EnumerateArray().Single(e => e.GetProperty("Id").GetInt32() == 31);
+        Assert.True(shown.GetProperty("CheckAtSource").GetBoolean() && shown.GetProperty("SourceGiven").GetBoolean() && shown.GetProperty("SourceFromExemption").GetBoolean());
+
+        _sourceRows = [];
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(FirstCheckpoint, new { answer = "Yes" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync(Base + "/evidences/31/validate", EvidenceForm("Yes", "x", null, ("a.pdf", Pdf)))).StatusCode);
+    }
+
+    /// <summary>Rule 52: not valid needs remarks, makes the checkpoint No and the requirement non-conforming, and Yes is refused after it.</summary>
+    [Fact]
+    public async Task A_document_not_valid_makes_the_requirement_non_conforming()
+    {
+        Checkpoints();
+        PolicyEvidence(uploaded: true, verified: null);
+        var client = await As("ASSESSOR1");
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync(Base + "/evidences/31/validate", EvidenceForm("No", null, null))).StatusCode);
+        _sourceRows = [SourceRow(opened: false)];
+        Assert.Equal("Please open the document before you check it.",
+            await (await client.PostAsync(Base + "/evidences/31/validate", EvidenceForm("No", null, "Expired in 2025"))).ProblemTitle());
+
+        // What the database holds once the verdict is written (read again in the same transaction).
+        _sourceRows = [SourceRow(verified: "No")];
+        PolicyEvidence(uploaded: true, verified: "No");
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync(Base + "/evidences/31/validate", EvidenceForm("No", null, "Expired in 2025"))).StatusCode);
+        var answer = Assert.Single(_host.Sql.Calls, c => c.Name == CheckpointAnswers.UpdateSql(CheckpointAnswers.Stage.Desktop, 0));
+        Assert.Equal(("501", "No", "Expired in 2025"), (FakeSql.Arg(answer.Args, "Id0"), FakeSql.Arg(answer.Args, "Answer0"), FakeSql.Arg(answer.Args, "Remarks0")));
+        var decision = Assert.Single(_host.Sql.Calls, c => c.Name.Contains("EXEC dbo.SP_ASSESSMENT_DA_UPDATE_REQUIREMENT"));
+        Assert.Equal("No", FakeSql.Arg(decision.Args, "cConformance"));
+        Assert.Equal("Checkpoint 1: \"Policy\" was marked not valid, so the answer cannot be Yes.",
+            await (await client.PostAsJsonAsync(FirstCheckpoint, new { answer = "Yes" })).ProblemTitle());
+    }
+
+    /// <summary>Rule 52, "nothing is entered twice": the exemption takes the source and the files of the document already checked.</summary>
+    [Fact]
+    public async Task The_exemption_can_use_the_proof_of_its_document()
+    {
+        _record = FlowRecord(3, "DesktopOnsite");
+        var client = await As("ASSESSOR1");
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync(Base + "/evidences/31/validate", EvidenceForm("Yes", "https://www.bis.gov.in/123", null, ("a.pdf", Pdf)))).StatusCode);
+        var name = FakeSql.Arg(_host.Sql.Calls.Single(c => c.Name == SourceValidation.SaveSql).Args, "File0")!;
+        MultipartFormDataContent Use() { var f = ExemptionForm("Yes"); f.Add(new StringContent("31"), "FromEvidence"); return f; }
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync(Base + "/sections/41/exemption", Use())).StatusCode);   // not checked yet
+
+        _sourceRows = [SourceRow(verified: "Yes", proof: true, source: "https://www.bis.gov.in/123")];
+        _host.Sql.Queries[SourceValidation.FilesSql] = _ => [name];
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync(Base + "/sections/41/exemption", Use())).StatusCode);
+        var save = ExemptionSaves().Single();
+        Assert.Equal(("https://www.bis.gov.in/123", name), (FakeSql.Arg(save, "Url"), FakeSql.Arg(save, "Screenshots")));
+        Assert.Equal(Pdf, await File.ReadAllBytesAsync(Path.Combine(_host.StorageRoot, "Uploads", "DA", Zed, "Bronze", "1.Exemption", name)));
     }
 }
