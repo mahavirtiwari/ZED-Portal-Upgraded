@@ -1,0 +1,9 @@
+// 2026-12-30: Bootstrap from its own source (the same rules as dist/css/bootstrap.min.css) without the parts no page uses (carousel,
+// offcanvas, popover), to keep the first download in budget. A page that needs one of them adds it here, in Bootstrap's order.
+@import "bootstrap/scss/mixins/banner";
+@include bsBanner("");
+@import "bootstrap/scss/functions", "bootstrap/scss/variables", "bootstrap/scss/variables-dark", "bootstrap/scss/maps", "bootstrap/scss/mixins", "bootstrap/scss/utilities";
+@import "bootstrap/scss/root", "bootstrap/scss/reboot", "bootstrap/scss/type", "bootstrap/scss/images", "bootstrap/scss/containers", "bootstrap/scss/grid", "bootstrap/scss/tables", "bootstrap/scss/forms", "bootstrap/scss/buttons",
+  "bootstrap/scss/transitions", "bootstrap/scss/dropdown", "bootstrap/scss/button-group", "bootstrap/scss/nav", "bootstrap/scss/navbar", "bootstrap/scss/card", "bootstrap/scss/accordion", "bootstrap/scss/breadcrumb", "bootstrap/scss/pagination",
+  "bootstrap/scss/badge", "bootstrap/scss/alert", "bootstrap/scss/progress", "bootstrap/scss/list-group", "bootstrap/scss/close", "bootstrap/scss/toasts", "bootstrap/scss/modal", "bootstrap/scss/tooltip", "bootstrap/scss/spinners", "bootstrap/scss/placeholders";
+@import "bootstrap/scss/helpers", "bootstrap/scss/utilities/api";
