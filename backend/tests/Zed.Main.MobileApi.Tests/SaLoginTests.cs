@@ -367,6 +367,23 @@ public sealed class SaLoginTests : IDisposable
         Assert.Empty(_t.Devices.Known);
     }
 
+    /// <summary>Rule 66 (the user, 2026-12-30: "fine. No change is required."): a remote assessment is filled in on the web only, an onsite one opens.</summary>
+    [Theory]
+    [InlineData("Remote Assessment", false)]
+    [InlineData(" remote assessment ", false)]
+    [InlineData("Onsite Assessment", true)]
+    [InlineData(null, true)]
+    public async Task A_remote_assessment_does_not_open_in_the_app(string? mode, bool opens)
+    {
+        _t.Fake.Queries["SELECT TOP 1 ModeOfAssessment FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification;"] =
+            _ => [new { ModeOfAssessment = mode }];
+        var e = await Login(Password);
+        Assert.Equal(opens ? "1" : "0", e.GetProperty("status").GetString());
+        if (opens) return;
+        Assert.Equal("This assessment is held remotely: please fill it in on the ZED web portal (Remote Assessments). ZED ID: ZEDMSME000001", e.GetProperty("errorMessage").GetString());
+        Assert.Equal(JsonValueKind.Null, e.GetProperty("allottedParameters").ValueKind);
+    }
+
     [Fact]
     public async Task A_closed_assessment_gets_the_old_message()
     {

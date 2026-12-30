@@ -348,6 +348,39 @@ public sealed class SaWriteTests : IDisposable
         Assert.Equal(0, Assert.Single(await db.QuerySqlAsync<int>(SAController.ReallocateSql, new { ZedId = "NOBODY", Level = "Silver", List = "[]" })));
     }
 
+    /// <summary>
+    /// Rule 65: on a real database the lead's allocation moves as often as needed while the unit is allocated (status 9), each time
+    /// noted in the history, and no more once the status went on. Everything is rolled back.
+    /// </summary>
+    [Fact]
+    public async Task The_lead_re_allocates_again_and_again_on_a_real_database()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        await using var conn = new Microsoft.Data.SqlClient.SqlConnection(cs);
+        await conn.OpenAsync();
+        if (conn.Database.EndsWith("ZEDCS_V2_LIVE", StringComparison.Ordinal) is false) return;
+        await using var tx = conn.BeginTransaction();
+        var key = new { ZedId = "ZEDMREALLOT65", Level = "Silver" };
+        await Dapper.SqlMapper.ExecuteAsync(conn, "INSERT dbo.MsmeCertifications (ZedId, Certification, CertificationStatus, SiteAssessorId, CreatedDate) VALUES (@ZedId, @Level, 9, 'LEAD1', GETDATE());" +
+            "INSERT dbo.MsmeSections (ZedId, SectionType, SectionId, SectionCode, SectionName, NcCount, AssessorId) VALUES (@ZedId, @Level, 1, '1', 'One', 0, 'LEAD1'), (@ZedId, @Level, 2, '2', 'Two', 0, 'LEAD1');", key, tx);
+        async Task<int> Move(string to) => await Dapper.SqlMapper.QuerySingleAsync<int>(conn, SAController.ReallocateSql,
+            new { key.ZedId, key.Level, List = $$"""[{"SectionId":1,"SectionCode":"1","AssessorId":"{{to}}"}]""" }, tx);
+        async Task<string> Now() => string.Join(",", await Dapper.SqlMapper.QueryAsync<string>(conn, "SELECT AssessorId FROM dbo.MsmeSections WHERE ZedId = @ZedId AND SectionType = @Level ORDER BY SectionId;", key, tx));
+        foreach (var to in new[] { "CO1", "LEAD1", "CO1" })
+        {
+            Assert.Equal(1, await Move(to));
+            Assert.Equal(to + ",LEAD1", await Now());
+        }
+        Assert.Equal(3, await Dapper.SqlMapper.ExecuteScalarAsync<int>(conn, "SELECT COUNT(*) FROM dbo.MsmeHistory WHERE ZedId = @ZedId AND CertificationType = @Level AND Descrip LIKE 'Sections re-allocated%';", key, tx));
+        // An answer given at the site holds its parameter; the desktop's answer does not.
+        await Dapper.SqlMapper.ExecuteAsync(conn, "INSERT dbo.MsmeRequirements (ZedId, SectionType, SectionCode, RequirementCode, NcCount, Conformance, SaConformance) VALUES (@ZedId, @Level, '1', '1.1', 0, 'Yes', 'Yes'), (@ZedId, @Level, '2', '2.1', 0, 'Yes', NULL);", key, tx);
+        Assert.Equal([(1, 1), (2, 0)], (await Dapper.SqlMapper.QueryAsync<SAController.AllocationStateRow>(conn, SAController.AllocationStateSql, key, tx)).OrderBy(r => r.SectionId).Select(r => (r.SectionId, r.Answered)));
+        await Dapper.SqlMapper.ExecuteAsync(conn, "UPDATE dbo.MsmeCertifications SET CertificationStatus = 10 WHERE ZedId = @ZedId AND Certification = @Level;", key, tx);
+        Assert.Equal(0, await Move("LEAD1"));
+        Assert.Equal("CO1,LEAD1", await Now());
+        await tx.RollbackAsync();
+    }
+
     [Fact]
     public async Task Allocation_with_no_assignee_fails_as_before()
     {

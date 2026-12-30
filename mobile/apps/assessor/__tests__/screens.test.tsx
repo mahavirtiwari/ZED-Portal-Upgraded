@@ -101,6 +101,16 @@ describe('Assessment Detail (AssessmentOptionsActivity)', () => {
     expect(byTestId(r, 'site-tour')).toHaveLength(1);
   });
 
+  it.each([1, 2])('after the opening meeting the questions open without a selfie on site (user type %s; rule 68, the user: "No change is required")', async userType => {
+    const app = await appWith(loginAnswer({ userType }));
+    app.details!.attendanceData!.attendanceList.push(newAttendance(null, 'LOGIN'));
+    app.details!.isOpenMeetingSubmitted = true;
+    app.details!.isSelfieSubmitted = false;
+    const r = render(app, 'AssessmentOptions');
+    await act(async () => handler(r, 'option-start-assessment').props.onPress());
+    expect(r.root.findAll(n => (n.type as { name?: string }).name === 'ParametersPagerScreen')).toHaveLength(1);
+  });
+
   it('after a punch out the punch-in check comes first (the "already punched out" branch cannot be reached)', async () => {
     const app = await appWith();
     const list = app.details!.attendanceData!.attendanceList;

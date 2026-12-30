@@ -160,6 +160,11 @@ describe('Case screen WORKSPACE as design 07', () => {
     expect(byTestId(r, 'site-exterior-2-image')).toHaveLength(0);
     expect(byTestId(r, 'site-exterior-2-remove')).toHaveLength(0);
     expect(texts(r)).toEqual(expect.arrayContaining(['1 of 2 photos captured', 'Capture']));
+    // Rule 67 (the user, 2026-12-30: "No change is required"): two outside photos, no inside one; one alone does not go on.
+    expect([...new Set(r.root.findAll(n => /^site-(exterior|interior)[^]*$/.test(String(n.props.testID ?? ''))).map(n => String(n.props.testID).replace(/-(image|remove)$/, '')))]).toEqual(['site-exterior', 'site-exterior-2']);
+    await act(async () => handler(r, 'site-images-proceed').props.onPress());
+    expect((ToastAndroid.show as unknown as jest.Mock).mock.calls.at(-1)![0]).toBe('Please capture 2 site exterior photos');
+    expect(byTestId(r, 'site-images')).toHaveLength(1);
     scene = 'far building only, 15 to 25 m';
     camera.steps.length = 0;
     act(() => void handler(r, 'site-exterior-2').props.onPress());
