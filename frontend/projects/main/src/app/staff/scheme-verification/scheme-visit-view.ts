@@ -23,7 +23,7 @@ interface Tech { item: SchemeVisitItem; photos: SchemeOnsitePhoto[]; rows: Row[]
         <table class="table sv-table">
           <thead><tr><th scope="col">{{ 'Name' | t: 'staff.schemeVerification.visit.name' }}</th><th scope="col">{{ 'Designation' | t: 'staff.schemeVerification.visit.designation' }}</th></tr></thead>
           <tbody>
-            @for (p of v.participants; track $index) { <tr><td>{{ p.name }}</td><td>{{ p.designation }}</td></tr> }
+            @for (p of v.participants; track $index) { <tr><td class="sv-first">{{ p.name }}</td><td>{{ p.designation }}</td></tr> }
             @empty { <tr><td colspan="2">{{ 'No opening meeting was held.' | t: 'staff.schemeVerification.visit.noMeeting' }}</td></tr> }
           </tbody>
         </table>
@@ -63,11 +63,11 @@ interface Tech { item: SchemeVisitItem; photos: SchemeOnsitePhoto[]; rows: Row[]
         <tbody>
           @for (x of amounts(); track x.item.key; let i = $index) {
             <tr [class.sv-changed]="x.changed">
-              <td>{{ i + 1 }}. {{ x.item.title }}</td><td class="sv-num">{{ money(x.item.claimed) }}</td><td class="sv-num">{{ money(x.item.verified) }}</td>
-              <td>{{ x.item.reason || (x.changed ? '–' : ('No change' | t: 'staff.schemeVerification.visit.noChange')) }}</td>
+              <td class="sv-first">{{ i + 1 }}. {{ x.item.title }}</td><td class="sv-num" [attr.data-l]="'Claimed (Rs.)' | t: 'staff.schemeVerification.visit.claimed'">{{ money(x.item.claimed) }}</td><td class="sv-num" [attr.data-l]="'Verified (Rs.)' | t: 'staff.schemeVerification.visit.verified'">{{ money(x.item.verified) }}</td>
+              <td [attr.data-l]="'Reason for the change' | t: 'staff.schemeVerification.visit.reason'">{{ x.item.reason || (x.changed ? '–' : ('No change' | t: 'staff.schemeVerification.visit.noChange')) }}</td>
             </tr>
           }
-          <tr class="sv-total"><td>{{ 'Total' | t: 'staff.schemeVerification.visit.total' }}</td><td class="sv-num">{{ money(totals().claimed) }}</td><td class="sv-num" data-visit-total>{{ money(totals().verified) }}</td><td></td></tr>
+          <tr class="sv-total"><td class="sv-first">{{ 'Total' | t: 'staff.schemeVerification.visit.total' }}</td><td class="sv-num" [attr.data-l]="'Claimed (Rs.)' | t: 'staff.schemeVerification.visit.claimed'">{{ money(totals().claimed) }}</td><td class="sv-num" data-visit-total [attr.data-l]="'Verified (Rs.)' | t: 'staff.schemeVerification.visit.verified'">{{ money(totals().verified) }}</td><td class="sv-none"></td></tr>
         </tbody>
       </table>
     </div>
@@ -112,16 +112,16 @@ interface Tech { item: SchemeVisitItem; photos: SchemeOnsitePhoto[]; rows: Row[]
           <tbody>
             @for (r of asRows(rows); track r.answer.path) {
               <tr [class.sv-no]="r.answer.status === 'No'">
-                <td>{{ r.answer.label }}</td>
-                <td>
+                <td class="sv-first">{{ r.answer.label }}</td>
+                <td [attr.data-l]="'In the claim' | t: 'staff.schemeVerification.visit.inClaim'"><span>
                   @for (f of r.answer.files; track f.name) { <a class="sv-file" [href]="f.url" target="_blank" rel="noopener">{{ 'View' | t: 'staff.schemeVerification.visit.view' }} {{ r.answer.files.length > 1 ? $index + 1 : '' }}</a> }
                   @empty { {{ r.claim }} }
-                </td>
-                <td>
+                </span></td>
+                <td [attr.data-l]="'Verifier' | t: 'staff.schemeVerification.visit.verifier'">
                   @if (r.answer.status) { <span [class]="'chip ' + (r.answer.status === 'Yes' ? 'is-good' : 'is-bad')">{{ r.answer.status === 'Yes' ? ('Valid' | t: 'staff.schemeVerification.answers.valid') : ('Not valid' | t: 'staff.schemeVerification.answers.notValid') }}</span> }
                   @else { <span class="sub">{{ 'Not checked' | t: 'staff.schemeVerification.answers.unchecked' }}</span> }
                 </td>
-                <td>{{ r.answer.found || '–' }}</td>
+                <td [attr.data-l]="'Found at the visit' | t: 'staff.schemeVerification.visit.found'">{{ r.answer.found || '–' }}</td>
               </tr>
             }
           </tbody>
@@ -139,18 +139,32 @@ interface Tech { item: SchemeVisitItem; photos: SchemeOnsitePhoto[]; rows: Row[]
     .sv-ticks { margin: 0; padding-left: 18px; font-size: 12.5px; }
     .sv-text { font-size: 13px; white-space: pre-wrap; margin: 8px 0; }
     .sv-scroll { overflow-x: auto; }
-    .sv-table { margin: 0; font-size: 13px; }
-    .sv-table td { overflow-wrap: anywhere; }
+    .sv-table { margin: 0; }
+    .sv-table td { font-size: 13.5px; overflow-wrap: anywhere; }
     .sv-num { text-align: right; white-space: nowrap; }
     .sv-total td { font-weight: 600; background: var(--zt-pale); }
     tr.sv-no > td, tr.sv-changed > td { background: #fdf6ec; }
-    .sv-file { margin-right: 10px; }
+    .sv-file { margin-right: 10px; color: var(--zt-dark); font-weight: 600; text-decoration: underline; }
+    .chip { display: inline-block; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 700; }
+    .chip.is-good { background: #e3f4e8; color: #1e7a3c; }
+    .chip.is-bad { background: #fbe4e1; color: #b03a2e; }
     .sv-item { border-top: 1px solid #dde7e8; margin-top: 16px; }
     .sv-photos { list-style: none; padding: 0; margin: 0 0 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
     .sv-photos li { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; }
     .sv-photos img { width: 100%; height: 105px; object-fit: cover; border-radius: 8px; border: 1px solid #dde7e8; }
-    .sv-photos small { color: #5f6f70; overflow-wrap: anywhere; }
-    @media (max-width: 767.98px) { .sv-two { grid-template-columns: minmax(0, 1fr); } }
+    .sv-photos small { color: #5f6f70; font-size: 11.5px; overflow-wrap: anywhere; }
+    @media (max-width: 767.98px) {
+      .sv-two { grid-template-columns: minmax(0, 1fr); }
+      /* 2026-12-30: on a phone each row is a card with the column's name before its value, so that nothing is off the screen. */
+      .sv-table:has([data-l]) thead, .sv-none { display: none; }
+      .sv-table:has([data-l]) :is(tbody, tr, td) { display: block; text-align: left; white-space: normal; }
+      .sv-table:has([data-l]) tr { padding: 8px 0; border-bottom: 1px solid #dde7e8; }
+      .sv-table:has([data-l]) td { display: flex; gap: 10px; padding: 3px 12px; border: 0; }
+      .sv-table:has([data-l]) td[data-l]::before { content: attr(data-l); flex: 0 0 116px; font-size: 12px; color: #5f6f70; }
+      .sv-table:has([data-l]) td.sv-first { font-weight: 600; }
+      .sv-table:has([data-l]) td.sv-none { display: none; }
+      .sv-table:has([data-l]) :is(tr.sv-no, tr.sv-changed) { background: #fdf6ec; }
+    }
   `,
 })
 export class SchemeVisitView {
