@@ -74,6 +74,37 @@ public static class SiteEvidenceChecks
         }
     }
 
+    /// <summary>The unit's evidences the site assessor photographed in the ZED SA app (their MsmeEvidences.Id).</summary>
+    public const string CapturedSql =
+        "SELECT CAST(Id AS bigint) FROM dbo.MsmeEvidences WHERE ZedId = @ZedId AND SectionType = @Certification " +
+        "AND SaAvailable = 'Yes' AND NULLIF(LTRIM(RTRIM(SaPhotoIds)), '') IS NOT NULL;";
+
+    /// <summary>
+    /// 2026-12-30 (rule 58): the checkpoints with the evidences photographed in the ZED SA app marked
+    /// (<see cref="CheckpointAnswers.Evidence.Captured"/>). The web's site saves and page use it, so a Yes the app accepted is not
+    /// refused there because the unit did not upload the document. A remote assessment has no app photographs: nothing is marked.
+    /// </summary>
+    public static async Task<IReadOnlyList<CheckpointAnswers.Checkpoint>> MarkCapturedAsync(ISqlExecutor db, string zedId, string level,
+        IReadOnlyList<CheckpointAnswers.Checkpoint> checkpoints, ILogger log, CancellationToken ct)
+    {
+        if (!checkpoints.Any(c => c.Evidences.Any(e => e.Mandatory))) return checkpoints;
+        try
+        {
+            var captured = (await db.QuerySqlAsync<long>(CapturedSql, new
+            {
+                ZedId = new Dapper.DbString { Value = zedId, IsAnsi = true, Length = 50 },
+                Certification = new Dapper.DbString { Value = level, IsAnsi = true, Length = 50 },
+            }, ct)).ToHashSet();
+            if (captured.Count == 0) return checkpoints;
+            return checkpoints.Select(c => c with { Evidences = c.Evidences.Select(e => captured.Contains(e.Id) ? e with { Captured = true } : e).ToList() }).ToList();
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Photographed evidences of {ZedId} {Level} not read (is migration 0043 applied?)", zedId, level);
+            return checkpoints;
+        }
+    }
+
     private static List<string> Ids(string? stored) => (stored ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
 
     /// <summary>"Yes" or "No" (any case), else null.</summary>

@@ -383,7 +383,7 @@ public sealed partial class RemoteAssessmentController(
             return d;
         }).ToList();
 
-        var checkpoints = (await CheckpointAnswers.LoadAsync(db, zedId, level!, null, "dbo", log, ct))
+        var checkpoints = (await SiteEvidenceChecks.MarkCapturedAsync(db, zedId, level!, await CheckpointAnswers.LoadAsync(db, zedId, level!, null, "dbo", log, ct), log, ct))
             .Select(c => app.Checkpoint(c.Id) is { } answer ? c with { SiteApp = answer } : c).ToList();
         var sitePhotoUrl = MeetingMode || sa[12].Count == 0 ? null : await SitePhotoUrlAsync(zedId, level!, ct);
         // Main's level settings, also on Surveillance (as its certificates read them).
@@ -665,9 +665,11 @@ public sealed partial class RemoteAssessmentController(
     /// <summary>
     /// The requirement's checkpoints; in an NC round those the round did not raise are not asked again (2026-12-16, ZEDM000041:
     /// the NC page shows only the Partial / No checkpoints, so the requirement never had every checkpoint answered).
+    /// 2026-12-30 (rule 58): with the evidences photographed in the ZED SA app marked, so a Yes given there can be put back here.
     /// </summary>
     private async Task<IReadOnlyList<CheckpointAnswers.Checkpoint>> RoundCheckpointsAsync(string zedId, string level, long id, CancellationToken ct) =>
-        await CheckpointAnswers.MarkNcRaisedAsync(db, zedId, level, id, await CheckpointAnswers.LoadAsync(db, zedId, level, id, "dbo", log, ct), log, ct);
+        await SiteEvidenceChecks.MarkCapturedAsync(db, zedId, level,
+            await CheckpointAnswers.MarkNcRaisedAsync(db, zedId, level, id, await CheckpointAnswers.LoadAsync(db, zedId, level, id, "dbo", log, ct), log, ct), log, ct);
 
     /// <summary>The round's requirements without a site conformance yet.</summary>
     internal const string RoundRequirementsOpenSql = """

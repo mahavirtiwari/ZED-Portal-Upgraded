@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Zed.Main.Api.Tests;
+using Zed.Core.Assessment;
 using Zed.Portal.Features.Remote;
 using Zed.Portal.Features.Staff.Assessment;
 
@@ -241,6 +242,31 @@ public sealed class SurveillanceRemoteTests : IDisposable
         var mail = Assert.Single(_host.Email.Sent);
         Assert.Equal("agency@x.test", mail.To);
         Assert.StartsWith("Silver surveillance onsite assessment submitted, waiting for your check - ", mail.Subject);
+    }
+
+    /// <summary>
+    /// 2026-12-30 (rule 58): an onsite surveillance reviewed on the web after the app: a Yes whose document was only photographed in
+    /// the ZED SA app is lowered and put back; without the photograph it is refused.
+    /// </summary>
+    [Fact]
+    public async Task An_onsite_visits_photographed_yes_is_lowered_and_put_back()
+    {
+        _status = 13;
+        _host.Sql.Queries["SELECT AssessmentVisit FROM dbo.MsmeCertifications"] = _ => [new { AssessmentVisit = "Onsite" }];
+        _host.Sql.Queries[CheckpointAnswers.CheckpointSql("dbo")] = _ =>
+            [new { RequirementRowId = 51L, Id = 701L, OptionCode = "1", OptionName = "Policy on display", ActionsNeeded = "Display it", SaAnswer = "Yes" }];
+        _host.Sql.Queries[CheckpointAnswers.EvidenceSql("dbo")] = _ =>
+            [new { RequirementRowId = 51L, Id = 81L, OptionCode = "1", EvidenceName = "Policy", Mandatory = true, Uploaded = false }];
+        _host.Sql.Queries[SiteAppAnswers.CheckpointsSql] = _ => [new { Id = 701L, Answer = "Yes" }];
+        var captured = new List<object> { 81L };
+        _host.Sql.Queries[SiteEvidenceChecks.CapturedSql] = _ => captured;
+        var lead = await Assessor();
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/51/checkpoints/701", new { answer = "No", actions = new[] { "Display it" } })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/51/checkpoints/701", new { answer = "Yes" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/51/checkpoints", new { answers = new[] { new { id = 701, answer = "Yes" } } })).StatusCode);
+        captured.Clear();
+        Assert.Equal("Checkpoint 1: Yes needs every mandatory evidence; \"Policy\" is not uploaded.",
+            await (await lead.PostAsJsonAsync(Base + "/requirements/51/checkpoints/701", new { answer = "Yes" })).ProblemTitle());
     }
 
     [Fact]

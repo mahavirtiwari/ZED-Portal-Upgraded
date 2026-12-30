@@ -14,6 +14,8 @@ export interface CheckpointEvidence {
   uploaded: boolean;
   /** The assessor's Yes / No, when validated. */
   verified: string | null;
+  /** 2026-12-30 (rule 58): photographed by the site assessor in the ZED SA app; it counts for Yes at the site (the site assessment API only). */
+  captured?: boolean;
 }
 
 export interface CheckpointAnswer {
@@ -62,10 +64,15 @@ export function appLocksYes(c: Checkpoint): boolean {
   return c.siteApp === 'Partial' || c.siteApp === 'No';
 }
 
-/** The checkpoints with the ZED SA app's answers of the site assessment API's view of the case (matched by id). */
+/** The checkpoints with the ZED SA app's answers and photographed evidences of the site assessment API's view of the case (matched by id). */
 export function withSiteApp(list: Checkpoint[], from: readonly Checkpoint[] | undefined): Checkpoint[] {
   const app = new Map((from ?? []).filter((c) => c.siteApp).map((c) => [c.id, c.siteApp]));
-  return app.size ? list.map((c) => (app.has(c.id) ? { ...c, siteApp: app.get(c.id) } : c)) : list;
+  const captured = new Set((from ?? []).flatMap((c) => c.evidences ?? []).filter((e) => e.captured).map((e) => e.id));
+  return list.map((c) => ({
+    ...c,
+    ...(app.has(c.id) ? { siteApp: app.get(c.id) } : {}),
+    evidences: c.evidences.map((e) => (captured.has(e.id) ? { ...e, captured: true } : e)),
+  }));
 }
 
 /** The answer given at a stage. */
@@ -376,9 +383,10 @@ export class CheckpointDialog {
       if (e.answer === 'Yes' && this.locked(c))
         return t('staff.checkpointDialog.appLockedError', 'Checkpoint {code}: answered {value} in the ZED SA app, so it cannot be changed to Yes.', { code, value: valueName(c.siteApp!) });
       if (e.answer === 'Yes' && assessment) {
-        const missing = c.evidences.find((ev) => ev.mandatory && !ev.uploaded);
+        const needed = c.evidences.filter((ev) => ev.mandatory && !(this.stage() === 'Site' && ev.captured));
+        const missing = needed.find((ev) => !ev.uploaded);
         if (missing) return t('staff.checkpointDialog.notUploadedError', 'Checkpoint {code}: Yes needs every mandatory evidence; "{evidence}" is not uploaded.', { code, evidence: missing.name });
-        const refused = c.evidences.find((ev) => ev.mandatory && ev.verified === 'No');
+        const refused = needed.find((ev) => ev.verified === 'No');
         if (refused) return t('staff.checkpointDialog.notVerifiedError', 'Checkpoint {code}: Yes needs every mandatory evidence; "{evidence}" was not verified.', { code, evidence: refused.name });
       }
       if (e.answer !== 'Yes' && !this.review()) {

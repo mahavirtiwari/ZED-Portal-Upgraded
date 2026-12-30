@@ -29,6 +29,12 @@ public static class CheckpointAnswers
     public sealed record Evidence(long Id, string Name, bool Mandatory, bool Uploaded, string? Verified)
     {
         /// <summary>
+        /// 2026-12-30 (rule 58): the site assessor photographed it in the ZED SA app, so at the site it counts for Yes on the web too,
+        /// as in the app (<see cref="Check"/>). Set by <see cref="SiteEvidenceChecks.MarkCapturedAsync"/> only.
+        /// </summary>
+        public bool Captured { get; init; }
+
+        /// <summary>
         /// 2026-12-07 (migration 0132, the product owner: "apply this for only desktop"): the Admin does not ask it from the unit in
         /// the ZED MSME app (Ask in MSME app unticked), so it is never uploaded. Set only by the desktop assessor's pages
         /// (<see cref="LoadAsync"/> with the level's <see cref="EvidenceAsk.Hidden"/>); the desktop Yes does not wait for it.
@@ -357,7 +363,7 @@ public static class CheckpointAnswers
             // 2026-12-30 (rules 51 and 52): a "Validation required" document needs its source and proof instead, sent or not.
             if (stage == Stage.Desktop && SourceValidation.Problem(c) is { } unchecked_) return (null, $"{name}: {unchecked_}");
             var mandatory = c.Evidences.Where(e => e.Mandatory && !(stage == Stage.Desktop && (e.NotAsked || e.NeedsSource)))
-                .Where(e => !(stage == Stage.Site && captured?.Contains(e.Id) == true)).ToList();
+                .Where(e => !(stage == Stage.Site && (e.Captured || captured?.Contains(e.Id) == true))).ToList();
             if (stage is Stage.Desktop or Stage.Site)
             {
                 // A document not sent that the desktop assessor found valid at its source is not missing at the site either.

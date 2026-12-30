@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Checkpoint, CheckpointDialog, CheckpointSaveRequest, CheckpointStage } from './checkpoint-dialog';
+import { Checkpoint, CheckpointDialog, CheckpointSaveRequest, CheckpointStage, withSiteApp } from './checkpoint-dialog';
 
 @Component({
   imports: [CheckpointDialog],
@@ -121,6 +121,27 @@ describe('CheckpointDialog', () => {
     submit();
     await settle();
     expect(fixture.componentInstance.saved()!.answers.map((a) => a.answer)).toEqual(['Partial', 'Yes']);
+  });
+
+  /** 2026-12-30 (rule 58): a document photographed in the ZED SA app counts for Yes at the site, uploaded by the unit or not. */
+  it('takes Yes back at the site for a photographed document, not at the desktop or without a photograph', async () => {
+    const site = { value: 'No' as const, actions: ['Write it'], remarks: null };
+    const evidences = (captured: boolean) => [
+      { id: 5, name: 'Policy document', mandatory: true, uploaded: false, verified: null, captured },
+      { id: 6, name: 'Register', mandatory: true, uploaded: true, verified: 'No', captured },
+    ];
+    const answerYes = async (stage: CheckpointStage, list: Checkpoint[]) => {
+      await start(stage, list);
+      pick('1', 'Yes');
+      await settle();
+      submit();
+      await settle();
+      return fixture.componentInstance.saved()?.answers.map((a) => a.answer) ?? problem();
+    };
+    const own = [checkpoint({ site, siteApp: 'Yes', evidences: evidences(false) })];
+    expect(await answerYes('Site', withSiteApp(own, [checkpoint({ siteApp: 'Yes', evidences: evidences(true) })]))).toEqual(['Yes']);
+    expect(await answerYes('Site', withSiteApp(own, undefined))).toContain('"Policy document" is not uploaded');
+    expect(await answerYes('Desktop', [checkpoint({ evidences: evidences(true) })])).toContain('"Policy document" is not uploaded');
   });
 
   it('does not close Yes at the desktop stage', async () => {
