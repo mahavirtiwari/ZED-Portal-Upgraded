@@ -70,6 +70,8 @@ export const REAL_LIMITS = {
   /** The least share of the picture it fills, and the least corners inside it: smaller is a poster or a machine's side. */
   sheetArea: 0.12,
   sheetCorners: 25,
+  /** Too few corners to call it a sheet, enough to doubt: a blurred print in the hand had 21. */
+  doubtCorners: 12,
   /** Share of the corners inside its outline that lie on it: screens and prints 0.96 to 1.00, machines and cabinets below 0.90. */
   sheetClean: 0.94,
   /** From here a surface is flat enough to need things around it that are clearly nearer or further. */
@@ -82,8 +84,11 @@ export const REAL_LIMITS = {
   /** Things beside a sheet, about as far away, that show a real room around it. */
   besideSheet: 8,
   beside: 5,
-  /** Corners off the main surface that agree on one camera movement: this many are depth. */
-  depthPoints: 8,
+  /**
+   * Corners off the main surface that agree on one camera movement: this many are depth. 8 accepted a few screens and prints
+   * of which too little was recognised (they had 8 to 13); most real places have 20 and more.
+   */
+  depthPoints: 14,
   // ----- A screen's pixels -----
   /** The slowest pattern looked for, waves per pixel: slower ones are things in the picture. */
   slowestPattern: 0.09,
@@ -957,16 +962,16 @@ const light = (p: GreyPicture): number => {
 
 export function decide(m: Measured, pa: Pattern | null, pb: Pattern | null, bright: number, label = false): RealVerdict {
   const say = (result: RealVerdict['result'], why: RealWhy = '', harmless = false): RealVerdict => ({ result, why, harmless });
-  if (m.corners < L.fewCorners && m.matches < L.minMatches) return bright < L.dark ? say('unsure', 'dark', true) : say('unsure', 'blurred');
+  const strong = Math.max(pa?.strength ?? 0, pb?.strength ?? 0), both = Math.min(pa?.strength ?? 0, pb?.strength ?? 0);
+  if (m.corners < L.fewCorners && m.matches < L.minMatches) return bright < L.dark ? say('unsure', 'dark', strong < L.pattern) : say('unsure', 'blurred');
   if (m.matches < L.minMatches || m.planes.length === 0) return say('unsure', 'different');
   const main = m.planes[0]!;
-  const strong = Math.max(pa?.strength ?? 0, pb?.strength ?? 0), both = Math.min(pa?.strength ?? 0, pb?.strength ?? 0);
   let doubt: 'near' | 'flat' | null = null, flat = false, sign = false;
   for (const p of m.planes) {
     const inside = p.inOn + p.inBad, clean = inside ? p.inOn / inside : 0;
-    if (p.facing < L.facing || p.outline < L.sheetArea || p.inOn < L.sheetCorners || clean < 0.5) continue;
+    if (p.facing < L.facing || p.outline < L.sheetArea || p.inOn < L.doubtCorners || clean < 0.5) continue;
     const beside = p.nearer + p.similar + p.further;
-    const sheet = clean >= L.sheetClean && p.rough <= Math.max(L.sheetRough, L.sheetRoughShare * p.moved);
+    const sheet = p.inOn >= L.sheetCorners && clean >= L.sheetClean && p.rough <= Math.max(L.sheetRough, L.sheetRoughShare * p.moved);
     const gap = p.muchFurther >= L.gapPoints && p.muchFurther > 2 * beside;
     if (sheet) {
       if (!label && p.moved >= L.near) return say('screen', 'near');
@@ -976,9 +981,12 @@ export function decide(m: Measured, pa: Pattern | null, pb: Pattern | null, brig
     if (p.moved >= L.near) { doubt = 'near'; continue; }
     if (clean < L.mostlyFlat) continue;
     flat = true;
-    if (gap || strong >= L.patternOnSheet) { sign = true; doubt = doubt ?? 'flat'; }
-    // A cabinet or a panel: parts of it stand out, and the things around are not all far behind.
-    const relief = p.inBad >= 10 && clean < 0.88 && p.off >= 3 && p.muchFurther <= beside;
+    // So near, a group of things far behind is doubtful even with others beside it (the hand that holds a print).
+    const behind = p.moved >= L.nearWithGap && p.muchFurther >= L.gapPoints;
+    if (gap || behind || strong >= L.patternOnSheet || moire(pa, pb, p.bend)) { sign = true; doubt = doubt ?? 'flat'; }
+    // A cabinet or a panel: parts of it stand out, the things around are not all far behind, and most of them fit the same step
+    // (a reflection on a screen moves by itself).
+    const relief = p.inBad >= 10 && clean < 0.88 && p.off >= 3 && p.muchFurther <= beside && 2 * (beside + p.muchFurther) >= p.off;
     if (!relief && beside < Math.max(sheet ? L.besideSheet : L.beside, p.muchFurther / 2)) doubt = doubt ?? 'flat';
   }
   if (main.moved < (label ? L.leastMoveLabel : L.leastMove)) return say('move');
@@ -987,7 +995,7 @@ export function decide(m: Measured, pa: Pattern | null, pb: Pattern | null, brig
   if (main.moved >= L.near) return say('unsure', 'near');
   if (strong >= L.patternAnywhere) return say('unsure', 'nodepth');
   if (main.off >= (flat ? 3 : L.depthPoints)) return say('real');
-  return say('unsure', 'nodepth', !sign);
+  return say('unsure', 'nodepth', !sign && strong < L.patternOnSheet);
 }
 
 /** Unsure tries without any sign of a screen, one after the other, after which the picture is let through. */
