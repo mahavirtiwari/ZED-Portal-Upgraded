@@ -73,12 +73,14 @@ public sealed class SiteTourSectionsTests : IDisposable
         Assert.Equal("\"Gate\": the minimum cannot be more than the maximum.", await Refused(Section("gate", "Gate", 3, 2)));
         Assert.Equal("\"gate\" is used twice.", await Refused(Section("gate", "Gate", 1, 2), Section("gate2", "gate", 1, 2)));
         Assert.Equal("\"3 Shop\": a section name cannot start with a number or contain \" - \".", await Refused(Section("s", "3 Shop", 1, 2)));
-        Assert.Equal("At least one section must be in use.", await Refused(Section("gate", "Gate", 1, 2, active: false)));
         Assert.Empty(SettingWrites());
+        // 2026-12-30 (rule 62): every section may be off = no site tour.
+        (await admin.PutAsJsonAsync(Url, new { sections = new[] { Section("gate", "Gate", 1, 2, active: false) } })).EnsureSuccessStatusCode();
+        Assert.Single(SettingWrites());
 
         var r = await admin.PutAsJsonAsync(Url, new { sections = new[] { Section("gate", "Gate", 1, 2), Section("forge", "Forge shop", 2, 4, ["Gold"], ["24", "25"]) } });
         r.EnsureSuccessStatusCode();
-        var write = Assert.Single(SettingWrites());
+        var write = SettingWrites().Last();
         var value = (string)write.Args!.GetType().GetProperty("SettingValue")!.GetValue(write.Args)!;
         var saved = JsonSerializer.Deserialize<List<SiteTourSection>>(value, Web)!;
         Assert.Equal(["gate", "forge"], saved.Select(s => s.Id));

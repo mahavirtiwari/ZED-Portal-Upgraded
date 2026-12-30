@@ -56,7 +56,6 @@ export interface SectionProblems {
   hint?: string;
   min?: string;
   max?: string;
-  active?: string;
 }
 
 /** A key for a new section from its name: "Paint Shop" → "paint-shop" (with -2, -3… when taken). */
@@ -256,8 +255,7 @@ export function sectionId(title: string, taken: readonly string[]): string {
                       <input class="form-check-input" type="checkbox" id="sectionActive" [(ngModel)]="e.active" />
                       <span>{{ 'Section is in use' | t: 'staff.siteTour.dialog.activeCheck' }}</span>
                     </label>
-                    @if (p.active) { <small class="invalid">{{ p.active }}</small> }
-                    @else if (!e.active) { <small class="text-muted d-block">{{ 'Not asked in the app; photos already taken are kept.' | t: 'staff.siteTour.dialog.inactiveNote' }}</small> }
+                    @if (!e.active) { <small class="text-muted d-block">{{ 'Not asked in the app; photos already taken are kept.' | t: 'staff.siteTour.dialog.inactiveNote' }}</small> }
                   </div>
                 </div>
                 <small class="text-muted d-block mt-3">{{ scopeOf(e) }}</small>
@@ -493,9 +491,13 @@ export class SiteTourSectionsPage {
     const sections = (this.data()?.sections ?? []).map((x) => ({ ...x }));
     const s = sections[index];
     if (!s) return Promise.resolve();
+    // 2026-12-30 (rule 62): every section may be off; switching off the last one says what that means.
+    const last = s.active && !sections.some((x, i) => i !== index && x.active);
     if (s.active && !(await this.confirms.ask({
       title: t('staff.siteTour.switchOffConfirm.title', 'Switch the Section Off?'),
-      message: t('staff.siteTour.switchOffConfirm.message', '"{title}": the app no longer asks for its photos.', { title: s.title }),
+      message: last
+        ? t('staff.siteTour.switchOffConfirm.lastMessage', '"{title}" is the last section in use. With no section in use there is no site tour, and the closing meeting can be done without it.', { title: s.title })
+        : t('staff.siteTour.switchOffConfirm.message', '"{title}": the app no longer asks for its photos.', { title: s.title }),
       confirmLabel: t('staff.siteTour.switchOffConfirm.button', 'Switch Off'), danger: true,
     }))) return;
     s.active = !s.active;
@@ -549,7 +551,6 @@ export class SiteTourSectionsPage {
     } else if (!p.max && min > max!) {
       p.min = t('staff.siteTour.error.minOverMax', 'The minimum cannot be more than the maximum.');
     }
-    if (!e.active && !others.some((s) => s.active)) p.active = t('staff.siteTour.error.noneActive', 'At least one section must be in use.');
     return p;
   }
 

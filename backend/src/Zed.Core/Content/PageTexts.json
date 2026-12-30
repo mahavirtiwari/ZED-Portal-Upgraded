@@ -154587,18 +154587,6 @@
       ]
     },
     {
-      "key": "staff.siteTour.error.noneActive",
-      "standard": "At least one section must be in use.",
-      "kind": "message",
-      "portal": "staff",
-      "page": "siteTour",
-      "pageName": "Site tour",
-      "placeholders": [],
-      "files": [
-        "staff/settings/site-tour-sections.ts"
-      ]
-    },
-    {
       "key": "staff.siteTour.error.tooLong",
       "standard": "At most {count} characters.",
       "kind": "message",
@@ -154914,6 +154902,20 @@
       "page": "siteTour",
       "pageName": "Site tour",
       "placeholders": [],
+      "files": [
+        "staff/settings/site-tour-sections.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTour.switchOffConfirm.lastMessage",
+      "standard": "\"{title}\" is the last section in use. With no section in use there is no site tour, and the closing meeting can be done without it.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "siteTour",
+      "pageName": "Site tour",
+      "placeholders": [
+        "title"
+      ],
       "files": [
         "staff/settings/site-tour-sections.ts"
       ]

@@ -1277,6 +1277,46 @@ public sealed class SaWriteTests : IDisposable
         Assert.Equal("Close Meeting", AssessorTestHost.Arg(_t.LastArgs("SP_SA_APP_INSERT_OPEN_MEETING"), "PhotoType"));
     }
 
+    [Theory]
+    [InlineData("Bronze")]
+    [InlineData("Silver")]
+    [InlineData("Gold")]
+    [InlineData("ZEDX")]
+    public async Task Every_section_switched_off_closes_without_a_site_tour_and_without_its_tick(string level)
+    {
+        // 2026-12-30 (rule 62, the user: no site tour section set by the Admin = the closing meeting can be done without it).
+        _t.Sql.Allot(Zed, level, Lead, Co);
+        var off = JsonSerializer.Serialize(SiteTourSections.Defaults.Select(s => s with { Active = false }), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        _t.Fake.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => [new { SettingKey = SiteTourSections.Key, SettingValue = off }];
+        _flags["FinalSubmissionDone"] = true;
+        _tour = [];
+        AssertOk(await _t.Json("/SA/SubmitEndAssessment", new
+        {
+            userType = 1, saId = Lead, zedId = Zed, certificationType = level, endComment = "closed",
+            submitChecklist = new[] { "answers", "evidence", "meetings", "coi" },
+        }));
+        Assert.Equal("Close Meeting", AssessorTestHost.Arg(_t.LastArgs("SP_SA_APP_INSERT_OPEN_MEETING"), "PhotoType"));
+    }
+
+    [Fact]
+    public async Task With_sections_set_the_site_tour_tick_and_the_minimum_photos_are_needed()
+    {
+        _t.Sql.Allot(Zed, "Bronze", Lead, Co);
+        _t.Fake.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => ProductionSiteTourSetting();
+        _flags["FinalSubmissionDone"] = true;
+        _tour = FullTour().Take(1 + 2 + 3).ToList();
+        AssertFail(await _t.Json("/SA/SubmitEndAssessment", new
+        {
+            userType = 1, saId = Lead, zedId = Zed, certificationType = "Bronze", endComment = "x", submitChecklist = new[] { "answers", "evidence", "meetings", "coi" },
+        }), "Please tick the checklist item before you submit.");
+        _tour = [];
+        AssertFail(await _t.Json("/SA/SubmitEndAssessment", new
+        {
+            userType = 1, saId = Lead, zedId = Zed, certificationType = "Bronze", endComment = "x", submitChecklist = new[] { "answers", "evidence", "photos", "meetings", "coi" },
+        }), "Site Tour: \"Unit Entrance & Signage\" needs at least 1 photo (0 uploaded). Please capture and sync them before the closing meeting.");
+        Assert.Empty(_t.CallsTo("SP_SA_APP_INSERT_OPEN_MEETING"));
+    }
+
     [Fact]
     public async Task Bronze_still_needs_its_three_production_sections()
     {

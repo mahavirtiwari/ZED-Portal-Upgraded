@@ -1,4 +1,5 @@
 using Dapper;
+using Zed.Core.Assessment;
 using Zed.Main.MobileApi.Models.Assessor;
 
 namespace Zed.Main.MobileApi.Controllers;
@@ -13,6 +14,13 @@ public sealed partial class SAController
     public const string OpenMeetingNoPhoto = "Please capture the opening meeting photo.";
     public const string OpenMeetingNoRemarks = "Please enter the opening meeting remarks.";
     public const string OpenMeetingNoUnitParticipant = "Please add at least one participant from the unit (besides the assessors).";
+
+    /// <summary>
+    /// 2026-12-30 (rule 62): a unit without site tour sections has no site tour, so the checklist of the closing meeting does not ask
+    /// for its photos (the standard item "Photos are taken for every site tour section.").
+    /// </summary>
+    internal static IReadOnlyList<ChecklistItem> WithoutTour(IReadOnlyList<SiteTourSection> sections, IReadOnlyList<ChecklistItem> asked) =>
+        sections.Count > 0 ? asked : asked.Where(i => !(i.Id == "photos" && i.Text.Contains("site tour", StringComparison.OrdinalIgnoreCase))).ToList();
 
     public const string CloseMeetingNoComment = "Please enter the closing meeting comments.";
     public const string FinalSubmitNoComment = "Please enter your final comments.";

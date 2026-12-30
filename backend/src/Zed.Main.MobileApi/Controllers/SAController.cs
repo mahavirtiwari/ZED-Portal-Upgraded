@@ -378,7 +378,7 @@ public sealed partial class SAController(
             var counts = SiteTourSections.Count(sections, (await SiteTourSections.PhotosAsync(db, zedId, response.certificationType, ct)).Select(r => (r.PhotoId, r.Name)));
             response.siteTourSections = sections.Select((t, i) => SiteTourSectionInfo.Of(t, i + 1, counts[t.Id])).ToList();
             // 2026-11-17 (approved): the Admin's assessor final submit checklist (Onsite), ticked before the closing / final submit.
-            response.submitChecklist = (await SubmissionChecklists.AskedAsync(settings, SubmissionChecklists.AssessorSubmitKind, SubmissionChecklists.Onsite, ct))
+            response.submitChecklist = WithoutTour(sections, await SubmissionChecklists.AskedAsync(settings, SubmissionChecklists.AssessorSubmitKind, SubmissionChecklists.Onsite, ct))
                 .Select(i => new SubmitChecklistItem { id = i.Id, text = i.Text }).ToList();
         }
         return new UnitAnswer(response, null, zedId);
@@ -1158,7 +1158,8 @@ public sealed partial class SAController(
         IReadOnlyList<ChecklistItem> asked = [];
         if (request.submitChecklist is not null)
         {
-            asked = await SubmissionChecklists.AskedAsync(settings, SubmissionChecklists.AssessorSubmitKind, SubmissionChecklists.Onsite, ct);
+            asked = WithoutTour(await UnitSiteTourSectionsAsync(request.zedId!, request.certificationType!, ct),
+                await SubmissionChecklists.AskedAsync(settings, SubmissionChecklists.AssessorSubmitKind, SubmissionChecklists.Onsite, ct));
             if (SubmissionChecklists.Unticked(asked, request.submitChecklist) is { } unticked) return Fail(unticked);
         }
         else

@@ -174,19 +174,19 @@ describe('SiteTourSectionsPage', () => {
     await reloaded('Site tour sections saved.');
   });
 
-  it('keeps at least one section in use', async () => {
+  it('lets the last section be switched off, saying that there is then no site tour (rule 62)', async () => {
     button('↓', row('entrance')).click();
     await settle();
     http.expectOne((r) => r.method === 'PUT').flush({ message: 'Saved.' });
     await reloaded('Saved.', response({ sections: [section('entrance', 'Unit Entrance & Signage'), section('utilities', 'Utilities', { active: false })] }));
-    button('Edit', row('entrance')).click();
+    const confirm = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
+    (el.querySelector('[aria-label="Switch off Unit Entrance & Signage"]') as HTMLInputElement).click();
     await settle();
-    (dialog().querySelector('#sectionActive') as HTMLInputElement).click();
-    await settle();
-    expect(dialog().textContent).toContain('At least one section must be in use.');
-    button('Save', dialog()).click();
-    await settle();
-    http.expectNone((r) => r.method === 'PUT');
+    expect(confirm.mock.calls[0][0].message).toContain('is the last section in use');
+    const put = http.expectOne((r) => r.method === 'PUT');
+    expect(put.request.body.sections.map((x: SiteTourSection) => x.active)).toEqual([false, false]);
+    put.flush({ message: 'Saved.' });
+    await reloaded('Saved.');
   });
 
   it('moves a section and saves the whole list in the new order', async () => {
@@ -202,9 +202,9 @@ describe('SiteTourSectionsPage', () => {
     await settle();
     const failed = http.expectOne((r) => r.method === 'PUT');
     expect(failed.request.body.sections.map((s: SiteTourSection) => s.id)).toEqual(['entrance', 'utilities', 'production']);
-    failed.flush({ title: 'At least one section must be in use.' }, { status: 400, statusText: 'Bad Request' });
+    failed.flush({ title: 'The sections could not be saved.' }, { status: 400, statusText: 'Bad Request' });
     await settle();
-    expect(el.querySelector('.alert-danger')!.textContent).toContain('At least one section must be in use.');
+    expect(el.querySelector('.alert-danger')!.textContent).toContain('The sections could not be saved.');
   });
 
   it('switches a section off from the list after confirming, and on again without asking', async () => {

@@ -118,7 +118,7 @@ public static partial class SiteTourSections
     {
         if (sections is null || sections.Count == 0) return "Add at least one section.";
         if (sections.Count > MaxSections) return $"At most {MaxSections} sections.";
-        if (!sections.Any(s => s.Active)) return "At least one section must be in use.";
+        // 2026-12-30 (rule 62): every section may be switched off: then no unit has a site tour and the closing meeting needs none.
         var titles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var s in sections)
