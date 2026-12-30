@@ -11,12 +11,14 @@ import { schemeUser, type SchemeShot } from '../src/schemes/schemeVisits';
 import { groupAnswers, itemProblems, labelMatches, POINTS, resultProblems, serialKey, slotParts, techVisitView, totals, eligibleOf, visitSteps } from '../src/schemes/technologyVisit';
 import type { SchemeVisitAnswer, SchemeVisitDetail } from '../src/schemes/visits';
 import { syncSchemeVisits } from '../src/sync/queue';
+import { twoViews } from '../../../packages/shared/__tests__/helpers/twoViews';
 import { FakeServer, makeApp, type SentRequest } from './helpers/harness';
 import { SA_ID } from './helpers/fixtures';
 
 jest.setTimeout(120000);
 
 const ID = 640;
+const REAL = twoViews('machine in a hall', 1);
 const answer = (n: number, field: string, label: string, over: Partial<SchemeVisitAnswer> = {}): SchemeVisitAnswer => ({ path: `technologies/${n}/${field}`, field, label, type: 'text', value: 'x', checkOnsite: true, ...over });
 const technology = (n: number, name: string, amount: string) => ({
   index: n,
@@ -259,13 +261,28 @@ describe('technology visit screens', () => {
     act(() => mounted.splice(0).forEach(r => r.unmount()));
     jest.restoreAllMocks();
   });
-  const camera = () => {
-    const picture = { uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never;
-    jest.spyOn(zedDevice(), 'capturePhotoFront').mockResolvedValue(picture);
-    jest.spyOn(zedDevice(), 'capturePhoto').mockResolvedValue(picture);
+  // The camera's pictures come in twos, one step apart, as the check of a real picture wants them.
+  let shots = 0;
+  const camera = (views = REAL) => {
+    const b64 = (b: Uint8Array) => Buffer.from(b).toString('base64');
+    const file = () => ({ uri: `file:///cache/cam${shots}.jpg`, tempPath: `/cache/cam${shots++}.jpg` }) as never;
+    shots = 0;
+    jest.spyOn(zedDevice(), 'capturePhotoFront').mockResolvedValue({ uri: 'file:///cache/front.jpg', tempPath: '/cache/front.jpg' } as never);
+    jest.spyOn(zedDevice(), 'capturePhoto').mockImplementation(async () => file());
+    jest.spyOn(zedDevice(), 'greyPicture').mockImplementation(async uri => {
+      const p = Number(/cam(\d+)/.exec(uri)![1]) % 2 ? views.second : views.first;
+      return { width: p.width, height: p.height, grey: b64(p.data), detail: b64(p.detail!), detailSize: p.detailSize!, focal35: 0 } as never;
+    });
     jest.spyOn(zedDevice(), 'downloadFile').mockResolvedValue('/cache/x' as never);
     jest.spyOn(zedDevice(), 'openPdf').mockImplementation(() => undefined as never);
     jest.spyOn(zedDevice(), 'openImage').mockImplementation(() => undefined as never);
+  };
+  /** Takes a picture that is checked, and waits until it is there (the check takes a moment). */
+  const snap = async (r: R, id: string, added: () => number, by = 1) => {
+    const before = added();
+    await press(r, id);
+    for (let i = 0; i < 400 && added() < before + by; i++) await act(async () => new Promise<void>(resolve => setTimeout(resolve, 25)));
+    expect(added()).toBe(before + by);
   };
   const selfies = async (r: R) => {
     await press(r, 'visit-selfie-front');
@@ -291,8 +308,10 @@ describe('technology visit screens', () => {
     await act(async () => void r.root.findAll(n => typeof n.props.onBack === 'function')[0]!.props.onBack());
 
     await press(r, 'visit-step-site');
-    await press(r, 'visit-site-add-tap');
-    await press(r, 'visit-site-add-tap');
+    const photos = () => s.requests.filter(q => name(q) === 'SavePhoto').length;
+    await snap(r, 'visit-site-add-tap', photos);
+    await snap(r, 'visit-site-add-tap', photos);
+    expect(shots).toBe(4); // each one twice, the second a step aside
     await press(r, 'visit-site-done');
     expect(byTestId(r, 'visit-steps')).toHaveLength(1);
 
@@ -325,7 +344,7 @@ describe('technology visit screens', () => {
     await press(r, 'visit-file-ca0.jpg');
     await press(r, 'visit-check-technologies/0/ca-valid');
     await press(r, 'visit-tab-pictures');
-    for (const p of POINTS) await press(r, `visit-point-${p}-tap`);
+    for (const p of POINTS) await snap(r, `visit-point-${p}-tap`, photos);
     await type(r, 'visit-label-make', 'Alpha');
     await type(r, 'visit-label-model', 'vx45');
     expect(texts(r)).toContain('Make and model match the claim.');
@@ -403,6 +422,25 @@ describe('technology visit screens', () => {
     expect(byTestId(r, 'visit-face-retake')).toHaveLength(1);
     expect(byTestId(r, 'visit-selfie-front-image')).toHaveLength(0);
     expect(calls(s)).toEqual(['CheckFace']);
+  });
+
+  it('a site picture taken from a screen is not kept, and the message says so', async () => {
+    const s = server(q => (name(q) === 'Detail' ? { status: '1', visit: detail(started) } : undefined));
+    const { app } = await signedIn(s);
+    const views = twoViews('laptop on a desk, dim room', 1);
+    camera(views);
+    // "Take second picture", then Cancel of the refusal.
+    const shown: string[] = [];
+    alerts.mockImplementation((title, message, buttons) => {
+      shown.push(`${title}|${message}`);
+      void (shown.length > 1 ? buttons?.[0] : buttons?.at(-1))?.onPress?.();
+    });
+    const r = await render(app);
+    await press(r, 'visit-step-site');
+    await snap(r, 'visit-site-add-tap', () => shown.length, 2);
+    expect(shown[1]).toContain('Please capture the real picture.');
+    expect(calls(s)).not.toContain('SavePhoto');
+    expect(app.schemes.hasUnsent(ID)).toBe(false);
   });
 
   it('a closed unit: rejected after the punch in, without a meeting or pictures', async () => {
