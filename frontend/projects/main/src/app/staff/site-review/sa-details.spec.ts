@@ -771,10 +771,13 @@ describe('SaDetailsPage', () => {
         { Id: 13, SectionCode: '2', RequirementCode: '2', SaConformance: null, Photos: [] },
         { Id: 14, SectionCode: '3', RequirementCode: '1', SaConformance: null, Photos: [] },
       ],
-      evidences: [{ Id: 31, SectionCode: '1', RequirementCode: '2', EvidenceName: 'Policy', SyncedDate: 'Apr 01, 2024', FileUrl: FILES + 'e/1.pdf' }],
+      evidences: [{ Id: 31, SectionCode: '1', RequirementCode: '2', EvidenceName: 'Policy', SyncedDate: 'Apr 01, 2024', FileUrl: FILES + 'e/1.pdf' },
+        // 2026-12-30 (rule 63): optional and not sent: not listed.
+        { Id: 32, SectionCode: '1', RequirementCode: '2', EvidenceName: 'Optional paper', SyncedDate: null, FileUrl: null, OptionalMissing: true }],
     }));
     tab('Parameters');
     await settle();
+    expect(el.textContent).not.toContain('Optional paper');
     const items = Array.from(el.querySelectorAll<HTMLButtonElement>('.zp-nav .zp-nav-item'));
     expect(items.map((i) => i.querySelector(':scope > .zp-chip')!.textContent!.trim())).toEqual(['Yes', 'No', 'Exempt']);
     // 2026-12-11 (the user, approved Parameters design): no count cards, no D / S line, no "Differ" filter.

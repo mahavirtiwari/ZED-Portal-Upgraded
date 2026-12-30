@@ -2431,6 +2431,8 @@ public static partial class ContentCatalogue
         App("app.consultant.cpflow.evidenceRequired", "BDS checkpoint: evidence required for Yes", ConsultantApp, Consultancy, "Required for Yes"),
         App("app.consultant.cpflow.evidenceOptional", "BDS checkpoint: evidence optional for Partial", ConsultantApp, Consultancy, "Optional for Partial"),
         App("app.consultant.cpflow.evidenceNo", "BDS checkpoint: a listed evidence without a name", ConsultantApp, Consultancy, "Evidence {{Number}}", "Number"),
+        App("app.consultant.cpflow.ev.mandatory", "Checkpoint: evidence chip, mandatory", ConsultantApp, Consultancy, "Mandatory"),
+        App("app.consultant.cpflow.ev.optional", "Checkpoint: evidence chip, optional (also the note when none is needed for Yes)", ConsultantApp, Consultancy, "Optional"),
         App("app.consultant.cpflow.freeEvidence", "BDS checkpoint: evidence photos (no evidence listed by the Admin)", ConsultantApp, Consultancy, "Evidence photos ({{Count}} of {{Max}})", "Count", "Max"),
         App("app.consultant.cpflow.capture", "BDS checkpoint: capture an evidence photo", ConsultantApp, Consultancy, "Capture"),
         App("app.consultant.cpflow.removePhoto", "BDS checkpoint: remove an evidence photo (spoken label)", ConsultantApp, Consultancy, "Remove photo"),

@@ -430,6 +430,33 @@ describe('RemoteAssessmentPage', () => {
       expect(el.querySelector('.zp-site-photos')).toBeNull();
     });
 
+    // 2026-12-30 (rule 63): "if assessor has not uploaded this, please do not show".
+    it('shows an optional evidence without a picture only while the assessor answers', async () => {
+      const both = { ...checkpoint, evidences: [checkpoint.evidences[0], { ...checkpoint.evidences[0], id: 82, name: 'Notice board', mandatory: false }, { ...checkpoint.evidences[0], id: 83, name: 'Gate', mandatory: false, photoIds: ['T85'] }] };
+      const pictures = [{ id: 'T85', optionCode: '1', requirementId: 51, name: '1. Entrance - Policy board', url: photo(85, '').url }];
+      const more = { checkpoints: [both], evidenceRule: { fromTour: true, maxPerEvidence: 3, maxExtra: 5, pictures } };
+      await create(underRule(more));
+      await openTab('Parameters');
+      expect(slot('82').textContent).toContain('Optional');
+      expect(slot('82').querySelector('[data-slot-choose]')).not.toBeNull();
+      TestBed.resetTestingModule();
+      await create(underRule({ ...more, permissions: { isLeadAssessor: false, canAssess: false } }));
+      await openTab('Parameters');
+      expect([...el.querySelectorAll('[data-slot]')].map((s) => s.getAttribute('data-slot'))).toEqual(['81', '83']);
+      expect(el.textContent).not.toContain('Notice board');
+    });
+
+    it('leaves out an optional document the unit did not send', async () => {
+      const row = { SectionCode: '1', RequirementCode: '1', FileUrl: null };
+      const d = underRule({ checkpoints: [] });
+      const r = d.requirements[0];
+      const at = { ...row, SectionCode: r['SectionCode'], RequirementCode: r['RequirementCode'] };
+      await create({ ...d, evidences: [{ ...at, Id: 91, EvidenceName: 'Mandatory paper' }, { ...at, Id: 92, EvidenceName: 'Optional paper', OptionalMissing: true }] });
+      await openTab('Parameters');
+      expect(el.querySelector('.zp-evidences')!.textContent).toContain('Mandatory paper');
+      expect(el.textContent).not.toContain('Optional paper');
+    });
+
     it('a case paid before the rule has no picture rows', async () => {
       await create({ ...details(), checkpoints: [{ ...checkpoint, yesNeeds: null }] });
       await openTab('Parameters');

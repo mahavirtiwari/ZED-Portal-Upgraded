@@ -17,7 +17,8 @@ namespace Zed.Core.Assessment;
 /// <item>A desktop assessment that is the case's only step: at least one remark. The documents asked from the unit and those checked
 /// at their source keep their own rules (<see cref="CheckpointAnswers.Check"/>, <see cref="SourceValidation"/>).</item>
 /// <item>An NC round: the unit's reply is the evidence, and a remark.</item>
-/// <item>Handholding: a photo of the requirement; the remarks are as before.</item>
+/// <item>Handholding: a photo of every mandatory evidence of the checkpoint, or one photo when no evidence is listed; an optional one
+/// never holds a Yes back (rule 63). The remarks are as before.</item>
 /// </list>
 /// Only applications paid after the rule came in (migration 0315, V4Settings 'Evidence.YesRuleFrom'); the earlier ones, and the
 /// desktop part of a case with a visit, have no <see cref="Checkpoint.YesNeeds"/> and go on as they were.
@@ -133,11 +134,53 @@ public static class YesEvidenceRule
         checkpoints.Count == 0 || !only || !await AppliesAsync(db, zedId, level, log, ct) ? checkpoints
             : checkpoints.Select(c => c with { YesNeeds = new Needs(true, false) }).ToList();
 
-    /// <summary>The checkpoints of a handholding milestone: a Yes needs a photo of the requirement; its remarks stay as they were.</summary>
+    /// <summary>
+    /// The checkpoints of a handholding milestone with what a Yes needs (rule 63: its mandatory evidences; its remarks stay as they
+    /// were), the evidences of the whole requirement on their best-matching checkpoint, as the ZED Consultant app shows them.
+    /// </summary>
     public static async Task<IReadOnlyList<Checkpoint>> MarkHandholdingAsync(ISqlExecutor db, string zedId, string level, IReadOnlyList<Checkpoint> checkpoints,
-        ILogger log, CancellationToken ct) =>
-        checkpoints.Count == 0 || !await AppliesAsync(db, zedId, level, log, ct, handholding: true) ? checkpoints
-            : checkpoints.Select(c => c with { YesNeeds = new Needs(false, true) }).ToList();
+        ILogger log, CancellationToken ct)
+    {
+        if (checkpoints.Count == 0 || !await AppliesAsync(db, zedId, level, log, ct, handholding: true)) return checkpoints;
+        var placed = Place(checkpoints, await CheckpointAnswers.LoadUntiedEvidencesAsync(db, zedId, level, HandholdingCheckpoints.Master, log, ct));
+        return placed.Select(c => c with { YesNeeds = new Needs(false, true) }).ToList();
+    }
+
+    /// <summary>
+    /// Rule 63: <c>OptionalMissing</c> on the first round's documents that are optional and were not sent, which the pages leave out
+    /// once nothing can be added; an application paid before the rule stays as it was.
+    /// </summary>
+    /// <param name="rows">The page's rows, in the order of <paramref name="source"/> (SP_ASSESSMENT_DA_DETAILS' evidences).</param>
+    public static async Task MarkOptionalMissingAsync(ISqlExecutor db, string zedId, string level, IReadOnlyList<IDictionary<string, object?>> source,
+        IReadOnlyList<Dictionary<string, object?>> rows, ILogger log, CancellationToken ct)
+    {
+        static bool Mandatory(object? v) => v is not (null or DBNull) && Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture)?.Trim() is "True" or "true" or "1";
+        var missing = Enumerable.Range(0, Math.Min(source.Count, rows.Count))
+            .Where(i => source[i].ContainsKey("EvidenceType") && !Mandatory(source[i]["EvidenceType"]) && source[i].Text("SyncedDate").Length == 0
+                && source[i].Text("NcCount") is "" or "0").ToList();
+        if (missing.Count == 0 || !await AppliesAsync(db, zedId, level, log, ct)) return;
+        foreach (var i in missing) rows[i]["OptionalMissing"] = true;
+    }
+
+    /// <summary>Rule 63: evidences are listed and none of them is mandatory, so a Yes needs no picture.</summary>
+    public static bool OptionalOnly(IReadOnlyCollection<Evidence> evidences) => evidences.Count > 0 && evidences.All(e => !e.Mandatory);
+
+    /// <summary>
+    /// Rule 63: a handholding requirement whose Yes needs no photo: only optional evidences are listed, for each checkpoint
+    /// answered now (<paramref name="answered"/>), or for the requirement itself when it has no checkpoints.
+    /// </summary>
+    /// <param name="requirementRowId">The plan row (milestone 1's MsmeRequirements.Id).</param>
+    public static async Task<bool> HandholdingPhotoFreeAsync(ISqlExecutor db, string zedId, string level, long requirementRowId, IReadOnlyCollection<long> answered,
+        ILogger log, CancellationToken ct)
+    {
+        if (!await AppliesAsync(db, zedId, level, log, ct, handholding: true)) return false;
+        var untied = (await CheckpointAnswers.LoadUntiedEvidencesAsync(db, zedId, level, HandholdingCheckpoints.Master, log, ct))
+            .Where(e => e.RequirementRowId == requirementRowId).ToList();
+        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level, requirementRowId, HandholdingCheckpoints.Master, log, ct);
+        if (checkpoints.Count == 0) return untied.Count > 0 && untied.All(e => !e.Mandatory);
+        var asked = Place(checkpoints, untied).Where(c => answered.Contains(c.Id)).ToList();
+        return asked.Count > 0 && asked.All(c => OptionalOnly(c.Evidences));
+    }
 
     /// <summary>The evidences of the whole requirement on the checkpoint whose wording matches them best.</summary>
     public static IReadOnlyList<Checkpoint> Place(IReadOnlyList<Checkpoint> checkpoints, IReadOnlyList<CheckpointAnswers.EvidenceRow> untied)
@@ -181,8 +224,14 @@ public static class YesEvidenceRule
             else if (c.Evidences.Count == 0 && needs.Pictures == 0 && photoIds is not { Count: > 0 })
                 return "Yes needs at least one picture.";
         }
-        else if (needs.Picture && stage != Stage.Desktop && (!hasPhoto || photoIds is { Count: 0 }))
-            return "Yes needs evidence; please add a photo of it to this requirement first.";
+        else if (needs.Picture && stage != Stage.Desktop)
+        {
+            // Rule 63: handholding evidence by evidence (HandholdingPhotos.Mark); the optional ones never hold a Yes back.
+            if (c.Evidences.FirstOrDefault(e => e.Mandatory && !e.Captured) is { } missing)
+                return missing.Name.Length > 0 ? $"Yes needs a picture of \"{missing.Name}\"." : "Yes needs a picture of its mandatory evidence.";
+            if (c.Evidences.Count == 0 && (!hasPhoto || photoIds is { Count: 0 }))
+                return "Yes needs evidence; please add a photo of it to this requirement first.";
+        }
         if (!needs.Remark) return null;
         var points = RequirementRemarks.Points(remarks);
         if (points.Count == 0) return "Yes needs at least one remark.";

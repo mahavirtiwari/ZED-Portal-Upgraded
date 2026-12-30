@@ -13,7 +13,7 @@ import { apiErrorMessage } from '@zed/shared';
 import { AuthService as QoAuth } from '@zed/shared';
 import { Observable, firstValueFrom, tap } from 'rxjs';
 import { ContentService, ContentTextComponent, fillText, textParts } from '../../content/content-text';
-import { ASSESSMENT_SYSTEM, DETAILS_STYLES, num, photoCoords, reportPageHref, text } from '../assessment/assessment-shared';
+import { ASSESSMENT_SYSTEM, DETAILS_STYLES, flag, num, photoCoords, reportPageHref, text } from '../assessment/assessment-shared';
 import { AssessmentApi, OpenedType } from '../assessment/assessment.api';
 import { FormChecksPanel } from '../assessment/form-checks';
 import { AppFormValuesPanel } from '../assessment/app-form-values';
@@ -604,8 +604,9 @@ export class RemoteAssessmentPage {
     );
   }
 
+  /** 2026-12-30 (rule 63): an optional document the unit did not send is not listed (none can be added here). */
   protected evidencesOf(r: Row): Row[] {
-    return (this.data()?.evidences ?? []).filter((e) => text(e, 'SectionCode') === text(r, 'SectionCode') && text(e, 'RequirementCode') === text(r, 'RequirementCode'));
+    return (this.data()?.evidences ?? []).filter((e) => !flag(e, 'OptionalMissing') && text(e, 'SectionCode') === text(r, 'SectionCode') && text(e, 'RequirementCode') === text(r, 'RequirementCode'));
   }
 
   /**

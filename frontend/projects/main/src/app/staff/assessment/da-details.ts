@@ -672,8 +672,13 @@ export class DaDetailsPage {
     );
   }
 
+  /**
+   * 2026-12-30 (rule 63): an optional document that was not sent stays listed while the assessor answers, and is left out after;
+   * one checked at its source has its result to show.
+   */
   protected evidencesOf(r: Row, rows: Row[] | undefined): Row[] {
-    return (rows ?? []).filter((e) => text(e, 'SectionCode') === text(r, 'SectionCode') && text(e, 'RequirementCode') === text(r, 'RequirementCode'));
+    const all = this.canChange(0);
+    return (rows ?? []).filter((e) => (all || !flag(e, 'OptionalMissing') || flag(e, 'SourceGiven')) && text(e, 'SectionCode') === text(r, 'SectionCode') && text(e, 'RequirementCode') === text(r, 'RequirementCode'));
   }
 
   /** The evidences of a requirement that belong to a checkpoint (its ids in CheckpointAnswers, migration 0039). */

@@ -68,14 +68,15 @@ public static class SitePictures
     public static (IReadOnlyList<string>? Keep, string? Problem) Choose(Checkpoint c, IReadOnlyCollection<string> linked, long? evidenceId, IReadOnlyList<string> chosen)
     {
         if (evidenceId is { } id && c.Evidences.All(e => e.Id != id)) return (null, "Invalid request.");
-        if (evidenceId is not null && chosen.Count == 0) return (null, "Please choose a picture.");
+        // Rule 63: an optional evidence's picture may be taken off again.
+        if (chosen.Count == 0 && c.Evidences.Any(e => e.Id == evidenceId && e.Mandatory)) return (null, "Please choose a picture.");
         var max = evidenceId is null ? YesEvidenceRule.MaxExtra : SiteEvidenceChecks.MaxPhotos;
         if (chosen.Count > max) return (null, $"At most {max} pictures can be chosen here.");
         var ofEvidences = c.Evidences.SelectMany(e => e.PhotoIds ?? []).ToHashSet(StringComparer.Ordinal);
         var others = c.Evidences.Where(e => e.Id != evidenceId).SelectMany(e => e.PhotoIds ?? []);
         var extra = evidenceId is null ? [] : linked.Where(l => !ofEvidences.Contains(l));
         var keep = others.Concat(chosen).Concat(extra).Distinct(StringComparer.Ordinal).ToList();
-        if (keep.Count == 0 && c.Site?.Value == CheckpointAnswers.Yes) return (null, "This checkpoint is Yes, so it needs at least one picture.");
+        if (keep.Count == 0 && c.Site?.Value == CheckpointAnswers.Yes && !YesEvidenceRule.OptionalOnly(c.Evidences)) return (null, "This checkpoint is Yes, so it needs at least one picture.");
         return (keep, null);
     }
 
@@ -92,7 +93,8 @@ public static class SitePictures
         if (evidenceId is { } id)
             await tx.ExecuteSqlAsync(SiteEvidenceChecks.UpdateSql, new
             {
-                Available = YesEvidenceRule.Ansi(CheckpointAnswers.Yes, 10), PhotoIds = YesEvidenceRule.Ansi(string.Join(',', chosen), 200),
+                Available = YesEvidenceRule.Ansi(chosen.Count > 0 ? CheckpointAnswers.Yes : CheckpointAnswers.No, 10),
+                PhotoIds = YesEvidenceRule.Ansi(chosen.Count > 0 ? string.Join(',', chosen) : null, 200),
                 AnsweredBy = YesEvidenceRule.Ansi(userId.Length <= 50 ? userId : userId[..50]), Id = id, ZedId = YesEvidenceRule.Ansi(zedId),
             }, ct);
     }, ct);

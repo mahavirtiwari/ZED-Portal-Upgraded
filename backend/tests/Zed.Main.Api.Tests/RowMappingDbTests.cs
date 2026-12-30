@@ -87,6 +87,10 @@ public sealed class RowMappingDbTests
         var hh = On("ZED_CONSULTANT");
         Assert.False(await Zed.Core.Assessment.YesEvidenceRule.AppliesAsync(hh, "ZEDNONE", "Silver", log, default, handholding: true));
         Assert.Equal(0, (await hh.QuerySqlAsync<int>(Zed.Core.Assessment.YesEvidenceRule.HandholdingAppliesSql, new { ZedId = "ZEDNONE", Certification = "Silver" })).Single());
+        // Rule 63: the names of a handholding requirement's photos.
+        await hh.QuerySqlAsync<Zed.Core.Assessment.HandholdingPhotos.Photo>("SELECT TOP (5) PhotoId, Name FROM dbo.SaRequirementPhotos;");
+        await Zed.Core.Assessment.HandholdingPhotos.StoredAsync(hh, "ZEDNONE", "Silver", 1, Zed.Core.Assessment.CheckpointAnswers.Stage.Baseline, default);
+        Assert.False(await Zed.Core.Assessment.YesEvidenceRule.HandholdingPhotoFreeAsync(hh, "ZEDNONE", "Silver", 1, [], log, default));
     }
 
     private sealed class UnitLevel

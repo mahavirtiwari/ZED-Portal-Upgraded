@@ -3,6 +3,7 @@ import ReactTestRenderer, { act } from 'react-test-renderer';
 import { StackNavigator, UiHost, zedDevice } from '@zed/shared';
 import { SCREENS } from '../App';
 import { SaAppProvider } from '../src/app/context';
+import { CheckpointList } from '../src/components/CheckpointList';
 import type { SaApp } from '../src/app/SaApp';
 import { newAttendance } from '../src/attendance';
 import { COMPLETED, SUBMITTED, type AllottedParameters, type AssessmentDetails, type ConsultantPhoto } from '../src/models';
@@ -161,6 +162,52 @@ describe('progress review: one screen per requirement (2026-12-14), each checkpo
     const r = await openModule(app, 'progressReview');
     expect(has(r, 'pr-selfie')).toBe(false);
     expect(has(r, 'module-param-0-req-0')).toBe(true);
+  });
+
+  // 2026-12-30 (rule 63): a handholding begun since the rule.
+  it('Yes with optional evidences only needs no photo; to read only, one without a photo is not named', async () => {
+    const app = await openReview(2);
+    const q = app.details!.allottedParameters![0]!.requirements![1]!;
+    q.options![1]!.checkpoint!.evidences = [{ name: 'Register', mandatory: false, optional: true }];
+    q.options![2]!.checkpoint!.evidences = [{ name: 'Notice', mandatory: false, optional: true }];
+    const r = await openModule(app, 'progressReview');
+    await press(r, 'module-param-0-req-0');
+    expect(has(r, 'rv-checkpoint-0-ev-0-optional')).toBe(true);
+    expect(has(r, 'rv-checkpoint-0-ev-0-capture')).toBe(true);
+    await press(r, 'rv-checkpoint-0-item-0-done');
+    await press(r, 'rv-checkpoint-1-answer-yes');
+    await addPoint(r, 'Records now kept');
+    await press(r, 'cp-submit');
+    expect(moduleData(app, 'progressReview')!.parameters[0]!.requirements![0]).toMatchObject({ isProposedActivityCompleted: 'Yes', capturedEvidences: [] });
+    expect(moduleData(app, 'progressReview')!.parameters[0]!.status).toBe(COMPLETED);
+
+    // The list of the checkpoints as the earlier sections show it.
+    const list = (readOnly: boolean, photos: string[]) => {
+      let view!: R;
+      act(() => {
+        view = ReactTestRenderer.create(
+          <UiHost>
+            <SaAppProvider app={app}>
+              <CheckpointList
+                requirement={{ ...q, capturedEvidences: photos.map(name => ({ photoId: name, name })) as never }}
+                answers={[]}
+                stage="baseline"
+                error={false}
+                readOnly={readOnly}
+                onAnswer={() => undefined}
+                onAction={() => undefined}
+                onRemarks={() => undefined}
+              />
+            </SaAppProvider>
+          </UiHost>,
+        );
+      });
+      mounted.push(view);
+      return [has(view, 'cp-902-evidence'), has(view, 'cp-903-evidence')];
+    };
+    expect(list(false, [])).toEqual([true, true]);
+    expect(list(true, [])).toEqual([false, false]);
+    expect(list(true, ['Register'])).toEqual([true, false]);
   });
 
   it('review 1: the earlier sections, evidence, remarks and "Is proposed activity completed"; Submit sends the answer only', async () => {

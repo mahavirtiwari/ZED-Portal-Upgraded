@@ -380,6 +380,7 @@ public sealed partial class RemoteAssessmentController(
                 : null;
             return d;
         }));
+        await YesEvidenceRule.MarkOptionalMissingAsync(db, zedId, level!, da[7], evidences, log, ct);
 
         var daPhotos = da[8].Where(p => p.Text("PhotoType") is "Selfie" or "SiteExteriorPhotos").Select(p =>
         {

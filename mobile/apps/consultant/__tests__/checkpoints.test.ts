@@ -22,7 +22,7 @@ import {
   stageOptions,
   toggleAction,
 } from '../src/checkpoints';
-import { numberedParameter, SUBMITTED, type BaselineDiagnosticStudyData, type CheckpointAnswer, type CheckpointInfo, type RequirementDetails } from '../src/models';
+import { isBaselineDiagnosticInfoValid, isProgressReviewValid, numberedParameter, SUBMITTED, type BaselineDiagnosticStudyData, type CheckpointAnswer, type CheckpointInfo, type RequirementDetails } from '../src/models';
 
 /** 2026-11-16 (approved): checkpoints in the consultant app, and their actions in the Handholding Action Plan. */
 function requirement(): RequirementDetails {
@@ -41,6 +41,23 @@ function requirement(): RequirementDetails {
     ],
   };
 }
+
+// 2026-12-30 (rule 63)
+describe('a Yes with optional evidences only', () => {
+  const requirement = (optional: boolean, over: Partial<RequirementDetails> = {}): RequirementDetails => ({
+    id: '1', reviewNeeded: false, conformance: 'Yes', isProposedActivityCompleted: 'Yes', capturedEvidences: [],
+    options: [{ id: 1, code: '1', checkpoint: { id: 801, actions: [], evidences: [{ name: 'Notice', mandatory: false, ...(optional ? { optional: true } : {}) }] } }],
+    checkpointAnswers: [{ id: 801, answer: 'Yes', actions: [], remarks: 'Seen' }], ...over,
+  });
+  it('needs no photo; before the rule, or with no evidence listed, it does', () => {
+    for (const valid of [isBaselineDiagnosticInfoValid, isProgressReviewValid]) {
+      expect(valid(requirement(true))).toBe(true);
+      expect(valid(requirement(false))).toBe(false);
+      expect(valid(requirement(true, { options: [], checkpointAnswers: null }))).toBe(false);
+      expect(valid(requirement(true, { options: [], checkpointAnswers: null, evidenceOptional: true }))).toBe(true);
+    }
+  });
+});
 
 describe('consultant checkpoints', () => {
   it('starts from the answers the server has for the stage', () => {

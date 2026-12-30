@@ -154,6 +154,50 @@ public sealed class YesEvidenceRuleTests : IDisposable
         await Refused(c, One + "702", new { answer = "Yes", remarks = Seen }, "Checkpoint 2: Yes needs at least one picture.");
     }
 
+    /// <summary>Rule 63: the picture of an optional evidence can be taken off a Yes again; a mandatory one's cannot be left empty.</summary>
+    [Fact]
+    public async Task An_optional_picture_can_be_taken_off_again()
+    {
+        _host.Sql.Queries[CheckpointAnswers.EvidenceSql("dbo")] = _ =>
+            [new { RequirementRowId = 51L, Id = 81L, OptionCode = "1", EvidenceName = "Notice", Mandatory = false, Uploaded = false, IsVerified = (string?)null },
+             new { RequirementRowId = 51L, Id = 82L, OptionCode = "2", EvidenceName = "Register", Mandatory = true, Uploaded = false, IsVerified = (string?)null }];
+        var c = await As("ASSESSOR1");
+        await Ok(c, One + "701/pictures", new { evidenceId = 81, photoIds = new[] { 201 } });
+        await Ok(c, One + "701", new { answer = "Yes", remarks = Seen });
+        _host.Sql.Executes[SiteEvidenceChecks.UpdateSql] = (_, args) =>
+        {
+            Assert.Equal(("81", "No", null), (FakeSql.Arg(args, "Id"), FakeSql.Arg(args, "Available"), FakeSql.Arg(args, "PhotoIds")));
+            _ofEvidence.Remove(81);
+            return 1;
+        };
+        await Ok(c, One + "701/pictures", new { evidenceId = 81, photoIds = Array.Empty<int>() });
+        Assert.Empty(_linked["1"]);
+        Assert.Empty(_ofEvidence);
+        await Refused(c, One + "702/pictures", new { evidenceId = 82, photoIds = Array.Empty<int>() }, "Please choose a picture.");
+    }
+
+    /// <summary>Rule 63: the page is told which optional documents were not sent; a case paid before the rule is not.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_page_is_told_which_optional_documents_are_missing(bool newCase)
+    {
+        _newCase = newCase;
+        _host.Sql.Procs["SP_ASSESSMENT_DA_DETAILS"] = _ =>
+        {
+            var sets = Enumerable.Range(0, 10).Select(_ => (IEnumerable<object>)[]).ToArray();
+            sets[0] = [new { ZedId = Zed, Certification = "Silver", EnterpriseName = "Acme", CertificationStatus = 9, NcCount = 0, SiteAssessorId = "ASSESSOR1" }];
+            object Doc(int id, bool mandatory, string? sent) => new { Id = id, SectionCode = "1", RequirementCode = "1", EvidenceName = "Doc " + id, EvidenceType = mandatory, EvidenceId = 900 + id, SyncedDate = sent };
+            sets[7] = [Doc(1, true, null), Doc(2, false, null), Doc(3, false, "May 01, 2026")];
+            return FakeSql.Sets(sets);
+        };
+        var page = await (await As("ASSESSOR1")).GetFromJsonAsync<JsonElement>(Unit);
+        var rows = page.GetProperty("evidences").EnumerateArray().ToList();
+        Assert.Equal(3, rows.Count);
+        Assert.Equal(newCase ? ["2"] : Array.Empty<string>(),
+            rows.Where(r => r.TryGetProperty("OptionalMissing", out var m) && m.GetBoolean()).Select(r => r.GetProperty("Id").ToString()));
+    }
+
     [Theory]
     [InlineData("Partial")]
     [InlineData("No")]
@@ -295,6 +339,19 @@ public sealed class YesEvidenceRuleTests : IDisposable
         var handholding = c with { YesNeeds = new YesEvidenceRule.Needs(false, true) };
         Assert.Equal("Yes needs evidence; please add a photo of it to this requirement first.", YesEvidenceRule.Problem(handholding, CheckpointAnswers.Stage.Baseline, null, false, null));
         Assert.Null(YesEvidenceRule.Problem(handholding, CheckpointAnswers.Stage.Baseline, null, true, null));
+        // Rule 63: evidence by evidence.
+        CheckpointAnswers.Evidence E(long id, string name, bool mandatory) => new(id, name, mandatory, false, null);
+        string? Of(IReadOnlyList<string>? photoIds, IReadOnlyList<HandholdingPhotos.Photo> photos, params CheckpointAnswers.Evidence[] evidences) =>
+            YesEvidenceRule.Problem(HandholdingPhotos.Mark([handholding with { Evidences = evidences }], photos, _ => photoIds)[0],
+                CheckpointAnswers.Stage.Review1, null, photos.Count > 0, null, photoIds);
+        HandholdingPhotos.Photo P(string id, string? name) => new() { PhotoId = id, Name = name };
+        const string needsPolicy = "Yes needs a picture of \"Policy\".";
+        Assert.Equal(needsPolicy, Of(null, [], E(1, "Policy", true), E(2, "Notice", false)));
+        Assert.Equal(needsPolicy, Of(null, [P("a", "Notice")], E(1, "Policy", true), E(2, "Notice", false)));
+        Assert.Null(Of(null, [P("a", " policy ")], E(1, "Policy", true), E(2, "Notice", false)));
+        Assert.Equal(needsPolicy, Of(["b"], [P("a", "Policy"), P("b", "Notice")], E(1, "Policy", true)));   // taken for another checkpoint
+        Assert.Null(Of([], [], E(2, "Notice", false)));
+        Assert.Null(Of(["a"], [P("a", new string('x', 200))], E(1, new string('x', 260), true)));           // the name as it is stored
         var desktop = c with { YesNeeds = new YesEvidenceRule.Needs(true, false) };
         Assert.Equal("Yes needs at least one remark.", YesEvidenceRule.Problem(desktop, CheckpointAnswers.Stage.Desktop, "", false, null));
         Assert.Null(YesEvidenceRule.Problem(desktop, CheckpointAnswers.Stage.Desktop, "Checked", false, null));

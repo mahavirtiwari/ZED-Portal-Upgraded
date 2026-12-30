@@ -46,6 +46,8 @@ export function CheckpointList({
         const c = o.checkpoint!;
         const a = answers.find(x => x.id === c.id);
         const missing = error && !a?.answer;
+        // 2026-12-30 (rule 63): to read only, an optional evidence without a photo is not named.
+        const evidences = c.evidences.filter(e => !readOnly || !e.optional || requirement.capturedEvidences?.some(p => p.name === e.name?.trim()));
         const earlier = [
           review && c.baselineAnswer ? t('checkpoint.earlier.baseline', { Answer: answerLabel(t, c.baselineAnswer) }) : null,
           stage === 'review2' && c.review1Answer ? t('checkpoint.earlier.review1', { Answer: answerLabel(t, c.review1Answer) }) : null,
@@ -56,11 +58,11 @@ export function CheckpointList({
               <Text style={styles.title}>{(o.code ? o.code + '. ' : '') + (o.label ?? '')}</Text>
               {missing ? <Badge label={t('checkpoint.required')} tone="danger" small /> : null}
             </View>
-            {c.evidences.length > 0 ? (
+            {evidences.length > 0 ? (
               <View style={styles.evidence} testID={`cp-${c.id}-evidence`}>
                 <ZIcon name="paperclip" size={14} color={C.tMuted} />
                 <Text style={styles.evidenceText}>
-                  {t('checkpoint.evidence', { Evidences: c.evidences.map(e => (e.name ?? '') + (e.mandatory ? ' ' + t('checkpoint.evidenceRequiredForYes') : '')).join(', ') })}
+                  {t('checkpoint.evidence', { Evidences: evidences.map(e => (e.name ?? '') + (e.mandatory ? ' ' + t('checkpoint.evidenceRequiredForYes') : '')).join(', ') })}
                 </Text>
               </View>
             ) : null}

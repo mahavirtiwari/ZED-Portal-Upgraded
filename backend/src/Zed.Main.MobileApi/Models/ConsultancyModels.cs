@@ -145,6 +145,9 @@ public sealed class RequirementDetails
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? review1ProposedActivity { get; set; }
+    /// <summary>2026-12-30 (rule 63): a requirement without checkpoints whose listed evidences are all optional: Yes needs no photo. Absent otherwise.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? evidenceOptional { get; set; }
     public string? baselineRemarks { get; set; }
     public string? handholdingActionPlanRemarks { get; set; }
     public string? technologyInterventionRemarks { get; set; }
@@ -181,6 +184,9 @@ public sealed class HhCheckpointEvidenceInfo
 {
     public string? name { get; set; }
     public bool mandatory { get; set; }
+    /// <summary>2026-12-30 (rule 63): true when it never holds a Yes back (not mandatory, a handholding begun since); absent otherwise.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? optional { get; set; }
 }
 
 public sealed class HhCheckpointAnswerInfo
@@ -189,6 +195,8 @@ public sealed class HhCheckpointAnswerInfo
     public string? answer { get; set; }
     public List<string>? actions { get; set; }
     public string? remarks { get; set; }
+    /// <summary>The photos taken for this checkpoint, among the requirement's capturedEvidences (sent since 2026-12-04; rule 63 reads them).</summary>
+    public List<string>? photoIds { get; set; }
 }
 
 public sealed class EvidenceInfo

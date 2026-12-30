@@ -34,6 +34,7 @@ import {
 import {
   NO,
   onRequirementUpdated,
+  optionalOnly,
   parameterNo,
   PARTIAL,
   YES,
@@ -41,6 +42,7 @@ import {
   type AssessmentDetails,
   type BaselineDiagnosticStudyData,
   type CheckpointAnswer,
+  type CheckpointEvidence,
   type ConsultantPhoto,
   type Option,
   type RequirementDetails,
@@ -329,6 +331,10 @@ const REVIEW_ROWS = ['baselineDiagnostic', 'handholdingActionPlan', 'technologyI
 /** The name a listed evidence's photos carry (its Admin name, else "Evidence n"). */
 const evidenceLabel = (t: T, e: { name?: string | null }, i: number) => e.name?.trim() || t('cpflow.evidenceNo', { Number: i + 1 });
 
+/** The first listed evidence a Yes still waits for; an optional one never (rule 63). */
+const missingEvidence = (t: T, listed: readonly CheckpointEvidence[], own: readonly ConsultantPhoto[]) =>
+  listed.map((e, i) => ({ label: evidenceLabel(t, e, i), optional: e.optional === true })).find(e => !e.optional && !own.some(p => p.name === e.label))?.label;
+
 /**
  * 2026-12-04 (approved redesign, as ZED SA's CheckpointFlow): a baseline requirement answered one checkpoint per screen. Yes /
  * Partial / No, then the evidence (Yes: required, each evidence the Admin listed captured, else at least one of up to five free
@@ -519,7 +525,7 @@ export function CheckpointFlowScreen() {
       const own = ownPhotos(k, list);
       const listed = listedOf(k);
       if (listed.length > 0) {
-        const missing = listed.map((e, i) => evidenceLabel(t, e, i)).find(label => !own.some(p => p.name === label));
+        const missing = missingEvidence(t, listed, own);
         if (missing) out.evidence = t('cpflow.error.evidence', { Evidence: missing });
       } else if (own.length === 0) out.evidence = t('cpflow.error.photo');
     }
@@ -583,7 +589,7 @@ export function CheckpointFlowScreen() {
   };
 
   const evidenceShown = answer.answer === YES || answer.answer === PARTIAL;
-  const evidenceRequired = answer.answer === YES;
+  const evidenceRequired = answer.answer === YES && !optionalOnly(listedOf(step));
   const gapAnswer = answer.answer === PARTIAL || answer.answer === NO;
   const listedHere = listedOf(step);
   const freeHere = ownPhotos(step);
@@ -640,7 +646,7 @@ export function CheckpointFlowScreen() {
                   {evidenceRequired ? <Text style={styles.star}> *</Text> : null}
                 </Text>
                 <Text style={styles.sectionNote} testID="cp-evidence-note">
-                  {evidenceRequired ? t('cpflow.evidenceRequired') : t('cpflow.evidenceOptional')}
+                  {evidenceRequired ? t('cpflow.evidenceRequired') : answer.answer === YES ? t('cpflow.ev.optional') : t('cpflow.evidenceOptional')}
                 </Text>
               </View>
               {listedHere.length > 0 ? (
@@ -651,6 +657,7 @@ export function CheckpointFlowScreen() {
                     <View key={`${i}-${label}`} style={[styles.evBlock, i > 0 && styles.evBlockDivider]} testID={`cp-ev-${i}`}>
                       <View style={styles.evRow}>
                         <Text style={styles.evName}>{label}</Text>
+                        <EvidenceNeed evidence={e} listed={listedHere} testID={`cp-ev-${i}`} />
                         {mine.length < LISTED_PHOTOS_MAX ? (
                           <CaptureButton label={t('cpflow.capture')} onPress={() => capture(label)} testID={`cp-ev-${i}-capture`} />
                         ) : null}
@@ -880,7 +887,7 @@ export function ReviewRequirementScreen() {
       const own = ownPhotos(k, list);
       const listed = c.evidences ?? [];
       if (listed.length > 0) {
-        const missing = listed.map((e, i) => evidenceLabel(t, e, i)).find(label => !own.some(p => p.name === label));
+        const missing = missingEvidence(t, listed, own);
         if (missing) out[`${k}.evidence`] = t('cpflow.error.evidence', { Evidence: missing });
       } else if (own.length === 0) out[`${k}.evidence`] = t('cpflow.error.photo');
     }
@@ -895,7 +902,7 @@ export function ReviewRequirementScreen() {
     if (perCheckpoint) {
       answers.forEach((_, k) => (problems = { ...problems, ...problemsOf(k, answers) }));
     } else if (!proposed) problems.proposed = t('cpflow.error.proposed');
-    else if (proposed === YES && photos.length === 0) problems.evidence = t('cpflow.error.proposedPhoto');
+    else if (proposed === YES && photos.length === 0 && !question.evidenceOptional) problems.evidence = t('cpflow.error.proposedPhoto');
     if (remarkPoints(comment).length === 0) problems.remarks = t('cpflow.error.remarks');
     setErrors(problems);
     if (Object.keys(problems).length > 0) {
@@ -1069,9 +1076,9 @@ export function ReviewRequirementScreen() {
                 <View style={styles.sectionHead}>
                   <Text style={styles.caps}>
                     {listed.length > 0 ? t('cpflow.linkedEvidences') : t('cpflow.evidence')}
-                    {a.answer === YES ? <Text style={styles.star}> *</Text> : null}
+                    {a.answer === YES && !optionalOnly(listed) ? <Text style={styles.star}> *</Text> : null}
                   </Text>
-                  <Text style={styles.sectionNote}>{a.answer === YES ? t('cpflow.evidenceRequired') : t('cpflow.evidenceReview')}</Text>
+                  <Text style={styles.sectionNote}>{optionalOnly(listed) ? t('cpflow.ev.optional') : a.answer === YES ? t('cpflow.evidenceRequired') : t('cpflow.evidenceReview')}</Text>
                 </View>
                 {listed.length > 0 ? (
                   listed.map((e, i) => {
@@ -1081,6 +1088,7 @@ export function ReviewRequirementScreen() {
                       <View key={`${i}-${label}`} style={[styles.evBlock, i > 0 && styles.evBlockDivider]} testID={`rv-checkpoint-${k}-ev-${i}`}>
                         <View style={styles.evRow}>
                           <Text style={styles.evName}>{label}</Text>
+                          <EvidenceNeed evidence={e} listed={listed} testID={`rv-checkpoint-${k}-ev-${i}`} />
                           {mine.length < LISTED_PHOTOS_MAX ? (
                             <CaptureButton label={t('cpflow.capture')} onPress={() => capture(k, label)} testID={`rv-checkpoint-${k}-ev-${i}-capture`} />
                           ) : null}
@@ -1113,11 +1121,11 @@ export function ReviewRequirementScreen() {
               <View style={styles.sectionHead}>
                 <Text style={styles.caps}>
                   {perCheckpoint ? t('cpflow.otherPhotos') : t('cpflow.evidence')}
-                  {!perCheckpoint && proposed === YES ? <Text style={styles.star}> *</Text> : null}
+                  {!perCheckpoint && proposed === YES && !question.evidenceOptional ? <Text style={styles.star}> *</Text> : null}
                 </Text>
                 {!perCheckpoint ? (
                   <Text style={styles.sectionNote} testID="cp-evidence-note">
-                    {t('cpflow.evidenceReview')}
+                    {question.evidenceOptional ? t('cpflow.ev.optional') : t('cpflow.evidenceReview')}
                   </Text>
                 ) : null}
               </View>
@@ -1196,6 +1204,17 @@ function CaptureButton({ label, onPress, testID }: { label: string; onPress: () 
       <ZIcon name="camera" size={14} color={C.tInverse} />
       <Text style={styles.captureText}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** Rule 63: "Mandatory" or "Optional" beside an evidence, where some of the listed ones are optional. */
+function EvidenceNeed({ evidence: e, listed, testID }: { evidence: CheckpointEvidence; listed: readonly CheckpointEvidence[]; testID: string }) {
+  const t = useT();
+  if (!listed.some(x => x.optional)) return null;
+  return (
+    <View style={[styles.chip, { backgroundColor: e.optional ? C.muted : C.dangerBg }]} testID={`${testID}-${e.optional ? 'optional' : 'mandatory'}`}>
+      <Text style={[styles.chipText, { color: e.optional ? C.tSecondary : C.dangerText }]}>{t(e.optional ? 'cpflow.ev.optional' : 'cpflow.ev.mandatory')}</Text>
+    </View>
   );
 }
 

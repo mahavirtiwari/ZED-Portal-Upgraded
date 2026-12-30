@@ -138,16 +138,29 @@ public static class HandholdingCheckpoints
     /// <param name="fromWeb">2026-12-04: the milestone page's save: an answer may not raise to Yes what the consultant app answered
     /// Partial / No (<see cref="HandholdingAppAnswers"/>). Without it the save is the app's, whose answers are kept as that reference.</param>
     /// <param name="enforceAppFloor">With <paramref name="fromWeb"/>: false for the CO's review, which is not limited by the app's answers.</param>
+    /// <param name="sent">2026-12-30 (rule 63): the photos the app sends with the answers, by name; none = those stored count.</param>
+    /// <param name="photoRowId">The milestone's own row the photos are stored under, when it is not the plan row.</param>
     public static async Task<Result> SaveAsync(ISqlExecutor db, string zedId, string level, int milestone, long requirementId,
-        CheckpointAnswers.SaveRequest req, string userId, ILogger log, CancellationToken ct, bool photoInRequest = false, bool fromWeb = false, bool enforceAppFloor = true)
+        CheckpointAnswers.SaveRequest req, string userId, ILogger log, CancellationToken ct, bool photoInRequest = false, bool fromWeb = false, bool enforceAppFloor = true,
+        IReadOnlyList<HandholdingPhotos.Photo>? sent = null, long? photoRowId = null)
     {
         if (StageOf(milestone) is not { } stage) return new("The checkpoints are answered in milestones 1 to 3.", 0);
         if (fromWeb && !AnswersCheckpoints(stage)) return new(ReviewAnswersRequirement, 0);
-        // 2026-12-30 (rule 59): a Yes needs a photo of the requirement whether or not evidences are listed, for a handholding begun since.
+        // 2026-12-30 (rules 59 and 63): a Yes needs a photo of each mandatory evidence, or one when none is listed, for a handholding begun since.
         var checkpoints = await YesEvidenceRule.MarkHandholdingAsync(db, zedId, level, await CheckpointAnswers.LoadAsync(db, zedId, level, requirementId, Master, log, ct), log, ct);
         var args = new { Id = requirementId, ZedId = Ansi(zedId), Certification = Ansi(level) };
         // The app sends the requirement's photos with the same submit (they are stored after the answers are checked).
-        var hasPhoto = photoInRequest || (await db.QuerySqlAsync<CountRow>(PhotoCountSql, args, ct)).FirstOrDefault()?.Total > 0;
+        bool hasPhoto;
+        if (checkpoints.Any(c => c.YesNeeds is not null))
+        {
+            var fromApp = sent is { Count: > 0 };
+            var photos = fromApp ? sent! : await HandholdingPhotos.StoredAsync(db, zedId, level, photoRowId ?? requirementId, stage, ct);
+            // Stored photos do not say their checkpoint.
+            if (!fromApp) req = req with { Answers = req.Answers?.Select(a => a with { PhotoIds = null }).ToList() };
+            checkpoints = HandholdingPhotos.Mark(checkpoints, photos, id => req.Answers?.FirstOrDefault(a => a.Id == id)?.PhotoIds);
+            hasPhoto = photos.Count > 0;
+        }
+        else hasPhoto = photoInRequest || (await db.QuerySqlAsync<CountRow>(PhotoCountSql, args, ct)).FirstOrDefault()?.Total > 0;
         var (decision, problem) = CheckpointAnswers.Decide(checkpoints, req, stage, hasPhoto);
         if (decision is null) return new(problem, 0);
         if (fromWeb && enforceAppFloor && HandholdingAppAnswers.Problem(await HandholdingAppAnswers.LoadAsync(db, zedId, level, stage, log, ct), decision.Answers) is { } lower)

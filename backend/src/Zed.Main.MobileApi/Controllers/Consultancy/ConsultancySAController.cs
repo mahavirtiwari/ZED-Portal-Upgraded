@@ -519,10 +519,12 @@ public sealed partial class ConsultancySAController(
             log.LogWarning(ex, "Checkpoints of {ZedId} {Level} not readable", zedId, level);
             return;
         }
-        if (checkpoints.Count == 0) return;
         var reviewDone = await HandholdingCheckpoints.LoadReviewDoneAsync(db, zedId, level, log, ct);
         // 2026-12-14 (approved, option A): the evidences of a whole requirement are shown on their best-matching checkpoint.
         var untied = await CheckpointAnswers.LoadUntiedEvidencesAsync(db, zedId, level, HandholdingCheckpoints.Master, log, ct);
+        // 2026-12-30 (rule 63): an evidence that is not mandatory is optional, for a handholding begun since.
+        var rule = await YesEvidenceRule.AppliesAsync(db, zedId, level, log, ct, handholding: true);
+        HhCheckpointEvidenceInfo Info(string? name, bool mandatory) => new() { name = name, mandatory = mandatory, optional = rule && !mandatory ? true : null };
         foreach (var r in parameters.SelectMany(p => p.requirements ?? []))
         {
             var plan = r.planRequirementId ?? r.id;
@@ -535,7 +537,7 @@ public sealed partial class ConsultancySAController(
                 {
                     id = c.Id,
                     actions = [.. c.Actions],
-                    evidences = c.Evidences.Select(e => new HhCheckpointEvidenceInfo { name = e.Name, mandatory = e.Mandatory }).ToList(),
+                    evidences = c.Evidences.Select(e => Info(e.Name, e.Mandatory)).ToList(),
                     baselineAnswer = c.Baseline?.Value,
                     baselineActions = c.Baseline is { Actions.Count: > 0 } b ? [.. b.Actions] : null,
                     baselineRemarks = c.Baseline?.Remarks,
@@ -547,11 +549,11 @@ public sealed partial class ConsultancySAController(
             }
             var loose = untied.Where(e => e.RequirementRowId == plan).ToList();
             var shown = (r.options ?? []).Where(o => o.checkpoint is not null && !string.IsNullOrWhiteSpace(o.code)).ToList();
+            if (rule && shown.Count == 0 && loose.Count > 0 && loose.All(e => !e.Mandatory)) r.evidenceOptional = true;
             if (loose.Count == 0 || shown.Count == 0) continue;
             var codes = EvidenceCheckpointMatch.Assign(shown.Select(o => (Code: o.code!.Trim(), Text: o.label)).ToList(), loose.Select(e => e.EvidenceName).ToList());
             for (var i = 0; i < loose.Count; i++)
-                shown.First(o => o.code!.Trim() == codes[i]).checkpoint!.evidences.Add(
-                    new HhCheckpointEvidenceInfo { name = loose[i].EvidenceName?.Trim(), mandatory = loose[i].Mandatory });
+                shown.First(o => o.code!.Trim() == codes[i]).checkpoint!.evidences.Add(Info(loose[i].EvidenceName?.Trim(), loose[i].Mandatory));
         }
     }
 

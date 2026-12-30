@@ -749,7 +749,8 @@ public sealed partial class ConsultancySAController
         {
             if (!await YesEvidenceRule.AppliesAsync(db, request.zedId!, request.certificationType!, log, ct, handholding: true)) break;
             if ((await db.QuerySqlAsync<HandholdingCheckpoints.CountRow>(HandholdingCheckpoints.PhotoCountSql,
-                new { Id = (long)r.id, ZedId = Ansi(request.zedId!.Trim()), Certification = Ansi(request.certificationType!.Trim()) }, ct)).FirstOrDefault()?.Total is null or 0)
+                new { Id = (long)r.id, ZedId = Ansi(request.zedId!.Trim()), Certification = Ansi(request.certificationType!.Trim()) }, ct)).FirstOrDefault()?.Total is null or 0
+                && !await YesEvidenceRule.HandholdingPhotoFreeAsync(db, request.zedId!, request.certificationType!, r.planRequirementId ?? r.id, [], log, ct))
                 return $"Requirement {r.code}: Yes needs at least one evidence photo.";
         }
         if (answered.Count == 0) return null;
@@ -757,9 +758,11 @@ public sealed partial class ConsultancySAController
         foreach (var r in answered)
         {
             var req = new CheckpointAnswers.SaveRequest(
-                r.checkpointAnswers!.Select(a => new CheckpointAnswers.AnswerRequest(a.id, a.answer, a.actions, a.remarks)).ToList(), null);
+                r.checkpointAnswers!.Select(a => new CheckpointAnswers.AnswerRequest(a.id, a.answer, a.actions, a.remarks) { PhotoIds = a.photoIds }).ToList(), null);
             var result = await HandholdingCheckpoints.SaveAsync(db, request.zedId!, request.certificationType!, milestone, r.planRequirementId ?? r.id, req,
-                request.saId ?? "", log, ct, photoInRequest: r.capturedEvidences is { Count: > 0 });
+                request.saId ?? "", log, ct, photoInRequest: r.capturedEvidences is { Count: > 0 },
+                sent: r.capturedEvidences?.Where(p => !string.IsNullOrWhiteSpace(p.photoId)).Select(p => new HandholdingPhotos.Photo { PhotoId = p.photoId, Name = p.name }).ToList(),
+                photoRowId: r.id);
             if (result.Problem is not null) return $"Requirement {r.code}: {result.Problem}";
             log.LogInformation("Consultant {SaId} answered the checkpoints of requirement {Id} of {ZedId} {Level} (milestone {Milestone}); {Added} action plan item(s) added",
                 request.saId, r.planRequirementId ?? r.id, request.zedId, request.certificationType, milestone, result.Added);
@@ -838,12 +841,24 @@ public sealed partial class ConsultancySAController
     public Task<IActionResult> SubmitProgressReview(SubmitParameterRequest request, CancellationToken ct) =>
         Guarded(nameof(SubmitProgressReview), () => SaveParameterAsync(nameof(SubmitProgressReview), request, "ProgressReview",
             r => (r.code, CheckpointAnswers.Normalise(r.isProposedActivityCompleted) ?? r.isProposedActivityCompleted), _ => null, r => r.capturedEvidences, ct,
-            checkpoints: true, validate: (rs, parameterCode) => ProgressReviewProblem(rs, parameterCode)));
+            checkpoints: true, validate: async (rs, parameterCode) =>
+            {
+                if (ProgressReviewProblem(rs, parameterCode) is null) return null;
+                // 2026-12-30 (rule 63): a requirement with only optional evidences may be Yes without a photo, in a handholding begun since.
+                var free = new HashSet<int>();
+                foreach (var r in rs.Where(r => !HasEvidencePhoto(r) && CheckpointAnswers.Normalise(r.isProposedActivityCompleted) == CheckpointAnswers.Yes))
+                    if (await YesEvidenceRule.HandholdingPhotoFreeAsync(db, request.zedId!, request.certificationType!, r.planRequirementId ?? r.id,
+                        (r.checkpointAnswers ?? []).Select(a => a.id).ToList(), log, ct)) free.Add(r.id);
+                return ProgressReviewProblem(rs, parameterCode, free);
+            }));
+
+    private static bool HasEvidencePhoto(RequirementDetails r) => r.capturedEvidences?.Any(p => !string.IsNullOrEmpty(p.photoId)) == true;
 
     /// <summary>The first requirement of a progress review that may not be saved (<see cref="HandholdingCheckpoints.ProposedActivityProblem"/>), else null.</summary>
-    public static string? ProgressReviewProblem(IReadOnlyList<RequirementDetails> requirements, string? parameterCode = null) => requirements
+    public static string? ProgressReviewProblem(IReadOnlyList<RequirementDetails> requirements, string? parameterCode = null,
+        IReadOnlySet<int>? photoFree = null) => requirements
         .Select(r => HandholdingCheckpoints.ProposedActivityProblem(RequirementLabel(parameterCode, r.code), r.isProposedActivityCompleted,
-            r.capturedEvidences?.Any(p => !string.IsNullOrEmpty(p.photoId)) == true))
+            HasEvidencePhoto(r) || photoFree?.Contains(r.id) == true))
         .FirstOrDefault(p => p is not null);
 
     /// <summary>
@@ -902,7 +917,7 @@ public sealed partial class ConsultancySAController
         Func<RequirementDetails, (string? Code, string? Conformance)> fields, Func<RequirementDetails, List<string>?> bullets,
         Func<RequirementDetails, List<PhotoInformation>?> evidences, CancellationToken ct,
         Func<SubmitParameterRequest, IReadOnlyList<RequirementDetails>, CancellationToken, Task>? prepare = null, bool checkpoints = false,
-        Func<IReadOnlyList<RequirementDetails>, string?, string?>? validate = null)
+        Func<IReadOnlyList<RequirementDetails>, string?, Task<string?>>? validate = null)
     {
         if (await RefuseTeamWriteAsync(action, request.saId, request.zedId, request.certificationType, Role.Team, ct) is { } refused) return refused;
         if (await RequireOpenAsync(request.zedId, request.certificationType, request.saId, ct) is { } stage) return stage;
@@ -913,7 +928,7 @@ public sealed partial class ConsultancySAController
         if (await RefuseOthersParameterAsync(action, request.saId, request.zedId, request.certificationType, parameter.parameterCode, requirementIds, ct) is { } others)
             return others;
         if (await OtherMilestoneAsync(action, request, type, parameter.parameterCode, requirements, ct)) return Fail(OtherMilestoneAnswers);
-        if (validate?.Invoke(requirements, parameter.parameterCode) is { } invalid)
+        if (validate is not null && await validate(requirements, parameter.parameterCode) is { } invalid)
         {
             log.LogWarning("Consultancy SA/{Action}: {Problem} ({ZedId} {Level}, parameter {Code}); refused", action, invalid, request.zedId, request.certificationType, parameter.parameterCode);
             return Fail(invalid);

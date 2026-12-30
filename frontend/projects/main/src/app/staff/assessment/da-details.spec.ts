@@ -290,6 +290,26 @@ describe('DaDetailsPage', () => {
       expect(card.querySelector('[data-open-first]')).toBeNull();
     });
 
+    // 2026-12-30 (rule 63): "if assessor has not uploaded this, please do not show".
+    const optional = { ...notUploaded, Id: 33, EvidenceName: 'Optional paper', OptionalMissing: true };
+    const withOptional = () => details({ requirements: [{ Id: 11, SectionCode: '1', RequirementCode: '2', Conformance: 'Yes', OpenedFlag: null }], evidences: [notUploaded, optional], checkpoints: [] });
+
+    it('lists an optional document not sent while the assessor answers', async () => {
+      await open(withOptional());
+      tab('Parameters');
+      await settle();
+      expect(el.querySelector('[data-evidence="33"]')).not.toBeNull();
+    });
+
+    it('does not list it once the assessment is only read', async () => {
+      const read = withOptional();
+      await open({ ...read, permissions: { ...read.permissions, canAssess: false, canFinalSubmit: false } });
+      tab('Parameters');
+      await settle();
+      expect(el.querySelector('[data-evidence="31"]')).not.toBeNull();
+      expect(el.querySelector('[data-evidence="33"]')).toBeNull();
+    });
+
     it('stays locked, with the reason, while an uploaded document is not opened', async () => {
       const uploaded = { ...notUploaded, Id: 32, SyncedDate: 'Dec 1', FileUrl: BASE + '/files/mobileapi/Photos/ZEDMSME000001/Bronze/Evidences/1.pdf' };
       await open(details({ requirements: [{ Id: 11, SectionCode: '1', RequirementCode: '2', Conformance: null, OpenedFlag: null }], evidences: [notUploaded, uploaded], checkpoints: [cp(501)] }));

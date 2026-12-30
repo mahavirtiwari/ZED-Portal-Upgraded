@@ -823,6 +823,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.cpflow.evidenceOptional": "Optional for Partial",
   // BDS checkpoint: a listed evidence without a name (Consultancy)
   "app.consultant.cpflow.evidenceNo": "Evidence {{Number}}",
+  // Checkpoint: evidence chip, mandatory (Consultancy)
+  "app.consultant.cpflow.ev.mandatory": "Mandatory",
+  // Checkpoint: evidence chip, optional (also the note when none is needed for Yes) (Consultancy)
+  "app.consultant.cpflow.ev.optional": "Optional",
   // BDS checkpoint: evidence photos (no evidence listed by the Admin) (Consultancy)
   "app.consultant.cpflow.freeEvidence": "Evidence photos ({{Count}} of {{Max}})",
   // BDS checkpoint: capture an evidence photo (Consultancy)

@@ -289,7 +289,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
       <div class="cpr-lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>{{ heading() || ('Evidence' | t: 'staff.cpCard.evidence') }}</div>
       <div class="cpr-val" data-evidence-cell>
         <!-- 2026-12-30 (rule 59, approved design): each evidence with its pictures from the unit's site tour. -->
-        @for (s of slots(); track s.evidenceId) {
+        @for (s of shownSlots(); track s.evidenceId) {
           <div class="cpe" [class.cpe-more]="s.evidenceId === null" [attr.data-slot]="s.evidenceId ?? 'more'">
             <div class="cpe-h"><b>{{ s.name }}</b>
               @if (s.mandatory) {
@@ -372,7 +372,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
             }
           </div>
         } @empty {
-          @if (!slots().length) { <span class="cpk-none">{{ empty() || ('No evidence' | t: 'staff.cpCard.noEvidence') }}</span> }
+          @if (!shownSlots().length) { <span class="cpk-none">{{ empty() || ('No evidence' | t: 'staff.cpCard.noEvidence') }}</span> }
         }
         @if (track() && unopened()) { <span class="cpr-note" data-open-first>{{ 'Open every document before answering.' | t: 'staff.cpCard.openFirst' }}</span> }
         @if (comment()) { <p class="cpk-comment" data-side-comment>{{ comment() }}</p> }
@@ -480,6 +480,8 @@ export class CpSide extends CheckpointAnswerRow {
   readonly evidence = input<readonly CpEvidence[]>([]);
   /** 2026-12-30 (rule 59): a remote assessment's evidences with their pictures; empty where the pictures come another way. */
   readonly slots = input<readonly CpSlot[]>([]);
+  /** 2026-12-30 (rule 63): to read only, an optional evidence without a picture is not shown. */
+  protected readonly shownSlots = computed(() => (this.editable() ? this.slots() : this.slots().filter((s) => s.mandatory || s.pictures.length > 0)));
   /** The pictures of an evidence are to be chosen from the unit's site tour. */
   readonly choose = output<CpSlot>();
   /**

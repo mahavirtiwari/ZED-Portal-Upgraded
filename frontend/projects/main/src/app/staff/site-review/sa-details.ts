@@ -1042,8 +1042,9 @@ export class SaDetailsPage {
     );
   }
 
+  /** 2026-12-30 (rule 63): an optional document the unit did not send is not listed (none can be added here). */
   protected evidencesOf(r: Row, rows: Row[] | undefined): Row[] {
-    return (rows ?? []).filter((e) => text(e, 'SectionCode') === text(r, 'SectionCode') && text(e, 'RequirementCode') === text(r, 'RequirementCode'));
+    return (rows ?? []).filter((e) => !flag(e, 'OptionalMissing') && text(e, 'SectionCode') === text(r, 'SectionCode') && text(e, 'RequirementCode') === text(r, 'RequirementCode'));
   }
 
   protected requirementPhotos(r: Row): SaPhoto[] {

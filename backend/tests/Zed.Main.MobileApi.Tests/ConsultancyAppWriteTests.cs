@@ -455,6 +455,56 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         if (message is null) AssertOk(e); else AssertFail(e, message);
     }
 
+    /// <summary>2026-12-30 (rule 63): handholding evidence by evidence: a mandatory one holds the Yes, an optional one never does.</summary>
+    [Theory]
+    [InlineData("SubmitBaselineDiagnostic", true, "Yes", null, "Requirement R1: Checkpoint 1: Yes needs a picture of \"Policy\".")]
+    [InlineData("SubmitBaselineDiagnostic", true, "Yes", "Notice", "Requirement R1: Checkpoint 1: Yes needs a picture of \"Policy\".")]
+    [InlineData("SubmitBaselineDiagnostic", true, "Yes", "Policy", null)]
+    [InlineData("SubmitBaselineDiagnostic", false, "Yes", null, null)]
+    [InlineData("SubmitBaselineDiagnostic", true, "Partial", null, null)]
+    [InlineData("SubmitBaselineDiagnostic", true, "No", null, null)]
+    [InlineData("SubmitProgressReview", true, "Yes", null, "Requirement 1.R1: Yes needs at least one evidence photo.")]
+    [InlineData("SubmitProgressReview", true, "Yes", "Notice", "Requirement R1: Checkpoint 1: Yes needs a picture of \"Policy\".")]
+    [InlineData("SubmitProgressReview", true, "Yes", "Policy", null)]
+    [InlineData("SubmitProgressReview", false, "Yes", null, null)]
+    public async Task A_handholding_yes_waits_for_the_mandatory_evidence_only(string action, bool mandatory, string answer, string? photo, string? message)
+    {
+        HandholdingEvidences(applies: 1, action, mandatory);
+        var e = await _t.Json("/SA/" + action, EvidenceAnswer(answer, photo));
+        if (message is null) AssertOk(e); else AssertFail(e, message);
+        Assert.Equal(message is null ? 1 : 0, _t.CallsTo("SP_APP_SA_SAVE_PARAMETER").Count());
+    }
+
+    /// <summary>A handholding begun before the rule: one photo for the mandatory evidences, whatever its name.</summary>
+    [Fact]
+    public async Task A_handholding_begun_before_the_rule_goes_on_as_it_was()
+    {
+        HandholdingEvidences(applies: 0, "SubmitBaselineDiagnostic", mandatory: true);
+        AssertOk(await _t.Json("/SA/SubmitBaselineDiagnostic", EvidenceAnswer("Yes", "Any photo")));
+        HandholdingEvidences(applies: 0, "SubmitProgressReview", mandatory: false);
+        AssertFail(await _t.Json("/SA/SubmitProgressReview", EvidenceAnswer("Yes", null)), "Requirement 1.R1: Yes needs at least one evidence photo.");
+    }
+
+    private void HandholdingEvidences(int applies, string action, bool mandatory)
+    {
+        const string master = global::Zed.Core.Assessment.HandholdingCheckpoints.Master;
+        _t.Fake.Queries[global::Zed.Core.Assessment.YesEvidenceRule.HandholdingAppliesSql] = _ => [applies];
+        _t.Fake.Queries[global::Zed.Core.Assessment.CheckpointAnswers.CheckpointSql(master)] = _ =>
+            [new { RequirementRowId = 11L, Id = 801L, OptionCode = "1", OptionName = "Written policy", ActionsNeeded = "Write the policy" }];
+        _t.Fake.Queries[global::Zed.Core.Assessment.CheckpointAnswers.EvidenceSql(master)] = _ =>
+            [new { RequirementRowId = 11L, Id = 91L, OptionCode = "1", EvidenceName = "Policy", Mandatory = mandatory, Uploaded = false, IsVerified = (string?)null },
+             new { RequirementRowId = 11L, Id = 92L, OptionCode = "1", EvidenceName = "Notice", Mandatory = false, Uploaded = false, IsVerified = (string?)null }];
+        _t.Fake.Queries[ConsultancySAController.CurrentMilestoneSql] = _ => [action == "SubmitProgressReview" ? 2 : 1];
+        _t.Fake.Queries[global::Zed.Core.Assessment.HandholdingCheckpoints.PhotoCountSql] = _ => [new { Total = 0 }];
+    }
+
+    private static object EvidenceAnswer(string answer, string? photo) => Parameter(Lead, new
+    {
+        id = 210, planRequirementId = 11, code = "R1", conformance = answer, isProposedActivityCompleted = answer, gapsIdentified = new[] { "Gap A" },
+        capturedEvidences = photo is null ? [] : new[] { new { photoId = "c1", name = photo } },
+        checkpointAnswers = new[] { new { id = 801, answer, actions = answer == "Yes" ? [] : new[] { "Write the policy" }, remarks = "Seen", photoIds = photo is null ? null : new[] { "c1" } } },
+    });
+
     [Fact]
     public async Task Handholding_action_plan_sends_days_activities_and_both_photo_lists()
     {

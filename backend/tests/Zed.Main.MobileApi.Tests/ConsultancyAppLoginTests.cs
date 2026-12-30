@@ -291,6 +291,11 @@ public sealed class ConsultancyAppLoginTests : IDisposable
         var c = (await Login()).GetProperty("allottedParameters")[0].GetProperty("requirements")[0].GetProperty("options")[0].GetProperty("checkpoint");
         Assert.Equal(["Policy", "Training register"], c.GetProperty("evidences").EnumerateArray().Select(x => x.GetProperty("name").GetString()));
         Assert.Equal([true, false], c.GetProperty("evidences").EnumerateArray().Select(x => x.GetProperty("mandatory").GetBoolean()));
+        // 2026-12-30 (rule 63): marked optional only in a handholding begun since the rule.
+        Assert.All(c.GetProperty("evidences").EnumerateArray(), x => Assert.False(x.TryGetProperty("optional", out var _)));
+        _t.Fake.Queries[global::Zed.Core.Assessment.YesEvidenceRule.HandholdingAppliesSql] = _ => [1];
+        c = (await Login()).GetProperty("allottedParameters")[0].GetProperty("requirements")[0].GetProperty("options")[0].GetProperty("checkpoint");
+        Assert.Equal([false, true], c.GetProperty("evidences").EnumerateArray().Select(x => x.TryGetProperty("optional", out var o) && o.GetBoolean()));
     }
 
     [Fact]

@@ -257,6 +257,7 @@ public sealed partial class DesktopAssessmentController(
         // its own steps (0215: the Admin's surveillance mode when it was paid), not the level's name.
         var desktopOnly = record.DesktopOnlyOn(system);
         var evidences = Evidences(da[7], zedId, level, moved, system);
+        await YesEvidenceRule.MarkOptionalMissingAsync(db, zedId, level, da[7], evidences, log, ct);
         // 2026-12-03 (migration 0132): the documents the Admin does not ask from the unit in the ZED MSME app are labelled so.
         if (system == PortalSystem.Main && await EvidenceAsk.LoadAsync(db, level, log, ct) is { Count: > 0 } notAsked)
             foreach (var e in evidences)

@@ -181,6 +181,31 @@ describe('Baseline checkpoint flow (2026-12-04, as ZED SA)', () => {
     expect(texts(r)).toEqual(expect.arrayContaining(['Checkpoint 1 of 2', 'Policy displayed at the gate']));
   });
 
+  // 2026-12-30 (rule 63): a handholding begun since the rule: the server marks the evidences that are not mandatory.
+  it('Yes waits for the mandatory evidence only; with optional ones only it needs no photo', async () => {
+    const app = await open();
+    const [first, second] = app.details!.allottedParameters![0]!.requirements![0]!.options!;
+    first!.checkpoint!.evidences[1]!.optional = true;
+    second!.checkpoint!.evidences = [{ name: 'Notice', mandatory: false, optional: true }];
+    const r = await openFlow(app);
+    await press(r, 'cp-answer-yes');
+    expect(has(r, 'cp-ev-0-mandatory')).toBe(true);
+    expect(has(r, 'cp-ev-1-optional')).toBe(true);
+    await addPoint(r, 'Policy seen');
+    await press(r, 'cp-save-next');
+    expect(texts(r)).toContain('Please capture the evidence: Policy.');
+    await press(r, 'cp-ev-0-capture');
+    await press(r, 'cp-save-next');
+    expect(texts(r)).toContain('Checkpoint 2 of 2');
+    await press(r, 'cp-answer-yes');
+    expect(textOf(r, 'cp-evidence-note')).toBe('Optional');
+    expect(has(r, 'cp-ev-0-capture')).toBe(true);
+    await addPoint(r, 'Staff could explain it');
+    await press(r, 'cp-submit');
+    expect(req11(app)).toMatchObject({ conformance: 'Yes' });
+    expect(req11(app).capturedEvidences!.map(p => p.name)).toEqual(['Policy']);
+  });
+
   it('Yes with no evidence listed: free capture, up to five photos and at least one; a photo comes off after asking', async () => {
     const app = await open();
     const r = await openFlow(app);

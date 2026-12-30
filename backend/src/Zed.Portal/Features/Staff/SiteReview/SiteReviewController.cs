@@ -449,6 +449,7 @@ public sealed class SiteReviewController(
             d["FileUrl"] = e.Text("EvidenceId") is { Length: > 0 } eid ? SiteReviewFiles.AppUpload(zedId, level, moved, "Evidences", eid + ".pdf") : null;
             return d;
         }));
+        await YesEvidenceRule.MarkOptionalMissingAsync(db, zedId, level, da[7], evidences, log, ct);
 
         var surveillance = host.System == PortalSystem.Surveillance;
 

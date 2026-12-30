@@ -142,6 +142,9 @@ export type Evidences = {
   isOpened: boolean;
 };
 
+/** optional (2026-12-30, rule 63): never holds a Yes back; absent for a handholding begun before the rule. */
+export type CheckpointEvidence = { name?: string | null; mandatory: boolean; optional?: boolean | null };
+
 /** 2026-11-16: a checkpoint of a requirement (main's questionnaire, migration 0039), answered Yes / Partial / No by the consultant. */
 export type CheckpointInfo = {
   /** MsmeOptions.Id: the answer's id. */
@@ -149,7 +152,7 @@ export type CheckpointInfo = {
   /** The Admin's actions needed for Partial / No; the ticked ones join the Handholding Action Plan. */
   actions: string[];
   /** What to see for Yes; a mandatory one needs a photo on the requirement. */
-  evidences: { name?: string | null; mandatory: boolean }[];
+  evidences: CheckpointEvidence[];
   baselineAnswer?: string | null;
   baselineActions?: string[] | null;
   baselineRemarks?: string | null;
@@ -162,7 +165,7 @@ export type CheckpointInfo = {
 
 /**
  * One checkpoint's answer, sent with the baseline and the progress reviews. photoIds (2026-12-04, BDS redesign; kept on the
- * phone, the server skips it): which of the requirement's photos (capturedEvidences) were captured for this checkpoint.
+ * phone, and since rule 63 read by the server): which of the requirement's photos (capturedEvidences) were captured for this checkpoint.
  */
 export type CheckpointAnswer = {
   id: number;
@@ -210,15 +213,27 @@ export type RequirementDetails = {
   planRequirementId?: number | null;
   /** 2026-11-16: the checkpoint answers of the baseline (2026-12-14: the progress reviews no longer answer checkpoints). */
   checkpointAnswers?: CheckpointAnswer[] | null;
+  /** 2026-12-30 (rule 63): without checkpoints, and every listed evidence is optional: Yes needs no photo. */
+  evidenceOptional?: boolean | null;
 };
 
 const blank = (s: string | null | undefined) => s == null || s.trim() === '';
 const empty = (l: unknown[] | null | undefined) => l == null || l.length === 0;
 
+/** Rule 63: evidences are listed and none of them is needed for a Yes. */
+export const optionalOnly = (evidences: readonly CheckpointEvidence[]) => evidences.length > 0 && evidences.every(e => e.optional === true);
+
+/** Rule 63: the requirement may be Yes without a photo: only optional evidences are listed for each checkpoint it answered. */
+function yesWithoutPhoto(r: RequirementDetails): boolean {
+  const answered = r.checkpointAnswers ?? [];
+  if (answered.length === 0) return r.evidenceOptional === true;
+  return answered.every(a => optionalOnly(r.options?.find(o => o.checkpoint?.id === a.id)?.checkpoint?.evidences ?? []));
+}
+
 /** RequirementDetails validation methods */
 export function isBaselineDiagnosticInfoValid(r: RequirementDetails): boolean {
   if (blank(r.conformance)) return false;
-  if ((r.conformance === YES || r.conformance === PARTIAL) && empty(r.capturedEvidences)) return false;
+  if ((r.conformance === YES || r.conformance === PARTIAL) && empty(r.capturedEvidences) && !yesWithoutPhoto(r)) return false;
   return r.conformance === YES || !empty(r.gapsIdentified);
 }
 
@@ -247,7 +262,7 @@ export function takeBaselineAnswers(d: AssessmentDetails, plan: BaseParametersDa
 
 /** 2026-12-15 (the user: "In case of yes, consultant have to capture the same. In case of no or partial, it will be optional."). */
 export const isProgressReviewValid = (r: RequirementDetails) =>
-  !blank(r.isProposedActivityCompleted) && (r.isProposedActivityCompleted !== YES || !empty(r.capturedEvidences));
+  !blank(r.isProposedActivityCompleted) && (r.isProposedActivityCompleted !== YES || !empty(r.capturedEvidences) || yesWithoutPhoto(r));
 
 export type AllottedParameters = {
   parameterId?: string | null;
