@@ -398,7 +398,8 @@ export function NewSitePhotoScreen() {
   const { capture } = useInlineCapture();
 
   const take = async () => {
-    const shot = await capture({ coords: coords.current });
+    // 2026-12-30 (the user: "Block completely"): never a picture of a screen or of a printed photo; new, retaken and edited alike.
+    const shot = await capture({ coords: coords.current, real: true });
     if (!shot) return;
     coords.current = shot.coords;
     setEvidence(p => ({ ...(p ?? newPhotoInformation(randomUuid)), photo: shot.base64, timeStamp: shot.timeStamp, latitude: shot.coords?.latitude, longitude: shot.coords?.longitude }));
@@ -493,6 +494,7 @@ export function NewSitePhotoScreen() {
           <NoteBox value={comment} onChangeText={onComment} placeholder={t('sitePhoto.remarkPlaceholder')} error={commentError} testID="site-photo-comment" />
           {commentError ? <Text style={styles.error}>{t('sitePhoto.required')}</Text> : null}
           <Text style={styles.hint}>{t('sitePhoto.geoNote')}</Text>
+          <Text style={styles.hint}>{t('sitePhoto.realNote')}</Text>
           <SheetActions title={editMode ? t('sitePhoto.update') : t('sitePhoto.save')} onSave={add} onCancel={() => nav.pop()} saveID="site-photo-submit" cancelID="site-photo-cancel" />
         </Card>
       </ZScroll>

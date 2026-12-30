@@ -1053,6 +1053,48 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.photo.tryAgain": "Try Again",
   // Photos: the photo could not be read or saved (alert) (Main)
   "app.assessor.photo.processFailed": "Failed to save the captured photo, please try again",
+  // Photos: second picture: title (Main)
+  "app.assessor.photo.real.second.title": "Now take one step to the side",
+  // Photos: second picture: what to do (Main)
+  "app.assessor.photo.real.second.text": "Take a second picture of the same place from there. Keep the same things in the picture.",
+  // Photos: second picture: what to do (name plate) (Main)
+  "app.assessor.photo.real.second.label": "Move the phone a little to the left or right and take a second picture of the name plate.",
+  // Photos: second picture: button (Main)
+  "app.assessor.photo.real.second.button": "Take second picture",
+  // Photos: real picture check: cancel button (Main)
+  "app.assessor.photo.real.cancel": "Cancel",
+  // Photos: real picture check: checking (loading) (Main)
+  "app.assessor.photo.real.checking": "Checking the picture. Please wait.",
+  // Photos: picture of a screen or a printed photo: title (Main)
+  "app.assessor.photo.real.screen.title": "Picture not accepted",
+  // Photos: picture of a screen or a printed photo: message (Main)
+  "app.assessor.photo.real.screen.text": "Please capture the real picture. This looks like a picture of a laptop, computer or mobile screen, or of a printed photo. It is not saved.",
+  // Photos: picture of a screen or a printed photo: button (Main)
+  "app.assessor.photo.real.screen.button": "Capture real picture",
+  // Photos: phone not moved enough: title (Main)
+  "app.assessor.photo.real.move.title": "Please move one step",
+  // Photos: phone not moved enough: message (Main)
+  "app.assessor.photo.real.move.text": "Both pictures were taken from almost the same place. Take one step to the left or right. If the place is far away, take three or four steps. Then take the second picture again.",
+  // Photos: phone not moved enough: message (name plate) (Main)
+  "app.assessor.photo.real.move.label": "Both pictures were taken from almost the same place. Move the phone a little more to the left or right. Then take the second picture again.",
+  // Photos: picture not clear enough to check: title (Main)
+  "app.assessor.photo.real.unsure.title": "Please take the picture again",
+  // Photos: picture not clear enough to check: too dark (Main)
+  "app.assessor.photo.real.unsure.dark": "The picture is too dark. Switch on a light or use the flash.",
+  // Photos: picture not clear enough to check: blurred or nothing to see (Main)
+  "app.assessor.photo.real.unsure.blurred": "The picture is not clear or shows very little. Hold the phone steady and show more of the place.",
+  // Photos: picture not clear enough to check: the two pictures differ too much (Main)
+  "app.assessor.photo.real.unsure.different": "The two pictures are too different. Take a smaller step and keep the same things in both pictures.",
+  // Photos: picture not clear enough to check: too close (Main)
+  "app.assessor.photo.real.unsure.near": "You are too close. Step back a little and take both pictures again.",
+  // Photos: picture not clear enough to check: one flat thing only (Main)
+  "app.assessor.photo.real.unsure.flat": "Only one flat thing is seen. Step back so that the things around it, the floor or the ground are also seen.",
+  // Photos: picture not clear enough to check: name plate (Main)
+  "app.assessor.photo.real.unsure.label": "The name plate could not be checked. Take the picture again from a slightly different place.",
+  // Photos: picture not clear enough to check: too little to go by (Main)
+  "app.assessor.photo.real.unsure.nodepth": "The picture could not be checked. Step back a little and show more of the place.",
+  // Photos: picture not clear enough to check: button (Main)
+  "app.assessor.photo.real.unsure.button": "Take again",
   // Photos: date and time not automatic alert (Main)
   "app.assessor.autoTime.notAutomatic": "Your Date and Time settings are not set to Automatic Time zone. Please change and continue.",
   // Photos: phone not on Indian time alert (Main)
@@ -1539,6 +1581,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.sitePhoto.required": "Required",
   // Add tour photo: geo-coordinates note (Main)
   "app.assessor.sitePhoto.geoNote": "Geo-coordinates and timestamp are added automatically.",
+  // Add tour photo: real picture only note (Main)
+  "app.assessor.sitePhoto.realNote": "Camera only. Two pictures are taken, the second from one step to the side. A picture of a screen or of a printed photo is not accepted.",
   // Add tour photo: save button (Main)
   "app.assessor.sitePhoto.save": "Save photo",
   // Add tour photo: save button (editing a photo) (Main)

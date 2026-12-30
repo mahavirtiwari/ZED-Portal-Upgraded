@@ -85,6 +85,19 @@ export type NativeInlineImage = {
   height: number;
 };
 
+/** 2026-12-30: a small grey copy of a photo for realPicture.ts. */
+export type NativeGreyPicture = {
+  width: number;
+  height: number;
+  /** Base64 (NO_WRAP): one byte per pixel, row by row, upright. */
+  grey: string;
+  /** The same of a `detailSize` square of the photo's middle at full resolution; empty (size 0) when it cannot be read. */
+  detail: string;
+  detailSize: number;
+  /** EXIF focal length for 35 mm film; 0 when the phone does not write it. */
+  focal35: number;
+};
+
 export type NativePickedTime = { text: string; hour: number; minute: number };
 
 /** 2026-12-01 (the consultant app's Owner Video Byte): a recorded or picked video, copied into filesDir/OwnerVideos. */
@@ -128,6 +141,8 @@ export interface Spec extends TurboModule {
   processImageInline(uri: string, latitude: string | null, longitude: string | null): Promise<NativeInlineImage>;
   /** processImageInline with another JPEG quality (the consultant app compressed at 100). */
   processImageInlineQuality(uri: string, latitude: string | null, longitude: string | null, quality: number): Promise<NativeInlineImage>;
+  /** 2026-12-30: the photo in grey, at most `maxSize` px, and its middle at full resolution (realPicture.ts judges them). */
+  greyPicture(uri: string, maxSize: number, detailSize: number): Promise<NativeGreyPicture>;
   /**
    * MediaStore.ACTION_VIDEO_CAPTURE into filesDir/OwnerVideos/<UUID>.mp4, the camera stopping by itself after `maxSeconds`
    * (EXTRA_DURATION_LIMIT, high quality); null when the user cancels.

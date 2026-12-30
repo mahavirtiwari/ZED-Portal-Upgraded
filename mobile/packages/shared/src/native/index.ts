@@ -5,6 +5,7 @@ export type {
   NativeCaptureResult,
   NativeClock,
   NativeDeviceInfo,
+  NativeGreyPicture,
   NativeLocation,
   NativeMemoryInfo,
   NativePickResult,

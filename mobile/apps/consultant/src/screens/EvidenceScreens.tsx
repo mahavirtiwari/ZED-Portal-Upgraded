@@ -327,7 +327,8 @@ export function NewSitePhotoScreen() {
   const { capture } = useInlineCapture();
 
   const take = async () => {
-    const shot = await capture({ coords: coords.current });
+    // 2026-12-30 (the user: "Block completely"): never a picture of a screen or of a printed photo; new, retaken and edited alike.
+    const shot = await capture({ coords: coords.current, real: true });
     if (!shot) return;
     coords.current = shot.coords;
     setEvidence(p => ({ ...(p ?? newPhotoInformation(randomUuid)), photo: shot.base64, timeStamp: shot.timeStamp, latitude: shot.coords?.latitude, longitude: shot.coords?.longitude }));
@@ -441,6 +442,7 @@ export function NewSitePhotoScreen() {
           <NoteBox value={comment} onChangeText={onComment} placeholder={t('sitePhoto.remarkPlaceholder')} error={commentError} testID="site-photo-comment" />
           {commentError ? <Text style={styles.error}>{t('sitePhoto.required')}</Text> : null}
           <Text style={styles.hint}>{t('sitePhoto.autoTagHint')}</Text>
+          <Text style={styles.hint}>{t('sitePhoto.realNote')}</Text>
           <View style={styles.actions}>
             <ZButton title={t('common.cancel')} variant="ghost" onPress={() => nav.pop()} style={styles.cancel} testID="site-photo-cancel" />
             <ZButton title={editMode ? t('sitePhoto.update') : t('sitePhoto.save')} onPress={add} style={styles.save} testID="site-photo-submit" />

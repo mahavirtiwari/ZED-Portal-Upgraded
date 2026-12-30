@@ -28,6 +28,8 @@ export * from './photo/photoData';
 export * from './photo/evidenceName';
 export * from './photo/photoCapture';
 export * from './photo/usePhotoCapture';
+export { bytesOf, decide, greyFromNative, judgeReal, measure, REAL_LIMITS, RealTries, UNSURE_TRIES, type GreyPicture, type RealVerdict, type RealWhy } from './photo/realPicture';
+export * from './photo/realCapture';
 export * from './location/location';
 export * from './device/phoneClock';
 

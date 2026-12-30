@@ -23,6 +23,7 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.speech.RecognizerIntent
+import android.util.Base64
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.facebook.react.bridge.ActivityEventListener
@@ -254,6 +255,29 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
                         putString("timeStamp", result.timeStamp)
                         putInt("width", result.width)
                         putInt("height", result.height)
+                    })
+                }
+            } catch (e: Throwable) {
+                promise.reject("PROCESS_FAILED", e.message, e)
+            }
+        }.start()
+    }
+
+    /** 2026-12-30: the small grey picture realPicture.ts judges (is it the real thing or a picture of a screen). */
+    override fun greyPicture(uri: String, maxSize: Double, detailSize: Double, promise: Promise) {
+        Thread {
+            try {
+                val result = PhotoPipeline.grey(context, Uri.parse(uri), maxSize.toInt(), detailSize.toInt())
+                if (result == null) {
+                    promise.reject("PROCESS_FAILED", "Failed to process the captured photo, please try again")
+                } else {
+                    promise.resolve(Arguments.createMap().apply {
+                        putInt("width", result.width)
+                        putInt("height", result.height)
+                        putString("grey", Base64.encodeToString(result.grey, Base64.NO_WRAP))
+                        putString("detail", Base64.encodeToString(result.detail, Base64.NO_WRAP))
+                        putInt("detailSize", result.detailSize)
+                        putInt("focal35", result.focal35)
                     })
                 }
             } catch (e: Throwable) {

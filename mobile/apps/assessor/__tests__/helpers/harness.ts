@@ -82,6 +82,8 @@ export function installFakeDevice() {
     getCurrentLocation: async () => ({ latitude: 28.6139, longitude: 77.209, latitudeText: '28.6139', longitudeText: '77.209', accuracy: 5, time: Date.now() }),
     capturePhoto: async () => null,
     capturePhotoFront: async () => null,
+    // Not set up by a test: a picture that cannot be read is refused.
+    greyPicture: async () => ({ width: 0, height: 0, grey: '', detail: '', detailSize: 0, focal35: 0 }),
     processImageInline: async () => ({ base64: 'INLINE', timeStamp: 'Oct 24, 2026 3:05 PM', width: 960, height: 1280 }),
     processImageInlineQuality: async () => ({ base64: 'INLINE', timeStamp: 'Oct 24, 2026 3:05 PM', width: 960, height: 1280 }),
     pickImage: async () => null,

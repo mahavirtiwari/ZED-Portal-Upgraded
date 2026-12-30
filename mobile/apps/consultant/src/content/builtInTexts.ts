@@ -123,6 +123,48 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.photo.locationPermission": "Location permission needed to access current location",
   // Photo capture: the photo could not be read or saved (alert) (Consultancy)
   "app.consultant.photo.processFailed": "Failed to save the captured photo, please try again",
+  // Photo capture: second picture: title (Consultancy)
+  "app.consultant.photo.real.second.title": "Now take one step to the side",
+  // Photo capture: second picture: what to do (Consultancy)
+  "app.consultant.photo.real.second.text": "Take a second picture of the same place from there. Keep the same things in the picture.",
+  // Photo capture: second picture: what to do (name plate) (Consultancy)
+  "app.consultant.photo.real.second.label": "Move the phone a little to the left or right and take a second picture of the name plate.",
+  // Photo capture: second picture: button (Consultancy)
+  "app.consultant.photo.real.second.button": "Take second picture",
+  // Photo capture: real picture check: cancel button (Consultancy)
+  "app.consultant.photo.real.cancel": "Cancel",
+  // Photo capture: real picture check: checking (loading) (Consultancy)
+  "app.consultant.photo.real.checking": "Checking the picture. Please wait.",
+  // Photo capture: picture of a screen or a printed photo: title (Consultancy)
+  "app.consultant.photo.real.screen.title": "Picture not accepted",
+  // Photo capture: picture of a screen or a printed photo: message (Consultancy)
+  "app.consultant.photo.real.screen.text": "Please capture the real picture. This looks like a picture of a laptop, computer or mobile screen, or of a printed photo. It is not saved.",
+  // Photo capture: picture of a screen or a printed photo: button (Consultancy)
+  "app.consultant.photo.real.screen.button": "Capture real picture",
+  // Photo capture: phone not moved enough: title (Consultancy)
+  "app.consultant.photo.real.move.title": "Please move one step",
+  // Photo capture: phone not moved enough: message (Consultancy)
+  "app.consultant.photo.real.move.text": "Both pictures were taken from almost the same place. Take one step to the left or right. If the place is far away, take three or four steps. Then take the second picture again.",
+  // Photo capture: phone not moved enough: message (name plate) (Consultancy)
+  "app.consultant.photo.real.move.label": "Both pictures were taken from almost the same place. Move the phone a little more to the left or right. Then take the second picture again.",
+  // Photo capture: picture not clear enough to check: title (Consultancy)
+  "app.consultant.photo.real.unsure.title": "Please take the picture again",
+  // Photo capture: picture not clear enough to check: too dark (Consultancy)
+  "app.consultant.photo.real.unsure.dark": "The picture is too dark. Switch on a light or use the flash.",
+  // Photo capture: picture not clear enough to check: blurred or nothing to see (Consultancy)
+  "app.consultant.photo.real.unsure.blurred": "The picture is not clear or shows very little. Hold the phone steady and show more of the place.",
+  // Photo capture: picture not clear enough to check: the two pictures differ too much (Consultancy)
+  "app.consultant.photo.real.unsure.different": "The two pictures are too different. Take a smaller step and keep the same things in both pictures.",
+  // Photo capture: picture not clear enough to check: too close (Consultancy)
+  "app.consultant.photo.real.unsure.near": "You are too close. Step back a little and take both pictures again.",
+  // Photo capture: picture not clear enough to check: one flat thing only (Consultancy)
+  "app.consultant.photo.real.unsure.flat": "Only one flat thing is seen. Step back so that the things around it, the floor or the ground are also seen.",
+  // Photo capture: picture not clear enough to check: name plate (Consultancy)
+  "app.consultant.photo.real.unsure.label": "The name plate could not be checked. Take the picture again from a slightly different place.",
+  // Photo capture: picture not clear enough to check: too little to go by (Consultancy)
+  "app.consultant.photo.real.unsure.nodepth": "The picture could not be checked. Step back a little and show more of the place.",
+  // Photo capture: picture not clear enough to check: button (Consultancy)
+  "app.consultant.photo.real.unsure.button": "Take again",
   // Update the app: Exit button (Consultancy)
   "app.consultant.actions.update.exit": "Exit",
   // Update the app: Play Store button (Consultancy)
@@ -985,6 +1027,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.sitePhoto.required": "Required",
   // Site tour photo: geo-coordinates note (Consultancy)
   "app.consultant.sitePhoto.autoTagHint": "Geo-coordinates and timestamp are added automatically.",
+  // Site tour photo: real picture only note (Consultancy)
+  "app.consultant.sitePhoto.realNote": "Camera only. Two pictures are taken, the second from one step to the side. A picture of a screen or of a printed photo is not accepted.",
   // Site tour photo: save button (new) (Consultancy)
   "app.consultant.sitePhoto.save": "Save photo",
   // Site tour photo: save button (edit) (Consultancy)

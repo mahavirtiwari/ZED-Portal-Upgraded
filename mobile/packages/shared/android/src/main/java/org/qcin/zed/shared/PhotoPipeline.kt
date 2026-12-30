@@ -4,11 +4,13 @@ import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.util.Base64
@@ -137,6 +139,56 @@ object PhotoPipeline {
             val base64 = Base64.encodeToString(stream.toByteArray(), Base64.DEFAULT)
             InlineResult(base64, stamp, bitmap.width, bitmap.height)
         }
+
+    /**
+     * 2026-12-30, "is it the real thing or a picture of a screen" (packages/shared/src/photo/realPicture.ts, which does all the
+     * judging): the photo upright in grey, at most [maxSize] on the longer side, one byte per pixel in rows; a [detailSize]
+     * square of its middle at full resolution (empty when the format cannot be read in parts); and the 35 mm focal length of
+     * the EXIF data (0 when not given).
+     */
+    data class GreyResult(val grey: ByteArray, val width: Int, val height: Int, val detail: ByteArray, val detailSize: Int, val focal35: Int)
+
+    fun grey(context: Context, uri: Uri, maxSize: Int, detailSize: Int): GreyResult? =
+        withSource(context, uri) { src ->
+            val exif = readExif(context, src)
+            val bitmap = loadUpright(context, src, maxSize) ?: return@withSource null
+            val width = bitmap.width
+            val height = bitmap.height
+            val grey = greyOf(bitmap)
+            bitmap.recycle()
+            val detail = middleOf(src, detailSize, orientationOf(exif))
+            GreyResult(grey, width, height, detail, if (detail.isEmpty()) 0 else detailSize, exif?.getAttributeInt(ExifInterface.TAG_FOCAL_LENGTH_IN_35MM_FILM, 0) ?: 0)
+        }
+
+    private fun greyOf(bitmap: Bitmap): ByteArray {
+        val w = bitmap.width
+        val h = bitmap.height
+        val px = IntArray(w * h)
+        bitmap.getPixels(px, 0, w, 0, 0, w, h)
+        return ByteArray(px.size) { i ->
+            val c = px[i]
+            ((((c shr 16) and 255) * 77 + ((c shr 8) and 255) * 150 + (c and 255) * 29) shr 8).toByte()
+        }
+    }
+
+    /** The middle [size] x [size] pixels of the photo as taken, turned upright; empty when they cannot be read alone. */
+    private fun middleOf(src: Source, size: Int, orientation: Int): ByteArray = try {
+        @Suppress("DEPRECATION")
+        val decoder = src.open().use { BitmapRegionDecoder.newInstance(it, false) }
+        if (decoder == null || size <= 0 || decoder.width < size || decoder.height < size) {
+            decoder?.recycle()
+            ByteArray(0)
+        } else {
+            val left = (decoder.width - size) / 2
+            val top = (decoder.height - size) / 2
+            val part = decoder.decodeRegion(Rect(left, top, left + size, top + size), null)
+            decoder.recycle()
+            if (part == null) ByteArray(0) else greyOf(applyOrientation(part, orientation))
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, e.message ?: "middle of the photo not read")
+        ByteArray(0)
+    }
 
     // ---- Reading the source -------------------------------------------------------------------------------------
 
@@ -274,8 +326,13 @@ object PhotoPipeline {
 
     // ---- Orientation --------------------------------------------------------------------------------------------
 
-    /** TAG_ORIENTATION from the file, else a file descriptor (seekable: HEIF, PNG, WebP), else a stream. */
-    private fun readOrientation(context: Context, src: Source): Int {
+    private fun readOrientation(context: Context, src: Source): Int = orientationOf(readExif(context, src))
+
+    private fun orientationOf(exif: ExifInterface?): Int =
+        exif?.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) ?: ExifInterface.ORIENTATION_NORMAL
+
+    /** The EXIF data from the file, else a file descriptor (seekable: HEIF, PNG, WebP), else a stream. */
+    private fun readExif(context: Context, src: Source): ExifInterface? {
         var exif: ExifInterface? = null
         try {
             val file = src.file
@@ -294,7 +351,7 @@ object PhotoPipeline {
                 null
             }
         }
-        return exif?.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) ?: ExifInterface.ORIENTATION_NORMAL
+        return exif
     }
 
     /** All 8 EXIF orientations (rotations, and the mirrored ones some front cameras write). */
