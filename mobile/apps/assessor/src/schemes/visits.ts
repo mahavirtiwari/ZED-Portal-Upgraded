@@ -27,6 +27,8 @@ export type SchemeVisitSummary = {
   status?: string | null;
   allottedOn?: string | null;
   visitStartedOn?: string | null;
+  /** 2026-12-30: 2 = the visit like a site assessment (technologyVisit.ts); none = the earlier visit. */
+  visitVersion?: number | null;
 };
 
 /** 2026-12-02: `onsiteVerifier` - the assessor does incentive scheme visits (an older server leaves it out). */
@@ -59,7 +61,35 @@ export type SchemeVisitSection = {
 
 export type SavedPhoto = { name: string; slot: string; timeStamp?: string | null; latitude?: string | null; longitude?: string | null };
 
-export type PhotoSlot = { section: string; index: number; title: string; photos: SavedPhoto[] };
+export type PhotoSlot = {
+  section: string;
+  index: number;
+  title: string;
+  photos: SavedPhoto[];
+  // The new visit only (technologyVisit.ts).
+  technology?: boolean | null;
+  claimed?: number | null;
+  claimMake?: string | null;
+  claimModel?: string | null;
+  entry?: VisitEntry | null;
+  /** The unit whose claim already has this serial number. */
+  serialUsedBy?: string | null;
+};
+
+/** What the verifier writes on an item: the changed amount (none: as claimed), its reason, and the label's details. */
+export type VisitEntry = { amount?: number | null; reason?: string | null; make?: string | null; model?: string | null; serial?: string | null };
+
+export type VisitPerson = { name: string; designation: string; verifier?: boolean };
+
+export type VisitBank = {
+  unitName?: string | null;
+  accountNo?: string | null;
+  ifscCode?: string | null;
+  bankName?: string | null;
+  branch?: string | null;
+  cheque?: SchemeVisitFile[] | null;
+  checkOnsite?: boolean;
+};
 
 export type SchemeVisitDetail = {
   applicationId: number;
@@ -94,11 +124,23 @@ export type SchemeVisitDetail = {
   checks?: Record<string, CheckState> | null;
   /** 2026-12-09: the Admin's incentive verification officer checklist (Onsite): every item is ticked before the result is sent. */
   submitChecklist?: Array<{ id: string; text: string }> | null;
+  // 2026-12-30: the new visit only (technologyVisit.ts).
+  visitVersion?: number | null;
+  verifierName?: string | null;
+  visitEndedOn?: string | null;
+  faceIn?: string | null;
+  faceOut?: string | null;
+  selfieOut?: SavedPhoto | null;
+  sitePhotos?: SavedPhoto[] | null;
+  sitePhotosMin?: number | null;
+  sitePhotosMax?: number | null;
+  meeting?: { on?: string | null; remarks?: string | null; participants?: VisitPerson[] | null; photo?: SavedPhoto | null } | null;
+  bank?: VisitBank | null;
 };
 
 export type SchemeVisitDetailResponse = BaseServiceResponse & { visit?: SchemeVisitDetail | null };
 
-export type SchemeVisitWriteResponse = BaseServiceResponse & { name?: string | null; visitStatus?: string | null; visitStartedOn?: string | null; eligibleAmount?: number | null };
+export type SchemeVisitWriteResponse = BaseServiceResponse & { name?: string | null; visitStatus?: string | null; visitStartedOn?: string | null; eligibleAmount?: number | null; on?: string | null };
 
 export type SchemePhotoInput = { photoId: string; photo: string; timeStamp?: string | null; latitude?: string | null; longitude?: string | null };
 
@@ -148,6 +190,16 @@ export type SchemeDraft = {
   saveDirty: boolean;
   /** Raised on each change, so a save answered while the user typed does not mark the newer change as sent. */
   saveRev: number;
+  // 2026-12-30: the new visit only (technologyVisit.ts). The punch in is `selfie`, `startSent` and `startedAt` above.
+  turned?: DraftPhoto | null;
+  punchOut?: { selfie: DraftPhoto; turned: DraftPhoto; at: string; sent: boolean } | null;
+  meeting?: { photo: DraftPhoto; participants: VisitPerson[]; remarks: string; at: string; sent: boolean } | null;
+  /** By "{section}/{index}": the whole entry (what the server has and the phone's change). */
+  entries?: Record<string, VisitEntry>;
+  /** The documents opened on this phone (file names): Valid and Not valid open only then. */
+  opened?: string[];
+  /** The result, sent with the final submission. */
+  result?: { decision: 'recommend' | 'reject'; reason: string } | null;
 };
 
 export function newDraft(saId: string, summary: SchemeVisitSummary): SchemeDraft {
@@ -167,6 +219,7 @@ export function summaryOf(d: SchemeVisitDetail): SchemeVisitSummary {
     claimAmount: d.claimAmount,
     status: d.status,
     visitStartedOn: d.visitStartedOn,
+    visitVersion: d.visitVersion,
   };
 }
 
@@ -221,7 +274,7 @@ export function visitView(detail: SchemeVisitDetail, draft: SchemeDraft | null):
     ];
   }
   const serverStarted = detail.status === VISITING || (!!detail.visitStartedOn && detail.status !== TO_VISIT);
-  const phoneStarted = !!draft?.selfie && !!draft?.site;
+  const phoneStarted = !!draft?.selfie && (!!draft?.site || !!draft?.turned);
   const startPending = phoneStarted && !draft!.startSent && !serverStarted;
   const text = (mine: string | null | undefined, server: string | null | undefined) => (mine !== undefined && mine !== null ? mine : (server ?? ''));
   return {
@@ -269,7 +322,13 @@ export function rupees(n: number | null | undefined): string {
 }
 
 /** What still stops a submit: a text key (app.assessor.schemes.ready.*) and its fields. */
-export type Problem = { code: 'start' | 'repName' | 'repMobile' | 'unchecked' | 'notValid' | 'remark' | 'photos' | 'claim' | 'reason' | 'remarks' | 'checklist'; fields?: Record<string, string | number> };
+export type Problem = {
+  code:
+    | 'start' | 'repName' | 'repMobile' | 'unchecked' | 'notValid' | 'remark' | 'photos' | 'claim' | 'reason' | 'remarks' | 'checklist'
+    // The new visit (technologyVisit.ts).
+    | 'sitePhotos' | 'meeting' | 'bankNotValid' | 'amountReason' | 'pictures' | 'label' | 'serialUsed' | 'noAmount' | 'punchIn' | 'uncheckedItem' | 'remarkItem' | 'uncheckedBank' | 'remarkBank';
+  fields?: Record<string, string | number>;
+};
 
 /**
  * Recommend needs the visit started, the representative's name and 10-digit mobile, every onsite answer checked, none Not

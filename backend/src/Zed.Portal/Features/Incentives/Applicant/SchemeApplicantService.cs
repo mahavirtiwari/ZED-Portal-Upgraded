@@ -70,7 +70,9 @@ public sealed class SchemeApplicantService(
         "SchemeLevel = @SchemeLevel, SchemeCertNo = @SchemeCertNo, SharePercent = @SharePercent, MaxAmount = @MaxAmount, " +
         "ClaimAmount = @ClaimAmount, AmountPaid = @AmountPaid, EligibleAmount = @EligibleAmount, " +
         "AccountNo = @AccountNo, IfscCode = @IfscCode, BranchAddress = @BranchAddress, BankName = @BankName, CorrectionRound = 0, " +
-        "DatesCheckedFrom = @DatesCheckedFrom " +
+        "DatesCheckedFrom = @DatesCheckedFrom, " +
+        // 2026-12-30 (rule 64): an onsite visit of an application submitted from now on is the new one (SchemeVisit.Version).
+        "VisitVersion = 2 " +
         "WHERE Id = @Id AND ZedId = @ZedId AND SchemeStatus = 'Draft';\n" +
         "DECLARE @Updated int = @@ROWCOUNT;\nIF @Updated = 1\nBEGIN\n" + PhotosSql + "\nEND\nCOMMIT;\nSELECT @Updated;";
 

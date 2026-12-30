@@ -110,6 +110,11 @@ public sealed record SchemeBlocks
     public bool UnitConfirm { get; init; } = true;
     /// <summary>Account no. (twice), IFSC, branch, bank and the cancelled cheque (the FA / TU checks).</summary>
     public bool BankAccount { get; init; } = true;
+    /// <summary>
+    /// 2026-12-30 (rule 64): the account details and the cancelled cheque are also checked at the onsite visit (Admin: "Checked at" Desktop
+    /// and onsite). The desktop officer checks them always. Applications of the new visit only (<see cref="SchemeVisit"/>).
+    /// </summary>
+    public bool BankAtVisit { get; init; }
     public bool Declaration { get; init; } = true;
 }
 
@@ -215,6 +220,12 @@ public sealed record SchemeVerification
     /// <summary>2026-11-20 (phase 2): the onsite assessor's photos of each "Add more" item (or of a plain section): 0–5 / 1–5.</summary>
     public int OnsitePhotosMin { get; init; } = 1;
     public int OnsitePhotosMax { get; init; } = 3;
+    /// <summary>
+    /// 2026-12-30 (rule 64): the fields ("section.field") the visit checked before the portal itself set a built-in scheme's fields to be
+    /// checked at both (SchemeTemplates.Upgrade, version 6). An application submitted before the new visit is checked by this list, so
+    /// nothing changes for it. Null: the fields' own setting.
+    /// </summary>
+    public IReadOnlyList<string>? OnsiteFieldsBefore { get; init; }
 }
 
 /// <summary>The fixed vocabulary of the definitions, the JSON options and the Admin's checks.</summary>

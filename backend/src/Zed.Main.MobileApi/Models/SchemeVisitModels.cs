@@ -12,6 +12,37 @@ public class SchemeVisitRequest
     public string? saId { get; set; }
     public int applicationId { get; set; }
     public DeviceInfo? deviceInfo { get; set; }
+    /// <summary>2026-12-30 (rule 64): the newest visit the app can do (SchemeVisit.Version); an app before it sends none.</summary>
+    public int? visitVersion { get; set; }
+}
+
+/// <summary>SchemeVisits/PunchIn, PunchOut and CheckFace: the selfie looking straight and the one with the head turned.</summary>
+public sealed class SchemeVisitPunchRequest : SchemeVisitRequest
+{
+    public SchemeVisitPhoto? selfie { get; set; }
+    public SchemeVisitPhoto? turned { get; set; }
+    /// <summary>CheckFace: the number of this selfie (1 for the first one of the punch).</summary>
+    public int? attempt { get; set; }
+}
+
+/// <summary>SchemeVisits/Meeting: the opening meeting. The verifier is always present (added by the server).</summary>
+public sealed class SchemeVisitMeetingRequest : SchemeVisitRequest
+{
+    public List<Participant>? participants { get; set; }
+    public string? remarks { get; set; }
+    public SchemeVisitPhoto? photo { get; set; }
+}
+
+/// <summary>What the verifier writes on an item: the changed amount (null: as claimed) and its reason, the label's details.</summary>
+public sealed class SchemeVisitEntry
+{
+    public string? section { get; set; }
+    public int index { get; set; }
+    public decimal? amount { get; set; }
+    public string? reason { get; set; }
+    public string? make { get; set; }
+    public string? model { get; set; }
+    public string? serial { get; set; }
 }
 
 /// <summary>A geo-tagged photo taken in the app (base64 JPEG, as SA/SubmitSiteTour).</summary>
@@ -37,6 +68,8 @@ public sealed class SchemeVisitPhotoRequest : SchemeVisitRequest
 {
     public string? section { get; set; }
     public int index { get; set; }
+    /// <summary>New visit: which picture of a technology it is (SchemeVisit.Points); "_site" as the section: the unit from outside.</summary>
+    public string? point { get; set; }
     public SchemeVisitPhoto? photo { get; set; }
 }
 
@@ -61,6 +94,8 @@ public sealed class SchemeVisitSaveRequest : SchemeVisitRequest
     public string? representativeMobile { get; set; }
     public string? remarks { get; set; }
     public List<SchemeVisitCheck>? checks { get; set; }
+    /// <summary>New visit: the items written so far (one left out stays as it is).</summary>
+    public List<SchemeVisitEntry>? entries { get; set; }
 }
 
 /// <summary>SchemeVisits/Submit: "recommend" (with the verified claim) or "reject" (reason and remarks).</summary>
@@ -102,6 +137,7 @@ public sealed class SchemeVisitSummary
     public string? allottedOn { get; set; }
     /// <summary>The date of verification: when the visit started (yyyy-MM-ddTHH:mm:ss).</summary>
     public string? visitStartedOn { get; set; }
+    public int? visitVersion { get; set; }
 }
 
 public sealed class SchemeVisitListResponse : ServiceResponse
@@ -184,6 +220,43 @@ public sealed class SchemeVisitPhotoSlot
     public int index { get; set; }
     public string? title { get; set; }
     public List<SchemeVisitSavedPhoto>? photos { get; set; }
+    // New visit (null in the earlier one).
+    /// <summary>A technology: the seven pictures (SchemeVisit.Points) and the label; else the scheme's number of photos.</summary>
+    public bool? technology { get; set; }
+    /// <summary>The claimed amount of the item (null: the item has none).</summary>
+    public decimal? claimed { get; set; }
+    public string? claimMake { get; set; }
+    public string? claimModel { get; set; }
+    public SchemeVisitEntry? entry { get; set; }
+    /// <summary>Another application with the same serial number ("ZEDM000012"), or null.</summary>
+    public string? serialUsedBy { get; set; }
+}
+
+public sealed class SchemeVisitPerson
+{
+    public string? name { get; set; }
+    public string? designation { get; set; }
+    public bool verifier { get; set; }
+}
+
+public sealed class SchemeVisitMeeting
+{
+    public string? on { get; set; }
+    public string? remarks { get; set; }
+    public List<SchemeVisitPerson>? participants { get; set; }
+    public SchemeVisitSavedPhoto? photo { get; set; }
+}
+
+public sealed class SchemeVisitBank
+{
+    public string? unitName { get; set; }
+    public string? accountNo { get; set; }
+    public string? ifscCode { get; set; }
+    public string? bankName { get; set; }
+    public string? branch { get; set; }
+    public List<SchemeVisitFile>? cheque { get; set; }
+    /// <summary>Checked at the visit (the paths are in the detail's places).</summary>
+    public bool checkOnsite { get; set; }
 }
 
 public sealed class SchemeVisitDetail
@@ -223,6 +296,18 @@ public sealed class SchemeVisitDetail
     public SchemeVisitSavedPhoto? sitePhoto { get; set; }
     /// <summary>The onsite checks saved, by path (without the "onsite:" prefix).</summary>
     public Dictionary<string, SchemeVisitCheckState>? checks { get; set; }
+    // 2026-12-30 (rule 64), the new visit only: null in the earlier one.
+    public int? visitVersion { get; set; }
+    public string? verifierName { get; set; }
+    public string? visitEndedOn { get; set; }
+    public string? faceIn { get; set; }
+    public string? faceOut { get; set; }
+    public SchemeVisitSavedPhoto? selfieOut { get; set; }
+    public List<SchemeVisitSavedPhoto>? sitePhotos { get; set; }
+    public int? sitePhotosMin { get; set; }
+    public int? sitePhotosMax { get; set; }
+    public SchemeVisitMeeting? meeting { get; set; }
+    public SchemeVisitBank? bank { get; set; }
 }
 
 public sealed class SchemeVisitDetailResponse : ServiceResponse
@@ -237,4 +322,6 @@ public sealed class SchemeVisitWriteResponse : ServiceResponse
     public string? visitStatus { get; set; }
     public string? visitStartedOn { get; set; }
     public decimal? eligibleAmount { get; set; }
+    /// <summary>New visit: the time of the punch out or the opening meeting just recorded.</summary>
+    public string? on { get; set; }
 }

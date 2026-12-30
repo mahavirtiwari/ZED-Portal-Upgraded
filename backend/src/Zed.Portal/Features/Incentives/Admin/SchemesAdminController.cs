@@ -128,6 +128,8 @@ public sealed class SchemesAdminController(SchemeStore store, ILogger<SchemesAdm
         {
             Code = existing.Code, Name = d.Name?.Trim() ?? "", TemplateVersion = existing.TemplateVersion,
             Disclaimer = Clean(d.Disclaimer), Instructions = Clean(d.Instructions), Declaration = Clean(d.Declaration),
+            // 2026-12-30 (rule 64): what the visits of the earlier applications check is the portal's own record.
+            Verification = d.Verification with { OnsiteFieldsBefore = existing.Verification.OnsiteFieldsBefore },
         };
         var fa = IsFa(d.Code);
         if (fa && d.Activation.Mode != SchemeRules.Levels) return this.Problem400("Financial Assistance opens after certification levels only.");

@@ -345,6 +345,348 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.schemes.clear.confirmText": "They are removed from this phone only. What the server has stays.",
   // Scheme visits: Clear data: remove everything (text) (Main)
   "app.assessor.schemes.clear.everythingText": "The photos, checks and remarks of this visit and the sends waiting to sync are removed from the phone. What the server has stays.",
+  // Scheme visits: Steps: page title (Main)
+  "app.assessor.schemes.steps.title": "Technology Visit",
+  // Scheme visits: Steps: heading (Main)
+  "app.assessor.schemes.steps.heading": "Steps of the visit",
+  // Scheme visits: Steps: scheme label (Main)
+  "app.assessor.schemes.steps.scheme": "Scheme",
+  // Scheme visits: Steps: verifier label (Main)
+  "app.assessor.schemes.steps.verifier": "Verifier",
+  // Scheme visits: Steps: verifier name with the role (Main)
+  "app.assessor.schemes.steps.verifierName": "{{Name}} (DFO Verifier)",
+  // Scheme visits: Steps: attendance (Main)
+  "app.assessor.schemes.steps.attendance": "Attendance",
+  // Scheme visits: Steps: attendance note (Main)
+  "app.assessor.schemes.steps.attendanceNote": "Punch in, selfie with face check",
+  // Scheme visits: Steps: site photos (Main)
+  "app.assessor.schemes.steps.site": "Site Photos",
+  // Scheme visits: Steps: site photos note (Main)
+  "app.assessor.schemes.steps.siteNote": "Pictures of the unit from outside",
+  // Scheme visits: Steps: opening meeting (Main)
+  "app.assessor.schemes.steps.meeting": "Opening Meeting",
+  // Scheme visits: Steps: opening meeting note (Main)
+  "app.assessor.schemes.steps.meetingNote": "Participants, group photo, remarks",
+  // Scheme visits: Steps: technologies (Main)
+  "app.assessor.schemes.steps.items": "Technologies",
+  // Scheme visits: Steps: technologies note (Main)
+  "app.assessor.schemes.steps.itemsNote": "Each one separately: details, invoice, pictures",
+  // Scheme visits: Steps: bank account (Main)
+  "app.assessor.schemes.steps.bank": "Bank Account",
+  // Scheme visits: Steps: bank account note (Main)
+  "app.assessor.schemes.steps.bankNote": "One for the claim, with cancelled cheque",
+  // Scheme visits: Steps: result (Main)
+  "app.assessor.schemes.steps.result": "Result",
+  // Scheme visits: Steps: result note (Main)
+  "app.assessor.schemes.steps.resultNote": "Recommend or reject, remarks",
+  // Scheme visits: Steps: punch out (Main)
+  "app.assessor.schemes.steps.out": "Punch out",
+  // Scheme visits: Steps: punch out note (Main)
+  "app.assessor.schemes.steps.outNote": "Selfie with face check",
+  // Scheme visits: Steps: preview and final submission (Main)
+  "app.assessor.schemes.steps.final": "Preview and Final Submission",
+  // Scheme visits: Steps: preview and final submission note (Main)
+  "app.assessor.schemes.steps.finalNote": "See everything, then tick every point",
+  // Scheme visits: Steps: done chip (Main)
+  "app.assessor.schemes.steps.done": "Done",
+  // Scheme visits: Steps: pending chip (Main)
+  "app.assessor.schemes.steps.pending": "Pending",
+  // Scheme visits: Steps: locked chip (Main)
+  "app.assessor.schemes.steps.locked": "Locked",
+  // Scheme visits: Steps: technologies done count (Main)
+  "app.assessor.schemes.steps.count": "{{Done}} of {{Total}}",
+  // Scheme visits: Steps: note on rejecting early (Main)
+  "app.assessor.schemes.steps.rejectNote": "If the unit is closed or cannot be verified, open Result to reject it.",
+  // Scheme visits: Steps: site photos locked (Main)
+  "app.assessor.schemes.steps.need.site": "Punch in first.",
+  // Scheme visits: Steps: opening meeting locked (Main)
+  "app.assessor.schemes.steps.need.meeting": "Punch in and take the site photos first.",
+  // Scheme visits: Steps: technologies locked (Main)
+  "app.assessor.schemes.steps.need.items": "Submit the opening meeting first.",
+  // Scheme visits: Steps: bank account locked (Main)
+  "app.assessor.schemes.steps.need.bank": "Submit the opening meeting first.",
+  // Scheme visits: Steps: result locked (Main)
+  "app.assessor.schemes.steps.need.result": "Punch in first.",
+  // Scheme visits: Steps: punch out locked (Main)
+  "app.assessor.schemes.steps.need.out": "Save the result first, then punch out.",
+  // Scheme visits: Steps: final submission locked (Main)
+  "app.assessor.schemes.steps.need.final": "Punch out first.",
+  // Scheme visits: Attendance: page title (Main)
+  "app.assessor.schemes.attendance.title": "Attendance",
+  // Scheme visits: Attendance: location and time taken (Main)
+  "app.assessor.schemes.attendance.atUnit": "You are at the unit. Location and time are correct.",
+  // Scheme visits: Attendance: selfie heading (Main)
+  "app.assessor.schemes.attendance.selfieHeading": "Verifier selfie",
+  // Scheme visits: Attendance: first selfie (Main)
+  "app.assessor.schemes.attendance.front": "Looking straight",
+  // Scheme visits: Attendance: second selfie (Main)
+  "app.assessor.schemes.attendance.turned": "Head turned a little",
+  // Scheme visits: Attendance: face check passed (Main)
+  "app.assessor.schemes.attendance.faceOk": "Live person. Face matches the registered photo.",
+  // Scheme visits: Attendance: face check not passed (Main)
+  "app.assessor.schemes.attendance.faceFlagged": "The face check did not pass. The agency sees this at its quality check.",
+  // Scheme visits: Attendance: today (Main)
+  "app.assessor.schemes.attendance.today": "Today, {{Date}}",
+  // Scheme visits: Attendance: punch in (Main)
+  "app.assessor.schemes.attendance.in": "Punch in",
+  // Scheme visits: Attendance: punch out (Main)
+  "app.assessor.schemes.attendance.out": "Punch out",
+  // Scheme visits: Attendance: tap after the selfies (Main)
+  "app.assessor.schemes.attendance.tap": "Take both selfies, then tap",
+  // Scheme visits: Attendance: punch out not open yet (Main)
+  "app.assessor.schemes.attendance.outLocked": "After the result",
+  // Scheme visits: Attendance: selfies missing (Main)
+  "app.assessor.schemes.attendance.needBoth": "Please take both selfies first.",
+  // Scheme visits: Attendance: punched in (Main)
+  "app.assessor.schemes.attendance.inDone": "Punch in saved.",
+  // Scheme visits: Attendance: punched out (Main)
+  "app.assessor.schemes.attendance.outDone": "Punch out saved.",
+  // Scheme visits: Attendance: rules note (Main)
+  "app.assessor.schemes.attendance.note": "Same rules as the site assessment: right phone time, no fake GPS, two selfies, face check.",
+  // Scheme visits: Site photos: page title (Main)
+  "app.assessor.schemes.site.title": "Site Photos",
+  // Scheme visits: Site photos: note (Main)
+  "app.assessor.schemes.site.note": "Take {{Min}} to {{Max}} pictures of the unit from outside. Keep the name of the unit in the frame.",
+  // Scheme visits: Site photos: photo number (Main)
+  "app.assessor.schemes.site.photo": "Photo {{Number}}",
+  // Scheme visits: Site photos: save button (Main)
+  "app.assessor.schemes.site.save": "Save site photos",
+  // Scheme visits: Camera: only real pictures note (Main)
+  "app.assessor.schemes.camera.only": "Camera only. No gallery and no file upload. A picture of a screen or a photo is not accepted.",
+  // Scheme visits: Opening meeting: page title (Main)
+  "app.assessor.schemes.meeting.title": "Opening Meeting",
+  // Scheme visits: Opening meeting: time (Main)
+  "app.assessor.schemes.meeting.time": "Time",
+  // Scheme visits: Opening meeting: participants (Main)
+  "app.assessor.schemes.meeting.participants": "Participants",
+  // Scheme visits: Opening meeting: add a participant (Main)
+  "app.assessor.schemes.meeting.add": "+ Add",
+  // Scheme visits: Opening meeting: verifier's designation (Main)
+  "app.assessor.schemes.meeting.verifier": "DFO Verifier",
+  // Scheme visits: Opening meeting: fixed participant chip (Main)
+  "app.assessor.schemes.meeting.fixed": "Fixed",
+  // Scheme visits: Opening meeting: participants note (Main)
+  "app.assessor.schemes.meeting.note": "The verifier's name comes from the portal and cannot be removed. At least one person from the unit is compulsory.",
+  // Scheme visits: Opening meeting: verifier added again (Main)
+  "app.assessor.schemes.meeting.verifierThere": "The verifier is already in the list.",
+  // Scheme visits: Opening meeting: too many participants (Main)
+  "app.assessor.schemes.meeting.max": "At most {{Max}} participants can be added.",
+  // Scheme visits: Opening meeting: nobody from the unit (Main)
+  "app.assessor.schemes.meeting.needUnit": "Please add at least one person from the unit.",
+  // Scheme visits: Opening meeting: group photo (Main)
+  "app.assessor.schemes.meeting.photo": "Group photo",
+  // Scheme visits: Opening meeting: group photo taken (Main)
+  "app.assessor.schemes.meeting.photoTaken": "Group photo taken, {{Time}}",
+  // Scheme visits: Opening meeting: remarks (Main)
+  "app.assessor.schemes.meeting.remarks": "Remarks",
+  // Scheme visits: Opening meeting: submit button (Main)
+  "app.assessor.schemes.meeting.submit": "Submit opening meeting",
+  // Scheme visits: Technologies: page title (Main)
+  "app.assessor.schemes.items.title": "Technologies",
+  // Scheme visits: Technologies: page title when the claim has other items (Main)
+  "app.assessor.schemes.items.otherTitle": "Items of the claim",
+  // Scheme visits: Technologies: note (Main)
+  "app.assessor.schemes.items.note": "Each one is checked separately, with its own invoice, documents, pictures and amount.",
+  // Scheme visits: Technologies: title of one (Main)
+  "app.assessor.schemes.items.one": "Technology {{Number}} of {{Total}}",
+  // Scheme visits: Technologies: title of one other item (Main)
+  "app.assessor.schemes.items.oneOther": "Item {{Number}} of {{Total}}",
+  // Scheme visits: Technologies: invoice and documents line (Main)
+  "app.assessor.schemes.items.documents": "Invoice and documents",
+  // Scheme visits: Technologies: count (Main)
+  "app.assessor.schemes.items.of": "{{Done}} of {{Total}}",
+  // Scheme visits: Technologies: pictures not needed (Main)
+  "app.assessor.schemes.items.notNeeded": "Not needed (Rs. 0)",
+  // Scheme visits: Technologies: back to the steps (Main)
+  "app.assessor.schemes.items.back": "Back to steps",
+  // Scheme visits: Technologies: save one (Main)
+  "app.assessor.schemes.items.save": "Save technology",
+  // Scheme visits: Technologies: save one with pictures left (Main)
+  "app.assessor.schemes.items.saveLeft": "Save technology ({{Count}} picture(s) left)",
+  // Scheme visits: Technology: details tab (Main)
+  "app.assessor.schemes.tabs.details": "Details",
+  // Scheme visits: Technology: invoice and documents tab (Main)
+  "app.assessor.schemes.tabs.documents": "Invoice, documents",
+  // Scheme visits: Technology: pictures tab (Main)
+  "app.assessor.schemes.tabs.pictures": "Pictures",
+  // Scheme visits: Technology: invoice heading (Main)
+  "app.assessor.schemes.documents.invoice": "Invoice of this technology",
+  // Scheme visits: Technology: other documents heading (Main)
+  "app.assessor.schemes.documents.other": "Other documents",
+  // Scheme visits: Technology: no invoice or document (Main)
+  "app.assessor.schemes.documents.none": "No invoice or document in this form.",
+  // Scheme visits: Technology: open the document note (Main)
+  "app.assessor.schemes.documents.note": "Valid and Not valid open only after the document is opened.",
+  // Scheme visits: Technology: document not opened (Main)
+  "app.assessor.schemes.documents.openFirst": "Open the document first",
+  // Scheme visits: Technology: document opened (Main)
+  "app.assessor.schemes.documents.opened": "Opened. View again",
+  // Scheme visits: Technology: no document sent (Main)
+  "app.assessor.schemes.documents.missing": "No document sent by the unit",
+  // Scheme visits: Amount: heading (Main)
+  "app.assessor.schemes.amount.heading": "Amount of this technology",
+  // Scheme visits: Amount: rupees (Main)
+  "app.assessor.schemes.amount.rupees": "Rs. {{Amount}}",
+  // Scheme visits: Amount: claimed (Main)
+  "app.assessor.schemes.amount.claimed": "Claimed",
+  // Scheme visits: Amount: claimed field (Main)
+  "app.assessor.schemes.amount.claimedField": "{{Field}} (claimed)",
+  // Scheme visits: Amount: verified (Main)
+  "app.assessor.schemes.amount.verifiedShort": "Verified",
+  // Scheme visits: Amount: verified amount box (Main)
+  "app.assessor.schemes.amount.verified": "Verified amount (Rs.)",
+  // Scheme visits: Amount: reason of the change (Main)
+  "app.assessor.schemes.amount.reason": "Reason for the change",
+  // Scheme visits: Amount: reason missing (Main)
+  "app.assessor.schemes.amount.reasonNeeded": "Please write the reason.",
+  // Scheme visits: Amount: not an amount (Main)
+  "app.assessor.schemes.amount.invalid": "Please enter an amount in rupees.",
+  // Scheme visits: Amount: note (Main)
+  "app.assessor.schemes.amount.note": "You can increase or decrease the amount. For a wrong technology, or one not found, enter 0. A change needs a reason.",
+  // Scheme visits: Amount: not valid makes it zero (Main)
+  "app.assessor.schemes.amount.zeroNote": "Something here is marked Not valid, so the amount is Rs. 0. Enter another amount if a part of it is right.",
+  // Scheme visits: Amount: preview line (Main)
+  "app.assessor.schemes.amount.short": "Amount",
+  // Scheme visits: Amount: total claimed (Main)
+  "app.assessor.schemes.amount.totalClaimed": "Total claimed",
+  // Scheme visits: Amount: total verified so far (Main)
+  "app.assessor.schemes.amount.totalSoFar": "Total verified so far",
+  // Scheme visits: Pictures: machine heading (Main)
+  "app.assessor.schemes.pictures.machine": "Pictures of the machine",
+  // Scheme visits: Pictures: label heading (Main)
+  "app.assessor.schemes.pictures.label": "Machine label",
+  // Scheme visits: Pictures: label details heading (Main)
+  "app.assessor.schemes.pictures.written": "As written on the label",
+  // Scheme visits: Pictures: make (Main)
+  "app.assessor.schemes.pictures.make": "Make",
+  // Scheme visits: Pictures: model (Main)
+  "app.assessor.schemes.pictures.model": "Model",
+  // Scheme visits: Pictures: serial number (Main)
+  "app.assessor.schemes.pictures.serial": "Serial number",
+  // Scheme visits: Pictures: label matches (Main)
+  "app.assessor.schemes.pictures.match": "Make and model match the claim.",
+  // Scheme visits: Pictures: label differs (Main)
+  "app.assessor.schemes.pictures.differ": "The make or model is not the same as in the claim ({{Claim}}). Please check it.",
+  // Scheme visits: Pictures: not needed (Main)
+  "app.assessor.schemes.pictures.notNeeded": "The verified amount is Rs. 0, so the pictures are not compulsory.",
+  // Scheme visits: Pictures: point 1 (Main)
+  "app.assessor.schemes.points.front": "Full front view",
+  // Scheme visits: Pictures: point 2 (Main)
+  "app.assessor.schemes.points.side": "Side or back view",
+  // Scheme visits: Pictures: point 3 (Main)
+  "app.assessor.schemes.points.place": "Machine in its place",
+  // Scheme visits: Pictures: point 4 (Main)
+  "app.assessor.schemes.points.panel": "Control panel",
+  // Scheme visits: Pictures: point 5 (Main)
+  "app.assessor.schemes.points.running": "Machine running",
+  // Scheme visits: Pictures: point 6 (Main)
+  "app.assessor.schemes.points.plate": "Name plate: make, model",
+  // Scheme visits: Pictures: point 7 (Main)
+  "app.assessor.schemes.points.serial": "Serial number",
+  // Scheme visits: Bank account: page title (Main)
+  "app.assessor.schemes.bank.title": "Bank Account",
+  // Scheme visits: Bank account: holder (Main)
+  "app.assessor.schemes.bank.holder": "Account holder",
+  // Scheme visits: Bank account: number (Main)
+  "app.assessor.schemes.bank.account": "Account number",
+  // Scheme visits: Bank account: IFSC (Main)
+  "app.assessor.schemes.bank.ifsc": "IFSC",
+  // Scheme visits: Bank account: bank and branch (Main)
+  "app.assessor.schemes.bank.branch": "Bank and branch",
+  // Scheme visits: Bank account: check label (Main)
+  "app.assessor.schemes.bank.check": "Check",
+  // Scheme visits: Bank account: account details (Main)
+  "app.assessor.schemes.bank.details": "Account details",
+  // Scheme visits: Bank account: cancelled cheque (Main)
+  "app.assessor.schemes.bank.cheque": "Cancelled cheque",
+  // Scheme visits: Bank account: match heading (Main)
+  "app.assessor.schemes.bank.match": "Match the cheque with",
+  // Scheme visits: Bank account: match the name (Main)
+  "app.assessor.schemes.bank.matchName": "Name of the unit",
+  // Scheme visits: Bank account: match the number (Main)
+  "app.assessor.schemes.bank.matchAccount": "Account number",
+  // Scheme visits: Bank account: match the IFSC (Main)
+  "app.assessor.schemes.bank.matchIfsc": "IFSC",
+  // Scheme visits: Bank account: not valid note (Main)
+  "app.assessor.schemes.bank.wrongNote": "With a wrong bank account the claim cannot be recommended.",
+  // Scheme visits: Bank account: save button (Main)
+  "app.assessor.schemes.bank.save": "Save",
+  // Scheme visits: Result: page title (Main)
+  "app.assessor.schemes.result.title": "Result",
+  // Scheme visits: Result: amounts heading (Main)
+  "app.assessor.schemes.result.amounts": "Amount, technology wise",
+  // Scheme visits: Result: table column (Main)
+  "app.assessor.schemes.result.item": "Technology",
+  // Scheme visits: Result: table total (Main)
+  "app.assessor.schemes.result.total": "Total (Rs.)",
+  // Scheme visits: Result: eligible amount (Main)
+  "app.assessor.schemes.result.eligible": "Eligible, by the Admin's share and limit",
+  // Scheme visits: Result: decision (Main)
+  "app.assessor.schemes.result.decision": "Decision",
+  // Scheme visits: Result: no decision (Main)
+  "app.assessor.schemes.result.choose": "Choose Recommend or Reject first.",
+  // Scheme visits: Result: note (Main)
+  "app.assessor.schemes.result.note": "The total is added by the app. To change it, change the amount inside the technology.",
+  // Scheme visits: Result: save button (Main)
+  "app.assessor.schemes.result.save": "Save result",
+  // Scheme visits: Result: total verified (Main)
+  "app.assessor.schemes.result.totalVerified": "Total verified",
+  // Scheme visits: Preview: page title (Main)
+  "app.assessor.schemes.preview.title": "Preview",
+  // Scheme visits: Preview: note (Main)
+  "app.assessor.schemes.preview.note": "Check everything once. Nothing is sent yet.",
+  // Scheme visits: Preview: view link (Main)
+  "app.assessor.schemes.preview.view": "View",
+  // Scheme visits: Preview: edit link (Main)
+  "app.assessor.schemes.preview.edit": "Edit",
+  // Scheme visits: Preview: same on the label (Main)
+  "app.assessor.schemes.preview.same": "{{Value}}, same as claim",
+  // Scheme visits: Preview: amount not changed (Main)
+  "app.assessor.schemes.preview.noChange": "{{Amount}}, no change",
+  // Scheme visits: Preview: amount changed (Main)
+  "app.assessor.schemes.preview.changed": "{{From}} changed to {{To}}",
+  // Scheme visits: Preview: continue button (Main)
+  "app.assessor.schemes.preview.continue": "Continue to final submission",
+  // Scheme visits: Final submission: page title (Main)
+  "app.assessor.schemes.final.title": "Final Submission",
+  // Scheme visits: Final submission: all steps complete (Main)
+  "app.assessor.schemes.final.ready": "All steps are complete. You have punched out.",
+  // Scheme visits: Final submission: checklist heading (Main)
+  "app.assessor.schemes.final.tick": "Tick every point",
+  // Scheme visits: Final submission: button (Main)
+  "app.assessor.schemes.final.submit": "Final submit",
+  // Scheme visits: Final submission: button with points left (Main)
+  "app.assessor.schemes.final.submitLeft": "Final submit ({{Count}} point(s) left)",
+  // Scheme visits: Clear data: punch in (Main)
+  "app.assessor.schemes.clear.punchIn": "Punch in",
+  // Scheme visits: Readiness: punch in (Main)
+  "app.assessor.schemes.ready.punchIn": "Punch in first",
+  // Scheme visits: Readiness: site photos (Main)
+  "app.assessor.schemes.ready.sitePhotos": "Site photos: take at least {{Min}}",
+  // Scheme visits: Readiness: opening meeting (Main)
+  "app.assessor.schemes.ready.meeting": "Submit the opening meeting",
+  // Scheme visits: Readiness: answers of an item (Main)
+  "app.assessor.schemes.ready.uncheckedItem": "{{Item}}: mark every answer and document ({{Count}} left)",
+  // Scheme visits: Readiness: remark of an item (Main)
+  "app.assessor.schemes.ready.remarkItem": "{{Item}}: write what is not valid",
+  // Scheme visits: Readiness: remark of one answer (Main)
+  "app.assessor.schemes.ready.remarkOne": "Please write what is not valid.",
+  // Scheme visits: Readiness: bank account (Main)
+  "app.assessor.schemes.ready.uncheckedBank": "Bank account: mark the account and the cheque ({{Count}} left)",
+  // Scheme visits: Readiness: remark of the bank account (Main)
+  "app.assessor.schemes.ready.remarkBank": "Bank account: write what is not valid",
+  // Scheme visits: Readiness: a wrong answer stops the claim (Main)
+  "app.assessor.schemes.ready.bankNotValid": "{{Item}} is marked Not valid: reject the application instead",
+  // Scheme visits: Readiness: reason of the amount (Main)
+  "app.assessor.schemes.ready.amountReason": "{{Item}}: write the reason for the verified amount",
+  // Scheme visits: Readiness: pictures of a technology (Main)
+  "app.assessor.schemes.ready.pictures": "{{Item}}: {{Count}} picture(s) left",
+  // Scheme visits: Readiness: label details (Main)
+  "app.assessor.schemes.ready.label": "{{Item}}: write the make, model and serial number of the label",
+  // Scheme visits: Readiness: serial number used (Main)
+  "app.assessor.schemes.ready.serialUsed": "{{Item}}: this serial number is already in the claim of {{Unit}}. Correct it, or enter Rs. 0 with the reason.",
+  // Scheme visits: Readiness: no amount (Main)
+  "app.assessor.schemes.ready.noAmount": "No amount is verified: reject the application instead",
   // Common: OK button (Main)
   "app.assessor.common.ok": "OK",
   // Common: Yes button (Main)

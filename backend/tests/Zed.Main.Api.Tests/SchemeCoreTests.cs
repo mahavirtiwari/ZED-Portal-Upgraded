@@ -258,7 +258,7 @@ public sealed class SchemeCoreTests
         var def = tu with
         {
             Verification = tu.Verification with { Flow = SchemeRules.DesktopOnsite },
-            Form = tu.Form with { Sections = [section with { Fields = section.Fields.Select(f => f.Key == first.Key ? f with { AssessorChecks = true, CheckStage = SchemeRules.StageOnsite } : f).ToList() }] },
+            Form = tu.Form with { Sections = [section with { Fields = section.Fields.Select(f => f.Key == first.Key ? f with { AssessorChecks = true, CheckStage = SchemeRules.StageOnsite } : f with { CheckStage = null }).ToList() }] },
         };
         Assert.Null(SchemeRules.Problem(def, Levels));
         var answers = new FormAnswers
@@ -454,6 +454,57 @@ public sealed class SchemeCoreTests
         Assert.False(SchemeRules.HasRegistrationDate(SchemeTemplates.TechnologyUpgradation().Form));
         // Only the earliest date can be the registration.
         Assert.NotNull(SchemeRules.Problem(fa with { Form = fa.Form with { Sections = [fa.Form.Sections[0] with { Fields = fa.Form.Sections[0].Fields.Select(f => f.Key == "issued_on" ? f with { DateMax = SchemeRules.FromRegistration } : f).ToList() }, .. fa.Form.Sections.Skip(1)] } }, Levels));
+    }
+
+    [Fact]
+    public void Version_6_checks_a_technology_at_both_and_the_earlier_applications_as_before()
+    {
+        // 2026-12-30 (old-versus-new rule 64). Stored at version 5: checked at the desktop, one field set to Onsite by the Admin.
+        var tu = SchemeTemplates.TechnologyUpgradation();
+        Assert.True(tu.Form.Blocks.BankAtVisit);
+        Assert.All(tu.Form.Sections.SelectMany(s => s.Fields).Where(f => f.AssessorChecks), f => Assert.Equal(SchemeRules.StageBoth, SchemeRules.StageOf(f)));
+        var v5 = tu with
+        {
+            TemplateVersion = 5, Verification = tu.Verification with { Flow = SchemeRules.DesktopOnsite },
+            Form = tu.Form with
+            {
+                Blocks = tu.Form.Blocks with { BankAtVisit = false },
+                Sections = tu.Form.Sections.Select(s => s with { Fields = s.Fields.Select(f => f with { CheckStage = f.Key == "model" ? SchemeRules.StageOnsite : null }).ToList() }).ToList(),
+            },
+        };
+        var up = SchemeRules.Parse(SchemeRules.Serialize(SchemeTemplates.Upgrade(v5)))!;
+        Assert.Null(SchemeRules.Problem(up, Levels));
+        var fields = up.Form.Sections.SelectMany(s => s.Fields).ToDictionary(f => f.Key);
+        Assert.Equal((SchemeRules.StageBoth, SchemeRules.StageOnsite, SchemeRules.StageDesktop),
+            (SchemeRules.StageOf(fields["manufacturer"]), SchemeRules.StageOf(fields["model"]), SchemeRules.StageOf(fields["supplier"])));
+        Assert.Equal(["technologies.model"], up.Verification.OnsiteFieldsBefore!);
+
+        var answers = new FormAnswers
+        {
+            Sections = new()
+            {
+                ["technologies"] = [new FormItem { Pick = "T1", PickName = "CNC", Saved = true, Values = new() { ["manufacturer"] = "Alpha", ["model"] = "VX", ["amount_paid"] = "1000" } }],
+                ["_bank"] = [new FormItem { Values = new() { ["cheque"] = "[\"20261101101010123abcdef03.pdf\"]" } }],
+            },
+        };
+        Assert.Equal(["technologies/0/model"], SchemeApplications.OnsitePlacesOf(up, answers).Select(p => p.Path));
+        var now = SchemeApplications.OnsitePlacesOf(up, answers, newVisit: true).Select(p => p.Path).ToList();
+        Assert.Contains("technologies/0/manufacturer", now);
+        Assert.DoesNotContain("technologies/0/amount_paid", now); // the verifier writes the verified amount instead
+        Assert.Equal(["_bank/0/account", "_bank/0/cheque"], now.TakeLast(2));
+
+        // What the Admin sets after the upgrade stays; Financial Assistance is not changed.
+        var own = up with { Form = up.Form with { Blocks = up.Form.Blocks with { BankAtVisit = false } } };
+        Assert.DoesNotContain("_bank/0/account", SchemeApplications.OnsitePlacesOf(own, answers, newVisit: true).Select(p => p.Path));
+        var fa = SchemeTemplates.Upgrade(SchemeTemplates.FinancialAssistance(SchemeTemplates.FaCode) with { TemplateVersion = 5 });
+        Assert.Equal((false, null), (fa.Form.Blocks.BankAtVisit, fa.Verification.OnsiteFieldsBefore));
+    }
+
+    [Fact]
+    public void An_application_submitted_from_now_on_has_the_new_visit()
+    {
+        Assert.Contains($"VisitVersion = {SchemeVisit.Version} ", SchemeApplicantService.SubmitSql);
+        Assert.DoesNotContain("VisitVersion", SchemeApplicantService.CorrectionSql);
     }
 
     [Fact]

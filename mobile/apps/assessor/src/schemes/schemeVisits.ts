@@ -22,6 +22,7 @@ import type { SaApi } from '../api';
 import { countsDetail, type ClearSection } from '../clearData';
 import { appText, textsOf } from '../content/texts';
 import { schemeText } from './texts';
+import { entryKey, MEETING_SLOT, PUNCH_OUT_SLOT, pointSlot, POINTS, SITE_PHOTOS_SLOT, slotParts, TURNED_SLOT, type Point } from './technologyVisit';
 import {
   itemSlot,
   newDraft,
@@ -35,6 +36,8 @@ import {
   type SchemeVisitDetail,
   type SchemeVisitSummary,
   type ShownPhoto,
+  type VisitEntry,
+  type VisitPerson,
 } from './visits';
 
 const LIST_KEY = 'sa.scheme.list.';
@@ -45,7 +48,7 @@ const DRAFT_KEY = 'sa.scheme.draft.';
 const INDEX_KEY = 'sa.scheme.drafts.';
 
 /** The sync queue's kinds of the scheme visits (registered in sync/queue.ts). */
-export const SCHEME_JOBS = { start: 'schemeStart', photo: 'schemePhoto', remove: 'schemeRemove', save: 'schemeSave' } as const;
+export const SCHEME_JOBS = { start: 'schemeStart', photo: 'schemePhoto', remove: 'schemeRemove', save: 'schemeSave', meeting: 'schemeMeeting', out: 'schemePunchOut' } as const;
 
 /** The queue's user of an assessor's scheme visits (run apart from the open assessment's jobs). */
 export const schemeUser = (saId: string) => 'SCHEME:' + saId;
@@ -57,6 +60,8 @@ export const photoOwner = (saId: string, id: number) => `SCHEME:${id}:${saId}`;
 /** Clear data sections of a visit. */
 export const CLEAR_START = 'scheme-start';
 export const CLEAR_CHECKS = 'scheme-checks';
+export const CLEAR_MEETING = 'scheme-meeting';
+export const CLEAR_OUT = 'scheme-out';
 const CLEAR_PHOTOS = 'scheme-photos:';
 export const clearPhotosSection = (slot: string) => CLEAR_PHOTOS + slot;
 
@@ -291,10 +296,91 @@ export class SchemeVisits {
     await this.enqueue(id, SCHEME_JOBS.start, '', this.t('start.heading') || 'Start the visit');
   }
 
-  /** A geo-tagged photo of an item, sent by the queue. */
-  async addPhoto(detail: SchemeVisitDetail, section: string, index: number, shot: SchemeShot): Promise<DraftPhoto> {
+  // ----- 2026-12-30: the new visit (technologyVisit.ts)
+
+  private async dropPhotos(refs: Array<DraftPhoto | null | undefined>) {
+    for (const r of refs) if (r) await this.deps.photos.delete(r.photoId);
+  }
+
+  /** The punch in: the visit starts. Again after a refusal (the wrong time, an old app): the new selfies replace the refused ones. */
+  async punchIn(detail: SchemeVisitDetail, selfie: SchemeShot, turned: SchemeShot): Promise<void> {
     const id = detail.applicationId;
-    const ref = await this.storePhoto(id, itemSlot(section, index), shot);
+    const old = this.draftOf(id);
+    if (old?.startSent) return;
+    const before = [old?.selfie, old?.turned];
+    const s = await this.storePhoto(id, SELFIE_SLOT, selfie);
+    const u = await this.storePhoto(id, TURNED_SLOT, turned);
+    await this.mutate(
+      id,
+      d => {
+        d.selfie = s;
+        d.turned = u;
+        d.startSent = false;
+        d.startedAt = isoLocal(this.deps.now?.() ?? new Date());
+        d.summary = summaryOf(detail);
+      },
+      summaryOf(detail),
+    );
+    await this.dropPhotos(before);
+    await this.enqueue(id, SCHEME_JOBS.start, '', this.t('attendance.in') || 'Punch in');
+  }
+
+  /** The punch out, once the result is saved. */
+  async punchOut(detail: SchemeVisitDetail, selfie: SchemeShot, turned: SchemeShot): Promise<void> {
+    const id = detail.applicationId;
+    const old = this.draftOf(id)?.punchOut;
+    if (old?.sent) return;
+    const s = await this.storePhoto(id, PUNCH_OUT_SLOT, selfie);
+    const u = await this.storePhoto(id, TURNED_SLOT, turned);
+    await this.mutate(id, d => void (d.punchOut = { selfie: s, turned: u, at: isoLocal(this.deps.now?.() ?? new Date()), sent: false }), summaryOf(detail));
+    await this.dropPhotos([old?.selfie, old?.turned]);
+    await this.enqueue(id, SCHEME_JOBS.out, '', this.t('attendance.out') || 'Punch out');
+  }
+
+  /** The opening meeting: who was present (the verifier first), the group photo and the remarks. */
+  async submitMeeting(detail: SchemeVisitDetail, photo: SchemeShot, participants: VisitPerson[], remarks: string): Promise<void> {
+    const id = detail.applicationId;
+    const old = this.draftOf(id)?.meeting;
+    if (old?.sent) return;
+    const p = await this.storePhoto(id, MEETING_SLOT, photo);
+    await this.mutate(id, d => void (d.meeting = { photo: p, participants, remarks, at: isoLocal(this.deps.now?.() ?? new Date()), sent: false }), summaryOf(detail));
+    await this.dropPhotos([old?.photo]);
+    await this.enqueue(id, SCHEME_JOBS.meeting, '', this.t('meeting.title') || 'Opening meeting');
+  }
+
+  /** What the verifier writes on an item: `patch` over the entry of the phone, else the server's (the whole entry is sent). */
+  setEntry(detail: SchemeVisitDetail, section: string, index: number, patch: Partial<VisitEntry>) {
+    const key = entryKey(section, index);
+    const saved = detail.items.find(i => i.section === section && i.index === index)?.entry;
+    return this.changed(detail, d => {
+      const e = { ...(d.entries?.[key] ?? saved), ...patch };
+      d.entries = { ...d.entries, [key]: { amount: e.amount ?? null, reason: e.reason ?? null, make: e.make ?? null, model: e.model ?? null, serial: e.serial ?? null } };
+    });
+  }
+
+  /** The result, kept on the phone until the final submission; its remarks are saved with the checks. */
+  async setResult(detail: SchemeVisitDetail, decision: 'recommend' | 'reject', reason: string, remarks: string): Promise<void> {
+    await this.mutate(detail.applicationId, d => void (d.result = { decision, reason }), summaryOf(detail));
+    await this.setRemarks(detail, remarks);
+  }
+
+  /** A document was opened on this phone. */
+  async markOpened(detail: SchemeVisitDetail, name: string): Promise<void> {
+    if (this.draftOf(detail.applicationId)?.opened?.includes(name)) return;
+    await this.mutate(detail.applicationId, d => void (d.opened = [...new Set([...(d.opened ?? []), name])]), summaryOf(detail));
+  }
+
+  /** One of a technology's seven pictures; a picture taken again takes the place of the old one. */
+  async setPoint(detail: SchemeVisitDetail, section: string, index: number, point: Point, shot: SchemeShot, old: readonly ShownPhoto[]): Promise<void> {
+    const slot = pointSlot(section, index, point);
+    for (const p of old) await this.removePhoto(detail, slot, p);
+    await this.addPhoto(detail, section, index, shot, point);
+  }
+
+  /** A geo-tagged photo of an item (or of the unit from outside: section "_site"), sent by the queue. */
+  async addPhoto(detail: SchemeVisitDetail, section: string, index: number, shot: SchemeShot, point?: Point): Promise<DraftPhoto> {
+    const id = detail.applicationId;
+    const ref = await this.storePhoto(id, point ? pointSlot(section, index, point) : itemSlot(section, index), shot);
     await this.mutate(id, d => void d.photos.push(ref), summaryOf(detail));
     await this.enqueue(id, SCHEME_JOBS.photo, ref.photoId, this.t('photos.heading') || 'Photos', { photoId: ref.photoId });
     return ref;
@@ -389,6 +475,18 @@ export class SchemeVisits {
     if (!j) return { ok: false, error: this.message('signInAgain') };
     if (!j.draft || j.draft.startSent) return { ok: true };
     const selfie = await this.input(j.draft.selfie);
+    if (j.draft.turned) {
+      const turned = await this.input(j.draft.turned);
+      if (!selfie || !turned) return { ok: false, error: this.t('attendance.needBoth') };
+      const r = await this.deps.api().schemePunch('PunchIn', { saId: j.saId, applicationId: j.id, selfie, turned });
+      if (!isSuccess(r)) return refusal(r, this.message('failedToSubmit'));
+      await this.mutate(j.id, d => {
+        d.startSent = true;
+        if (r.visitStartedOn) d.startedAt = r.visitStartedOn;
+      });
+      for (const p of [selfie, turned]) await this.deps.photos.updateStatus(PHOTO_SUBMITTED, p.photoId);
+      return { ok: true };
+    }
     const site = await this.input(j.draft.site);
     if (!selfie || !site) return { ok: false, error: this.t('start.needBoth') || 'Please take the selfie and the site photo.' };
     const r = await this.deps.api().schemeStart({ saId: j.saId, applicationId: j.id, selfie, site });
@@ -401,6 +499,40 @@ export class SchemeVisits {
     return { ok: true };
   }
 
+  async sendPunchOut(job: SyncJob): Promise<HandlerResult> {
+    const j = await this.job(job);
+    if (!j) return { ok: false, error: this.message('signInAgain') };
+    const out = j.draft?.punchOut;
+    if (!out || out.sent) return { ok: true };
+    const selfie = await this.input(out.selfie);
+    const turned = await this.input(out.turned);
+    if (!selfie || !turned) return { ok: false, error: this.t('attendance.needBoth') };
+    const r = await this.deps.api().schemePunch('PunchOut', { saId: j.saId, applicationId: j.id, selfie, turned });
+    if (!isSuccess(r)) return refusal(r, this.message('failedToSubmit'));
+    await this.mutate(j.id, d => {
+      if (d.punchOut) d.punchOut = { ...d.punchOut, sent: true, at: r.on || d.punchOut.at };
+    });
+    for (const p of [selfie, turned]) await this.deps.photos.updateStatus(PHOTO_SUBMITTED, p.photoId);
+    return { ok: true };
+  }
+
+  async sendMeeting(job: SyncJob): Promise<HandlerResult> {
+    const j = await this.job(job);
+    if (!j) return { ok: false, error: this.message('signInAgain') };
+    const m = j.draft?.meeting;
+    if (!m || m.sent) return { ok: true };
+    const photo = await this.input(m.photo);
+    if (!photo) return { ok: false, error: this.t('sync.photoGone') };
+    const participants = m.participants.map(p => ({ name: p.name, designation: p.designation }));
+    const r = await this.deps.api().schemeMeeting({ saId: j.saId, applicationId: j.id, participants, remarks: m.remarks, photo });
+    if (!isSuccess(r)) return refusal(r, this.message('failedToSubmit'));
+    await this.mutate(j.id, d => {
+      if (d.meeting) d.meeting = { ...d.meeting, sent: true, at: r.on || d.meeting.at };
+    });
+    await this.deps.photos.updateStatus(PHOTO_SUBMITTED, photo.photoId);
+    return { ok: true };
+  }
+
   async sendPhoto(job: SyncJob): Promise<HandlerResult> {
     const j = await this.job(job);
     if (!j) return { ok: false, error: this.message('signInAgain') };
@@ -408,9 +540,9 @@ export class SchemeVisits {
     if (!ref || ref.uploaded) return { ok: true };
     const photo = await this.input(ref);
     if (!photo) return { ok: false, error: this.t('sync.photoGone') };
-    const m = /^onsite\/(.+)\/(\d+)$/.exec(ref.slot);
+    const m = slotParts(ref.slot);
     if (!m) return { ok: true };
-    const r = await this.deps.api().schemeSavePhoto({ saId: j.saId, applicationId: j.id, section: m[1]!, index: Number(m[2]), photo });
+    const r = await this.deps.api().schemeSavePhoto({ saId: j.saId, applicationId: j.id, ...m, photo });
     if (!isSuccess(r)) return refusal(r, this.message('failedToSubmit'));
     await this.mutate(j.id, d => {
       const p = d.photos.find(x => x.photoId === ref.photoId);
@@ -464,6 +596,7 @@ export class SchemeVisits {
       representativeMobile: mobileOk ? (mobile ?? undefined) : undefined,
       remarks: d.remarks ?? undefined,
       checks,
+      ...(d.entries ? { entries: Object.entries(d.entries).map(([key, e]) => ({ section: key.slice(0, key.lastIndexOf('/')), index: Number(key.slice(key.lastIndexOf('/') + 1)), ...e })) } : {}),
     });
     if (!isSuccess(r)) return refusal(r, this.message('failedToSubmit'));
     let again = false;
@@ -505,7 +638,7 @@ export class SchemeVisits {
   private async pruneRemoved(fresh: SchemeVisitDetail) {
     const d = this.draftOf(fresh.applicationId);
     if (!d?.removed.length) return;
-    const names = new Set(fresh.items.flatMap(i => i.photos.map(p => p.name)));
+    const names = new Set([...fresh.items.flatMap(i => i.photos), ...(fresh.sitePhotos ?? [])].map(p => p.name));
     const keep = (r: SchemeDraft['removed'][number]) => !r.sent || names.has(r.name ?? '');
     if (d.removed.every(keep)) return;
     await this.mutate(fresh.applicationId, x => {
@@ -534,11 +667,11 @@ export class SchemeVisits {
     };
     const t = textsOf(this.deps.texts);
     const detail = (n: number, bytes: number, records = 0) => countsDetail(t, records, n, bytes);
-    if (d.selfie || d.site) {
-      const s = size([d.selfie, d.site]);
+    if (d.selfie || d.site || d.turned) {
+      const s = size([d.selfie, d.site, d.turned]);
       out.push({
         id: CLEAR_START,
-        title: this.t('clear.start'),
+        title: d.turned ? this.t('clear.punchIn') : this.t('clear.start'),
         icon: 'camera',
         detail: detail(s.photos, s.bytes, s.photos ? 0 : 1),
         unsent: !d.startSent,
@@ -546,10 +679,18 @@ export class SchemeVisits {
         ...s,
       });
     }
+    if (d.meeting) {
+      const s = size([d.meeting.photo]);
+      out.push({ id: CLEAR_MEETING, title: this.t('meeting.title'), icon: 'users', detail: detail(s.photos, s.bytes, 1), unsent: !d.meeting.sent, ...s });
+    }
     const slots = new Map<string, DraftPhoto[]>();
     for (const p of d.photos) slots.set(p.slot, [...(slots.get(p.slot) ?? []), p]);
     for (const r of d.removed) if (!slots.has(r.slot)) slots.set(r.slot, []);
-    const titles = new Map(((await this.keptDetail(id))?.items ?? []).map(i => [itemSlot(i.section, i.index), i.title]));
+    const titles = new Map<string, string>([[SITE_PHOTOS_SLOT, this.t('steps.site')]]);
+    for (const i of (await this.keptDetail(id))?.items ?? []) {
+      titles.set(itemSlot(i.section, i.index), i.title);
+      for (const p of POINTS) titles.set(pointSlot(i.section, i.index, p), `${i.title} · ${this.t('points.' + p)}`);
+    }
     for (const [slot, refs] of slots) {
       const s = size(refs);
       const removals = d.removed.filter(r => r.slot === slot).length;
@@ -563,9 +704,13 @@ export class SchemeVisits {
         ...s,
       });
     }
-    const answered = Object.keys(d.checks).length + (d.representativeName != null || d.representativeMobile != null ? 1 : 0) + (d.remarks != null ? 1 : 0);
+    const answered = Object.keys(d.checks).length + (d.representativeName != null || d.representativeMobile != null ? 1 : 0) + (d.remarks != null ? 1 : 0) + Object.keys(d.entries ?? {}).length + (d.result ? 1 : 0);
     if (answered) {
       out.push({ id: CLEAR_CHECKS, title: this.t('clear.checks'), icon: 'clipboard', detail: detail(0, 0, answered), unsent: d.saveDirty, photos: 0, bytes: 0 });
+    }
+    if (d.punchOut) {
+      const s = size([d.punchOut.selfie, d.punchOut.turned]);
+      out.push({ id: CLEAR_OUT, title: this.t('attendance.out'), icon: 'camera', detail: detail(s.photos, s.bytes, s.photos ? 0 : 1), unsent: !d.punchOut.sent, ...s });
     }
     return out;
   }
@@ -579,7 +724,15 @@ export class SchemeVisits {
     const want = new Set(ids);
     const drop: string[] = [];
     const jobs: string[] = [];
-    if (want.has(CLEAR_START)) for (const p of [d.selfie, d.site]) if (p) drop.push(p.photoId);
+    if (want.has(CLEAR_START)) for (const p of [d.selfie, d.site, d.turned]) if (p) drop.push(p.photoId);
+    if (want.has(CLEAR_MEETING) && d.meeting) {
+      drop.push(d.meeting.photo.photoId);
+      jobs.push(schemeJobKey(saId, id, SCHEME_JOBS.meeting));
+    }
+    if (want.has(CLEAR_OUT) && d.punchOut) {
+      drop.push(d.punchOut.selfie.photoId, d.punchOut.turned.photoId);
+      jobs.push(schemeJobKey(saId, id, SCHEME_JOBS.out));
+    }
     for (const p of d.photos)
       if (want.has(clearPhotosSection(p.slot))) {
         drop.push(p.photoId);
@@ -593,7 +746,10 @@ export class SchemeVisits {
       if (want.has(CLEAR_START)) {
         x.selfie = null;
         x.site = null;
+        x.turned = null;
       }
+      if (want.has(CLEAR_MEETING)) x.meeting = null;
+      if (want.has(CLEAR_OUT)) x.punchOut = null;
       x.photos = x.photos.filter(p => !want.has(clearPhotosSection(p.slot)));
       x.removed = x.removed.filter(r => !want.has(clearPhotosSection(r.slot)));
       if (want.has(CLEAR_CHECKS)) {
@@ -601,10 +757,12 @@ export class SchemeVisits {
         x.representativeName = undefined;
         x.representativeMobile = undefined;
         x.remarks = undefined;
+        x.entries = undefined;
+        x.result = undefined;
         x.saveDirty = false;
       }
     });
-    if (after && !after.selfie && !after.site && !after.photos.length && !after.removed.length && !Object.keys(after.checks).length && after.remarks == null && after.representativeName == null)
+    if (after && !after.selfie && !after.site && !after.photos.length && !after.removed.length && !Object.keys(after.checks).length && after.remarks == null && after.representativeName == null && !after.meeting && !after.punchOut && !after.entries && !after.result)
       await this.forget(id);
     this.deps.touch();
     return true;
@@ -633,7 +791,7 @@ export class SchemeVisits {
   /** Whether the phone holds unsynced work for a visit (the list's badge). */
   hasUnsent(id: number): boolean {
     const d = this.draftOf(id);
-    return !!d && ((!!d.selfie && !d.startSent) || d.photos.some(p => !p.uploaded) || d.saveDirty || d.removed.some(r => !r.sent));
+    return !!d && ((!!d.selfie && !d.startSent) || d.photos.some(p => !p.uploaded) || d.saveDirty || (!!d.meeting && !d.meeting.sent) || (!!d.punchOut && !d.punchOut.sent) || d.removed.some(r => !r.sent));
   }
 
   /** The photo's image kept on the phone (base64), for its thumbnail. */

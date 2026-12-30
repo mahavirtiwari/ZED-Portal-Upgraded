@@ -251,6 +251,14 @@
             <div class="sf-block-text">
               <b>{{ blockLabel(b.key) }}</b>
               <small>{{ blockHelp(b.key) }}</small>
+              @if (b.key === 'bankAccount' && d.form.blocks.bankAccount && d.verification.flow === 'DesktopOnsite') {
+                <label class="sf-bank-stage" for="sf-bank-stage">{{ 'Checked at' | t: 'staff.incentivesAdmin.field.stage' }}
+                  <select id="sf-bank-stage" class="form-select form-select-sm" [(ngModel)]="d.form.blocks.bankAtVisit">
+                    <option [ngValue]="false">{{ stageLabel('desktop') }}</option>
+                    <option [ngValue]="true">{{ stageLabel('both') }}</option>
+                  </select>
+                </label>
+              }
             </div>
             @if (b.text; as tx) {
               <span class="sf-badge" [class.own]="textOf(d, tx)">{{ textStatus(d, tx) }}</span>

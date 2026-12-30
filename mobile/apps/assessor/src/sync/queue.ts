@@ -43,6 +43,9 @@ export function registerHandlers(app: SaApp) {
   app.queue.register(SCHEME_JOBS.photo, job => app.schemes.sendPhoto(job));
   app.queue.register(SCHEME_JOBS.remove, job => app.schemes.sendRemove(job));
   app.queue.register(SCHEME_JOBS.save, job => app.schemes.sendSave(job));
+  // 2026-12-30: the visit like a site assessment also has an opening meeting and a punch out.
+  app.queue.register(SCHEME_JOBS.meeting, job => app.schemes.sendMeeting(job));
+  app.queue.register(SCHEME_JOBS.out, job => app.schemes.sendPunchOut(job));
 }
 
 /** Sends what is pending for the open assessment, then the signed-in assessor's scheme visits (on reconnect, foreground, timer). */

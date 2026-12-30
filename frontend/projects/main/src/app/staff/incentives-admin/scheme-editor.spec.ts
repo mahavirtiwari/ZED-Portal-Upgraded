@@ -217,6 +217,27 @@ describe('SchemeEditorPage', () => {
   });
 
   // 2026-11-20: the scheme's own disclaimer, instructions and declaration.
+  it('rule 64: the bank account is checked at the desktop only, or at the visit too', async () => {
+    await tab('form');
+    // Without an onsite visit there is nothing to choose.
+    expect(el.querySelector('#sf-bank-stage')).toBeNull();
+    await tab('verification');
+    (el.querySelector('input[value="DesktopOnsite"]') as HTMLInputElement).click();
+    await settle();
+    await tab('form');
+    const select = el.querySelector('#sf-bank-stage') as HTMLSelectElement;
+    expect(select.selectedIndex).toBe(0);
+    select.selectedIndex = 1;
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    (el.querySelector('#se-save') as HTMLButtonElement).click();
+    await settle();
+    const put = http.expectOne((r) => r.method === 'PUT');
+    expect(put.request.body.form.blocks.bankAtVisit).toBe(true);
+    put.flush({ message: 'Scheme saved.' });
+    await settle();
+  });
+
   it('edits the applicant texts of the scheme and saves them trimmed', async () => {
     await tab('form');
     // 2026-11-24 (redesign): each text opens in the side drawer; Apply puts it in the scheme, Save sends it.

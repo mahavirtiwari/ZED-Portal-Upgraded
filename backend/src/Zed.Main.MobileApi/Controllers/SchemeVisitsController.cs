@@ -34,7 +34,7 @@ namespace Zed.Main.MobileApi.Controllers;
 /// </summary>
 [PortalSystems(PortalSystem.Main)]
 [PictureClock]
-public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storage, IPortalSettings settings, ILogger<SchemeVisitsController> log)
+public sealed partial class SchemeVisitsController(ISqlExecutor db, MobileStorage storage, IPortalSettings settings, ILogger<SchemeVisitsController> log)
     : LegacyMobileController
 {
     public const string NotAllotted = "This application is not allotted to you for onsite verification.";
@@ -59,7 +59,7 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
         "OUTER APPLY (SELECT TOP 1 X.EnterpriseName, X.PUnitName, X.PAddress, X.PCity, X.PDistrictName, X.PStateName, X.PPin FROM dbo.Msme X WHERE X.ZedId = F.ZedId) M";
 
     public const string ListSql =
-        "SELECT F.Id, F.ZedId, F.SchemeCode, F.SchemeLevel, F.SchemeStatus, F.ClaimAmount, F.OnsiteAllotmentDate, F.VisitStartedOn, " + UnitColumns + " " +
+        "SELECT F.Id, F.ZedId, F.SchemeCode, F.SchemeLevel, F.SchemeStatus, F.ClaimAmount, F.OnsiteAllotmentDate, F.VisitStartedOn, F.VisitVersion, " + UnitColumns + " " +
         "FROM dbo.FinancialAssistance F " + UnitApply + " " +
         "WHERE F.SchemeCode IS NOT NULL AND F.OnsiteAssessorId = @UserId AND F.SchemeStatus IN ('OnsiteWithAssessor', 'OnsiteVisit') " +
         "AND ISNULL(F.VerificationStatus, 0) <> 6 ORDER BY F.OnsiteAllotmentDate, F.Id;";
@@ -125,11 +125,11 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
 
     public const string RecommendSql =
         "UPDATE dbo.FinancialAssistance SET SchemeStatus = 'Qc', VerificationStatus = 3, OnsiteVerifiedClaim = @Verified, EligibleAmount = @Eligible, " +
-        "OnsiteRemarks = @OnsiteRemarks, VisitSubmittedOn = GETDATE() WHERE " + Allotted + " AND SchemeStatus = 'OnsiteVisit';\nSELECT @@ROWCOUNT;";
+        "OnsiteRemarks = @OnsiteRemarks, VisitChecklist = @Checklist, VisitSubmittedOn = GETDATE() WHERE " + Allotted + " AND SchemeStatus = 'OnsiteVisit';\nSELECT @@ROWCOUNT;";
 
     public const string RejectSql =
         "UPDATE dbo.FinancialAssistance SET SchemeStatus = 'Rejected', VerificationStatus = @VerificationStatus, ReasonForRejection = @Reason, " +
-        "OnsiteRemarks = @OnsiteRemarks, DecidedOn = GETDATE(), VisitSubmittedOn = GETDATE() WHERE " + Allotted + " AND SchemeStatus = 'OnsiteVisit';\nSELECT @@ROWCOUNT;";
+        "OnsiteRemarks = @OnsiteRemarks, VisitChecklist = @Checklist, DecidedOn = GETDATE(), VisitSubmittedOn = GETDATE() WHERE " + Allotted + " AND SchemeStatus = 'OnsiteVisit';\nSELECT @@ROWCOUNT;";
 
     /// <summary>The history entry, as the portal's scheme pages write theirs (SchemeCommon.AuditAsync: MsmeHistory, StaffAction).</summary>
     public const string HistorySql =
@@ -171,6 +171,7 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
         public decimal? ClaimAmount { get; init; }
         public DateTime? OnsiteAllotmentDate { get; init; }
         public DateTime? VisitStartedOn { get; init; }
+        public int? VisitVersion { get; init; }
         public string? EnterpriseName { get; init; }
         public string? PUnitName { get; init; }
         public string? PAddress { get; init; }
@@ -230,6 +231,7 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
                 status = r.SchemeStatus?.Trim(),
                 allottedOn = SchemeVisitRules.Iso(r.OnsiteAllotmentDate),
                 visitStartedOn = SchemeVisitRules.Iso(r.VisitStartedOn),
+                visitVersion = r.VisitVersion,
             }).ToList(),
         });
     }
@@ -250,8 +252,9 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
         var photos = await PhotosAsync(row.Id, ct);
         var visit = DetailOf(row, def, unit, photos);
         // 2026-12-09: the Admin's incentive officer final submit checklist (Onsite).
-        visit.submitChecklist = (await SubmissionChecklists.AskedAsync(settings, SubmissionChecklists.IncentiveOfficerSubmitKind, SubmissionChecklists.Onsite, ct))
+        visit.submitChecklist = (await AskedAsync(row, ct))
             .Select(i => new SubmitChecklistItem { id = i.Id, text = i.Text }).ToList();
+        if (row.NewVisit) await AddVisitAsync(visit, row, def, unit, photos, request.saId!, ct);
         return LegacyJson(new SchemeVisitDetailResponse { status = "1", visit = visit });
     }
 
@@ -298,6 +301,7 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
     {
         var (row, refusal) = await MineAsync(nameof(Start), request, ct);
         if (row is null) return refusal!;
+        if (row.NewVisit) return Fail(UpdateApp);
         if (request.selfie is not { } selfie || string.IsNullOrWhiteSpace(selfie.photo) || string.IsNullOrWhiteSpace(selfie.photoId)
             || request.site is not { } site || string.IsNullOrWhiteSpace(site.photo) || string.IsNullOrWhiteSpace(site.photoId))
             return Fail("Please take the selfie and the site photo.");
@@ -350,17 +354,27 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
         if (row is null) return refusal!;
         var def = (await SchemesAsync(ct)).GetValueOrDefault(row.SchemeCode?.Trim() ?? "");
         if (def is null) return Fail(Changed);
-        var item = OnsiteItemsOf(def, row.Answers).FirstOrDefault(i => i.Section == request.section?.Trim() && i.Index == request.index);
-        if (item is null) return Fail("The item to photograph was not found. Please refresh the application.");
+        string slot, title;
+        int max;
+        if (row.NewVisit)
+        {
+            var place = SlotOf(request, row, def);
+            if (place.Slot is null) return Fail(place.Problem!);
+            (slot, title, max) = (place.Slot, place.Title, place.Max);
+        }
+        else
+        {
+            var item = OnsiteItemsOf(def, row.Answers).FirstOrDefault(i => i.Section == request.section?.Trim() && i.Index == request.index);
+            if (item is null) return Fail("The item to photograph was not found. Please refresh the application.");
+            (slot, title, max) = (OnsitePhotoName(item.Section, item.Index), item.Title, Math.Max(1, def.Verification.OnsitePhotosMax));
+        }
         if (request.photo is not { } p || string.IsNullOrWhiteSpace(p.photo) || string.IsNullOrWhiteSpace(p.photoId)) return Fail(PhotoMissing);
         if (!SchemeVisitRules.HasGps(p.latitude, p.longitude)) return Fail(GpsRequired);
 
-        var slot = OnsitePhotoName(item.Section, item.Index);
         var stored = await PhotosAsync(row.Id, ct);
         if (stored.FirstOrDefault(s => SchemeVisitRules.SameUpload(s.PhotoId?.Trim(), row.Id, p.photoId!.Trim())) is { } again)
             return LegacyJson(new SchemeVisitWriteResponse { status = "1", name = again.PhotoId?.Trim() });
-        var max = Math.Max(1, def.Verification.OnsitePhotosMax);
-        if (stored.Count(s => s.Name == slot) >= max) return Fail($"\"{item.Title}\": at most {max} photo(s). Remove one to take another.");
+        if (stored.Count(s => s.Name == slot) >= max) return Fail($"\"{title}\": at most {max} photo(s). Remove one to take another.");
 
         var name = SchemeVisitRules.PhotoFileName(row.Id, p.photoId!.Trim(), DateTime.Now);
         await storage.SaveBase64Async(p.photo!, storage.Folder("Photos", row.ZedId, Folder), name, ct);
@@ -377,7 +391,7 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
             Longitude = Ansi(Cut(p.longitude, 50), 50),
             Max = max,
         }, ct);
-        if (done != 1) return Fail($"\"{item.Title}\": the photo could not be added (at most {max}, while the visit is open).");
+        if (done != 1) return Fail($"\"{title}\": the photo could not be added (at most {max}, while the visit is open).");
         return LegacyJson(new SchemeVisitWriteResponse { status = "1", name = name });
     }
 
@@ -436,7 +450,7 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
         var checks = row.Checks;
         if (request.checks is { Count: > 0 })
         {
-            var places = OnsitePlacesOf(def, row.Answers).ToDictionary(x => x.Path, StringComparer.Ordinal);
+            var places = OnsitePlacesOf(def, row.Answers, row.NewVisit).ToDictionary(x => x.Path, StringComparer.Ordinal);
             foreach (var c in request.checks)
             {
                 var path = c.path?.Trim() ?? "";
@@ -453,6 +467,20 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
                 if (status == SchemeVisitRules.NotValid && remark is null) return Fail($"\"{place.Label}\": please write what is not valid.");
                 checks[OnsiteKey(path)] = new FieldCheck(status, remark, row.CorrectionRound ?? 0, request.saId!.Trim(), DateTime.Now);
             }
+        }
+
+        if (row.NewVisit)
+        {
+            var (entries, problem) = MergeEntries(row, def, request.entries);
+            if (problem is not null) return Fail(problem);
+            return await FirstIntAsync(SaveVisitSql, new
+            {
+                row.Id,
+                UserId = Ansi(request.saId!.Trim(), 50),
+                FormChecks = FieldCheck.Serialize(checks),
+                OnsiteRemarks = Ansi(remarks, 4000),
+                VisitItems = new DbString { Value = SchemeVisit.Json(entries), IsAnsi = true, Length = -1 },
+            }, ct) == 1 ? LegacyJson(new SchemeVisitWriteResponse { status = "1" }) : Fail(Changed);
         }
 
         var done = await FirstIntAsync(SaveSql, new
@@ -494,30 +522,48 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
         IReadOnlyList<ChecklistItem> asked = [];
         if (request.submitChecklist is not null)
         {
-            asked = await SubmissionChecklists.AskedAsync(settings, SubmissionChecklists.IncentiveOfficerSubmitKind, SubmissionChecklists.Onsite, ct);
+            asked = await AskedAsync(row, ct);
             if (SubmissionChecklists.Unticked(asked, request.submitChecklist) is { } unticked) return Fail(unticked);
+        }
+        else if (row.NewVisit)
+        {
+            return Fail(UpdateApp);
         }
         else
         {
             log.LogWarning("{SaId}: SchemeVisits/Submit of application {Id} without the submission checklist (older app)", saId, row.Id);
         }
+        // 2026-12-30 (rule 64): the points ticked are shown to the agency at its quality check.
+        var checklist = new DbString { Value = asked.Count == 0 ? null : SchemeVisit.Json(asked.Select(i => i.Text)), IsAnsi = true, Length = -1 };
+        if (row.NewVisit && row.VisitEndedOn is null) return Fail("Please punch out before the final submission.");
 
         switch (request.decision?.Trim().ToLowerInvariant())
         {
             case SchemeVisitRules.Recommend:
             {
-                var photos = await PhotosAsync(row.Id, ct);
-                var problems = SchemeVisitRules.RecommendProblems(def, row.Answers, row.Checks, photos.Select(p => p.Name?.Trim() ?? "").ToList(),
-                    row.RepresentativeName, row.RepresentativeMobile);
-                if (problems.Count > 0) return Fail(problems[0]);
-                if (SchemeVisitRules.VerifiedClaimProblem(request.verifiedClaim, row.ClaimAmount) is { } claimProblem) return Fail(claimProblem);
-                var verified = request.verifiedClaim!.Value;
+                decimal verified;
+                if (row.NewVisit)
+                {
+                    (verified, var problem) = await VerifyAsync(row, def, ct);
+                    if (problem is not null) return Fail(problem);
+                    if (string.IsNullOrWhiteSpace(remarks)) return Fail("Please write your remarks on the visit.");
+                }
+                else
+                {
+                    var photos = await PhotosAsync(row.Id, ct);
+                    var problems = SchemeVisitRules.RecommendProblems(def, row.Answers, row.Checks, photos.Select(p => p.Name?.Trim() ?? "").ToList(),
+                        row.RepresentativeName, row.RepresentativeMobile);
+                    if (problems.Count > 0) return Fail(problems[0]);
+                    if (SchemeVisitRules.VerifiedClaimProblem(request.verifiedClaim, row.ClaimAmount) is { } claimProblem) return Fail(claimProblem);
+                    verified = request.verifiedClaim!.Value;
+                }
                 var (share, max) = SchemeVisitRules.Grade(row, def);
                 if (share is null) log.LogWarning("Scheme visit recommend: application {Id} has no grade; eligible 0", row.Id);
                 var eligible = SchemeVisitRules.Eligible(verified, share, max);
                 var done = await FirstIntAsync(RecommendSql, new
                 {
                     row.Id, UserId = Ansi(saId, 50), Verified = verified, Eligible = Ansi(SchemeVisitRules.Money(eligible), 50), OnsiteRemarks = Ansi(remarks, 4000),
+                    Checklist = checklist,
                 }, ct);
                 if (done != 1) return Fail(Changed);
                 await HistoryAsync(row, $"Scheme application recommended at the onsite visit by assessor {saId}: verified claim Rs. {SchemeVisitRules.Money(verified)}, " +
@@ -536,7 +582,7 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
                 if (string.IsNullOrWhiteSpace(remarks)) return Fail("Please write your remarks on the visit.");
                 var done = await FirstIntAsync(RejectSql, new
                 {
-                    row.Id, UserId = Ansi(saId, 50), Reason = Ansi(reason, 2000), OnsiteRemarks = Ansi(remarks, 4000),
+                    row.Id, UserId = Ansi(saId, 50), Reason = Ansi(reason, 2000), OnsiteRemarks = Ansi(remarks, 4000), Checklist = checklist,
                     VerificationStatus = SchemeApplications.VerificationStatus(Rejected),
                 }, ct);
                 if (done != 1) return Fail(Changed);
@@ -572,6 +618,8 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
             log.LogWarning("Refused SchemeVisits/{Action}: application {Id} is not allotted to {SaId}", action, request.applicationId, request.saId);
             return (null, Fail(NotAllotted));
         }
+        // 2026-12-30 (rule 64): an app from before the new visit cannot do it (the documents have no version and open as before).
+        if (row.NewVisit && action != nameof(Document) && request.visitVersion is not >= SchemeVisit.Version) return (null, Fail(UpdateApp));
         return (row, null);
     }
 
@@ -607,6 +655,10 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
 
     private async Task<int> FirstIntAsync(string sql, object args, CancellationToken ct) =>
         (await db.QuerySqlAsync<int>(sql, args, ct)).FirstOrDefault();
+
+    /// <summary>The Admin's points of the final submission (Onsite), with the sentence of the application's own visit.</summary>
+    private async Task<IReadOnlyList<ChecklistItem>> AskedAsync(Row row, CancellationToken ct) =>
+        SubmissionChecklists.ForVisit(await SubmissionChecklists.AskedAsync(settings, SubmissionChecklists.IncentiveOfficerSubmitKind, SubmissionChecklists.Onsite, ct), row.NewVisit);
 
     /// <summary>2026-12-09: the ticked checklist items as a line of the case history (nothing when none was asked).</summary>
     private async Task ChecklistHistoryAsync(Row row, IReadOnlyList<ChecklistItem> asked, string saId, CancellationToken ct)
@@ -647,7 +699,7 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
     {
         var answers = row.Answers;
         var formChecks = row.Checks;
-        var places = OnsitePlacesOf(def, answers);
+        var places = OnsitePlacesOf(def, answers, row.NewVisit);
         var onsitePaths = places.Select(p => p.Path).ToHashSet(StringComparer.Ordinal);
         var items = OnsiteItemsOf(def, answers);
         var (share, max) = SchemeVisitRules.Grade(row, def);

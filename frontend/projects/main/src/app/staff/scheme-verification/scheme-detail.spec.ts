@@ -112,7 +112,8 @@ describe('SchemeDetailPage', () => {
 
   it('exports the routes of the four screens with role guards', () => {
     expect(SCHEME_VERIFICATION_ROUTES.map((r) => r.path)).toEqual(['applications', 'allotment', 'qc', 'verification']);
-    expect(SCHEME_VERIFICATION_ROUTES.every((r) => (r.canActivate?.length ?? 0) === 1)).toBe(true);
+    // 2026-12-24: the applications have two guards (the role and the menu).
+    expect(SCHEME_VERIFICATION_ROUTES.map((r) => r.canActivate?.length)).toEqual([2, 1, 1, 1]);
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
   });

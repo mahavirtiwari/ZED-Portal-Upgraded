@@ -9,13 +9,14 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { isNetworkAvailable, isNetworkError, useFocusEffect, useNavigation, useRoute, useUi, zedDevice, type SyncJob, type Ui } from '@zed/shared';
+import { isNetworkAvailable, isNetworkError, useFocusEffect, useNavigation, useRoute, useUi, type SyncJob } from '@zed/shared';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
 import { useT } from '../content/texts';
 import { useInlineCapture, type InlinePhoto } from '../photo/capture';
 import { formatDate, formatDateTime } from '../portfolio';
-import { problemText, useSchemeTexts, type TextFields } from '../schemes/texts';
+import { problemText, useSchemeTexts } from '../schemes/texts';
+import { isNewVisit } from '../schemes/technologyVisit';
 import {
   checklistProblems,
   eligibleAmount,
@@ -41,8 +42,8 @@ import { syncSchemeVisits } from '../sync/queue';
 import { Badge, C, Card, Chip, DashedTile, EmptyState, Field, HeroHeader, LevelBadge, ListRow, Page, SectionLabel, Strip, useBottomInset, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 import { ClearDataSheet, type ClearTarget } from './ClearDataSheet';
 import { base64Uri, SubmitButton } from './MeetingScreens';
-
-type T = (key: string, fields?: TextFields) => string;
+import { openFile, type T } from './schemeVisitParts';
+import { TechnologyVisit } from './TechnologyVisitScreens';
 
 const NAME_MAX = 200;
 const REMARK_MAX = 1000;
@@ -62,22 +63,6 @@ export function schemeClearTarget(app: SaApp, t: T, v: { applicationId: number; 
     everythingText: t('clear.everythingText'),
     confirmText: t('clear.confirmText'),
   };
-}
-
-/** Opens a document or photo of the application (downloaded with the sign-in token, as the reports). */
-async function openFile(app: SaApp, ui: Ui, t: T, applicationId: number, name: string, isPdf: boolean) {
-  if (!(await isNetworkAvailable())) return ui.toast(t('answers.openOffline'), { long: true });
-  ui.showLoading();
-  try {
-    const url = app.schemeApi.schemeDocumentUrl(app.assessor?.assessorId ?? '', applicationId, name);
-    const local = await zedDevice().downloadFile(url, name, app.schemeToken);
-    if (isPdf) zedDevice().openPdf(local, name);
-    else zedDevice().openImage(local);
-  } catch {
-    ui.toast(t('answers.openFailed'), { long: true });
-  } finally {
-    ui.hideLoading();
-  }
 }
 
 // ------------------------------------------------------------------ Home entry
@@ -275,7 +260,7 @@ export function SchemeVisitScreen() {
   }, [app, id]);
 
   // Thumbnails of the photos kept on the phone.
-  const localIds = [draft?.selfie?.photoId, draft?.site?.photoId, ...(draft?.photos ?? []).map(p => p.photoId)].filter((x): x is string => !!x);
+  const localIds = [draft?.selfie?.photoId, draft?.site?.photoId, draft?.turned?.photoId, draft?.meeting?.photo.photoId, draft?.punchOut?.selfie.photoId, draft?.punchOut?.turned.photoId, ...(draft?.photos ?? []).map(p => p.photoId)].filter((x): x is string => !!x);
   const localKey = localIds.join('|');
   useEffect(() => {
     let alive = true;
@@ -435,6 +420,9 @@ export function SchemeVisitScreen() {
       ],
     );
   };
+
+  // 2026-12-30 (rule 64): an application submitted since the rule is visited like a site assessment.
+  if (isNewVisit(detail)) return <TechnologyVisit detail={detail} online={online} jobs={jobs} thumbs={thumbs} reload={load} onRetry={() => void retry()} />;
 
   // ----- layout
 

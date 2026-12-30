@@ -8,8 +8,13 @@ using static Zed.Portal.Features.Incentives.SchemeApplications;
 
 namespace Zed.Portal.Features.Incentives.Onsite;
 
-/// <summary>A photo of the visit: <see cref="Kind"/> "selfie", "site" or "item" (then <see cref="Title"/> is the item's).</summary>
-public sealed record OnsitePhoto(string PhotoId, string Kind, string? Title, string Url, string? TimeStamp, string? Latitude, string? Longitude, DateTime? On);
+/// <summary>A photo of the visit: <see cref="Kind"/> "selfie", "site", "meeting", "out" (the punch out) or "item" (then <see cref="Title"/> is the item's).</summary>
+public sealed record OnsitePhoto(string PhotoId, string Kind, string? Title, string Url, string? TimeStamp, string? Latitude, string? Longitude, DateTime? On)
+{
+    /// <summary>The item's photo: "section/index" (<see cref="OnsiteVisitItem.Key"/>), and in the new visit which picture of the technology it is.</summary>
+    public string? Item { get; init; }
+    public string? Point { get; init; }
+}
 
 /// <summary>An answer the onsite assessor checks, with its check (Yes / No and the remark) once made.</summary>
 public sealed record OnsiteCheck(string Path, string Label, string? Value, string? Status, string? Remarks, string? By, DateTime? On);
@@ -22,7 +27,11 @@ public sealed record OnsiteCheck(string Path, string Label, string? Value, strin
 public sealed record OnsiteReport(
     SchemeReview.Person? Agency, SchemeReview.Person? Assessor, string? AllotmentType, DateTime? AllotmentDate, string? RejectedAgencies,
     DateTime? VisitStartedOn, DateTime? VisitSubmittedOn, string? Latitude, string? Longitude, string? RepresentativeName, string? RepresentativeMobile,
-    string? Remarks, decimal? VerifiedClaim, decimal? Eligible, int PhotosMin, int PhotosMax, IReadOnlyList<OnsitePhoto> Photos, IReadOnlyList<OnsiteCheck> Checks);
+    string? Remarks, decimal? VerifiedClaim, decimal? Eligible, int PhotosMin, int PhotosMax, IReadOnlyList<OnsitePhoto> Photos, IReadOnlyList<OnsiteCheck> Checks)
+{
+    /// <summary>2026-12-30 (rule 64): the visit as the site assessment; null for an application verified by the earlier visit.</summary>
+    public OnsiteVisitReport? Visit { get; init; }
+}
 
 /// <summary>Builds <see cref="OnsiteReport"/> and serves the visit's photos (dbo.FinancialAssistancePhotos rows named "onsite/…").</summary>
 public static class OnsiteReports
@@ -74,15 +83,22 @@ public static class OnsiteReports
             var earlier = string.Equals(p.PhotoType?.Trim(), "OnsiteEarlier", StringComparison.OrdinalIgnoreCase);
             var kind = earlier ? "earlier"
                 : name.Equals("onsite/selfie", StringComparison.OrdinalIgnoreCase) ? "selfie"
-                : name.Equals("onsite/site", StringComparison.OrdinalIgnoreCase) ? "site" : "item";
+                : name.Equals("onsite/site", StringComparison.OrdinalIgnoreCase) || name == SchemeVisit.SiteSlot ? "site"
+                : name == SchemeVisit.MeetingSlot ? "meeting" : name == SchemeVisit.PunchOutSlot ? "out" : "item";
+            // "onsite/{section}/{item}/{point}": the picture of a technology.
+            var parts = name.Split('/');
+            var point = parts.Length == 4 ? SchemeVisit.Points.FirstOrDefault(x => x.Key == parts[3]) : default;
+            var slot = parts.Length == 4 ? string.Join('/', parts[..3]) : name;
             var what = name.Equals("onsite/selfie", StringComparison.OrdinalIgnoreCase) ? "Selfie"
-                : name.Equals("onsite/site", StringComparison.OrdinalIgnoreCase) ? "Site photo" : items.GetValueOrDefault(name) ?? name["onsite/".Length..];
+                : name.Equals("onsite/site", StringComparison.OrdinalIgnoreCase) || name == SchemeVisit.SiteSlot ? "Site photo"
+                : name == SchemeVisit.MeetingSlot ? "Opening meeting" : name == SchemeVisit.PunchOutSlot ? "Selfie at punch out"
+                : (items.GetValueOrDefault(slot) ?? slot["onsite/".Length..]) + (point.Title is null ? "" : $": {point.Title}");
             var title = earlier ? what : kind == "item" ? what : null;
             return new OnsitePhoto(p.PhotoId!.Trim(), kind, title, $"{fileBase}/{c.Id}/onsite-photos/{Uri.EscapeDataString(p.PhotoId!.Trim())}",
-                p.TimeStamp, p.Latitude, p.Longitude, p.CreatedDate);
+                p.TimeStamp, p.Latitude, p.Longitude, p.CreatedDate) { Item = kind == "item" ? slot["onsite/".Length..] : null, Point = kind == "item" ? point.Title : null };
         }).ToList();
 
-        var places = def is null ? new List<OnsiteCheck>() : OnsitePlacesOf(def, answers).Select(pl =>
+        var places = def is null ? new List<OnsiteCheck>() : OnsitePlacesOf(def, answers, row.NewVisit).Select(pl =>
         {
             var value = answers.Sections.GetValueOrDefault(pl.Section) is { } list && pl.Index < list.Count ? list[pl.Index].Values.GetValueOrDefault(pl.Field) : null;
             var x = checks.GetValueOrDefault(OnsiteKey(pl.Path));
@@ -95,7 +111,10 @@ public static class OnsiteReports
 
         return new OnsiteReport(agency, assessor, c.OnsiteAllotmentType, c.OnsiteAllotmentDate, c.OnsiteRejectedAgencies,
             row.VisitStartedOn, row.VisitSubmittedOn, row.VisitLatitude, row.VisitLongitude, row.RepresentativeName, row.RepresentativeMobile,
-            row.OnsiteRemarks, row.OnsiteVerifiedClaim, eligible, def?.Verification.OnsitePhotosMin ?? 0, def?.Verification.OnsitePhotosMax ?? 0, photos, places);
+            row.OnsiteRemarks, row.OnsiteVerifiedClaim, eligible, def?.Verification.OnsitePhotosMin ?? 0, def?.Verification.OnsitePhotosMax ?? 0, photos, places)
+        {
+            Visit = def is not null && row.NewVisit ? OnsiteVisitReports.Build(def, row, checks, n => SchemeReview.FileOf(fileBase, c.Id, n)) : null,
+        };
     }
 
     /// <summary>The eligible amount of the onsite QC: on the onsite verified claim (else the desktop's verified claim).</summary>

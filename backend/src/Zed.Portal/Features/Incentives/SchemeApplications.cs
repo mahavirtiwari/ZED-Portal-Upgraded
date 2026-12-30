@@ -67,7 +67,10 @@ public static class SchemeApplications
     /// <summary>The onsite columns (migration 0106); added to <see cref="Columns"/> by the onsite readers.</summary>
     public const string OnsiteColumns =
         "OnsiteAgencyId, OnsiteAssessorId, OnsiteAllotmentType, OnsiteAllotmentDate, OnsiteRejectedAgencies, VisitStartedOn, VisitLatitude, " +
-        "VisitLongitude, VisitSubmittedOn, RepresentativeName, RepresentativeMobile, OnsiteRemarks, OnsiteVerifiedClaim";
+        "VisitLongitude, VisitSubmittedOn, RepresentativeName, RepresentativeMobile, OnsiteRemarks, OnsiteVerifiedClaim, " +
+        // 2026-12-30 (migration 0317, rule 64): the visit as the site assessment (SchemeVisit).
+        "VisitVersion, VisitEndedOn, VisitEndLatitude, VisitEndLongitude, VisitFaceIn, VisitFaceOut, VisitMeetingOn, VisitMeetingRemarks, " +
+        "VisitParticipants, VisitItems, VisitChecklist";
 
     public const string ByIdWithOnsiteSql = "SELECT " + Columns + ", " + OnsiteColumns + " FROM dbo.FinancialAssistance WHERE Id = @Id AND SchemeCode IS NOT NULL;";
 
@@ -147,7 +150,23 @@ public static class SchemeApplications
         public string? RepresentativeMobile { get; init; }
         public string? OnsiteRemarks { get; init; }
         public decimal? OnsiteVerifiedClaim { get; init; }
+        /// <summary>2026-12-30 (0317): <see cref="SchemeVisit.Version"/> for an application submitted since rule 64; null: the earlier visit.</summary>
+        public int? VisitVersion { get; init; }
+        /// <summary>The punch out (the time on the selfie).</summary>
+        public DateTime? VisitEndedOn { get; init; }
+        public string? VisitEndLatitude { get; init; }
+        public string? VisitEndLongitude { get; init; }
+        /// <summary>The face check of the punch in / out selfie (FaceStatus: Match, Mismatch, NotLive …).</summary>
+        public string? VisitFaceIn { get; init; }
+        public string? VisitFaceOut { get; init; }
+        public DateTime? VisitMeetingOn { get; init; }
+        public string? VisitMeetingRemarks { get; init; }
+        public string? VisitParticipants { get; init; }
+        public string? VisitItems { get; init; }
+        /// <summary>The ticked points of the final submission (a JSON list of their texts).</summary>
+        public string? VisitChecklist { get; init; }
 
+        public bool NewVisit => SchemeVisit.IsNew(VisitVersion);
         public string Status => StatusOf(this);
         public Incentives.FormAnswers Answers => Incentives.FormAnswers.Parse(FormAnswers);
         public Dictionary<string, FieldCheck> Checks => FieldCheck.Parse(FormChecks);
@@ -176,20 +195,34 @@ public static class SchemeApplications
 
     private static bool CountedItem(FormSection s, FormItem item) => item.Saved || !s.Repeating;
 
-    /// <summary>The answers checked at the visit (fields with "checked at" onsite or both, answered or required), in the form's order.</summary>
-    public static IReadOnlyList<OnsitePlace> OnsitePlacesOf(SchemeDefinition def, FormAnswers answers)
+    /// <summary>
+    /// The answers checked at the visit (fields with "checked at" onsite or both, answered or required), in the form's order. In the
+    /// new visit (<see cref="SchemeVisit"/>) the claim amounts are not marked Valid / Not valid (the verifier writes the verified amount), and the
+    /// bank account and the cancelled cheque come last when the Admin has them checked onsite too.
+    /// </summary>
+    public static IReadOnlyList<OnsitePlace> OnsitePlacesOf(SchemeDefinition def, FormAnswers answers, bool newVisit = false)
     {
         var list = new List<OnsitePlace>();
+        bool Checked(FormSection s, FormField f) =>
+            !newVisit && def.Verification.OnsiteFieldsBefore is { } before
+                ? def.Verification.Flow == SchemeRules.DesktopOnsite && before.Contains($"{s.Key}.{f.Key}")
+                : SchemeRules.OnsiteChecks(f, def.Verification.Flow) && !(newVisit && f.IsClaim);
         foreach (var s in def.Form.Sections)
         {
             var items = answers.Sections.GetValueOrDefault(s.Key) ?? [];
             for (var i = 0; i < items.Count; i++)
             {
                 if (!CountedItem(s, items[i])) continue;
-                foreach (var f in s.Fields.Where(f => SchemeRules.OnsiteChecks(f, def.Verification.Flow)))
+                foreach (var f in s.Fields.Where(f => Checked(s, f)))
                     if (!string.IsNullOrWhiteSpace(items[i].Values.GetValueOrDefault(f.Key)) || f.Required)
                         list.Add(new(PathOf(s.Key, i, f.Key), f.Label, s.Key, i, f.Key));
             }
+        }
+        if (newVisit && def.Verification.Flow == SchemeRules.DesktopOnsite && def.Form.Blocks is { BankAccount: true, BankAtVisit: true })
+        {
+            list.Add(new(PathOf(SchemeVisit.BankSection, 0, SchemeVisit.AccountField), "Account details", SchemeVisit.BankSection, 0, SchemeVisit.AccountField));
+            if (answers.Sections.GetValueOrDefault(SchemeVisit.BankSection) is [var bank, ..] && !string.IsNullOrWhiteSpace(bank.Values.GetValueOrDefault(SchemeVisit.ChequeField)))
+                list.Add(new(PathOf(SchemeVisit.BankSection, 0, SchemeVisit.ChequeField), "Cancelled cheque", SchemeVisit.BankSection, 0, SchemeVisit.ChequeField));
         }
         return list;
     }

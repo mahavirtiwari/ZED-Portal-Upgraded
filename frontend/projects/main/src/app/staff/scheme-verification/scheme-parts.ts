@@ -5,6 +5,7 @@ import { BillUsed } from './bill-used';
 import { RegisteredOn } from './registered-on';
 import { day, money, statusLabel, statusTone } from './scheme-shared';
 import { SchemeDetail, SchemeField, SchemeOnsitePhoto, SchemeOnsiteReport, SchemeSection } from './scheme-verification.api';
+import { SchemeVisitView } from './scheme-visit-view';
 
 /** An assessor's mark not yet saved. */
 export interface CheckEdit {
@@ -223,7 +224,7 @@ const BANK_SECTION = '_bank';
  */
 @Component({
   selector: 'zed-scheme-onsite-report',
-  imports: [TextPipe],
+  imports: [SchemeVisitView, TextPipe],
   template: `
     @let o = report();
     <section class="zed-card so" aria-labelledby="so-h">
@@ -253,6 +254,9 @@ const BANK_SECTION = '_bank';
       @if (o.remarks) {
         <p class="so-remarks"><b>{{ 'Verification Officer’s remarks' | t: 'staff.schemeVerification.onsite.remarks' }}:</b> {{ o.remarks }}</p>
       }
+      @if (o.visit && o.visitStartedOn) {
+        <zed-scheme-visit [report]="o" />
+      } @else {
       @if (o.photos.length) {
         <h5>{{ 'Photos' | t: 'staff.schemeVerification.onsite.photos' }} <small>{{ '{min} to {max} per item' | t: 'staff.schemeVerification.onsite.photosRule' : { min: o.photosMin, max: o.photosMax } }}</small></h5>
         <ul class="so-photos">
@@ -288,6 +292,7 @@ const BANK_SECTION = '_bank';
             }
           </tbody>
         </table>
+      }
       }
     </section>
   `,

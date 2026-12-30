@@ -96,6 +96,23 @@ agencies and their states + sectors allotment; nothing here touches them.
   `SchemeApplications.OnsiteItemsOf` photos (`OnsitePhotoName`, `Verification.OnsitePhotosMin`–`Max`, geo-tagged), per answer
   `SchemeApplications.OnsitePlacesOf` Valid / Not valid with remark (FormChecks key `OnsiteKey(path)`), overall remarks
   (`OnsiteRemarks`), then Recommend or Reject. `VisitSubmittedOn` when submitted.
+- **The visit like a site assessment** (2026-12-30, the user on rule 64; design `technology-visit-design.html`). An application
+  final-submitted since migration `0317_technology_visit.sql` has `VisitVersion = 2`; NULL (submitted earlier) keeps the visit above.
+  Steps in the ZED SA app (`screens/TechnologyVisitScreens.tsx`, rules in `schemes/technologyVisit.ts`, the server's in
+  `SchemeVisitRules.VisitProblems`): punch in (two selfies, the face check of the site assessment) → 2 to 5 pictures of the unit
+  from outside → opening meeting (the verifier's name comes from the portal and is fixed, at least one person of the unit, group photo,
+  remarks) → each item on its own → one bank account with the cancelled cheque → result → punch out → preview → every point of
+  the Admin's Onsite checklist ticked. There is no closing meeting.
+  - A technology has every field of the scheme's form, its invoice and documents (opened before Valid / Not valid), seven pictures
+    (`SchemeVisit.Points`: front, side, place, panel, running, plate, serial), the label's make, model and serial number, and its amount.
+    The label is compared with the claim; a serial number already in another claim is refused.
+  - The verified amount may be more or less than claimed, with a reason; a wrong or missing technology is Rs. 0 and the others go
+    ahead. The eligible amount still follows the scheme's share and maximum.
+  - A Not valid bank account, or nothing verified, stops Recommend. Reject is possible from the punch in on (a closed unit).
+  - The site and technology pictures are of the real thing: a picture of a screen or of a photo is not accepted (`capture({ real })`).
+  - Admin: "Checked at" of the bank account block (`form.blocks.bankAtVisit`); for Technology Upgradation the fields, the documents and the bank account are
+    checked at both stages by default (`SchemeTemplates.Upgrade`).
+  - The agency's QC and the Master Admin see it in `staff/scheme-verification/scheme-visit-view.ts`.
 - **Admin editor:** a field's "Checked at" (`FormField.CheckStage`: desktop / onsite / both; Desktop-only schemes ignore it);
   per scheme onsite photos per item (min / max).
 - Statuses `OnsiteAllot`, `OnsiteWithAgency`, `OnsiteWithAssessor`, `OnsiteVisit` map to VerificationStatus 2. Migration

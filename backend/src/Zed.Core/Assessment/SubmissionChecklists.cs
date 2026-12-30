@@ -74,6 +74,18 @@ public static partial class SubmissionChecklists
     ]);
 
     /// <summary>
+    /// 2026-12-30 (rule 64): the visit has an opening meeting instead of one representative, so the point is about the people present.
+    /// <see cref="ForVisit"/> gives each application the sentence of its own visit; a text the Admin wrote stays.
+    /// </summary>
+    public const string RepresentativePoint = "The unit representative's name and mobile number are correct.";
+    public const string ParticipantsPoint = "The participants of the opening meeting are correct.";
+
+    /// <summary>The officer's points of an onsite visit: with an opening meeting (new visit) or with one representative (earlier).</summary>
+    public static IReadOnlyList<ChecklistItem> ForVisit(IReadOnlyList<ChecklistItem> asked, bool withMeeting) =>
+        asked.Select(i => i.Id == "representative" && i.Text is RepresentativePoint or ParticipantsPoint
+            ? i with { Text = withMeeting ? ParticipantsPoint : RepresentativePoint } : i).ToList();
+
+    /// <summary>
     /// 2026-12-09: the incentive verification officer's final submit, Desktop (web) and Onsite (the assessor app's scheme visit),
     /// and the incentive agency's quality-check approval, Desktop (desktop agency) and Onsite (onsite agency). Main portal only.
     /// </summary>
@@ -84,7 +96,7 @@ public static partial class SubmissionChecklists
         new("amounts", "The amounts claimed match the invoices and payment proofs.", [Desktop, Onsite]),
         new("remarks", "Every answer or document marked Not valid has my remarks.", [Desktop, Onsite]),
         new("photos", "The photos are geo-tagged and belong to this unit.", [Onsite]),
-        new("representative", "The unit representative's name and mobile number are correct.", [Onsite]),
+        new("representative", ParticipantsPoint, [Onsite]),
         new("coi", "I have no conflict of interest with the unit.", [Desktop, Onsite]),
     ]);
 
@@ -92,7 +104,7 @@ public static partial class SubmissionChecklists
         "Checklist.IncentiveAgencyQc", [Desktop, Onsite],
     [
         new("checks", "I have reviewed the verification officer's checks and remarks.", [Desktop, Onsite]),
-        new("visit", "The onsite visit's photos and the representative's details are complete.", [Onsite]),
+        new("visit", "The onsite visit's photos and the details of the people present are complete.", [Onsite]),
         new("amount", "The approved amount is within the eligible amount of the verified claim.", [Desktop, Onsite]),
     ]);
 

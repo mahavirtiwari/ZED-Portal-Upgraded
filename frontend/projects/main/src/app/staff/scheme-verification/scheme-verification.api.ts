@@ -197,8 +197,11 @@ export interface SchemeActions {
 /** A photo of the onsite visit: the selfie, the site photo or an item's photo (with the item's title). */
 export interface SchemeOnsitePhoto {
   photoId: string;
-  kind: 'selfie' | 'site' | 'item' | 'earlier';
+  kind: 'selfie' | 'site' | 'item' | 'earlier' | 'meeting' | 'out';
   title: string | null;
+  /** The item's photo: "section/index", and which picture of the technology it is (the visit of rule 64). */
+  item?: string | null;
+  point?: string | null;
   url: string;
   timeStamp: string | null;
   latitude: string | null;
@@ -238,6 +241,48 @@ export interface SchemeOnsiteReport {
   photosMax: number;
   photos: SchemeOnsitePhoto[];
   checks: SchemeOnsiteCheck[];
+  /** 2026-12-30 (rule 64): the visit as the site assessment; null for an application verified by the earlier visit. */
+  visit?: SchemeVisitReport | null;
+}
+
+/** An answer or document at the visit: in the claim, the verifier's mark and what was found. */
+export interface SchemeVisitAnswer {
+  path: string;
+  label: string;
+  type: string;
+  value: string | null;
+  files: SchemeFile[];
+  status: 'Yes' | 'No' | null;
+  found: string | null;
+}
+
+export interface SchemeVisitItem {
+  key: string;
+  title: string;
+  technology: boolean;
+  claimed: number | null;
+  verified: number | null;
+  reason: string | null;
+  make: string | null;
+  model: string | null;
+  serial: string | null;
+  makeMatches: boolean | null;
+  modelMatches: boolean | null;
+  answers: SchemeVisitAnswer[];
+}
+
+export interface SchemeVisitReport {
+  endedOn: string | null;
+  endLatitude: string | null;
+  endLongitude: string | null;
+  faceIn: string | null;
+  faceOut: string | null;
+  meetingOn: string | null;
+  meetingRemarks: string | null;
+  participants: { name: string; designation: string; verifier: boolean }[];
+  checklist: string[];
+  items: SchemeVisitItem[];
+  bank: SchemeVisitAnswer[];
 }
 
 export interface SchemeDetail {

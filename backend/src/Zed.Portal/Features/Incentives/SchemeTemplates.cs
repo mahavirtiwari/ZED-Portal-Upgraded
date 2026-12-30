@@ -29,9 +29,10 @@ public static class SchemeTemplates
     /// The templates' version. A built-in scheme stored with a lower <see cref="SchemeDefinition.TemplateVersion"/> is brought up
     /// to date by <see cref="Upgrade"/> (2: legacy categories, 3 files per document, unique invoice number, amounts from 0.01,
     /// the scheme's own texts; 3: whole-number marks; 4: the FA invoice number is refused only with the same certificate number;
-    /// 5: the FA certificate and invoice dates start on the day of the unit's registration in ZED).
+    /// 5: the FA certificate and invoice dates start on the day of the unit's registration in ZED; 6: Technology Upgradation, every
+    /// checked field, the bank account and the cancelled cheque are checked at desktop and at the visit).
     /// </summary>
-    public const int Version = 5;
+    public const int Version = 6;
 
     private static readonly IReadOnlyList<string> PaymentModes = ["Offline", "Online"];
 
@@ -104,7 +105,26 @@ public static class SchemeTemplates
         },
     };
 
-    public static SchemeDefinition TechnologyUpgradation(string code = DirectTuCode) => new()
+    /// <summary>
+    /// 2026-12-30 (rule 64, the user: "Yes" to Both): the checked fields without an own setting are checked at desktop and at the visit; one
+    /// the Admin set to "Onsite" stays. The Admin can change each one afterwards.
+    /// </summary>
+    private static SchemeForm CheckedAtBoth(SchemeForm form) => form with
+    {
+        Blocks = form.Blocks with { BankAtVisit = true },
+        Sections = form.Sections.Select(s => s with
+        {
+            Fields = s.Fields.Select(f => f.AssessorChecks && SchemeRules.StageOf(f) == SchemeRules.StageDesktop ? f with { CheckStage = SchemeRules.StageBoth } : f).ToList(),
+        }).ToList(),
+    };
+
+    public static SchemeDefinition TechnologyUpgradation(string code = DirectTuCode)
+    {
+        var def = TechnologyForm(code);
+        return def with { Form = CheckedAtBoth(def.Form) };
+    }
+
+    private static SchemeDefinition TechnologyForm(string code) => new()
     {
         Code = code,
         Name = "Technology Upgradation (direct)",
@@ -188,15 +208,26 @@ public static class SchemeTemplates
             };
         }).ToList();
         var disclaimer = stored.Disclaimer?.Replace(FaDateSentenceV4, FaDateSentence, StringComparison.Ordinal);
-        if (!early) return stored with { TemplateVersion = Version, Disclaimer = disclaimer, Form = stored.Form with { Sections = sections } };
+        if (!early) return Visited(stored with { TemplateVersion = Version, Disclaimer = disclaimer, Form = stored.Form with { Sections = sections } });
         var rules = stored.Form.Rules.Select(r => r.Message == FaRuleMessageV1 ? r with { Message = FaRuleMessage } : r).ToList();
-        return stored with
+        return Visited(stored with
         {
             TemplateVersion = Version,
             Disclaimer = string.IsNullOrWhiteSpace(disclaimer) ? template.Disclaimer : disclaimer,
             Instructions = string.IsNullOrWhiteSpace(stored.Instructions) ? template.Instructions : stored.Instructions,
             Declaration = string.IsNullOrWhiteSpace(stored.Declaration) ? template.Declaration : stored.Declaration,
             Form = stored.Form with { Sections = sections, Rules = rules },
+        });
+
+        // Version 6: Technology Upgradation is checked at both; the applications already submitted keep the fields their visit had.
+        static SchemeDefinition Visited(SchemeDefinition d) => !string.Equals(d.Code, DirectTuCode, StringComparison.OrdinalIgnoreCase) ? d : d with
+        {
+            Verification = d.Verification with
+            {
+                OnsiteFieldsBefore = d.Verification.OnsiteFieldsBefore ?? d.Form.Sections.SelectMany(s => s.Fields
+                    .Where(f => f.AssessorChecks && SchemeRules.StageOf(f) != SchemeRules.StageDesktop).Select(f => $"{s.Key}.{f.Key}")).ToList(),
+            },
+            Form = CheckedAtBoth(d.Form),
         };
 
         FormField Pair(FormField f, FormField t) =>

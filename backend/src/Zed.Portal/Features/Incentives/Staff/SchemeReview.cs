@@ -321,7 +321,7 @@ public static class SchemeReview
         var assessor = c.Assessor is null ? null : new Person(c.Assessor, (await SchemeCases.UserAsync(db, c.Assessor, ct))?.UserName);
         var checkable = CheckablesOf(def, answers).Select(x => x.Path).ToHashSet(StringComparer.Ordinal);
 
-        FileItem File(string name) => new(name, $"{fileBase}/{c.Id}/files/{Uri.EscapeDataString(name)}", SchemeUploads.IsPdf(name));
+        FileItem File(string name) => FileOf(fileBase, c.Id, name);
         Check? CheckOf(string path) => checks.TryGetValue(path, out var x) ? new Check(x.Status, x.Remarks, x.Round, x.By, x.On) : null;
 
         // 2026-12-29 (the user): the same bill for another certificate is accepted; the staff see at the bill where else it was used.
@@ -407,9 +407,12 @@ public static class SchemeReview
         return new Detail(app, sections, totals, history, actions) { Onsite = onsite };
     }
 
+    /// <summary>A stored document with its address on the staff pages.</summary>
+    internal static FileItem FileOf(string fileBase, int id, string name) => new(name, $"{fileBase}/{id}/files/{Uri.EscapeDataString(name)}", SchemeUploads.IsPdf(name));
+
     internal static string? IsoDay(DateTime? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    private static string? Display(string? value)
+    internal static string? Display(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return value;
         var v = value.Trim();

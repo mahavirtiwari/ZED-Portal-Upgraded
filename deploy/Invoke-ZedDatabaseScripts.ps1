@@ -641,6 +641,8 @@ $Migrations = @(
     @{ File = '0312_document_source_rule.sql'; Dbs = @($Main, $Surv); Markers = @('EP:dbo.MsmeEvidences:V4_0312_SourceRule') }
     # 0313 (2026-12-30, the user on rule 55): a case the desktop assessor declined leaves their lists and dashboard cards.
     @{ File = '0313_declined_case_leaves_assessor.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_MONITORING_GET_LIST_PAGINATION:V4 0313', 'DEF:dbo.SP_MONITORING_GET_LIST:V4 0313', 'DEF:dbo.SP_DASHBOARD_GET_DETAILS:V4 0313') }
+    # 0317 (2026-12-30, the user on rule 64): the onsite visit of an incentive scheme works like the site assessment (new applications).
+    @{ File = '0317_technology_visit.sql'; Dbs = @($Main); Markers = @('COL:dbo.FinancialAssistance.VisitVersion', 'COL:dbo.FinancialAssistance.VisitChecklist') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

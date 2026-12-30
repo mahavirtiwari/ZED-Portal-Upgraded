@@ -19,7 +19,7 @@ import {
 import type { LoginResponse } from '@zed/bronze-surveillance';
 import type { BronzeCasesResponse } from './bronze/cases';
 import type { AssessmentsResponse, NotificationsResponse, ReportsResponse, SignInResponse } from './portfolio';
-import type { SchemeCheckInput, SchemePhotoInput, SchemeVisitDetailResponse, SchemeVisitListResponse, SchemeVisitWriteResponse } from './schemes/visits';
+import type { VisitEntry, VisitPerson, SchemeCheckInput, SchemePhotoInput, SchemeVisitDetailResponse, SchemeVisitListResponse, SchemeVisitWriteResponse } from './schemes/visits';
 import type { Attendance, AssessmentDetails, BaseServiceRequest, BasicInformation, ParametersDetails, AllottedParameters, PhotoInformation, ServiceResponse, SubmitAssessmentRequest, SubmitSelfieImageRequest } from './models';
 
 export type SaSystem = 'main' | 'surveillance';
@@ -56,6 +56,9 @@ export type FaceCheckResponse = BaseServiceResponse & {
   attemptsAllowed?: number | null;
   retake?: boolean | null;
 };
+
+/** 2026-12-30: the newest scheme visit this app can do (backend SchemeVisit.Version). */
+const VISIT_VERSION = 2;
 
 /** RestHelper: 300 s connect and read timeouts (whole meetings with base64 photos). */
 const REST_TIMEOUT_MS = 300_000;
@@ -266,39 +269,59 @@ export class SaApi {
     return this.host + 'SchemeVisits/';
   }
 
+  /** 2026-12-30: every scheme visit call says which visit this app can do (2: like the site assessment). */
+  private visitBody<T extends object>(req: T) {
+    return this.body({ ...req, visitVersion: VISIT_VERSION });
+  }
+
   /** The applications allotted to the assessor for onsite verification. */
   schemeVisits(saId: string) {
-    return this.retrofit.postJson<SchemeVisitListResponse>(this.schemes + 'List', this.body({ saId }));
+    return this.retrofit.postJson<SchemeVisitListResponse>(this.schemes + 'List', this.visitBody({ saId }));
   }
 
   /** One application: answers, onsite checks, photo items and what the visit saved. */
   schemeVisit(saId: string, applicationId: number) {
-    return this.rest.postJson<SchemeVisitDetailResponse>(this.schemes + 'Detail', this.body({ saId, applicationId }));
+    return this.rest.postJson<SchemeVisitDetailResponse>(this.schemes + 'Detail', this.visitBody({ saId, applicationId }));
   }
 
   /** The start of the visit: the selfie and the site photo (GPS and time). */
   schemeStart(req: { saId: string; applicationId: number; selfie: SchemePhotoInput; site: SchemePhotoInput }) {
-    return this.rest.postJson<SchemeVisitWriteResponse>(this.schemes + 'Start', this.body(req));
+    return this.rest.postJson<SchemeVisitWriteResponse>(this.schemes + 'Start', this.visitBody(req));
   }
 
-  /** One geo-tagged photo of an item. */
-  schemeSavePhoto(req: { saId: string; applicationId: number; section: string; index: number; photo: SchemePhotoInput }) {
-    return this.rest.postJson<SchemeVisitWriteResponse>(this.schemes + 'SavePhoto', this.body(req));
+  /** 2026-12-30, the new visit: the two selfies of a punch checked before it (nothing is stored). */
+  schemeCheckFace(req: { saId: string; applicationId: number; selfie: SchemePhotoInput; turned: SchemePhotoInput; attempt: number }) {
+    return this.retrofit.postJson<FaceCheckResponse>(this.schemes + 'CheckFace', this.visitBody(req));
+  }
+
+  /** The new visit's punch in or punch out (`turned`: the selfie with the head turned). */
+  schemePunch(way: 'PunchIn' | 'PunchOut', req: { saId: string; applicationId: number; selfie: SchemePhotoInput; turned: SchemePhotoInput }) {
+    return this.rest.postJson<SchemeVisitWriteResponse>(this.schemes + way, this.visitBody(req));
+  }
+
+  /** The new visit's opening meeting. */
+  schemeMeeting(req: { saId: string; applicationId: number; participants: VisitPerson[]; remarks: string; photo: SchemePhotoInput }) {
+    return this.rest.postJson<SchemeVisitWriteResponse>(this.schemes + 'Meeting', this.visitBody(req));
+  }
+
+  /** One geo-tagged photo of an item (the new visit: `point`, which picture of a technology). */
+  schemeSavePhoto(req: { saId: string; applicationId: number; section: string; index: number; point?: string; photo: SchemePhotoInput }) {
+    return this.rest.postJson<SchemeVisitWriteResponse>(this.schemes + 'SavePhoto', this.visitBody(req));
   }
 
   /** An item photo removed (the app's photo ID). */
   schemeDeletePhoto(req: { saId: string; applicationId: number; photoId: string }) {
-    return this.retrofit.postJson<SchemeVisitWriteResponse>(this.schemes + 'DeletePhoto', this.body(req));
+    return this.retrofit.postJson<SchemeVisitWriteResponse>(this.schemes + 'DeletePhoto', this.visitBody(req));
   }
 
   /** The representative, the remarks and the onsite checks (what is given). */
-  schemeSave(req: { saId: string; applicationId: number; representativeName?: string | null; representativeMobile?: string | null; remarks?: string | null; checks?: SchemeCheckInput[] }) {
-    return this.retrofit.postJson<SchemeVisitWriteResponse>(this.schemes + 'Save', this.body(req));
+  schemeSave(req: { saId: string; applicationId: number; representativeName?: string | null; representativeMobile?: string | null; remarks?: string | null; checks?: SchemeCheckInput[]; entries?: Array<VisitEntry & { section: string; index: number }> }) {
+    return this.retrofit.postJson<SchemeVisitWriteResponse>(this.schemes + 'Save', this.visitBody(req));
   }
 
   /** Recommend (verified claim) or reject (reason and remarks). */
   schemeSubmit(req: { saId: string; applicationId: number; decision: 'recommend' | 'reject'; verifiedClaim?: number | null; reason?: string | null; remarks?: string | null; submitChecklist?: string[] }) {
-    return this.rest.postJson<SchemeVisitWriteResponse>(this.schemes + 'Submit', this.body(req));
+    return this.rest.postJson<SchemeVisitWriteResponse>(this.schemes + 'Submit', this.visitBody(req));
   }
 
   /** A document or photo of the application (opened with the sign-in token, as the reports). */

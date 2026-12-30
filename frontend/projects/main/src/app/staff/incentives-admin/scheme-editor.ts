@@ -39,7 +39,7 @@ export function normalise(d: SchemeDefinition): SchemeDefinition {
     grading: { mode: d.grading?.mode ?? 'Level', rows: (d.grading?.rows ?? []).map((r) => ({ ...r })), sizeAdditional: (d.grading?.sizeAdditional ?? []).map((a) => ({ ...a })),
       categoryAdditional: (d.grading?.categoryAdditional ?? []).map((a) => ({ ...a })) },
     form: {
-      blocks: { disclaimer: true, instructions: true, unitConfirm: true, bankAccount: true, declaration: true, ...(d.form?.blocks as Partial<SchemeDefinition['form']['blocks']> | undefined) },
+      blocks: { disclaimer: true, instructions: true, unitConfirm: true, bankAccount: true, declaration: true, bankAtVisit: false, ...(d.form?.blocks as Partial<SchemeDefinition['form']['blocks']> | undefined) },
       sections: (d.form?.sections ?? []).map((s) => ({
         ...s,
         pick: s.pick ? { ...s.pick, options: [...(s.pick.options ?? [])] } : null,

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14211,
+  "count": 14249,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -92873,7 +92873,8 @@
       "pageName": "Incentives admin",
       "placeholders": [],
       "files": [
-        "staff/incentives-admin/field-dialog.ts"
+        "staff/incentives-admin/field-dialog.ts",
+        "staff/incentives-admin/scheme-editor.html"
       ]
     },
     {
@@ -149579,7 +149580,8 @@
       "pageName": "Scheme verification",
       "placeholders": [],
       "files": [
-        "staff/scheme-verification/scheme-parts.ts"
+        "staff/scheme-verification/scheme-parts.ts",
+        "staff/scheme-verification/scheme-visit-view.ts"
       ]
     },
     {
@@ -149629,7 +149631,8 @@
       "pageName": "Scheme verification",
       "placeholders": [],
       "files": [
-        "staff/scheme-verification/scheme-parts.ts"
+        "staff/scheme-verification/scheme-parts.ts",
+        "staff/scheme-verification/scheme-visit-view.ts"
       ]
     },
     {
@@ -149641,7 +149644,8 @@
       "pageName": "Scheme verification",
       "placeholders": [],
       "files": [
-        "staff/scheme-verification/scheme-parts.ts"
+        "staff/scheme-verification/scheme-parts.ts",
+        "staff/scheme-verification/scheme-visit-view.ts"
       ]
     },
     {
@@ -150874,7 +150878,8 @@
         "what"
       ],
       "files": [
-        "staff/scheme-verification/scheme-parts.ts"
+        "staff/scheme-verification/scheme-parts.ts",
+        "staff/scheme-verification/scheme-visit-view.ts"
       ]
     },
     {
@@ -151021,7 +151026,8 @@
       "pageName": "Scheme verification",
       "placeholders": [],
       "files": [
-        "staff/scheme-verification/scheme-parts.ts"
+        "staff/scheme-verification/scheme-parts.ts",
+        "staff/scheme-verification/scheme-visit-view.ts"
       ]
     },
     {
@@ -151849,6 +151855,462 @@
       "placeholders": [],
       "files": [
         "staff/scheme-verification/scheme-verify.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.amounts",
+      "standard": "Amounts",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.bank",
+      "standard": "Bank account (one for the claim)",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.checklist",
+      "standard": "Final checklist",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.claimed",
+      "standard": "Claimed (Rs.)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.designation",
+      "standard": "Designation",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.differs",
+      "standard": "Not as claimed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.face.match",
+      "standard": "face matched",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.face.mismatch",
+      "standard": "face did not match",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.face.multiple",
+      "standard": "more than one face in the selfie",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.face.noFace",
+      "standard": "no face in the selfie",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.face.noReference",
+      "standard": "no registered photo to match",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.face.notLive",
+      "standard": "not a live photo",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.face.unchecked",
+      "standard": "face not checked",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.field",
+      "standard": "Field or document",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.found",
+      "standard": "Found at the visit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.inClaim",
+      "standard": "In the claim",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.item",
+      "standard": "Item",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.make",
+      "standard": "Make on the label",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.meeting",
+      "standard": "Opening meeting",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.meetingPhoto",
+      "standard": "Opening meeting",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.meetingRemarks",
+      "standard": "Remarks of the opening meeting",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.model",
+      "standard": "Model on the label",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.name",
+      "standard": "Name",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.noChange",
+      "standard": "No change",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.noMeeting",
+      "standard": "No opening meeting was held.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.noPictures",
+      "standard": "No picture was taken.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.present",
+      "standard": "Who was present",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.punchIn",
+      "standard": "Punch in",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.punchOut",
+      "standard": "Punch out",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.reason",
+      "standard": "Reason for the change",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.selfieIn",
+      "standard": "Punch in selfie",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.selfieOut",
+      "standard": "Punch out selfie",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.serial",
+      "standard": "Serial number",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.total",
+      "standard": "Total",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.verified",
+      "standard": "Verified (Rs.)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.verifier",
+      "standard": "Verifier",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.view",
+      "standard": "View",
+      "kind": "button",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.visit.visitPhotos",
+      "standard": "Attendance, unit and meeting",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-visit-view.ts"
       ]
     },
     {

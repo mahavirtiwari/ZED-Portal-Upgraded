@@ -102,6 +102,67 @@ public static partial class SchemeVisitRules
     }
 
     /// <summary>
+    /// 2026-12-30 (rule 64): the people of the opening meeting with the verifier first, or the problem: at least one from the unit, each with
+    /// a name and a designation. A person sent with the verifier's own name is the verifier.
+    /// </summary>
+    public static (List<SchemeVisit.Participant>? People, string? Problem) Participants(IReadOnlyList<Models.Assessor.Participant>? sent, string verifier)
+    {
+        var list = new List<SchemeVisit.Participant> { new(verifier, SchemeVisit.VerifierDesignation, true) };
+        foreach (var p in sent ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(p.name) || SAController.NameKey(p.name) == SAController.NameKey(verifier)) continue;
+            if (Text(p.name, MaxName) is not { } name) return (null, $"The name of a participant can have at most {MaxName} characters.");
+            if (Text(p.designation, MaxName) is not { } designation) return (null, $"Please enter the designation of {name}.");
+            list.Add(new(name, designation));
+        }
+        if (list.Count < 2) return (null, "Please add at least one participant from the unit (besides the verifier).");
+        return list.Count > SchemeVisit.MaxParticipants ? (null, $"At most {SchemeVisit.MaxParticipants} participants can be added.") : (list, null);
+    }
+
+    /// <summary>
+    /// What still stops Recommend in the new visit (empty when it may go): the photos of the unit, the opening meeting, every answer and
+    /// document checked, the bank account and other details Valid, the reason of every amount that is not the claimed one, and for each
+    /// technology that counts in the claim its seven pictures, the label's details and a serial number no other claim has. A technology that is
+    /// wrong or not found counts as Rs. 0 with its reason and does not stop the others.
+    /// </summary>
+    public static List<string> VisitProblems(SchemeDefinition def, SchemeApplications.Row row, IReadOnlyList<SchemeVisit.Line> lines, IReadOnlyCollection<string> photoSlots,
+        IReadOnlyDictionary<string, string> serialsUsed)
+    {
+        var problems = new List<string>();
+        int Taken(string slot) => photoSlots.Count(s => string.Equals(s, slot, StringComparison.Ordinal));
+        if (Taken(SchemeVisit.SiteSlot) < SchemeVisit.SitePhotosMin) problems.Add($"Please take at least {SchemeVisit.SitePhotosMin} photos of the unit from outside.");
+        if (row.VisitMeetingOn is null) problems.Add("Please submit the opening meeting first.");
+
+        var onsite = OnsiteChecks(row.Checks);
+        var places = SchemeApplications.OnsitePlacesOf(def, row.Answers, newVisit: true);
+        var open = places.Where(p => !onsite.ContainsKey(p.Path)).ToList();
+        if (open.Count > 0) problems.Add($"Please check every answer first ({open.Count} left, e.g. \"{open[0].Label}\").");
+        var counted = lines.Where(l => l.HasClaim).Select(l => (l.Section, l.Index)).ToHashSet();
+        var notValid = places.Where(p => !counted.Contains((p.Section, p.Index)) && onsite.TryGetValue(p.Path, out var c) && c.Status == NotValid).ToList();
+        if (notValid.Count > 0) problems.Add($"\"{notValid[0].Label}\" is marked Not valid: reject the application instead.");
+
+        foreach (var l in lines)
+        {
+            if (l.NeedsReason && string.IsNullOrWhiteSpace(l.Entry.Reason)) problems.Add($"\"{l.Title}\": please write the reason for the verified amount of Rs. {Money(l.Verified)}.");
+            if (!l.NeedsPictures) continue;
+            if (!l.Technology)
+            {
+                var min = Math.Max(0, def.Verification.OnsitePhotosMin);
+                var n = Taken(SchemeApplications.OnsitePhotoName(l.Section, l.Index));
+                if (n < min) problems.Add($"\"{l.Title}\": take at least {min} photo(s) ({n} taken).");
+                continue;
+            }
+            var missing = SchemeVisit.Points.Where(p => Taken(SchemeVisit.PointSlot(l.Section, l.Index, p.Key)) == 0).ToList();
+            if (missing.Count > 0) problems.Add($"\"{l.Title}\": {missing.Count} picture(s) left, e.g. \"{missing[0].Title}\".");
+            if (l.Entry is { Make: null } or { Model: null } or { Serial: null }) problems.Add($"\"{l.Title}\": please write the make, model and serial number of the label.");
+            if (serialsUsed.TryGetValue(SchemeVisit.EntryKey(l.Section, l.Index), out var by))
+                problems.Add($"\"{l.Title}\": the serial number {l.Entry.Serial} is already in the claim of {by}. Correct it, or set the amount to 0 with the reason.");
+        }
+        if (lines.Any(l => l.HasClaim) && SchemeVisit.Total(lines) <= 0) problems.Add("No amount is verified: reject the application instead.");
+        return problems;
+    }
+
+    /// <summary>
     /// The stored name of an onsite photo: the time (17 digits) and 8 hex of a hash of the application and the app's photo id, so
     /// a retried send is recognised (<see cref="SameUpload"/>) and the name has the scheme uploads' form (SchemeUploads.IsGenerated).
     /// </summary>

@@ -90,7 +90,7 @@ const shotTime = (stamp: string | null | undefined) => {
 const MEETING_TEXTS = 'app.assessor.meeting.';
 type MeetingT = (key: string, fields?: Record<string, string | number>) => string;
 
-function useMeetingTexts(): MeetingT {
+export function useMeetingTexts(): MeetingT {
   const app = useSa();
   const revision = useSyncExternalStore(
     l => app.texts.subscribe(l),
@@ -521,7 +521,7 @@ export function MeetingScreen() {
 }
 
 /** showAddParticipantDialog: Name and Designation (cap words) with their errors. */
-function promptParticipant(ui: ReturnType<typeof useUi>, t: MeetingT): Promise<Participant | null> {
+export function promptParticipant(ui: ReturnType<typeof useUi>, t: MeetingT): Promise<Participant | null> {
   return new Promise(resolve => {
     ui.custom(close => <ParticipantDialog t={t} onDone={p => (close(), resolve(p))} />, () => resolve(null));
   });

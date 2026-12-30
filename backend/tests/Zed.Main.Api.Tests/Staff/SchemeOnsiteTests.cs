@@ -435,6 +435,44 @@ public sealed class SchemeOnsiteTests : IDisposable
     }
 
     [Fact]
+    public async Task The_onsite_agency_sees_who_was_present_the_punches_the_amounts_with_their_reason_and_the_checklist()
+    {
+        // 2026-12-30 (old-versus-new rule 64): the visit as the site assessment.
+        At("Qc", "ONSITE1", "OSA1");
+        _app["VisitVersion"] = SchemeVisit.Version;
+        _app["VisitStartedOn"] = new DateTime(2026, 12, 30, 10, 12, 0);
+        _app["VisitEndedOn"] = new DateTime(2026, 12, 30, 12, 40, 0);
+        _app["VisitFaceIn"] = "Match";
+        _app["VisitMeetingOn"] = new DateTime(2026, 12, 30, 10, 20, 0);
+        _app["VisitParticipants"] = SchemeVisit.Json(new[] { new SchemeVisit.Participant("Suresh Kumar", "DFO Verifier", true), new SchemeVisit.Participant("Ramesh Mehta", "Owner") });
+        _app["VisitItems"] = SchemeVisit.Json(new Dictionary<string, SchemeVisit.Entry> { ["items/0"] = new() { Amount = 35000, Reason = "Invoice shows 35,000" } });
+        _app["VisitChecklist"] = SchemeVisit.Json(new[] { "The participants are correct." });
+        _app["OnsiteVerifiedClaim"] = 65000m;
+        _app["FormChecks"] = FieldCheck.Serialize(new() { ["onsite:items/1/installed"] = new FieldCheck("No", "In boxes", 1, "OSA1", null) });
+        _host.Sql.Queries[OnsiteReports.PhotosSql] = _ =>
+        [
+            new { PhotoId = "a.jpg", Name = "onsite/items/0/plate" }, new { PhotoId = "b.jpg", Name = SchemeVisit.SiteSlot },
+            new { PhotoId = "c.jpg", Name = SchemeVisit.MeetingSlot }, new { PhotoId = "d.jpg", Name = SchemeVisit.PunchOutSlot },
+        ];
+        var onsite = await SignIn("ONSITE1");
+        var report = (await onsite.GetFromJsonAsync<JsonElement>("/api/staff/scheme-onsite/agency/900")).GetProperty("onsite");
+        Assert.Equal(["item", "site", "meeting", "out"], report.GetProperty("photos").EnumerateArray().Select(p => p.GetProperty("kind").GetString()));
+        Assert.Equal(("items/0", "Name plate: make, model"), (report.GetProperty("photos")[0].GetProperty("item").GetString(), report.GetProperty("photos")[0].GetProperty("point").GetString()));
+        var visit = report.GetProperty("visit");
+        Assert.Equal(["Suresh Kumar", "Ramesh Mehta"], visit.GetProperty("participants").EnumerateArray().Select(p => p.GetProperty("name").GetString()));
+        Assert.Equal(("Match", "The participants are correct."), (visit.GetProperty("faceIn").GetString(), visit.GetProperty("checklist")[0].GetString()));
+        var items = visit.GetProperty("items");
+        Assert.Equal((40000m, 35000m, "Invoice shows 35,000"), (items[0].GetProperty("claimed").GetDecimal(), items[0].GetProperty("verified").GetDecimal(), items[0].GetProperty("reason").GetString()));
+        // Something Not valid and no amount written: the item counts as nothing.
+        Assert.Equal(0m, items[1].GetProperty("verified").GetDecimal());
+        Assert.Equal(("No", "In boxes"), (items[1].GetProperty("answers")[0].GetProperty("status").GetString(), items[1].GetProperty("answers")[0].GetProperty("found").GetString()));
+
+        // An application verified by the earlier visit has none of it.
+        _app["VisitVersion"] = null;
+        Assert.Equal(JsonValueKind.Null, (await onsite.GetFromJsonAsync<JsonElement>("/api/staff/scheme-onsite/agency/900")).GetProperty("onsite").GetProperty("visit").ValueKind);
+    }
+
+    [Fact]
     public async Task Only_an_onsite_agency_uses_the_onsite_pages_and_only_for_its_own_applications()
     {
         At("OnsiteWithAgency", "ONSITE1");

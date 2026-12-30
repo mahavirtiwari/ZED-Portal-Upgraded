@@ -32,7 +32,11 @@ export interface SizeShare { size: string; additionalPercent: number }
 /** 2026-12-29: the share added for a unit of a special category (1-8, as the fee's); none = 0; the highest one counts. */
 export interface CategoryShare { category: number; additionalPercent: number }
 export interface SchemeGrading { mode: GradingMode; rows: SchemeGrade[]; sizeAdditional?: SizeShare[]; categoryAdditional?: CategoryShare[] }
-export interface SchemeBlocks { disclaimer: boolean; instructions: boolean; unitConfirm: boolean; bankAccount: boolean; declaration: boolean }
+export interface SchemeBlocks {
+  disclaimer: boolean; instructions: boolean; unitConfirm: boolean; bankAccount: boolean; declaration: boolean;
+  /** 2026-12-30 (rule 64): the account details and the cancelled cheque are checked at the onsite visit too. */
+  bankAtVisit?: boolean;
+}
 export interface PickSource { kind: PickKind; label: string; options: string[]; sectorFilter: boolean; noRepeat: boolean }
 
 export interface FormField {

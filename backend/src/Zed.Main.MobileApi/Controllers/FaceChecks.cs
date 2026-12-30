@@ -53,6 +53,29 @@ internal static class FaceChecks
         return buffer.ToArray();
     }
 
+    /// <summary>A selfie sent as base64 text (at most <paramref name="maxBytes"/>), or null.</summary>
+    public static byte[]? Bytes(string? base64, long maxBytes)
+    {
+        if (string.IsNullOrWhiteSpace(base64)) return null;
+        var comma = base64.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ? base64.IndexOf(',') + 1 : 0;
+        try { return Convert.FromBase64String(base64[comma..]) is { Length: > 0 } b && b.Length <= maxBytes ? b : null; }
+        catch (FormatException) { return null; }
+    }
+
+    /// <summary>2026-12-30 (rule 64): the result of a scheme visit's punch, kept on the application; never fails the punch.</summary>
+    public static async Task<string> StatusAsync(HttpContext http, ISqlExecutor db, string userId, string? selfie, string? turned, long maxBytes, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            return Bytes(selfie, maxBytes) is not { } s ? nameof(FaceStatus.Error) : (await RunAsync(http, db, userId, s, Bytes(turned, maxBytes), ct)).Result.Status.ToString();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogError(ex, "Face check of the scheme visit's punch of {UserId} failed", userId);
+            return nameof(FaceStatus.Error);
+        }
+    }
+
     private static async Task<(FaceCheckResult Result, FaceCheckSettings.Values Settings)> RunAsync(HttpContext http, ISqlExecutor db, string userId,
         byte[] selfie, byte[]? turned, CancellationToken ct)
     {
