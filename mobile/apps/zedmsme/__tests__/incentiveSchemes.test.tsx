@@ -486,6 +486,39 @@ describe('An incentive scheme in the app (2026-11-25)', () => {
     expect(textOf(r, 'scheme-status')).toBe('Desktop verification');
   });
 
+  // 2026-12-30 (rule 53): the technology may be changed from the list; Submit corrections also sends what was not saved yet.
+  it('a correction round: another pick is chosen, the whole item can then be corrected', async () => {
+    const { server, current } = portal({
+      id: 501,
+      status: 'Correction',
+      level: 'Bronze',
+      answers: { sections: { machines: [{ pick: 'Dryer', pickName: 'Dryer', values: { qty: '2' }, saved: true }] } },
+      checks: [{ path: 'machines/0/pick', remarks: 'The bill is for a boiler.' }],
+      pickChanges: [{ item: 'machines/0', submitted: 'Dryer' }],
+      claimAmount: 40000,
+      eligibleAmount: 30000,
+      correctionRound: 1,
+      correctionDueOn: '2026-12-10',
+      correctionOpen: true,
+      account: null,
+    });
+    const app = await signedInApp(server);
+    const r = render(app, 'IncentiveScheme', { code: 'GREEN' });
+    await settle();
+    expect(texts(r)).toEqual(expect.arrayContaining(['Not valid: The bill is for a boiler.']));
+    const editable = () => r.root.findAll(n => n.props.testID === 'scheme-field-machines-0-qty' && typeof n.props.onChangeText === 'function')[0]!.props.editable !== false;
+    expect(editable()).toBe(false);
+    const picker = r.root.findAll(n => n.props.testID === 'scheme-pick' && typeof n.props.onChange === 'function')[0]!;
+    expect(picker.props.items).toEqual(['Boiler', 'Dryer']);
+    await act(async () => picker.props.onChange('Boiler'));
+    expect(editable()).toBe(true);
+    await type(r, 'scheme-field-machines-0-qty', '3');
+    await press(r, 'scheme-submit-corrections');
+    await settle();
+    expect(server.last('/GREEN/Item')!.json).toEqual({ section: 'machines', index: 0, pick: 'Boiler', values: { qty: '3' } });
+    expect(current()!.status).toBe('Verifying');
+  });
+
   // 2026-12-29 (the user, rule 19): the dates from the unit's registration in ZED to today.
   it('offers the days from the registration to today and says so at a saved date outside them', async () => {
     expect(dateBound('registered', '2026-11-01', false, undefined, '2026-01-05')).toBe('2026-01-05');

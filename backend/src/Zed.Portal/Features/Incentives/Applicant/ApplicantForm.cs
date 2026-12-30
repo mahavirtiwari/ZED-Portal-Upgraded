@@ -27,7 +27,7 @@ public static class ApplicantForm
     public static readonly string AccountPath = SchemeApplications.PathOf(BankSection, 0, AccountField);
 
     /// <summary>The check path of an item's pick (e.g. the technology).</summary>
-    public const string PickField = "pick";
+    public const string PickField = SchemeApplications.PickField;
 
     public const int DefaultTextLength = 200;
     public const int DefaultLongTextLength = 2000;
@@ -255,7 +255,7 @@ public static class ApplicantForm
             if (problem is not null) return (null, problem);
             values[f.Key] = v;
         }
-        var item = new FormItem { Pick = pick, PickName = pickName, Values = values, Saved = true };
+        var item = new FormItem { Pick = pick, PickName = pickName, Values = values, Saved = true, ChangedFrom = input.ChangedFrom };
         foreach (var f in s.Fields.Where(f => f.Type == "copy"))
         {
             values[f.Key] = CopyValue(form, s, f, item, input, answers);

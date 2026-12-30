@@ -591,6 +591,7 @@ public static partial class ContentCatalogue
         App("app.msme.incentiveSchemes.rejected.title", "Incentive schemes: Rejected: heading", MsmeApp, Main, "Your application was rejected."),
         App("app.msme.incentiveSchemes.rejected.reason", "Incentive schemes: Rejected: reason", MsmeApp, Main, "Reason: {{Reason}}", "Reason"),
         App("app.msme.incentiveSchemes.correction.intro", "Incentive schemes: Correction: what to do", MsmeApp, Main, "Please correct the answers marked below and submit the corrections by {{Date}}.", "Date"),
+        App("app.msme.incentiveSchemes.correction.pickHint", "Incentive schemes: Correction: changing the technology", MsmeApp, Main, "If the wrong one was selected, choose the right one from the list. You can then change all its answers and documents."),
         App("app.msme.incentiveSchemes.correction.closed", "Incentive schemes: Correction: date passed", MsmeApp, Main, "The date for the corrections has passed."),
         App("app.msme.incentiveSchemes.correction.save", "Incentive schemes: Correction: save", MsmeApp, Main, "Save"),
         App("app.msme.incentiveSchemes.correction.saved", "Incentive schemes: Correction: saved", MsmeApp, Main, "Saved."),

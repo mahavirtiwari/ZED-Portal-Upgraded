@@ -80,7 +80,7 @@ public sealed class SchemeApplicantService(
     public const string CorrectionSql =
         "SET XACT_ABORT ON;\nBEGIN TRAN;\n" +
         "UPDATE dbo.FinancialAssistance SET FormAnswers = @FormAnswers, SchemeStatus = 'Verifying', VerificationStatus = 2, " +
-        "ClaimAmount = @ClaimAmount, AmountPaid = @AmountPaid, EligibleAmount = ISNULL(@EligibleAmount, EligibleAmount), " +
+        "ClaimAmount = @ClaimAmount, AmountPaid = @AmountPaid, EligibleAmount = ISNULL(@EligibleAmount, EligibleAmount), FormChecks = ISNULL(@FormChecks, FormChecks), " +
         "AccountNo = @AccountNo, IfscCode = @IfscCode, BranchAddress = @BranchAddress, BankName = @BankName " +
         "WHERE Id = @Id AND ZedId = @ZedId AND SchemeStatus = 'Correction';\n" +
         "DECLARE @Updated int = @@ROWCOUNT;\nIF @Updated = 1\nBEGIN\n" + PhotosSql + "\nEND\nCOMMIT;\nSELECT @Updated;";
@@ -138,6 +138,9 @@ public sealed class SchemeApplicantService(
 
     public sealed record CheckDto(string Path, string? Remarks);
 
+    /// <summary>2026-12-30 (rule 53): an item ("{section}/{index}") whose pick may be changed in this correction round, and the pick it was submitted with.</summary>
+    public sealed record PickChangeDto(string Item, string? Submitted);
+
     public sealed record AccountDto(string? AccountNo, string? IfscCode, string? BranchAddress, string? BankName);
 
     /// <param name="Checks">During a correction round: the answers and documents the assessor found not valid, with the remarks.</param>
@@ -145,7 +148,11 @@ public sealed class SchemeApplicantService(
     public sealed record ApplicationDto(int Id, string Status, string? Level, FormAnswers Answers, IReadOnlyList<CheckDto> Checks,
         decimal ClaimAmount, decimal EligibleAmount, decimal? ApprovedAmount, decimal? SharePercent, decimal? MaxAmount,
         int? CorrectionRound, string? CorrectionDueOn, bool CorrectionOpen, string? SubmittedOn, string? DecidedOn, string? Reason, string? HoldReason,
-        AccountDto? Account, string? HoldKind = null);
+        AccountDto? Account, string? HoldKind = null)
+    {
+        /// <summary>2026-12-30 (rule 53): the items whose technology may be changed; with another one chosen the whole item may be changed.</summary>
+        public IReadOnlyList<PickChangeDto> PickChanges { get; init; } = [];
+    }
 
     public sealed record HistoryDto(int Id, string? Date, string Status, string? Level, decimal? Amount, string? Reason);
 
@@ -273,21 +280,29 @@ public sealed class SchemeApplicantService(
             if (repeating && index >= s.MaxItems) return Fail($"\"{s.Title}\": at most {s.MaxItems}.");
 
             var input = new FormItem { Pick = req.Pick, Values = req.Values ?? new() };
+            FormItem? submitted = null;
+            var changed = false;
             if (correction)
             {
                 // Only the answers the assessor found not valid change; the others stay as submitted.
                 var notValid = NotValidPaths(app);
                 var old = items[index];
-                var values = new Dictionary<string, string?>(old.Values);
+                // 2026-12-30 (rule 53): an item with something not valid may take another technology; the whole item is then filled in
+                // again. With the technology it was submitted with, the item is the submitted one but for the answers not valid.
+                submitted = old.Before ?? old;
+                var pick = MayChangePick(app, s, index, submitted, notValid) && !string.IsNullOrWhiteSpace(input.Pick) ? input.Pick.Trim() : submitted.Pick;
+                changed = !SamePick(pick, submitted.Pick);
+                var values = new Dictionary<string, string?>((changed ? old : submitted).Values);
                 foreach (var f in s.Fields)
-                    if (notValid.Contains(SchemeApplications.PathOf(s.Key, index, f.Key)) && input.Values.TryGetValue(f.Key, out var v)) values[f.Key] = v;
-                var pickAllowed = notValid.Contains(SchemeApplications.PathOf(s.Key, index, PickField));
-                input = new FormItem { Pick = pickAllowed ? input.Pick : old.Pick, PickName = old.PickName, Values = values };
+                    if ((changed || notValid.Contains(SchemeApplications.PathOf(s.Key, index, f.Key))) && input.Values.TryGetValue(f.Key, out var v)) values[f.Key] = v;
+                input = new FormItem { Pick = pick, PickName = changed ? null : submitted.PickName, Values = values, ChangedFrom = submitted.ChangedFrom };
             }
 
-            var picks = await PicksAsync(c, s, ct);
-            var (item, problem) = ApplicantForm.Item(c.Def.Form, s, input, answers, index, ContextOf(c, app), picks);
+            // A technology kept in a correction is not looked up again (the Admin may have switched it off after the submission).
+            var picks = submitted is not null && !changed ? null : await PicksAsync(c, s, ct);
+            var (item, problem) = ApplicantForm.Item(c.Def.Form, s, input, answers, index, ContextOf(c, app), picks, skipUnanswered: submitted is not null && !changed);
             if (problem is not null) return Fail(problem);
+            if (changed) item = item! with { Before = submitted };
             var list = new List<FormItem>(items);
             var before = index < list.Count ? list[index] : null;
             if (index == list.Count) list.Add(item!); else list[index] = item!;
@@ -353,7 +368,7 @@ public sealed class SchemeApplicantService(
             if (f.MaxFileMb is { } mb && file.Length > mb * 1024L * 1024L) return Fail($"Please upload a file of at most {mb} MB.");
             path = SchemeApplications.PathOf(s.Key, index, f.Key);
         }
-        if (app.Status == SchemeApplications.Correction && !NotValidPaths(app).Contains(path))
+        if (app.Status == SchemeApplications.Correction && !NotValidPaths(app).Contains(path) && !PickChanges(c.Def.Form, app).Any(x => path.StartsWith(x.Item + "/", StringComparison.Ordinal)))
             return Fail("Only the documents marked not valid can be uploaded again.");
 
         var root = SchemeUploads.StorageRoot(env, portal.Value);
@@ -465,6 +480,7 @@ public sealed class SchemeApplicantService(
     public async Task<Outcome<PageDto>> CorrectionAsync(string zedId, string code, CorrectionRequest req, CancellationToken ct)
     {
         int id;
+        var changes = new List<string>();
         await using (await SchemeLocks.EnterAsync(db, ct))
         {
             var (c, error) = await LoadAsync(zedId, code, ct);
@@ -490,6 +506,18 @@ public sealed class SchemeApplicantService(
 
             var (clean, problem) = Check(c.Def.Form, answers, ctx, correction: true);
             if (problem is not null) return Fail(problem);
+            // 2026-12-30 (rule 53): an item with another technology is checked as a whole again: its marks go.
+            var checks = app.Checks;
+            foreach (var (section, index, item) in Changed(answers))
+            {
+                var prefix = $"{section}/{index}/";
+                foreach (var path in checks.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal) || k.StartsWith(SchemeApplications.OnsiteKey(prefix), StringComparison.Ordinal)).ToList())
+                    checks.Remove(path);
+                var before = item.Before!.PickName ?? item.Before.Pick;
+                clean!.Sections[section][index] = clean.Sections[section][index] with { ChangedFrom = before };
+                var label = SchemeApplications.PickLabel(c.Def.Form.Sections.First(s => s.Key == section));
+                changes.Add($"{label} {index + 1} changed by the unit in correction round {app.CorrectionRound}: from {before} to {item.PickName ?? item.Pick}");
+            }
             // 2026-12-29: a corrected certificate number can make a pair already claimed (its section's save does not look at the bills).
             if (DuplicateProblem(c, app, clean!, pairsOnly: true) is { } used) return Fail(used);
             // 2026-12-13 (code review): a corrected amount changes the stored claim and eligible amounts too, as at the submission
@@ -503,13 +531,14 @@ public sealed class SchemeApplicantService(
                 EligibleAmount = SchemeApplications.Ansi(grade is null ? null : Money(Eligible(claim, grade)), 50),
                 AccountNo = SchemeApplications.Ansi(account.AccountNo?.Trim(), 50), IfscCode = SchemeApplications.Ansi(account.IfscCode?.Trim().ToUpperInvariant(), 50),
                 BranchAddress = SchemeApplications.Ansi(account.BranchAddress?.Trim(), 2000), BankName = SchemeApplications.Ansi(account.BankName?.Trim(), 200),
-                Documents = DocumentsJson(c, clean),
+                Documents = DocumentsJson(c, clean), FormChecks = changes.Count > 0 ? FieldCheck.Serialize(checks) : null,
             }, ct)).FirstOrDefault();
             if (updated != 1) return Fail("The corrections could not be submitted. Please refresh the page.");
             id = app.Id;
             log.LogInformation("Scheme {Code}: corrections of {Id} (round {Round}) submitted by {ZedId}", c.Def.Code, id, app.CorrectionRound, zedId);
         }
 
+        foreach (var change in changes) await SchemeRows.AuditAsync(db, log, zedId, code, change, ct);
         if (services.GetService<ISchemeWorkflow>() is { } workflow)
         {
             try { await workflow.AfterCorrectionAsync(id, ct); }
@@ -549,7 +578,7 @@ public sealed class SchemeApplicantService(
     private static string? DuplicateProblem(Ctx c, Row app, FormAnswers answers, string? section = null, int? index = null, bool pairsOnly = false)
     {
         var form = c.Def.Form;
-        var pairs = app.Status != SchemeApplications.Correction || PairMayChange(form, NotValidPaths(app));
+        var pairs = app.Status != SchemeApplications.Correction || PairMayChange(form, OpenPaths(form, app, answers));
         var mine = UniqueValues(form, answers, section, index).Where(u => u.With is null ? !pairsOnly : pairs).ToList();
         return UniqueProblem(mine, Taken(c, app)) ?? (pairs ? RepeatedPair(form, answers, section) : null);
     }
@@ -597,6 +626,34 @@ public sealed class SchemeApplicantService(
     /// <summary>The paths the assessor found not valid (the latest check of each path is kept).</summary>
     private static HashSet<string> NotValidPaths(Row app) =>
         app.Checks.Where(kv => string.Equals(kv.Value.Status, "No", StringComparison.OrdinalIgnoreCase)).Select(kv => kv.Key).ToHashSet();
+
+    private static bool SamePick(string? a, string? b) => string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>2026-12-30 (rule 53): the item's technology may be changed: a claim under that rule, with something of the item marked not valid.</summary>
+    private static bool MayChangePick(Row app, FormSection s, int index, FormItem item, IReadOnlyCollection<string> notValid) =>
+        ClaimDocumentRule.ChecksPick(ClaimDocumentRule.Parse(app.DocumentRule), s, item) && notValid.Any(p => p.StartsWith($"{s.Key}/{index}/", StringComparison.Ordinal));
+
+    /// <summary>The items whose technology may be changed in the open correction round.</summary>
+    private static List<PickChangeDto> PickChanges(SchemeForm form, Row app)
+    {
+        var notValid = NotValidPaths(app);
+        var answers = app.Answers;
+        return form.Sections.SelectMany(s => (answers.Sections.GetValueOrDefault(s.Key) ?? []).Select((item, i) => (Section: s, Index: i, Item: item.Before ?? item)))
+            .Where(x => MayChangePick(app, x.Section, x.Index, x.Item, notValid)).Select(x => new PickChangeDto($"{x.Section.Key}/{x.Index}", x.Item.Pick)).ToList();
+    }
+
+    /// <summary>The items that took another technology in this correction round.</summary>
+    private static IEnumerable<(string Section, int Index, FormItem Item)> Changed(FormAnswers answers) =>
+        answers.Sections.SelectMany(kv => kv.Value.Select((item, i) => (kv.Key, i, item))).Where(x => x.item.Before is not null);
+
+    /// <summary>The paths the unit may change now: the not valid ones and every answer of an item with another technology.</summary>
+    private static HashSet<string> OpenPaths(SchemeForm form, Row app, FormAnswers answers)
+    {
+        var open = NotValidPaths(app);
+        foreach (var (section, index, _) in Changed(answers))
+            foreach (var f in form.Sections.FirstOrDefault(s => s.Key == section)?.Fields ?? []) open.Add(SchemeApplications.PathOf(section, index, f.Key));
+        return open;
+    }
 
     private Context ContextOf(Ctx c, Row app)
     {
@@ -708,7 +765,10 @@ public sealed class SchemeApplicantService(
         var account = a.AccountNo is null ? null : new AccountDto(a.AccountNo, a.IfscCode, a.BranchAddress, a.BankName);
         return new ApplicationDto(a.Id, a.Status, a.SchemeLevel, answers, checks, claim, eligible, a.ApprovedAmount, grade?.SharePercent, grade?.MaxAmount,
             a.CorrectionRound, Date(a.CorrectionDueOn), correction && (a.CorrectionDueOn is not { } due || DateTime.Today <= due.Date),
-            Date(a.SubmittedOn), Date(a.DecidedOn), Reason(a), ApplicantState.HoldMessage(hold), account, hold);
+            Date(a.SubmittedOn), Date(a.DecidedOn), Reason(a), ApplicantState.HoldMessage(hold), account, hold)
+        {
+            PickChanges = correction ? PickChanges(c.Def.Form, a) : [],
+        };
     }
 
     /// <summary>What the history shows: the amount really paid once paid (2026-12-29), else the approved, eligible or claimed one.</summary>

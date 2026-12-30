@@ -144,6 +144,8 @@ export interface SchemeApplication {
   answers: FormAnswers;
   /** During a correction round: the answers / documents found not valid ("{section}/{item}/{field}") with the remarks. */
   checks: { path: string; remarks: string | null }[];
+  /** 2026-12-30 (rule 53): the items ("{section}/{item}") whose technology may be changed now, with the one submitted. */
+  pickChanges?: { item: string; submitted: string | null }[];
   claimAmount: number;
   eligibleAmount: number;
   approvedAmount: number | null;

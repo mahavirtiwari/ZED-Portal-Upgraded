@@ -138,6 +138,7 @@ export class SchemeSummary {
                         Rs. {{ amount(f.value) }}
                       } @else {
                         <span class="sa-val">{{ f.value || '–' }}</span>
+                        @if (f.changedFrom) { <small class="sa-opened" data-changed>{{ 'Changed by the unit, earlier: {name}' | t: 'staff.schemeVerification.answers.changedFrom' : { name: f.changedFrom } }}</small> }
                         @if (f.registeredOn) { <zed-registered-on [on]="f.registeredOn" [earlier]="earlierClaim()" /> }
                       }
                     </td>

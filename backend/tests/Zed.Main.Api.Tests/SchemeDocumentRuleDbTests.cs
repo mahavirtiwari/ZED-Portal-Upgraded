@@ -46,6 +46,21 @@ public sealed class SchemeDocumentRuleDbTests
             Assert.Single((await Open(await Claim("OnsiteVisit", rule), "SA_R50", "a.pdf"))!.Opened);
             Assert.Empty((await Open(await Claim("OnsiteVisit", rule), "DA_R50", "a.pdf"))!.Opened);
             Assert.Null(await Open(await Claim("Verifying", null), "DA_R50", "a.pdf"));
+
+            // Rule 53: a correction with another technology writes the marks left; any other correction leaves them as they are.
+            async Task<string?> Corrected(string? checks)
+            {
+                var id = await Claim("Correction", rule);
+                await tx.ExecuteSqlAsync("UPDATE dbo.FinancialAssistance SET FormChecks = '{\"a/0/b\":{\"status\":\"No\",\"round\":1}}' WHERE Id = @Id;", new { Id = id });
+                Assert.Equal(1, (await tx.QuerySqlAsync<int>(Zed.Portal.Features.Incentives.Applicant.SchemeApplicantService.CorrectionSql, new
+                {
+                    Id = id, ZedId = "ZEDMSMERULE50", SchemeCode = "FA", FormAnswers = "{}", ClaimAmount = 1m, AmountPaid = "1", EligibleAmount = (string?)null,
+                    AccountNo = "1", IfscCode = "X", BranchAddress = "X", BankName = "X", Documents = "[]", FormChecks = checks,
+                })).Single());
+                return (await SchemeCases.LoadAsync(tx, id, default))!.Row.FormChecks;
+            }
+            Assert.Equal("{}", await Corrected("{}"));
+            Assert.Contains("a/0/b", await Corrected(null));
             throw new RolledBack();
         }));
     }

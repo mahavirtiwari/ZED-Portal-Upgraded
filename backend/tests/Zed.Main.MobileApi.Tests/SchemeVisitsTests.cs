@@ -32,6 +32,8 @@ public sealed class SchemeVisitsTests : IDisposable
     private string? _rule;
     /// <summary>The invoice is also checked at the visit (the Admin's "Checked at": both).</summary>
     private bool _invoiceOnsite;
+    /// <summary>What the first certification picks from the scheme's list.</summary>
+    private string? _pick;
 
     public SchemeVisitsTests()
     {
@@ -39,7 +41,7 @@ public sealed class SchemeVisitsTests : IDisposable
         var q = _host.Sql.Queries;
         q[SchemeVisitsController.AssessorSql] = a => FakeSql.Arg(a, "UserId") is Me or Other ? [new { UserId = FakeSql.Arg(a, "UserId"), RoleId = 3, IsActive = true }] : [];
         q[SchemeApplications.ByIdWithOnsiteSql] = a => FakeSql.Arg(a, "Id") == Id.ToString() ? [Row()] : [];
-        q[SchemeVisitsController.SchemesSql] = _ => [new { SchemeCode = "FA_ONSITE", SchemeJson = SchemeRules.Serialize(_invoiceOnsite ? WithInvoiceOnsite(Definition()) : Definition()) }];
+        q[SchemeVisitsController.SchemesSql] = _ => [new { SchemeCode = "FA_ONSITE", SchemeJson = SchemeRules.Serialize(Scheme()) }];
         q[SchemeVisitsController.UnitSql] = _ => [new { EnterpriseName = "Acme Forgings", RegisteredOn = new DateTime(2026, 1, 5, 20, 0, 0), PAddress = "Plot 7, MIDC", PCity = "Pune", PDistrictName = "Pune", PStateName = "Maharashtra", PPin = "411001" }];
         q[SchemeVisitsController.PhotosSql] = _ => _photos;
         q[SchemeVisitsController.VerifierSql] = _ => [new { OnsiteVerifier = _verifier }];
@@ -51,6 +53,22 @@ public sealed class SchemeVisitsTests : IDisposable
     }
 
     public void Dispose() => _host.Dispose();
+
+    private SchemeDefinition Scheme()
+    {
+        var d = _invoiceOnsite ? WithInvoiceOnsite(Definition()) : Definition();
+        return _pick is null ? d : d with
+        {
+            Form = d.Form with { Sections = [d.Form.Sections[0] with { Pick = new PickSource { Kind = "Options", Label = "Technology", Options = ["Solar", "LED"] } }, .. d.Form.Sections.Skip(1)] },
+        };
+    }
+
+    private string Submitted()
+    {
+        var answers = FormAnswers.Parse(Answers());
+        if (_pick is not null) answers.Sections["certs"][0] = answers.Sections["certs"][0] with { Pick = _pick, PickName = _pick };
+        return answers.Serialize();
+    }
 
     private static SchemeDefinition WithInvoiceOnsite(SchemeDefinition d) => d with
     {
@@ -101,7 +119,7 @@ public sealed class SchemeVisitsTests : IDisposable
     private object Row() => new
     {
         Id, ZedId = Zed, SchemeCode = "FA_ONSITE", SchemeLevel = "Silver", SchemeStatus = _status, VerificationStatus = SchemeApplications.VerificationStatus(_status),
-        FormAnswers = Answers(), FormChecks = _checks, ClaimAmount = 80000m, SharePercent = 75m, MaxAmount = 50000m, EligibleAmount = "50000.00",
+        FormAnswers = Submitted(), FormChecks = _checks, ClaimAmount = 80000m, SharePercent = 75m, MaxAmount = 50000m, EligibleAmount = "50000.00",
         CorrectionRound = 1, OnsiteAgencyId = "ZEDAG0901", OnsiteAssessorId = _assessor, RepresentativeName = _repName, RepresentativeMobile = _repMobile, DocumentRule = _rule,
         VisitStartedOn = _status == SchemeApplications.OnsiteVisit ? new DateTime(2026, 11, 20, 11, 0, 0) : (DateTime?)null,
     };
@@ -234,6 +252,26 @@ public sealed class SchemeVisitsTests : IDisposable
         var check = v.GetProperty("checks").GetProperty("certs/0/body");
         Assert.Equal("No", check.GetProperty("status").GetString());
         Assert.False(v.GetProperty("checks").TryGetProperty("certs/0/cost", out _));
+    }
+
+    /// <summary>2026-12-30 (old-versus-new rule 53): the visit shows the technology with the desktop's mark; it is not one of the visit's own checks.</summary>
+    [Fact]
+    public async Task The_detail_shows_the_technology_of_a_claim_sent_after_the_rule()
+    {
+        _pick = "Solar";
+        _checks = FieldCheck.Serialize(new() { ["certs/0/pick"] = new FieldCheck("Yes", "Matches the bill", 1, "DA1", null) });
+        Visiting();
+        async Task<JsonElement> Visit() => (await Call("Detail", new { saId = Me, applicationId = Id })).GetProperty("visit");
+        static JsonElement First(JsonElement v) => v.GetProperty("sections")[0].GetProperty("items")[0].GetProperty("answers")[0];
+
+        Assert.Equal("certs/0/body", First(await Visit()).GetProperty("path").GetString()); // sent before: as it was
+        _rule = ClaimDocumentRule.For(Scheme().Form);
+        var visit = await Visit();
+        var technology = First(visit);
+        Assert.Equal(("certs/0/pick", "Technology", "Solar", "Matches the bill"), (technology.GetProperty("path").GetString(), technology.GetProperty("label").GetString(),
+            technology.GetProperty("value").GetString(), technology.GetProperty("desktop").GetProperty("remarks").GetString()));
+        Assert.False(technology.GetProperty("checkOnsite").GetBoolean());
+        Assert.DoesNotContain("certs/0/pick", visit.GetProperty("places").EnumerateArray().Select(p => p.GetProperty("path").GetString()));
     }
 
     [Fact]

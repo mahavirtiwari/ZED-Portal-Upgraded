@@ -79,7 +79,7 @@ public sealed class SchemeAssessorController(
         if (await Mine(id, ct) is not { } c) return NotFound();
         if (c.Status != Verifying || c.AssessorAcceptedOn is null) return this.Problem400("The application is not open for verification.");
         var rule = ClaimDocumentRule.Parse(c.Row.DocumentRule);
-        var place = SchemeReview.CheckablesOf(await store.FindAsync(c.Code, ct), c.Row.Answers).FirstOrDefault(p => p.Path == path?.Trim());
+        var place = SchemeReview.CheckablesOf(await store.FindAsync(c.Code, ct), c.Row.Answers, rule).FirstOrDefault(p => p.Path == path?.Trim());
         if (rule is null || place is null || !rule.IsCertificate(place.Section, place.Field)) return this.Problem400("A screenshot is attached to the certificate only.");
         if (!rule.AllOpened(UserId, FilesAt(c, place))) return this.Problem400(OpenFirst);
         if (file is null || await FaVerificationController.UploadKind(file, ct) is not { } ext) return this.Problem400(BadScreenshot);
@@ -149,9 +149,9 @@ public sealed class SchemeAssessorController(
             if (await Mine(id, ct) is not { } c) return NotFound();
             if (c.Status != Verifying || c.AssessorAcceptedOn is null) return this.Problem400("The application is not open for verification.");
             var def = await store.FindAsync(c.Code, ct);
-            var allowed = SchemeReview.CheckablesOf(def, c.Row.Answers).ToDictionary(x => x.Path, StringComparer.Ordinal);
-            var checks = c.Checks;
             var rule = ClaimDocumentRule.Parse(c.Row.DocumentRule);
+            var allowed = SchemeReview.CheckablesOf(def, c.Row.Answers, rule).ToDictionary(x => x.Path, StringComparer.Ordinal);
+            var checks = c.Checks;
             var root = SchemeUploads.StorageRoot(env, portal.Value);
             foreach (var x in input)
             {
@@ -204,7 +204,7 @@ public sealed class SchemeAssessorController(
             if (await Mine(id, ct) is not { } c) return NotFound();
             if (c.Status != Verifying || c.AssessorAcceptedOn is null) return this.Problem400("The application is not open for verification.");
             var def = await store.FindAsync(c.Code, ct);
-            var places = SchemeReview.CheckablesOf(def, c.Row.Answers);
+            var places = SchemeReview.CheckablesOf(def, c.Row.Answers, ClaimDocumentRule.Parse(c.Row.DocumentRule));
             var checks = c.Checks;
             var notValid = places.Where(p => checks.TryGetValue(p.Path, out var x) && x.Status == SchemeReview.No).ToList();
             switch (req.Decision?.Trim().ToLowerInvariant())
@@ -301,7 +301,7 @@ public sealed class SchemeAssessorController(
 
     private static SchemeReview.Actions ActionsOf(SchemeCase c, SchemeDefinition? def)
     {
-        var places = SchemeReview.CheckablesOf(def, c.Row.Answers);
+        var places = SchemeReview.CheckablesOf(def, c.Row.Answers, ClaimDocumentRule.Parse(c.Row.DocumentRule));
         var checks = c.Checks;
         var done = places.Count(p => checks.ContainsKey(p.Path));
         var notValid = places.Count(p => checks.TryGetValue(p.Path, out var x) && x.Status == SchemeReview.No);

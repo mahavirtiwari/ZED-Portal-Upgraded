@@ -273,10 +273,22 @@
                 <header class="fa-card-head"><h3>{{ sec.title }}@if (sec.repeating) {<span class="isw-sub"> · {{ 'Entry {n}' | t: 'msme.incentiveScheme.items.entry' : { n: e.index + 1 } }}@if (heading(sec, a.answers.sections[sec.key][e.index]).title; as h) { · {{ h }} }</span> }</h3></header>
                 <div class="fa-card-body">
                   <div class="fa-fields">
+                    @if (sec.pick && pickOpen(key)) {
+                      <!-- 2026-12-30 (rule 53): the technology may be changed from the list; the whole entry can then be corrected. -->
+                      @let said = remark(key + '/pick');
+                      <div class="fa-field is-half">
+                        <label [attr.for]="'isFixPick-' + $index">{{ sec.pick.label || ('Choose' | t: 'msme.incentiveScheme.items.pickLabel') }}<span class="req" aria-hidden="true">*</span></label>
+                        @if (said !== null) { <p class="fa-note is-rule" role="note"><b>{{ 'Not valid' | t: 'msme.incentiveScheme.field.notValid' }}</b>@if (said) {: {{ said }} }</p> }
+                        <select class="form-select" [id]="'isFixPick-' + $index" [disabled]="!a.correctionOpen" (change)="setFixPick(key, $any($event.target).value)">
+                          @for (o of fixPicks(sec, e); track o.code) { <option [value]="o.code" [selected]="e.pick === o.code">{{ o.name }}</option> }
+                        </select>
+                        <small class="is-help">{{ 'If the wrong one was selected, choose the right one from the list. You can then change all its answers and documents.' | t: 'msme.incentiveScheme.correction.pickHint' }}</small>
+                      </div>
+                    }
                     @for (f of sec.fields; track f.key) {
                       @let path = sec.key + '/' + e.index + '/' + f.key;
                       <zed-scheme-field [field]="f" [code]="code" [section]="sec.key" [item]="e.index" [value]="e.values[f.key]" [copy]="copyOf(sec, f, e.values)"
-                        [minDate]="min(f)" [maxDate]="max(f)" [registeredOn]="registeredFor(f)" [readonly]="!flagged().has(path) || !a.correctionOpen" [remark]="remark(path)"
+                        [minDate]="min(f)" [maxDate]="max(f)" [registeredOn]="registeredFor(f)" [readonly]="!(flagged().has(path) || pickChanged(key)) || !a.correctionOpen" [remark]="remark(path)"
                         (valueChange)="setFix(key, f.key, $event)" (failed)="fail($event)" />
                     }
                   </div>

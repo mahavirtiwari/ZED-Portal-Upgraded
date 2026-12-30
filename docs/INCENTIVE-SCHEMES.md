@@ -182,6 +182,10 @@ agencies separate too, FA moves to the framework, FA card offers all levels).
   keeps desktop agencies' assessment flags cleared, their surveillance copy inactive, their assessors without SiteVerification.
 
 **Verification**
+- 2026-12-30 (old-versus-new rule 53; claims sent from then on, `DocumentRule.changePick`): what an item picks (the technology) is
+  checked like an answer (path `{section}/{i}/pick`; the desktop's check, the visit only shows it). In a correction round the unit may
+  pick another entry of the list for an item with anything marked Not valid; the whole item can then be changed, its marks are
+  cleared when the corrections are sent, and the staff see "Changed by the unit, earlier: …".
 - Sending for correction with no round left **rejects automatically** ("Not valid after the last correction round" + the remarks);
   the unit may apply again. The button says so first.
 - An "Auto" rejection reason re-allots only while the scheme's AutoAllot is on (else: Master Admin + waiting mail).

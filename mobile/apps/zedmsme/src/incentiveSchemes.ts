@@ -133,6 +133,8 @@ export interface SchemeApplication {
   correctionRound: number | null;
   correctionDueOn: string | null;
   correctionOpen: boolean;
+  /** 2026-12-30 (rule 53): the items ("section/index") whose technology may be changed now, with the one submitted. */
+  pickChanges?: { item: string; submitted: string | null }[];
   submittedOn: string | null;
   decidedOn: string | null;
   reason: string | null;

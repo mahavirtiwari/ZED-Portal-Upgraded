@@ -723,6 +723,16 @@ public sealed partial class SchemeVisitsController(ISqlExecutor db, MobileStorag
                 var item = list[i];
                 if (!item.Saved && s.Repeating) continue;
                 var outAnswers = new List<SchemeVisitAnswer>();
+                // 2026-12-30 (rule 53): the technology and what the desktop officer said of it (the visit's own checks are the fields' "checked at").
+                if (ClaimDocumentRule.ChecksPick(rule, s, item))
+                {
+                    var pickPath = PathOf(s.Key, i, PickField);
+                    outAnswers.Add(new SchemeVisitAnswer
+                    {
+                        path = pickPath, field = PickField, label = PickLabel(s), type = "text", value = item.PickName ?? item.Pick,
+                        desktop = formChecks.TryGetValue(pickPath, out var pd) ? new SchemeVisitCheckState { status = pd.Status, remarks = pd.Remarks } : null,
+                    });
+                }
                 foreach (var f in s.Fields)
                 {
                     var value = item.Values.GetValueOrDefault(f.Key);

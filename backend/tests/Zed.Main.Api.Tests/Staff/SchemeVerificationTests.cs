@@ -1016,6 +1016,73 @@ public sealed class SchemeVerificationTests : IDisposable
         Assert.DoesNotContain("\"isCertificate\":true", d);
     }
 
+    // ----- 2026-12-30: old-versus-new rule 53, the technology is checked like an answer -----
+
+    private static readonly SchemeDefinition Technologies = SchemeTemplates.TechnologyUpgradation() with { Code = "TECH" };
+
+    private void TechnologyClaim(bool earlier = false)
+    {
+        At("Verifying", "AGENCY1", "DA1", accepted: true);
+        var q = _host.Sql.Queries;
+        var before = q[SchemeStore.AllSql];
+        q[SchemeStore.AllSql] = a => [.. before(a), new { Id = 3L, SchemeCode = "TECH", SchemeJson = SchemeRules.Serialize(Technologies), Active = true, OrderNo = (int?)3 }];
+        _app["SchemeCode"] = "TECH";
+        _app["DocumentRule"] = earlier ? "{\"certificates\":[],\"opened\":[]}" : ClaimDocumentRule.For(Technologies.Form);
+        _app["FormAnswers"] = new FormAnswers
+        {
+            Sections = new() { ["technologies"] = [new FormItem { Saved = true, Pick = "T2", PickName = "LED lighting", ChangedFrom = "Solar rooftop", Values = new() { ["amount_paid"] = "40000" } }] },
+        }.Serialize();
+    }
+
+    [Fact]
+    public async Task The_technology_is_marked_with_a_remark_and_everyone_who_checks_sees_it()
+    {
+        TechnologyClaim();
+        var da = await SignIn("DA1");
+        await Refused(await Mark(da, "technologies/0/pick", "No"), "write what is not valid");
+        (await Mark(da, "technologies/0/pick", "No", "The bill is for a solar pump")).EnsureSuccessStatusCode();
+        foreach (var (user, url) in new[] { ("DA1", AssessorUrl), ("AGENCY1", "/api/staff/scheme-verification/agency/900"), ("MADMIN", "/api/staff/scheme-applications/900") })
+        {
+            var d = await (await SignIn(user)).GetFromJsonAsync<JsonElement>(url);
+            var f = d.GetProperty("sections")[0].GetProperty("items")[0].GetProperty("fields")[0];
+            Assert.Equal(("technologies/0/pick", "LED lighting", "Solar rooftop", "The bill is for a solar pump"), (f.GetProperty("path").GetString(), f.GetProperty("value").GetString(),
+                f.GetProperty("changedFrom").GetString(), f.GetProperty("check").GetProperty("remarks").GetString()));
+        }
+        // It alone sends the claim for correction, and the last round rejects the whole claim.
+        (await da.PostAsJsonAsync(AssessorUrl + "/decision", new { decision = "correction" })).EnsureSuccessStatusCode();
+        Assert.Equal("Correction", Status);
+        Assert.Contains("The bill is for a solar pump", Assert.Single(_host.Email.Sent, m => m.To == "msme@acme.test").HtmlBody);
+        At("Verifying", "AGENCY1", "DA1", accepted: true);
+        _app["CorrectionRound"] = Technologies.Verification.CorrectionRounds;
+        (await da.PostAsJsonAsync(AssessorUrl + "/decision", new { decision = "correction" })).EnsureSuccessStatusCode();
+        Assert.Equal("Rejected", Status);
+    }
+
+    [Fact]
+    public async Task On_a_claim_sent_before_the_technology_is_not_checked()
+    {
+        TechnologyClaim(earlier: true);
+        var da = await SignIn("DA1");
+        Assert.Equal(HttpStatusCode.BadRequest, (await Mark(da, "technologies/0/pick")).StatusCode);
+        Assert.DoesNotContain("technologies/0/pick", (await da.GetFromJsonAsync<JsonElement>(AssessorUrl)).GetRawText());
+    }
+
+    /// <summary>The user: a link only for "the certificates or licenses uploaded, and I can decide this in admin", never for a bill by itself.</summary>
+    [Fact]
+    public void Only_a_document_the_admin_ticked_needs_a_source()
+    {
+        foreach (var form in new[] { SchemeTemplates.FinancialAssistance("FA").Form, Technologies.Form })
+        {
+            var rule = ClaimDocumentRule.Parse(ClaimDocumentRule.For(form))!;
+            foreach (var s in form.Sections) Assert.All(s.Fields, f => Assert.Equal(f.IsCertificate, rule.IsCertificate(s.Key, f.Key)));
+            Assert.DoesNotContain(rule.Certificates, c => c.Contains("invoice"));
+        }
+        var section = Technologies.Form.Sections[0];
+        var licence = new FormField { Key = "licence_copy", Label = "Copy of licence", Type = "document", IsCertificate = true };
+        var ticked = Technologies.Form with { Sections = [section with { Fields = [.. section.Fields, licence] }] };
+        Assert.Equal([$"{section.Key}/licence_copy"], ClaimDocumentRule.Parse(ClaimDocumentRule.For(ticked))!.Certificates);
+    }
+
     /// <summary>The Admin marks another document as the certificate later: a claim already sent keeps the fields it was sent with.</summary>
     [Fact]
     public void The_certificate_fields_are_those_of_the_day_the_claim_was_sent()

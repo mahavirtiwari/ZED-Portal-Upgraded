@@ -290,6 +290,40 @@ describe('IncentiveSchemePage', () => {
     expect(el.querySelector('#isStatus')).not.toBeNull();
   });
 
+  // 2026-12-30 (rule 53): the technology may be changed from the list; the whole entry can then be corrected.
+  it('changes the technology of an entry with something not valid, and only of that one', async () => {
+    const flagged = {
+      status: 'Correction' as const, correctionRound: 1, correctionDueOn: '2026-12-05', correctionOpen: true,
+      answers: { sections: { technologies: [item('T1', '100000')] } },
+      checks: [{ path: 'technologies/0/pick', remarks: 'The bill is for lights.' }],
+      pickChanges: [{ item: 'technologies/0', submitted: 'T1' }],
+    };
+    await open(page(flagged, { state: 'progress', canApply: false }));
+    const fix = el.querySelector('.is-fix') as HTMLElement;
+    expect(fix.textContent).toContain('The bill is for lights.');
+    const maker = () => el.querySelector('#isf-technologies-0-manufacturer') as HTMLInputElement;
+    expect(maker().disabled).toBe(true);
+    const pick = fix.querySelector('select[id^=isFixPick]') as HTMLSelectElement;
+    expect([...pick.options].map((o) => o.value)).toEqual(['T1', 'T2']);
+    pick.value = 'T2';
+    pick.dispatchEvent(new Event('change'));
+    await settle();
+    expect(maker().disabled).toBe(false);
+    maker().value = 'Bright LED';
+    maker().dispatchEvent(new Event('input'));
+
+    button('isSubmitCorrections').click();
+    await settle();
+    const save = http.expectOne({ method: 'PUT', url: `${URL}/sections/technologies/items/0` });
+    expect(save.request.body.pick).toBe('T2');
+    expect(save.request.body.values.manufacturer).toBe('Bright LED');
+    save.flush(page(flagged, { state: 'progress', canApply: false }));
+    await settle();
+    http.expectOne({ method: 'POST', url: `${URL}/correction` }).flush(page({ status: 'Verifying' }, { state: 'progress', canApply: false }));
+    await settle();
+
+  });
+
   // 2026-12-13 (code review): a fixed answer not saved with its own Save is saved by Submit corrections, and saving one item
   // keeps the other items' unsaved edits.
   it('saves the unsaved fixes before Submit corrections and keeps the other items edits when one is saved', async () => {

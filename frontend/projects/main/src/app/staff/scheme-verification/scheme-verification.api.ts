@@ -120,6 +120,8 @@ export interface SchemeField {
   usedIn?: BillUse[] | null;
   /** 2026-12-29: a date that must be after the unit's registration in ZED: that registration day (yyyy-MM-dd). */
   registeredOn?: string | null;
+  /** 2026-12-30 (rule 53): the technology the unit changed in its last correction (the earlier one's name). */
+  changedFrom?: string | null;
   /** 2026-12-30: a document marked only once the assessor opened all its files (false: a claim sent before that rule). */
   openFirst?: boolean;
   /** 2026-12-30: the certificate: marked valid with its source of validation and a screenshot. */

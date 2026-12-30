@@ -669,6 +669,29 @@ export class IncentiveSchemePage {
     this.unsaved.add(key);
   }
 
+  /** 2026-12-30 (rule 53): the technology of this item may be changed in this round. */
+  protected pickOpen(key: string): boolean {
+    return !!this.app()?.pickChanges?.some((x) => x.item === key);
+  }
+
+  /** Another technology than the submitted one is chosen: every answer and document of the item may be changed. */
+  protected pickChanged(key: string): boolean {
+    const c = this.app()?.pickChanges?.find((x) => x.item === key);
+    return !!c && !!this.fixes()[key]?.pick && this.fixes()[key].pick !== c.submitted;
+  }
+
+  /** The entries the item may take; its present one stays in the list when the Admin has since switched it off. */
+  protected fixPicks(s: FormSection, e: Editor): PickEntry[] {
+    const list = this.picks(s, e.index);
+    const item = this.app()?.answers.sections[s.key]?.[e.index];
+    return !item?.pick || list.some((o) => o.code === item.pick) ? list : [{ code: item.pick, name: item.pickName || item.pick, description: null }, ...list];
+  }
+
+  protected setFixPick(key: string, pick: string): void {
+    this.fixes.update((all) => ({ ...all, [key]: { ...all[key], pick } }));
+    this.unsaved.add(key);
+  }
+
   protected async saveFix(key: string): Promise<boolean> {
     const e = this.fixes()[key];
     const s = this.sectionOf(key);

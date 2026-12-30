@@ -705,6 +705,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.incentiveSchemes.rejected.reason": "Reason: {{Reason}}",
   // Incentive schemes: Correction: what to do (Main)
   "app.msme.incentiveSchemes.correction.intro": "Please correct the answers marked below and submit the corrections by {{Date}}.",
+  // Incentive schemes: Correction: changing the technology (Main)
+  "app.msme.incentiveSchemes.correction.pickHint": "If the wrong one was selected, choose the right one from the list. You can then change all its answers and documents.",
   // Incentive schemes: Correction: date passed (Main)
   "app.msme.incentiveSchemes.correction.closed": "The date for the corrections has passed.",
   // Incentive schemes: Correction: save (Main)

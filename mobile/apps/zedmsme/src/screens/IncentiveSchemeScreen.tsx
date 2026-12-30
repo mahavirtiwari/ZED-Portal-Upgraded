@@ -354,18 +354,37 @@ export function IncentiveSchemeScreen() {
     return c ? c.remarks ?? '' : null;
   };
 
-  const saveFix = async (key: string) => {
+  // 2026-12-30 (rule 53): the technology may be changed in this round; with another one the whole item may be corrected (as the web).
+  const pickChange = (key: string) => application?.pickChanges?.find(x => x.item === key);
+  const pickChanged = (key: string) => {
+    const c = pickChange(key);
+    return !!c && !!fixes[key]?.pick && fixes[key]!.pick !== c.submitted;
+  };
+
+  /** An item changed here and not saved yet. */
+  const unsavedFix = (key: string): boolean => {
+    const e = fixes[key];
+    const item = e ? application?.answers.sections[e.section]?.[e.index] : undefined;
+    return !!e && !!item && (e.pick !== (item.pick ?? null) || Object.keys(e.values).some(k => (e.values[k] ?? null) !== (item.values[k] ?? null)));
+  };
+
+  const saveFix = async (key: string, quiet = false): Promise<boolean> => {
     const e = fixes[key];
     const s = scheme?.sections.find(x => x.key === key.split('/')[0]);
-    if (!e || !s) return;
+    if (!e || !s) return true;
     const p = await call(() =>
       s.repeating ? app.api.saveSchemeItem(code, s.key, e.index, e.pick, e.values) : app.api.saveSchemeSection(code, s.key, e.values),
     );
-    if (p) ui.toast(t('correction.saved'));
+    if (p && !quiet) ui.toast(t('correction.saved'));
+    // The portal's answer brings every item again: the others keep what was changed here and not saved.
+    if (p) setFixes(all => Object.fromEntries(Object.keys(all).map(k => [k, k !== key && unsavedFix(k) ? fixes[k]! : all[k]!])));
+    return !!p;
   };
 
   const submitCorrections = async () => {
     if (bankFlagged && !bankValid()) return;
+    // What was changed and not saved with its own Save goes too (as the web), else a technology chosen here would be lost.
+    for (const key of Object.keys(fixes).filter(unsavedFix)) if (!(await saveFix(key, true))) return;
     const p = await call(() =>
       app.api.submitSchemeCorrection(code, { account: bankFlagged ? sentAccount() : null, cheque: chequeFlagged ? cheque : null }),
     );
@@ -579,6 +598,20 @@ export function IncentiveSchemeScreen() {
               return (
                 <View key={key} style={[styles.card, styles.fix]} testID={`scheme-fix-${key}`}>
                   <Text style={styles.cardTitle}>{sec.title + name}</Text>
+                  {sec.pick && pickChange(key) ? (
+                    <View testID={`scheme-fix-${key}-pick`}>
+                      {remark(`${key}/pick`) !== null ? <Remark text={remark(`${key}/pick`)} t={t} /> : null}
+                      {a.correctionOpen ? (
+                        <PickField
+                          label={sec.pick.label || t('items.pickLabel')}
+                          entries={fixPicksFor(page, sec, e.index)}
+                          value={e.pick}
+                          onChange={code => setFixes(all => ({ ...all, [key]: { ...all[key]!, pick: code ?? all[key]!.pick } }))}
+                        />
+                      ) : null}
+                      <Text style={styles.note}>{t('correction.pickHint')}</Text>
+                    </View>
+                  ) : null}
                   {sec.fields.map(f => {
                     const path = `${sec.key}/${e.index}/${f.key}`;
                     return (
@@ -590,7 +623,7 @@ export function IncentiveSchemeScreen() {
                         minDate={dateBound(f.dateMin, page.window?.openedOn, false, undefined, page.registeredOn)}
                         registeredOn={isFromRegistration(f) ? dayText(page.registeredOn) : ''}
                         maxDate={dateBound(f.dateMax, page.window?.openedOn, true)}
-                        readonly={!flagged.has(path) || !a.correctionOpen}
+                        readonly={!(flagged.has(path) || pickChanged(key)) || !a.correctionOpen}
                         remark={remark(path)}
                         section={sec.key}
                         item={e.index}
@@ -813,6 +846,13 @@ export function IncentiveSchemeScreen() {
 }
 
 // ----- helpers -----
+
+/** The entries an item in correction may take; its present one stays in the list when the Admin has since switched it off. */
+function fixPicksFor(p: SchemePage, sec: FormSection, index: number): PickEntry[] {
+  const list = picksFor(p, sec, index);
+  const item = p.application?.answers.sections[sec.key]?.[index];
+  return !item?.pick || list.some(e => e.code === item.pick) ? list : [{ code: item.pick, name: item.pickName || item.pick, description: null }, ...list];
+}
 
 /** The items with an answer found not valid ("section/index"), the bank block apart. */
 function flaggedItems(p: SchemePage): string[] {

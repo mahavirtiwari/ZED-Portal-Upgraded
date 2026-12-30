@@ -125,6 +125,9 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
                 a["ClaimAmount"] = decimal.Parse(FakeSql.Arg(args, "ClaimAmount")!, System.Globalization.CultureInfo.InvariantCulture);
                 a["EligibleAmount"] = FakeSql.Arg(args, "EligibleAmount");
                 a["SubmittedOn"] = DateTime.Today;
+                a["DocumentRule"] = FakeSql.Arg(args, "DocumentRule");
+                foreach (var k in new[] { "SharePercent", "MaxAmount" })
+                    a[k] = FakeSql.Arg(args, k) is { Length: > 0 } v ? decimal.Parse(v, System.Globalization.CultureInfo.InvariantCulture) : null;
                 a["DatesCheckedFrom"] = string.IsNullOrEmpty(FakeSql.Arg(args, "DatesCheckedFrom")) ? null : _registered?.Date;
                 return [1];
             }
@@ -138,6 +141,7 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
                 if ((string?)a["SchemeStatus"] != "Correction") return [0];
                 a["SchemeStatus"] = "Verifying";
                 a["FormAnswers"] = FakeSql.Arg(args, "FormAnswers");
+                if (FakeSql.Arg(args, "FormChecks") is { Length: > 0 } checks) a["FormChecks"] = checks;
                 return [1];
             }
         };
@@ -694,6 +698,144 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         Assert.True(string.IsNullOrEmpty(FakeSql.Arg(Assert.Single(_submits), "DatesCheckedFrom")));
     }
 
+    // ----- 2026-12-30: old-versus-new rule 53, the technology may be changed during an NC -----
+
+    private const string TuUrl = $"/api/msme/incentive-schemes/{Code}";
+
+    /// <summary>A submitted claim of T1 (and with <paramref name="two"/> of T2) in correction, the given paths not valid and every other answer valid.</summary>
+    private async Task<(HttpClient Client, ItemBody First)> InCorrectionAsync(bool two, params string[] notValid)
+    {
+        DirectTu();
+        Certified("Bronze", "B-1", DateTime.Today.AddDays(-10));
+        var client = await SignInAsync();
+        await Json(await client.PostAsync(TuUrl + "/draft", null));
+        var first = await TechnologyAsync(client, 0);
+        await Json(await client.PutAsJsonAsync(TuUrl + "/sections/technologies/items/0", first));
+        if (two) await Json(await client.PutAsJsonAsync(TuUrl + "/sections/technologies/items/1", await TechnologyAsync(client, 1, "T2", 60000m)));
+        await Json(await client.PostAsJsonAsync(TuUrl + "/submit", await SubmitBodyAsync(client)));
+        var app = _apps.Single();
+        app["SchemeStatus"] = "Correction";
+        app["CorrectionRound"] = 1;
+        app["CorrectionDueOn"] = DateTime.Today.AddDays(5);
+        var paths = Enumerable.Range(0, two ? 2 : 1).SelectMany(i => new[] { "pick", "manufacturer", "invoice_copy", "amount_paid" }.Select(f => $"technologies/{i}/{f}"));
+        app["FormChecks"] = FieldCheck.Serialize(paths.Append("_bank/0/cheque").ToDictionary(p => p,
+            p => notValid.Contains(p) ? new FieldCheck("No", "Wrong", 1, "DA1", DateTime.Today) : new FieldCheck("Yes", null, 1, "DA1", DateTime.Today)));
+        return (client, first);
+    }
+
+    private static JsonElement Technology(JsonElement page, int i) =>
+        page.GetProperty("application").GetProperty("answers").GetProperty("sections").GetProperty("technologies")[i];
+
+    private static async Task Refused(HttpResponseMessage r, string message)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains(message, await r.ProblemTitle());
+    }
+
+    private Dictionary<string, FieldCheck> StoredChecks => FieldCheck.Parse(_apps[0]["FormChecks"] as string);
+
+    [Theory]
+    [InlineData("technologies/0/invoice_copy")] // a wrong bill
+    [InlineData("technologies/0/pick")] // the technology itself
+    public async Task The_technology_is_changed_in_a_correction_round_and_the_whole_item_is_checked_again(string notValid)
+    {
+        var (client, first) = await InCorrectionAsync(two: false, notValid);
+        var page = await Json(await client.GetAsync(TuUrl));
+        var change = Assert.Single(page.GetProperty("application").GetProperty("pickChanges").EnumerateArray());
+        Assert.Equal(("technologies/0", "T1"), (change.GetProperty("item").GetString(), change.GetProperty("submitted").GetString()));
+
+        // Only from the Admin's list.
+        await Refused(await client.PutAsJsonAsync(TuUrl + "/sections/technologies/items/0", first with { Pick = "T9" }), "from the list");
+
+        // Another technology: its bill, maker and amount may be changed with it.
+        var bill = Files(await UploadAsync(client, "technologies", 0, "invoice_copy"));
+        var picture = Files(await UploadAsync(client, "technologies", 0, "technology_picture"));
+        var other = new ItemBody("T2", new(first.Values) { ["invoice_copy"] = bill, ["technology_picture"] = picture, ["manufacturer"] = "Bright LED", ["amount_paid"] = "100000" });
+        var item = Technology(await Json(await client.PutAsJsonAsync(TuUrl + "/sections/technologies/items/0", other)), 0);
+        Assert.Equal(("T2", "LED lighting", "Bright LED", bill), (item.GetProperty("pick").GetString(), item.GetProperty("pickName").GetString(),
+            item.GetProperty("values").GetProperty("manufacturer").GetString(), item.GetProperty("values").GetProperty("invoice_copy").GetString()));
+        // Nothing is cleared before the corrections are sent, and the round goes on (saved again).
+        Assert.Equal("No", StoredChecks[notValid].Status);
+        await Json(await client.PutAsJsonAsync(TuUrl + "/sections/technologies/items/0", other));
+
+        await Json(await client.PostAsJsonAsync(TuUrl + "/correction", new { }));
+        var sent = Assert.Single(_corrections);
+        Assert.Equal("_bank/0/cheque", Assert.Single(StoredChecks).Key);
+        // The amounts are worked out again: 80% of 1,00,000.
+        Assert.Equal(("100000", "80000"), (FakeSql.Arg(sent, "ClaimAmount"), FakeSql.Arg(sent, "EligibleAmount")));
+        var stored = FormAnswers.Parse(_apps[0]["FormAnswers"] as string).Sections["technologies"][0];
+        Assert.Equal(("T2", "Solar rooftop", null), (stored.Pick, stored.ChangedFrom, stored.Before));
+        Assert.Contains(_host.Sql.Calls, c => c.Name.StartsWith("INSERT INTO MsmeHistory")
+            && FakeSql.Arg(c.Args, "Descrip") is { } d && d.Contains("from Solar rooftop to LED lighting"));
+    }
+
+    [Fact]
+    public async Task An_item_with_nothing_not_valid_keeps_its_technology_and_none_is_taken_twice()
+    {
+        var (client, first) = await InCorrectionAsync(two: true, "technologies/0/amount_paid");
+        var page = await Json(await client.GetAsync(TuUrl));
+        Assert.Equal("technologies/0", Assert.Single(page.GetProperty("application").GetProperty("pickChanges").EnumerateArray()).GetProperty("item").GetString());
+        await Refused(await client.PutAsJsonAsync(TuUrl + "/sections/technologies/items/0", first with { Pick = "T2" }), "already added");
+        // The second one: neither its technology nor its answers.
+        var second = Technology(await Json(await client.PutAsJsonAsync(TuUrl + "/sections/technologies/items/1", first with { Pick = "T1" })), 1);
+        Assert.Equal(("T2", "INV-1", "60000"), (second.GetProperty("pick").GetString(), second.GetProperty("values").GetProperty("invoice_no").GetString(), second.GetProperty("values").GetProperty("amount_paid").GetString()));
+    }
+
+    [Fact]
+    public async Task Taking_the_submitted_technology_back_brings_the_submitted_answers_back()
+    {
+        var (client, first) = await InCorrectionAsync(two: false, "technologies/0/amount_paid");
+        var changed = new ItemBody("T2", new(first.Values) { ["manufacturer"] = "Bright LED", ["amount_paid"] = "90000" });
+        await Json(await client.PutAsJsonAsync(TuUrl + "/sections/technologies/items/0", changed));
+        var item = Technology(await Json(await client.PutAsJsonAsync(TuUrl + "/sections/technologies/items/0", changed with { Pick = "T1" })), 0);
+        Assert.Equal(("T1", "Solar rooftop", "Acme Solar", "90000"), (item.GetProperty("pick").GetString(), item.GetProperty("pickName").GetString(),
+            item.GetProperty("values").GetProperty("manufacturer").GetString(), item.GetProperty("values").GetProperty("amount_paid").GetString()));
+        await Json(await client.PostAsJsonAsync(TuUrl + "/correction", new { }));
+        Assert.Equal(5, StoredChecks.Count);
+        Assert.Equal("No", StoredChecks["technologies/0/amount_paid"].Status);
+    }
+
+    [Fact]
+    public async Task A_technology_the_admin_switched_off_meanwhile_stays_when_it_is_not_changed()
+    {
+        var (client, first) = await InCorrectionAsync(two: false, "technologies/0/amount_paid");
+        _host.Sql.Queries["SELECT TechnologyCode AS Code"] = _ => [new { Code = "T2", Name = "LED lighting", Description = (string?)null }];
+        var item = Technology(await Json(await client.PutAsJsonAsync(TuUrl + "/sections/technologies/items/0", first with { Values = new(first.Values) { ["amount_paid"] = "90000" } })), 0);
+        Assert.Equal(("T1", "Solar rooftop", "90000"), (item.GetProperty("pick").GetString(), item.GetProperty("pickName").GetString(), item.GetProperty("values").GetProperty("amount_paid").GetString()));
+    }
+
+    /// <summary>A claim sent before the rule: only what is not valid changes, as before.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("{\"certificates\":[],\"opened\":[]}")]
+    public async Task A_claim_sent_before_the_rule_keeps_its_technology(string? rule)
+    {
+        var (client, first) = await InCorrectionAsync(two: false, "technologies/0/amount_paid");
+        _apps[0]["DocumentRule"] = rule;
+        Assert.Empty((await Json(await client.GetAsync(TuUrl))).GetProperty("application").GetProperty("pickChanges").EnumerateArray());
+        var file = new ByteArrayContent(MsmeSchemesTestSupport.Pdf);
+        var form = new MultipartFormDataContent { { new StringContent("technologies"), "section" }, { new StringContent("0"), "item" }, { new StringContent("invoice_copy"), "field" }, { file, "file", "doc.pdf" } };
+        await Refused(await client.PostAsync(TuUrl + "/documents", form), "Only the documents marked not valid");
+        var item = Technology(await Json(await client.PutAsJsonAsync(TuUrl + "/sections/technologies/items/0",
+            new ItemBody("T2", new(first.Values) { ["manufacturer"] = "Bright LED", ["amount_paid"] = "90000" }))), 0);
+        Assert.Equal(("T1", "Acme Solar", "90000"), (item.GetProperty("pick").GetString(), item.GetProperty("values").GetProperty("manufacturer").GetString(), item.GetProperty("values").GetProperty("amount_paid").GetString()));
+    }
+
+    /// <summary>The user: not closed in time or rounds → "the entire application will be rejected. He will apply again with the corrected version."</summary>
+    [Fact]
+    public async Task After_the_rejection_the_unit_applies_again_with_the_same_technology_and_bill()
+    {
+        var (client, first) = await InCorrectionAsync(two: false, "technologies/0/invoice_copy");
+        _apps[0]["CorrectionDueOn"] = DateTime.Today.AddDays(-1);
+        await Refused(await client.PutAsJsonAsync(TuUrl + "/sections/technologies/items/0", first with { Pick = "T2" }), "The corrections were due by");
+        _apps[0]["SchemeStatus"] = "Rejected";
+        await Json(await client.PostAsync(TuUrl + "/draft", null));
+        Assert.Equal(2, _apps.Count);
+        await Json(await client.PutAsJsonAsync(TuUrl + "/sections/technologies/items/0", first));
+        await Json(await client.PostAsJsonAsync(TuUrl + "/submit", await SubmitBodyAsync(client)));
+        Assert.Equal("Submitted", _apps[1]["SchemeStatus"]);
+    }
+
     [Fact]
     public async Task A_unit_blocked_for_financial_assistance_cannot_apply_to_any_scheme()
     {
@@ -1055,6 +1197,8 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
             Certified("Bronze", "B-1", DateTime.Today.AddDays(-10), endedAs);
             (_benefits, _financial) = (0, 0);
         }
+        // Sent before 2026-12-30 (rule 53): the technology sent with the item below is not taken; after it: The_technology_is_changed_...
+        app["DocumentRule"] = null;
         app["SchemeStatus"] = "Correction";
         app["CorrectionRound"] = 1;
         app["CorrectionDueOn"] = DateTime.Today.AddDays(5);

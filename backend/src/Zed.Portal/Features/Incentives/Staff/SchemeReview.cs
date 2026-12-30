@@ -193,6 +193,9 @@ public static class SchemeReview
 
         /// <summary>2026-12-30: the certificate: marked valid with its source of validation and a screenshot.</summary>
         public bool IsCertificate { get; init; }
+
+        /// <summary>2026-12-30 (rule 53): the technology the unit changed in its last correction (the earlier one's name).</summary>
+        public string? ChangedFrom { get; init; }
     }
     public sealed record Item(int Index, string? Pick, string? PickName, IReadOnlyList<Field> Fields);
     public sealed record Section(string Key, string Title, bool Repeating, IReadOnlyList<Item> Items);
@@ -245,7 +248,8 @@ public static class SchemeReview
     private static bool Counted(FormSection s, FormItem item) => item.Saved || !s.Repeating;
 
     /// <summary>Every place the assessor checks (in the form's order), extra answer sections' documents included.</summary>
-    public static IReadOnlyList<Checkable> CheckablesOf(SchemeDefinition? def, FormAnswers answers)
+    /// <param name="rule">The claim's own rule: with it, what an item picks (the technology) is checked too (2026-12-30, rule 53).</param>
+    public static IReadOnlyList<Checkable> CheckablesOf(SchemeDefinition? def, FormAnswers answers, ClaimDocumentRule? rule = null)
     {
         var list = new List<Checkable>();
         var known = new HashSet<string>(StringComparer.Ordinal);
@@ -256,6 +260,7 @@ public static class SchemeReview
             for (var i = 0; i < items.Count; i++)
             {
                 if (!Counted(s, items[i])) continue;
+                if (ClaimDocumentRule.ChecksPick(rule, s, items[i])) list.Add(new(PathOf(s.Key, i, PickField), PickLabel(s), s.Key, i, PickField));
                 foreach (var f in s.Fields)
                 {
                     var value = items[i].Values.GetValueOrDefault(f.Key);
@@ -334,9 +339,9 @@ public static class SchemeReview
         var unit = await SchemeCases.UnitAsync(db, c.ZedId, ct);
         var agency = c.Agency is null ? null : new Person(c.Agency, (await SchemeCases.UserAsync(db, c.Agency, ct))?.UserName);
         var assessor = c.Assessor is null ? null : new Person(c.Assessor, (await SchemeCases.UserAsync(db, c.Assessor, ct))?.UserName);
-        var checkable = CheckablesOf(def, answers).Select(x => x.Path).ToHashSet(StringComparer.Ordinal);
 
         var rule = ClaimDocumentRule.Parse(row.DocumentRule);
+        var checkable = CheckablesOf(def, answers, rule).Select(x => x.Path).ToHashSet(StringComparer.Ordinal);
 
         FileItem File(string name) => FileOf(fileBase, c.Id, name) with { OpenedOn = rule?.OpenedOn(c.Assessor, name) };
         Check? CheckOf(string path) => checks.TryGetValue(path, out var x)
@@ -374,6 +379,11 @@ public static class SchemeReview
                         IsCertificate = files.Count > 0 && rule?.IsCertificate(s.Key, f.Key) == true,
                     };
                 }).ToList();
+                if (ClaimDocumentRule.ChecksPick(rule, s, items[i]))
+                {
+                    var path = PathOf(s.Key, i, PickField);
+                    fields.Insert(0, new Field(PickField, PickLabel(s), "text", items[i].PickName ?? items[i].Pick, [], path, false, CheckOf(path)) { ChangedFrom = items[i].ChangedFrom });
+                }
                 shown.Add(new Item(i, items[i].Pick, items[i].PickName, fields));
             }
             sections.Add(new Section(s.Key, s.Title, s.Repeating, shown));

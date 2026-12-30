@@ -214,6 +214,12 @@ public static class SchemeApplications
     /// <summary>A path of an answer or document in the form: "{section}/{item}/{field}" (item 0 in a plain section).</summary>
     public static string PathOf(string section, int item, string field) => $"{section}/{item}/{field}";
 
+    /// <summary>The check path's last part of an item's pick (e.g. the technology).</summary>
+    public const string PickField = "pick";
+
+    /// <summary>What the pick is called: the Admin's label, else the section's title.</summary>
+    public static string PickLabel(FormSection s) => string.IsNullOrWhiteSpace(s.Pick?.Label) ? s.Title : s.Pick.Label.Trim();
+
     // ---- Phase 2: what the onsite assessor checks and photographs (shared by the portal and the mobile API, which links this file).
 
     /// <summary>An answer the onsite assessor checks (Valid / Not valid), stored in FormChecks under <see cref="OnsiteKey"/>.</summary>
@@ -318,6 +324,12 @@ public sealed record FormItem
     public string? PickName { get; init; }
     public Dictionary<string, string?> Values { get; init; } = new();
     public bool Saved { get; init; }
+
+    /// <summary>2026-12-30 (rule 53): while the unit changes the pick in a correction round, the item as it was submitted; gone once the corrections are sent.</summary>
+    public FormItem? Before { get; init; }
+
+    /// <summary>2026-12-30 (rule 53): the name of the pick the unit changed in its last correction, shown to the staff.</summary>
+    public string? ChangedFrom { get; init; }
 }
 
 /// <summary>
@@ -358,9 +370,21 @@ public sealed record ClaimDocumentRule
     public IReadOnlyList<string> Certificates { get; init; } = [];
     public IReadOnlyList<DocumentOpened> Opened { get; init; } = [];
 
+    /// <summary>
+    /// 2026-12-30 (old-versus-new rule 53, the user: "when NC is raised, applicant change the technology also from the list"): what an
+    /// item picks (the technology) is checked like an answer, and the unit may change it in a correction round when the item has
+    /// something marked Not valid. False on a claim sent before this.
+    /// </summary>
+    public bool ChangePick { get; init; }
+
+    /// <summary>Whether the pick of this item is checked and may be changed (a field of the section with the key "pick" keeps its own path).</summary>
+    public static bool ChecksPick(ClaimDocumentRule? rule, FormSection s, FormItem item) =>
+        rule?.ChangePick == true && s.Pick is not null && !string.IsNullOrWhiteSpace(item.Pick) && s.Fields.All(f => f.Key != SchemeApplications.PickField);
+
     /// <summary>The rule of a claim sent now.</summary>
     public static string For(SchemeForm form) => JsonSerializer.Serialize(new ClaimDocumentRule
     {
+        ChangePick = true,
         Certificates = form.Sections.SelectMany(s => s.Fields.Where(f => f.IsCertificate).Select(f => $"{s.Key}/{f.Key}")).ToList(),
     }, SchemeRules.Json);
 
