@@ -785,6 +785,10 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
         private const val VIDEO_FOLDER = "OwnerVideos"
         private const val CAPTURE_WAIT_MS = 2000L
 
+        /** The server's time against the phone's running time, and the boot it was noted in (noteServerTime). */
+        private const val CLOCK_BOOT = "boot"
+        private const val CLOCK_OFFSET = "offset"
+
         /** Utils.writeStreamToFile. */
         fun writeStreamToFile(stream: InputStream, file: File) {
             try {
