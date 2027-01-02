@@ -14,13 +14,15 @@ namespace Zed.Portal.Features.Staff.Settings;
 /// the certified professional it adds (<see cref="ProfessionalVerification"/>): Off (the default; the agency types the
 /// details), the training portal's candidates (certificate number and e-mail), or another portal's API (certificate number
 /// and PAN). Per portal, in the portal's own dbo.V4Settings; the main Admin edits the other portals through the portal
-/// switch. The API key is stored encrypted and never sent back (only whether one is set); a blank key keeps the saved one.
+/// switch. 2027-01-02 (rule 80): nobody is added on Surveillance (its assessors are main's), so its page shows main's setting and
+/// saves nothing: a choice saved there never had an effect. The API key is stored encrypted and never sent back (only whether one is set); a blank key keeps the saved one.
 /// </summary>
 [Route("api/staff/settings/professional-verification")]
 [StaffRoles(UserRole.Admin)]
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 public sealed class ProfessionalVerificationController(
     IPortalSettings settings,
+    ISqlExecutor db,
     IProfessionalApiClient api,
     PortalHost host,
     ILogger<ProfessionalVerificationController> log) : StaffApiController
@@ -32,7 +34,11 @@ public sealed class ProfessionalVerificationController(
 
     /// <param name="Mode">"Off", "TrainingPortal" or "Api".</param>
     /// <param name="Portal">The portal whose setting this is: main, consultancy or surveillance.</param>
-    public sealed record SettingsView(string Mode, ApiView Api, string Portal);
+    /// <param name="FollowsMain">Surveillance: the setting shown is main's, and it is changed there.</param>
+    public sealed record SettingsView(string Mode, ApiView Api, string Portal, bool FollowsMain = false);
+
+    public const string FollowsMainMessage = "Surveillance assessors are added on the ZED Certification portal. Please change this setting there.";
+    private bool FollowsMain => host.System == PortalSystem.Surveillance;
 
     /// <param name="Key">A new key; blank keeps the saved one.</param>
     /// <param name="RemoveKey">Removes the saved key (an API without a key).</param>
@@ -52,12 +58,11 @@ public sealed class ProfessionalVerificationController(
     [HttpGet]
     public async Task<SettingsView> Get(CancellationToken ct)
     {
-        var mode = await ProfessionalVerification.ModeAsync(settings, ct);
-        var c = await ProfessionalVerification.ApiConfigAsync(settings, ct);
+        var (mode, c) = await ProfessionalVerification.ReadAsync(db, ct, ofMain: FollowsMain);
         return new SettingsView(mode.ToString(),
             new ApiView(c.Url, c.Method, c.KeyHeader, c.KeyStored, !c.KeyStored || c.Key is not null, c.CertificateField, c.PanField, c.NameField,
                 c.EmailField, c.MobileField, c.SuccessField),
-            host.System.ToString().ToLowerInvariant());
+            host.System.ToString().ToLowerInvariant(), FollowsMain);
     }
 
     private sealed record ApiValues(string? Url, string Method, string? KeyHeader, string? Key, string CertificateField, string PanField, string NameField,
@@ -101,7 +106,8 @@ public sealed class ProfessionalVerificationController(
         if (string.IsNullOrWhiteSpace(req.Mode) || !Enum.TryParse<ProfessionalVerificationMode>(req.Mode.Trim(), true, out var mode) ||
             !Enum.IsDefined(mode) || int.TryParse(req.Mode, out _))
             return this.Problem400("Please choose how professionals are verified.");
-        var saved = await ProfessionalVerification.ApiConfigAsync(settings, ct);
+        if (FollowsMain) return this.Problem400(FollowsMainMessage);
+        var saved = (await ProfessionalVerification.ReadAsync(db, ct)).Api;
         ApiValues? values = null;
         // The API fields are checked and saved with the Api mode, or when an address is entered for later.
         if (mode == ProfessionalVerificationMode.Api || !string.IsNullOrWhiteSpace(req.Url))
@@ -154,10 +160,11 @@ public sealed class ProfessionalVerificationController(
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]
     public async Task<ActionResult<TestResult>> Test(TestRequest req, CancellationToken ct)
     {
+        if (FollowsMain) return this.Problem400(FollowsMainMessage);
         var cert = req.CertificateNo?.Trim();
         if (cert is null || !StaffUserRules.CertificateNoPattern().IsMatch(cert)) return this.Problem400("Please enter a valid Certificate Number.");
         if (ProfessionalVerification.NormalizePan(req.Pan) is not { } pan) return this.Problem400("Please enter a valid PAN (e.g. ABCDE1234F).");
-        var saved = await ProfessionalVerification.ApiConfigAsync(settings, ct);
+        var saved = (await ProfessionalVerification.ReadAsync(db, ct)).Api;
         var (v, error) = CheckApi(req.Url, req.Method, req.KeyHeader, req.Key, req.CertificateField, req.PanField, req.NameField, req.EmailField,
             req.MobileField, req.SuccessField, keyAvailable: saved.Key is not null);
         if (error is not null) return this.Problem400(error);

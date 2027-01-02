@@ -275,6 +275,91 @@ describe('AssessorFormPage (staff-05 redesign)', () => {
     expect(head().querySelector('[aria-current]')!.textContent!.trim()).toBe('Add');
     http.expectNone((r) => r.url.endsWith('/open-assessments'));
   });
+
+  // ---- 2027-01-02 (rule 80): the page follows the Admin's Professional Verification ----
+
+  const lvl = { levels: [{ code: 'Silver', name: 'Silver', modes: ['Desktop', 'Remote'] }] };
+  const field = (id: string) => el.querySelector(`#${id}`) as HTMLInputElement | null;
+  const button = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === text) as HTMLButtonElement | undefined;
+  async function fill(id: string, value: string) {
+    const input = field(id)!;
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle(fixture);
+  }
+  async function tickSilver() {
+    (el.querySelector('.af-scope input[type=checkbox], table input[type=checkbox]') as HTMLInputElement).click();
+    await settle(fixture);
+  }
+
+  it('off: everything is typed and no search is offered', async () => {
+    extraOptions = lvl;
+    await open(StaffRole.Agency, null);
+    await tickSilver();
+    expect(button('Search')).toBeUndefined();
+    expect(['certificateNo', 'pan', 'userName', 'emailId', 'mobileNo'].map((id) => field(id)!.readOnly)).toEqual([false, false, false, false, false]);
+  });
+
+  for (const c of [
+    { mode: 'TrainingPortal', second: 'professionalEmail', value: 'pro@zed.test', body: { email: 'pro@zed.test' }, other: 'pan' },
+    { mode: 'Api', second: 'pan', value: 'ABCDE1234F', body: { pan: 'ABCDE1234F' }, other: 'professionalEmail' },
+  ]) {
+    it(`${c.mode}: the details come from the search, cannot be typed, and a new certificate number needs a new search`, async () => {
+      extraOptions = { ...lvl, verification: { mode: c.mode, needsPan: c.mode === 'Api' } };
+      await open(StaffRole.Agency, null);
+      await tickSilver();
+      expect(field(c.other)).toBeNull();
+      expect(['userName', 'emailId', 'mobileNo'].map((id) => field(id)!.readOnly)).toEqual([true, true, true]);
+      expect(button('Create')!.disabled).toBe(true);
+      await fill('certificateNo', 'AS1234');
+      await fill(c.second, c.value);
+      button('Search')!.click();
+      await settle(fixture);
+      const lookup = http.expectOne(`${BASE}/lookup`);
+      expect(lookup.request.body).toEqual({ assessorType: 'Assessor', certificateNo: 'AS1234', ...c.body, verification: c.mode });
+      lookup.flush({ name: 'Real Pro', email: 'real@zed.test', mobileNo: '9111111111', address: null, pinCode: null, selfieUrl: null });
+      await settle(fixture);
+      expect(['userName', 'emailId', 'mobileNo'].map((id) => field(id)!.value)).toEqual(['Real Pro', 'real@zed.test', '9111111111']);
+      expect(button('Create')!.disabled).toBe(false);
+      await fill('certificateNo', 'AS9999');
+      expect(button('Create')!.disabled).toBe(true);
+    });
+  }
+
+  it('the Admin changed the setting while the form was open: the form takes the new choice at once', async () => {
+    extraOptions = { ...lvl, verification: { mode: 'TrainingPortal', needsPan: false } };
+    await open(StaffRole.Agency, null);
+    await tickSilver();
+    await fill('certificateNo', 'AS1234');
+    await fill('professionalEmail', 'pro@zed.test');
+    button('Search')!.click();
+    await settle(fixture);
+    http.expectOne(`${BASE}/lookup`).flush({ title: 'The way professionals are checked has just been changed. Please enter the certificate details again.' }, { status: 409, statusText: 'Conflict' });
+    await settle(fixture);
+    http.expectOne(`${BASE}/options`).flush({ ...options, ...lvl, verification: { mode: 'Api', needsPan: true } });
+    await settle(fixture);
+    expect(el.textContent).toContain('has just been changed');
+    expect(field('pan')).not.toBeNull();
+    expect(field('professionalEmail')).toBeNull();
+  });
+
+  it('with a check on, the mobile number of a saved assessor is not typed: it is read from the register, then saved', async () => {
+    extraOptions = { verification: { mode: 'TrainingPortal', needsPan: false } };
+    await open(StaffRole.Agency, 'ZEDAS0001');
+    expect(field('mobileNo')!.readOnly).toBe(true);
+    (el.querySelector('[data-act="fetch-mobile"]') as HTMLButtonElement).click();
+    await settle(fixture);
+    http.expectOne((r) => r.method === 'POST' && r.url === `${BASE}/ZEDAS0001/registered-mobile`).flush({ mobileNo: '9123456780' });
+    await settle(fixture);
+    expect(field('mobileNo')!.value).toBe('9123456780');
+    expect(el.textContent).toContain('New number found. Press Update to save it.');
+  });
+
+  it('with the check off, the mobile number of a saved assessor is typed', async () => {
+    await open(StaffRole.Agency, 'ZEDAS0001');
+    expect(field('mobileNo')!.readOnly).toBe(false);
+    expect(el.querySelector('[data-act="fetch-mobile"]')).toBeNull();
+  });
 });
 
 describe('block history lines (audit item 5)', () => {

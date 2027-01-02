@@ -290,6 +290,36 @@ public sealed class ConsultancyStaffTests : IDisposable
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_GET_PROFESSIONAL_DETAILS_BY_CERT_NO_duplicatetest");
     }
 
+    /// <summary>2027-01-02 (rule 80): a consultant by the other portal's API (this portal's own setting), and an unknown one in both checks.</summary>
+    [Fact]
+    public async Task With_a_check_on_a_co_adds_only_the_consultant_the_register_answers()
+    {
+        void Use(string mode) => _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ =>
+            [new { SettingKey = "ProfessionalVerification.Mode", SettingValue = mode }, new { SettingKey = "ProfessionalVerification.Api.Url", SettingValue = "https://pro.example.test/verify" }];
+        _host.Sql.Procs["SP_GET_PROFESSIONAL_DETAILS_BY_CERT_NO_duplicatetest"] = _ => FakeSql.Sets([], [new { Status = 0, ErrorMessage = "Invalid details." }]);
+        _host.Sql.Procs["SP_GET_USER_DETAILS_BY_NAME"] = _ => FakeSql.Sets([new { UserId = "ZEDCC0099" }]);
+        var client = await ConsultancyLogin.SignInAsync(_host, "CO1");
+        var body = new Dictionary<string, object?>
+        {
+            ["assessorType"] = "Consultant", ["certificateNo"] = "CO1234", ["userName"] = "Typed", ["emailId"] = "typed@zed.test", ["mobileNo"] = "9222222222",
+            ["professionalEmail"] = "pro@zed.test", ["pan"] = "PQRST6789Z", ["address"] = "Addr", ["pinCode"] = "560001", ["idProofType"] = "PAN Card",
+            ["idProofNumber"] = "PQRST6789Z", ["states"] = new[] { "DELHI" },
+        };
+        Use("TrainingPortal");
+        Assert.Equal("No certified professional was found in the training portal for this certificate number and e-mail.",
+            await (await client.PostAsJsonAsync("/api/staff/users/assessors", body)).ProblemTitle());
+        Use("Api");
+        _host.ProfessionalApi.Respond = _ => new HttpResponseMessage(HttpStatusCode.NotFound);
+        Assert.Equal("No certified professional was found for this certificate number and PAN.",
+            await (await client.PostAsJsonAsync("/api/staff/users/assessors", body)).ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_INSERT_USER");
+
+        _host.ProfessionalApi.Respond = _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { name = "Api Consultant", email = "api@zed.test", mobile = "9333333333" }) };
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/staff/users/assessors", body)).StatusCode);
+        var args = Call("SP_INSERT_USER").Args;
+        Assert.Equal(("Api Consultant", "api@zed.test", "9333333333"), (FakeSql.Arg(args, "UserName"), FakeSql.Arg(args, "Email"), FakeSql.Arg(args, "MobileNo")));
+    }
+
     [Fact]
     public async Task The_admin_sets_this_portals_professional_verification()
     {

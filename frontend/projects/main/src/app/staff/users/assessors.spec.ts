@@ -95,7 +95,7 @@ describe('AssessorFormPage', () => {
     ([...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Search') as HTMLButtonElement).click();
     await settle(fixture);
     const lookup = http.expectOne('/api/staff/users/assessors/lookup');
-    expect(lookup.request.body).toEqual({ assessorType: 'BronzeAssessor', certificateNo: 'BA1234', email: 'pro@zed.test' });
+    expect(lookup.request.body).toEqual({ assessorType: 'BronzeAssessor', certificateNo: 'BA1234', email: 'pro@zed.test', verification: 'TrainingPortal' });
     lookup.flush({ name: 'Real Pro', email: 'pro@zed.test', mobileNo: '9111111111', address: '12 Main Rd', pinCode: '411001', selfieUrl: 'https://training.zed.org.in/p/1.jpg' });
     await settle(fixture);
     expect((el.querySelector('#userName') as HTMLInputElement).value).toBe('Real Pro');
@@ -241,7 +241,7 @@ describe('AssessorFormPage', () => {
     search();
     await settle(fixture);
     const lookup = http.expectOne('/api/staff/users/assessors/lookup');
-    expect(lookup.request.body).toEqual({ assessorType: 'BronzeAssessor', certificateNo: 'BA1234', pan: 'ABCDE1234F' });
+    expect(lookup.request.body).toEqual({ assessorType: 'BronzeAssessor', certificateNo: 'BA1234', pan: 'ABCDE1234F', verification: 'Api' });
     lookup.flush({ name: 'Api Pro', email: 'api@zed.test', mobileNo: '9333333333', address: null, pinCode: null, selfieUrl: null });
     await settle(fixture);
     expect((el.querySelector('#userName') as HTMLInputElement).value).toBe('Api Pro');
@@ -332,7 +332,7 @@ describe('AssessorFormPage', () => {
 
   it('shows unsaved changes in the save bar of an agency update and clears them after saving', async () => {
     await create(StaffRole.Agency, 'ZEDAS0001');
-    http.expectOne('/api/staff/users/assessors/options').flush(options);
+    http.expectOne('/api/staff/users/assessors/options').flush(withMode('Off')); // rule 80: the mobile number is typed only with the check off
     await settle(fixture);
     http.expectOne('/api/staff/users/assessors/ZEDAS0001').flush({
       userId: 'ZEDAS0001', userName: 'Asha Rao', emailId: 'a@z.test', mobileNo: '9000000001', address: 'Street', pinCode: '560001',

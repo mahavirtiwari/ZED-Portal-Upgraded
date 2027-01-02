@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14346,
+  "count": 14351,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -44819,6 +44819,66 @@
       "key": "staff.assessorForm.lookupSubtitle",
       "standard": "Search the certified professional by certificate number and registered e-mail; the name, e-mail and mobile come from that record.",
       "kind": "heading",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [],
+      "files": [
+        "staff/users/assessor-form.ts"
+      ]
+    },
+    {
+      "key": "staff.assessorForm.mobile.fetchButton",
+      "standard": "Get current number",
+      "kind": "button",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [],
+      "files": [
+        "staff/users/assessor-form.html"
+      ]
+    },
+    {
+      "key": "staff.assessorForm.mobile.found",
+      "standard": "New number found. Press Update to save it.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [],
+      "files": [
+        "staff/users/assessor-form.ts"
+      ]
+    },
+    {
+      "key": "staff.assessorForm.mobile.fromApi",
+      "standard": "The mobile number comes from the other portal.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [],
+      "files": [
+        "staff/users/assessor-form.html"
+      ]
+    },
+    {
+      "key": "staff.assessorForm.mobile.fromTraining",
+      "standard": "The mobile number comes from the training portal.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [],
+      "files": [
+        "staff/users/assessor-form.html"
+      ]
+    },
+    {
+      "key": "staff.assessorForm.mobile.same",
+      "standard": "This is the current number.",
+      "kind": "text",
       "portal": "staff",
       "page": "assessorForm",
       "pageName": "Assessor form",
@@ -129265,6 +129325,18 @@
       ]
     },
     {
+      "key": "staff.professionalVerification.followsMainNote",
+      "standard": "Surveillance assessors are added on the ZED Certification portal, so the choice made there is used for them too. To change it, choose ZED Certification above.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "professionalVerification",
+      "pageName": "Professional verification",
+      "placeholders": [],
+      "files": [
+        "staff/settings/professional-verification.ts"
+      ]
+    },
+    {
       "key": "staff.professionalVerification.option.api.help",
       "standard": "Another portal's API answers the name, e-mail and mobile for a certificate number and PAN.",
       "kind": "note",
@@ -129375,18 +129447,6 @@
     {
       "key": "staff.professionalVerification.sub",
       "standard": "How an agency proves the certified professional it adds as an assessor (consultant) on this portal.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "professionalVerification",
-      "pageName": "Professional verification",
-      "placeholders": [],
-      "files": [
-        "staff/settings/professional-verification.ts"
-      ]
-    },
-    {
-      "key": "staff.professionalVerification.surveillanceNote",
-      "standard": "Surveillance assessors are added on the ZED Certification portal; this setting is kept for this portal's own data.",
       "kind": "note",
       "portal": "staff",
       "page": "professionalVerification",

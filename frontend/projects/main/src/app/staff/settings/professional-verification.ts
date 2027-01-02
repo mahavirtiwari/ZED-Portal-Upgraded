@@ -26,6 +26,8 @@ interface VerificationSettings {
   mode: VerificationMode;
   api: ApiSettings;
   portal: AdminPortal;
+  /** Surveillance: the setting shown is main's (nobody is added on Surveillance), changed there only. */
+  followsMain?: boolean;
 }
 
 interface TestResult {
@@ -73,14 +75,14 @@ interface ApiForm {
     @if (loaded()) {
       <form class="zed-card" (ngSubmit)="save()" novalidate>
         <h5 class="card-title">{{ 'Add professional on {portal}' | t: 'staff.professionalVerification.card.title' : { portal: portalName() } }}</h5>
-        @if (portal() === 'surveillance') {
-          <p class="pv-note">{{ "Surveillance assessors are added on the ZED Certification portal; this setting is kept for this portal's own data." | t: 'staff.professionalVerification.surveillanceNote' }}</p>
+        @if (followsMain()) {
+          <p class="pv-note">{{ 'Surveillance assessors are added on the ZED Certification portal, so the choice made there is used for them too. To change it, choose ZED Certification above.' | t: 'staff.professionalVerification.followsMainNote' }}</p>
         }
         <div class="pv-options" role="radiogroup" [attr.aria-label]="'Verification' | t: 'staff.professionalVerification.options.aria'">
           @for (o of options(); track o.mode) {
-            <label class="pv-option" [class.is-on]="mode() === o.mode" [for]="'pv-' + o.mode">
+            <label class="pv-option" [class.is-on]="mode() === o.mode" [class.is-fixed]="followsMain()" [for]="'pv-' + o.mode">
               <span class="pv-head">
-                <input class="form-check-input" type="radio" name="mode" [id]="'pv-' + o.mode" [value]="o.mode" [ngModel]="mode()" (ngModelChange)="mode.set($event)" />
+                <input class="form-check-input" type="radio" name="mode" [id]="'pv-' + o.mode" [value]="o.mode" [disabled]="followsMain()" [ngModel]="mode()" (ngModelChange)="mode.set($event)" />
                 <span class="pv-title">{{ o.title }} @if (saved() === o.mode) { <span class="status-badge is-active">{{ 'Current' | t: 'staff.professionalVerification.option.current' }}</span> }</span>
               </span>
               <span class="pv-help">{{ o.help }}</span>
@@ -88,7 +90,7 @@ interface ApiForm {
           }
         </div>
 
-        @if (mode() === 'Api') {
+        @if (mode() === 'Api' && !followsMain()) {
           <div class="pv-api">
             <div class="form-grid">
               <label for="pv-url">{{ 'API address' | t: 'staff.professionalVerification.api.urlLabel' }}<span class="req">*</span></label>
@@ -144,9 +146,11 @@ interface ApiForm {
           </div>
         }
 
-        <div class="form-actions">
-          <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'Save' | t: 'staff.professionalVerification.saveButton' }}</button>
-        </div>
+        @if (!followsMain()) {
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'Save' | t: 'staff.professionalVerification.saveButton' }}</button>
+          </div>
+        }
       </form>
     }
     @if (busy()) { <div class="loadingdiv"><div class="loader"></div></div> }
@@ -157,6 +161,8 @@ interface ApiForm {
     .pv-option { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 16px; border: 1px solid #dfe9ea; border-radius: 12px; background: #fff; cursor: pointer; }
     .pv-option:hover { border-color: var(--zt-mid); }
     .pv-option.is-on { border-color: var(--zt-mid); background: var(--zt-tint-2); box-shadow: inset 0 0 0 1px var(--zt-mid); }
+    .pv-option.is-fixed { cursor: default; }
+    .pv-option.is-fixed:not(.is-on):hover { border-color: #dfe9ea; }
     .pv-head { display: flex; align-items: center; gap: 10px; }
     .pv-option .form-check-input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; border: 2px solid #5f7f82; }
     .pv-option .form-check-input:checked { border-color: var(--zt-dark, #23656b); background-color: var(--zt-dark, #23656b); }
@@ -196,6 +202,7 @@ export class ProfessionalVerificationPage {
   /** The mode on the server (the "Current" badge). */
   protected readonly saved = signal<VerificationMode>('Off');
   protected readonly portal = signal<AdminPortal>('main');
+  protected readonly followsMain = signal(false);
   protected readonly keySet = signal(false);
   protected readonly keyReadable = signal(true);
   protected api: ApiForm = {
@@ -230,6 +237,7 @@ export class ProfessionalVerificationPage {
   }
 
   protected async save(): Promise<void> {
+    if (this.followsMain()) return;
     this.busy.set(true);
     this.error.set('');
     this.success.set('');
@@ -266,6 +274,7 @@ export class ProfessionalVerificationPage {
       this.mode.set(s.mode);
       this.saved.set(s.mode);
       this.portal.set(s.portal);
+      this.followsMain.set(!!s.followsMain);
       this.keySet.set(s.api.keySet);
       this.keyReadable.set(s.api.keyReadable);
       this.removeKey = false;

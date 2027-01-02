@@ -186,6 +186,15 @@
               <input id="mobileNo" name="mobileNo" class="form-control af-mid" maxlength="10" inputmode="numeric" [(ngModel)]="model.mobileNo" />
               @if (missing(model.mobileNo)) { <span class="help-block">{{ 'This is required.' | t: 'staff.assessorForm.requiredError' }}</span> }
             </div>
+          } @else if (fetchesMobile) {
+            <!-- 2027-01-02 (rule 80): with a check on, a new number comes from the same place as on the Add form. -->
+            <div>
+              <div class="af-fetch">
+                <input id="mobileNo" name="mobileNo" class="form-control af-mid readonly" readonly [ngModel]="model.mobileNo" />
+                <button type="button" class="btn btn-default" data-act="fetch-mobile" [disabled]="searching()" (click)="fetchMobile()">{{ 'Get current number' | t: 'staff.assessorForm.mobile.fetchButton' }}</button>
+              </div>
+              <span class="af-hint" role="status">{{ mobileNote() || (byApi ? ('The mobile number comes from the other portal.' | t: 'staff.assessorForm.mobile.fromApi') : ('The mobile number comes from the training portal.' | t: 'staff.assessorForm.mobile.fromTraining')) }}</span>
+            </div>
           } @else {
             <input id="mobileNo" name="mobileNo" class="form-control readonly" readonly [ngModel]="model.mobileNo" />
           }

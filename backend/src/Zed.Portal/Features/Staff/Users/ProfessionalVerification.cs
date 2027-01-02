@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.Data.SqlClient;
 using Zed.Core.Data;
 using Zed.Core.Payments;
 
@@ -21,6 +22,13 @@ namespace Zed.Portal.Features.Staff.Users;
 /// the Admin, the key stored encrypted (<see cref="SettingSecret"/>) and never sent to the browser.</item>
 /// </list>
 /// The PAN is kept in dbo.Users.PanNo (migration 0068), written after the legacy SP_INSERT_USER.
+/// <para>
+/// 2027-01-02 (rule 80, the user: "the system will be driven by the admin setting"): the setting is read from the database for
+/// every addition and change, not through the 30 second cache of <see cref="IPortalSettings"/>, so a switch counts at once; when it
+/// cannot be read nothing is added (it was taken as Off). With a check on, a person already added keeps its details, and a new
+/// mobile number (<see cref="RegisterSql"/>, the API), or levels beyond a Bronze certificate, must agree with the same register.
+/// Surveillance adds nobody: its assessors are main's, so main's setting is the one that counts there.
+/// </para>
 /// </summary>
 public enum ProfessionalVerificationMode
 {
@@ -76,26 +84,104 @@ public static partial class ProfessionalVerification
         Enum.TryParse<ProfessionalVerificationMode>(value?.Trim(), ignoreCase: true, out var m) && Enum.IsDefined(m) && !int.TryParse(value, out _)
             ? m : ProfessionalVerificationMode.Off;
 
-    public static async Task<ProfessionalVerificationMode> ModeAsync(IPortalSettings settings, CancellationToken ct) =>
-        ParseMode(await settings.GetAsync(ModeKey, ct));
+    internal const string SettingsSql = "SELECT SettingKey, SettingValue FROM dbo.V4Settings WHERE SettingKey LIKE 'ProfessionalVerification.%';";
+    /// <summary>Main's setting, read on the Surveillance host.</summary>
+    internal const string MainSettingsSql = "SELECT SettingKey, SettingValue FROM ZEDCS_V2_LIVE.dbo.V4Settings WHERE SettingKey LIKE 'ProfessionalVerification.%';";
 
-    /// <summary>The saved API settings (the key decrypted; null when none is saved or it cannot be read on this machine).</summary>
-    public static async Task<ProfessionalApiConfig> ApiConfigAsync(IPortalSettings settings, CancellationToken ct)
+    /// <summary>How professionals are checked now, and the other portal's API.</summary>
+    public sealed record Current(ProfessionalVerificationMode Mode, ProfessionalApiConfig Api);
+
+    /// <summary>
+    /// The Admin's setting as it is in the database now (no cache). A failed read throws, so that nobody is added unchecked; only a
+    /// database without dbo.V4Settings (208), where the Admin cannot have switched a check on, is Off.
+    /// </summary>
+    public static async Task<Current> ReadAsync(ISqlExecutor db, CancellationToken ct, bool ofMain = false)
     {
-        async Task<string?> Get(string key) => await settings.GetAsync(key, ct) is { Length: > 0 } v ? v.Trim() : null;
-        var storedKey = await Get(KeyKey);
-        return new ProfessionalApiConfig(
-            await Get(UrlKey),
-            string.Equals(await Get(MethodKey), MethodGet, StringComparison.OrdinalIgnoreCase) ? MethodGet : MethodPost,
-            await Get(KeyHeaderKey),
+        IReadOnlyList<PortalSettings.SettingRow> rows;
+        try
+        {
+            rows = await db.QuerySqlAsync<PortalSettings.SettingRow>(ofMain ? MainSettingsSql : SettingsSql, null, ct);
+        }
+        catch (SqlException ex) when (ex.Number == 208 && !ofMain)
+        {
+            rows = [];
+        }
+        var saved = rows.ToDictionary(r => r.SettingKey, r => r.SettingValue, StringComparer.OrdinalIgnoreCase);
+        string? Get(string key) => saved.GetValueOrDefault(key) is { } v && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;
+        var storedKey = Get(KeyKey);
+        return new Current(ParseMode(Get(ModeKey)), new ProfessionalApiConfig(
+            Get(UrlKey),
+            string.Equals(Get(MethodKey), MethodGet, StringComparison.OrdinalIgnoreCase) ? MethodGet : MethodPost,
+            Get(KeyHeaderKey),
+            // The key decrypted; null when none is saved or it cannot be read on this machine.
             SettingSecret.Unprotect(storedKey),
-            await Get(CertificateFieldKey) ?? DefaultCertificateField,
-            await Get(PanFieldKey) ?? DefaultPanField,
-            await Get(NameFieldKey) ?? DefaultNameField,
-            await Get(EmailFieldKey) ?? DefaultEmailField,
-            await Get(MobileFieldKey) ?? DefaultMobileField,
-            await Get(SuccessFieldKey),
-            KeyStored: storedKey is not null);
+            Get(CertificateFieldKey) ?? DefaultCertificateField,
+            Get(PanFieldKey) ?? DefaultPanField,
+            Get(NameFieldKey) ?? DefaultNameField,
+            Get(EmailFieldKey) ?? DefaultEmailField,
+            Get(MobileFieldKey) ?? DefaultMobileField,
+            Get(SuccessFieldKey),
+            KeyStored: storedKey is not null));
+    }
+
+    /// <summary>The Add form was opened before the Admin changed the setting: its fields are those of the old choice.</summary>
+    public const string ChangedMessage = "The way professionals are checked has just been changed. Please enter the certificate details again.";
+
+    public const string TrainingUnreachable = "The training portal could not be reached. Please try again later.";
+    public const string TrainingNoMobile = "The training portal has no valid 10 digit mobile number for this professional. Please have it corrected there first.";
+
+    /// <summary>The training portal's certificates: BA (Bronze assessor), AS (assessor, the other levels), CO (consultant).</summary>
+    public const string BronzeCertificate = "BA", AssessorCertificate = "AS", ConsultantCertificate = "CO";
+
+    /// <summary>
+    /// The training portal's record of a person already added (certificate number and the e-mail it was added with). Its own read:
+    /// SP_GET_PROFESSIONAL_DETAILS_BY_CERT_NO_duplicatetest refuses the certificate of an active Bronze assessor, which here is
+    /// the person itself. Same tables and conditions as that procedure, by the certificate's first two letters; null for others.
+    /// </summary>
+    internal static string? RegisterSql(string certificateNo, bool consultancy)
+    {
+        var kind = certificateNo.Length > 2 ? certificateNo[..2].ToUpperInvariant() : "";
+        return (kind, consultancy) switch
+        {
+            (BronzeCertificate, false) => Sql("ZED_CENTER_AUDIT_PROFESSIONAL", "Assessor", " AND C.IsActive = 1"),
+            (AssessorCertificate, false) => Sql("ZED_CENTER_AUDIT_V2", "Assessor", ""),
+            (ConsultantCertificate, true) => Sql("ZED_CENTER_AUDIT_V2", "ZedConsultant", ""),
+            _ => null,
+        };
+        static string Sql(string database, string applyingFor, string more) =>
+            $"SELECT TOP (1) R.Name, R.Email, R.ContactNumber AS MobileNo FROM {database}.dbo.Candidates C " +
+            $"INNER JOIN {database}.dbo.Registrations R ON R.Id = TRY_CONVERT(int, C.RegistrationId) " +
+            $"WHERE C.ZEDTAC = @CertificateNo AND C.EmailId IN (@RegisteredEmail, @Email) AND R.ApplyingFor = '{applyingFor}'{more} ORDER BY C.Id DESC;";
+    }
+
+    public sealed class RegisterRow
+    {
+        public string? Name { get; init; }
+        public string? Email { get; init; }
+        public string? MobileNo { get; init; }
+    }
+
+    /// <summary>The training portal's name, e-mail and mobile of a person already added, or why there are none.</summary>
+    public static async Task<ProfessionalApiResult> TrainingRecordAsync(ISqlExecutor db, bool consultancy, string certificateNo, string? registeredEmail,
+        string? email, ILogger log, CancellationToken ct)
+    {
+        const string notFound = "The training portal has no record of this certificate number with the e-mail saved here.";
+        if (RegisterSql(certificateNo, consultancy) is not { } sql) return new(null, null, null, notFound);
+        try
+        {
+            static Dapper.DbString Text(string? v) => new() { Value = v?.Trim() ?? "", Length = 100, IsAnsi = true };
+            var row = (await db.QuerySqlAsync<RegisterRow>(sql, new { CertificateNo = Text(certificateNo), RegisteredEmail = Text(registeredEmail), Email = Text(email) }, ct))
+                .FirstOrDefault();
+            if (row is null) return new(null, null, null, notFound);
+            return ProfessionalApiClient.Mobile(row.MobileNo) is { } mobile
+                ? new(row.Name?.Trim(), row.Email?.Trim(), mobile, null)
+                : new(null, null, null, TrainingNoMobile);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Training portal record not read");
+            return new(null, null, null, TrainingUnreachable);
+        }
     }
 
     /// <summary>Active assessors (consultants: Users.RoleId 3 on both portals) with the certificate number.</summary>
@@ -213,6 +299,9 @@ public sealed class ProfessionalApiClient(HttpClient http, ILogger<ProfessionalA
     {
         if (config.Url is null || !Uri.TryCreate(config.Url, UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps)
             return Fail("The other portal's API address is not set. Please ask the Admin to set it (Settings → Professional Verification).");
+        // 2027-01-02: a key saved on another server cannot be read; without it the other portal only answers "not allowed".
+        if (config.KeyStored && config.KeyHeader is { Length: > 0 } && config.Key is null)
+            return Fail("The saved key of the other portal's API cannot be read. Please ask the Admin to enter it again (Settings → Professional Verification).");
 
         using var request = config.Method == ProfessionalVerification.MethodGet
             ? new HttpRequestMessage(HttpMethod.Get, WithQuery(url, config, certificateNo, pan))
@@ -258,8 +347,9 @@ public sealed class ProfessionalApiClient(HttpClient http, ILogger<ProfessionalA
                 using var doc = JsonDocument.Parse(text);
                 root = doc.RootElement.Clone();
             }
-            catch (JsonException)
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException)
             {
+                // InvalidOperationException: an unknown character set in the answer's Content-Type.
                 log.LogWarning("Professional verification API {Host} answered something other than JSON", url.Host);
                 return Fail("The other portal's answer could not be read.");
             }
@@ -330,7 +420,7 @@ public sealed class ProfessionalApiClient(HttpClient http, ILogger<ProfessionalA
     };
 
     /// <summary>10 digits (a leading +91 / 91 / 0 and spaces or dashes are dropped), or null.</summary>
-    private static string? Mobile(string? value)
+    internal static string? Mobile(string? value)
     {
         if (value is null) return null;
         var digits = new string(value.Where(char.IsDigit).ToArray());

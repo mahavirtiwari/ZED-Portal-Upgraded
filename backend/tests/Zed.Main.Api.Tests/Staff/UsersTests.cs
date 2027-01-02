@@ -803,7 +803,7 @@ public sealed class UsersTests : IDisposable
         Assert.Equal("2", UsersMastersLogin.Arg(call.Args, "RoleId"));
 
         var bad = await client.PostAsJsonAsync("/api/staff/users/assessors/lookup", new { assessorType = "BronzeAssessor", certificateNo = "BA9999", email = "pro@zed.test" });
-        Assert.Equal("Invalid details.", await bad.ProblemTitle());
+        Assert.Equal("No certified professional was found in the training portal for this certificate number and e-mail.", await bad.ProblemTitle());
     }
 
     [Fact]

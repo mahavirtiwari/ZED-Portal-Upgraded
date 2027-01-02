@@ -129,6 +129,15 @@ checkpoint are now looked up within the unit's requirement (id and text first). 
 
 - **Off** (the default): the agency types the certificate number, PAN, name, e-mail and mobile of the new assessor
   (consultant). **Training portal**: the old lookup. **API**: another portal's API checks the certificate number and PAN.
+- With **Training portal** or **API** on, the server reads the person itself when the account is created and uses that name,
+  e-mail and mobile; what the request typed is not used. An unknown certificate, or a register out of reach, adds nobody.
+  Later edits (2027-01-02): a new mobile number must be the register's own ("Get current number" on the edit form); a Bronze
+  certificate (BA) cannot be ticked for other levels (training portal only, the API does not say the level); a PAN card number must
+  be the saved PAN. People already added, and edits that change none of these, are not checked again; nor is Unblock.
+- The setting is read fresh on every one of these requests, so a switch counts at once. A form still open on the old choice is
+  told so (409) and shows the new one. A setting that cannot be read adds nobody (it used to count as Off).
+- Each portal has its own choice, except **Surveillance**: nobody is added there (its assessors are main's), so the page shows
+  main's choice and does not save one.
 - The PAN is kept in `dbo.Users.PanNo` (0068) and shown on the assessor lists (under the ID), on the assessor's details
   (next to the certificate) and on the Surveillance assessors list. On the main portal it is also written on the assessor's
   copy in `ZED_SURVEILLANCE.dbo.Users` straight after the account is created; migration 0069 copies the PANs missing there.

@@ -33,6 +33,28 @@ public sealed class UserManagementTests : IDisposable
         Assert.False(view.GetProperty("api").GetProperty("keySet").GetBoolean());
     }
 
+    /// <summary>
+    /// 2027-01-02 (rule 80): nobody is added on Surveillance (its assessors are main's), so the setting shown is main's and a
+    /// choice, which never had an effect here, is refused with where to make it.
+    /// </summary>
+    [Fact]
+    public async Task The_professional_verification_shown_is_mains_and_is_changed_there()
+    {
+        _staff.Sql.Queries["SELECT SettingKey, SettingValue FROM ZEDCS_V2_LIVE.dbo.V4Settings"] = _ =>
+            [new { SettingKey = "ProfessionalVerification.Mode", SettingValue = "TrainingPortal" }];
+        var admin = await _staff.SignInAsync("ADMIN1", 1);
+        const string url = "/api/staff/settings/professional-verification";
+        var view = await admin.GetFromJsonAsync<JsonElement>(url);
+        Assert.Equal(("TrainingPortal", true), (view.GetProperty("mode").GetString(), view.GetProperty("followsMain").GetBoolean()));
+        var r = await admin.PutAsJsonAsync(url, new { mode = "Off" });
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("added on the ZED Certification portal", await r.Content.ReadAsStringAsync());
+        Assert.DoesNotContain(_staff.Sql.Calls, c => Zed.Main.Api.Tests.FakeSql.Arg(c.Args, "SettingKey")?.StartsWith("ProfessionalVerification", StringComparison.Ordinal) == true);
+        // No way to add an assessor here, whoever asks.
+        var agency = await _staff.SignInAsync("AGENCY1", 2);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, (await agency.PostAsJsonAsync("/api/staff/users/assessors", new { })).StatusCode);
+    }
+
     [Fact]
     public async Task Owners_give_the_screens_of_their_own_menu()
     {

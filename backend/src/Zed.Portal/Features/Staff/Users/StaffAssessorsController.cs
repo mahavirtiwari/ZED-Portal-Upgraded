@@ -34,7 +34,6 @@ public sealed class StaffAssessorsController(
     IEmailSender email,
     IHtmlTemplateRenderer templates,
     IOptions<PortalOptions> portal,
-    IPortalSettings settings,
     IProfessionalApiClient professionalApi,
     ILogger<StaffAssessorsController> log) : StaffApiController
 {
@@ -222,7 +221,7 @@ public sealed class StaffAssessorsController(
     public async Task<AssessorOptions> Options(CancellationToken ct)
     {
         var (sectors, areas) = await LoadOptionsAsync(ct);
-        var mode = await ProfessionalVerification.ModeAsync(settings, ct);
+        var mode = (await ProfessionalVerification.ReadAsync(db, ct)).Mode;
         // The enabled levels with the modes of their flows (Administration → Certification Levels).
         IReadOnlyList<LevelModes>? levels = null;
         if (!host.IsConsultancy())
@@ -286,7 +285,16 @@ public sealed class StaffAssessorsController(
             : (null, $"Your agency assesses {agency} only, so its assessors cannot be set to {activity}.");
     }
 
-    public sealed record LookupRequest(string? AssessorType, string? CertificateNo, string? Email, string? Pan = null);
+    /// <param name="Verification">The mode the page was opened with (<see cref="Changed"/>); none = not checked.</param>
+    public sealed record LookupRequest(string? AssessorType, string? CertificateNo, string? Email, string? Pan = null, string? Verification = null);
+
+    /// <summary>
+    /// 2027-01-02 (rule 80): the page shows the fields of another mode than the Admin's setting now: 409, and the page reads the
+    /// setting again. Without it, typed details would silently be replaced, or a field asked for that the page does not show.
+    /// </summary>
+    private ObjectResult? Changed(string? shown, ProfessionalVerificationMode now) =>
+        string.IsNullOrWhiteSpace(shown) || ProfessionalVerification.ParseMode(shown) == now ? null
+            : Problem(title: ProfessionalVerification.ChangedMessage, statusCode: StatusCodes.Status409Conflict);
 
     /// <summary>
     /// Certified professional for a certificate number and, by the portal's verification mode, the registered e-mail (the
@@ -298,14 +306,16 @@ public sealed class StaffAssessorsController(
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]
     public async Task<ActionResult<StaffUserRules.Professional>> Lookup(LookupRequest req, CancellationToken ct)
     {
-        var mode = await ProfessionalVerification.ModeAsync(settings, ct);
+        var verification = await ProfessionalVerification.ReadAsync(db, ct);
+        var mode = verification.Mode;
+        if (Changed(req.Verification, mode) is { } changed) return changed;
         if (mode == ProfessionalVerificationMode.Off) return this.Problem400(ProfessionalVerification.OffLookupMessage);
         var (type, cert, error) = TypeAndCertificate(req.AssessorType, req.CertificateNo);
         if (error is not null) return this.Problem400(error);
         if (mode == ProfessionalVerificationMode.Api)
         {
             if (ProfessionalVerification.NormalizePan(req.Pan) is not { } pan) return this.Problem400(PanError);
-            var (p, apiError) = await ApiProfessionalAsync(cert!, pan, ct);
+            var (p, apiError) = await ApiProfessionalAsync(verification.Api, cert!, pan, ct);
             return p is null ? this.Problem400(apiError!) : p;
         }
         var mail = req.Email?.Trim();
@@ -317,10 +327,9 @@ public sealed class StaffAssessorsController(
     private const string PanError = "Please enter a valid PAN (e.g. ABCDE1234F).";
 
     /// <summary>Api mode: the certificate must not be in use, then the other portal's answer (name, e-mail, mobile).</summary>
-    private async Task<(StaffUserRules.Professional? Found, string? Error)> ApiProfessionalAsync(string cert, string pan, CancellationToken ct)
+    private async Task<(StaffUserRules.Professional? Found, string? Error)> ApiProfessionalAsync(ProfessionalApiConfig config, string cert, string pan, CancellationToken ct)
     {
         if (await ProfessionalVerification.CertificateInUseAsync(db, cert, ct)) return (null, ProfessionalVerification.AlreadyMapped);
-        var config = await ProfessionalVerification.ApiConfigAsync(settings, ct);
         var r = await professionalApi.LookupAsync(config, cert, pan, ct);
         return r.Ok ? (new StaffUserRules.Professional(r.Name!, r.Email!, r.MobileNo!, null, null, null), null) : (null, r.Error);
     }
@@ -329,7 +338,7 @@ public sealed class StaffAssessorsController(
         string? AssessorType, string? CertificateNo, string? ProfessionalEmail, string? Address, string? PinCode,
         string? IdProofType, string? IdProofNumber, List<string>? States, List<string>? NicSectors, List<string>? AreasOfKnowledge,
         string? UserName = null, string? EmailId = null, string? MobileNo = null, string? SectorActivity = null, string? Pan = null,
-        List<AssessorScope.Item>? Assessments = null);
+        List<AssessorScope.Item>? Assessments = null, string? Verification = null);
 
     /// <summary>
     /// Creates an assessor under the signed-in agency (SP_INSERT_USER RoleId 3, CreatedBy = the agency; the
@@ -352,7 +361,9 @@ public sealed class StaffAssessorsController(
         if (host.IsConsultancy() && req.AssessorType == ConsultancyUsers.TechnicalExpert) return this.Problem400(ConsultancyUsers.NoTechnicalExperts);
         // 2026-11-26 (the user: "There is no certificate issuance" for an incentive scheme officer): typed, as a technical expert.
         if (IncentiveAgency) return await CreateOfficerAsync(req, ct);
-        var mode = await ProfessionalVerification.ModeAsync(settings, ct);
+        var verification = await ProfessionalVerification.ReadAsync(db, ct);
+        var mode = verification.Mode;
+        if (Changed(req.Verification, mode) is { } changed) return changed;
         // 2026-11-14: one kind of assessor; the agency ticks the levels and modes, and the old type follows them.
         (string Stored, string Type)? scope = null;
         // 2026-11-26: an incentive verification agency's assessor verifies schemes, never a certification level (the form sends none).
@@ -400,7 +411,7 @@ public sealed class StaffAssessorsController(
                 (professional, message) = await StaffUserRules.LookupProfessionalAsync(db, CurrentUser, LookupType(type!), cert!, mail!, ct);
                 break;
             case ProfessionalVerificationMode.Api:
-                (professional, message) = await ApiProfessionalAsync(cert!, pan!, ct);
+                (professional, message) = await ApiProfessionalAsync(verification.Api, cert!, pan!, ct);
                 mail = professional?.Email;
                 break;
             default:
@@ -539,6 +550,9 @@ public sealed class StaffAssessorsController(
     /// Updates one of the agency's assessors (SP_UPDATE_USER RoleId 3). Name and e-mail stay as they are (read-only on the
     /// old form too); the mobile number may be changed here since 2026-11-13 (the list's Mobile No button left; on main the
     /// procedure also writes it on the ZED_SURVEILLANCE copy), none keeps it; an empty ID proof number keeps the stored one.
+    /// 2027-01-02 (rule 80): with a check on (<see cref="ProfessionalVerification"/>) the edit does not get round it: a new mobile
+    /// number must be the register's, levels beyond Bronze need a certificate the training portal has for them, and a PAN card
+    /// must be the PAN saved.
     /// </summary>
     [HttpPut("{userId}")]
     [StaffRoles(UserRole.Agency)]
@@ -563,6 +577,13 @@ public sealed class StaffAssessorsController(
             if (scopeError is not null) return this.Problem400(scopeError);
             scope = (scopeText!, AssessorScope.TypeOf(map!));
         }
+        var verification = await ProfessionalVerification.ReadAsync(db, ct);
+        var verified = verification.Mode != ProfessionalVerificationMode.Off && !await IsTypedPersonAsync(a, ct);
+        if (verified && await PanCardErrorAsync(a, req.IdProofType, req.IdProofNumber, ct) is { } panError) return this.Problem400(panError);
+        // Bronze only so far (a Bronze assessor's certificate is enough), now other levels too.
+        if (verified && verification.Mode == ProfessionalVerificationMode.TrainingPortal && scope?.Type == StaffUserRules.AssessorTypeAssessor
+            && a.Row.Text("AssessorType") == StaffUserRules.AssessorTypeBronze && await OtherLevelsErrorAsync(a, ct) is { } levelsError)
+            return this.Problem400(levelsError);
         // 2026-12-05 (the product owner, after Data health): the assessor type is mandatory. An assessor saved before without one
         // (Data health lists them) gets it on this save: its levels and modes must be ticked (they decide the type).
         if (!host.IsConsultancy() && !IncentiveAgency && scope is null && string.IsNullOrWhiteSpace(a.Row.Text("AssessorType")))
@@ -570,10 +591,14 @@ public sealed class StaffAssessorsController(
 
         var r = a.Row;
         var mobile = r.Text("MobileNo");
-        if (req.MobileNo is not null)
+        if (StaffContacts.Changed(mobile, req.MobileNo ?? mobile) is not null)
         {
-            mobile = req.MobileNo.Trim();
-            if (!StaffUserRules.MobilePattern().IsMatch(mobile)) return this.Problem400("Please enter a valid 10 digit mobile number.");
+            mobile = req.MobileNo!.Trim();
+            if (verified)
+            {
+                if (await MobileErrorAsync(verification, a, mobile, ct) is { } mobileError) return this.Problem400(mobileError);
+            }
+            else if (!StaffUserRules.MobilePattern().IsMatch(mobile)) return this.Problem400("Please enter a valid 10 digit mobile number.");
             if (await StaffContacts.TakenAsync(db, UserRole.DesktopAssessor, null, StaffContacts.Changed(r.Text("MobileNo"), mobile), a.UserId, log, ct) is { } taken)
                 return this.Problem400(taken);
         }
@@ -661,7 +686,82 @@ public sealed class StaffAssessorsController(
         var a = await FindAsync(userId, ct);
         if (a is null) return NotFound();
         var role = host.IsConsultancy() && a.Row.Text("RoleId") == "33" ? (UserRole)ConsultancyUsers.TechnicalExpertRole : UserRole.DesktopAssessor;
+        // 2027-01-02 (rule 80): with a check on, a new number must be the register's here too.
+        var verification = await ProfessionalVerification.ReadAsync(db, ct);
+        if (verification.Mode != ProfessionalVerificationMode.Off && StaffContacts.Changed(a.Row.Text("MobileNo"), req.MobileNo) is { } mobile
+            && !await IsTypedPersonAsync(a, ct) && await MobileErrorAsync(verification, a, mobile.Trim(), ct) is { } error) return this.Problem400(error);
         return await StaffUserActions.ResetMobileAsync(this, db, a, role, req.MobileNo, UserId, log, ct);
+    }
+
+    public sealed record RegisteredMobile(string MobileNo);
+
+    /// <summary>
+    /// 2027-01-02 (rule 80): with a check on, the mobile number is not typed on the edit page either: this reads the one the
+    /// training portal (or the other portal's API) has now for the person, and the save checks it again.
+    /// </summary>
+    [HttpPost("{userId}/registered-mobile")]
+    [StaffRoles(UserRole.Agency)]
+    [EnableRateLimiting(RateLimitPolicies.Sensitive)]
+    public async Task<ActionResult<RegisteredMobile>> MobileOfRegister(string userId, CancellationToken ct)
+    {
+        var a = await FindAsync(userId, ct);
+        if (a is null) return NotFound();
+        var verification = await ProfessionalVerification.ReadAsync(db, ct);
+        if (verification.Mode == ProfessionalVerificationMode.Off || await IsTypedPersonAsync(a, ct)) return this.Problem400(ProfessionalVerification.OffLookupMessage);
+        var r = await RegisterAsync(verification, a, ct);
+        return r.Ok ? new RegisteredMobile(r.MobileNo!) : this.Problem400(r.Error!);
+    }
+
+    /// <summary>A person who is no certified professional and is always typed: an incentive agency's verification officer, an old technical expert.</summary>
+    private async Task<bool> IsTypedPersonAsync(ManagedUser a, CancellationToken ct) =>
+        IncentiveAgency || a.Row.Text("RoleId") == ConsultancyUsers.TechnicalExpertRole.ToString()
+        || (!host.IsConsultancy() && a.Row.Text("CertificateNo").Trim().Length == 0
+            && (await global::Zed.Portal.Features.Incentives.Agencies.IncentiveAgencies.IdsAsync(db, log, ct)).Contains(a.Row.Text("CreatedBy").Trim()));
+
+    /// <summary>What the register of the Admin's mode has now for a person already added.</summary>
+    private async Task<ProfessionalApiResult> RegisterAsync(ProfessionalVerification.Current verification, ManagedUser a, CancellationToken ct)
+    {
+        static ProfessionalApiResult Fail(string error) => new(null, null, null, error);
+        var cert = a.Row.Text("CertificateNo").Trim();
+        if (cert.Length == 0) return Fail("No certificate number is saved for this login, so its details cannot be checked.");
+        if (verification.Mode == ProfessionalVerificationMode.TrainingPortal)
+            return await ProfessionalVerification.TrainingRecordAsync(db, host.IsConsultancy(), cert, a.Row.Text("ProfessionalEmailId"), a.Row.Text("Email"), log, ct);
+        return await PanOfAsync(a, ct) is { } pan
+            ? await professionalApi.LookupAsync(verification.Api, cert, pan, ct)
+            : Fail("No PAN is saved for this login, so its details cannot be checked with the other portal.");
+    }
+
+    /// <summary>The person's PAN: Users.PanNo, else its PAN card.</summary>
+    private async Task<string?> PanOfAsync(ManagedUser a, CancellationToken ct) =>
+        ProfessionalVerification.NormalizePan(a.Row.Text("PanNo") is { Length: > 0 } p ? p : await ProfessionalVerification.PanOfAsync(db, a.UserId, log, ct))
+        ?? (a.Row.Text("IdProofType") == StaffUserRules.IdProofPan ? ProfessionalVerification.NormalizePan(a.Row.Text("IdProofNumber")) : null);
+
+    private async Task<string?> MobileErrorAsync(ProfessionalVerification.Current verification, ManagedUser a, string mobile, CancellationToken ct)
+    {
+        var r = await RegisterAsync(verification, a, ct);
+        if (!r.Ok) return "The mobile number was not changed. " + r.Error;
+        return r.MobileNo == mobile ? null : verification.Mode == ProfessionalVerificationMode.Api
+            ? "The mobile number comes from the other portal and cannot be typed here. Please have it changed there first."
+            : "The mobile number comes from the training portal and cannot be typed here. Please have it changed there first.";
+    }
+
+    private async Task<string?> OtherLevelsErrorAsync(ManagedUser a, CancellationToken ct)
+    {
+        var cert = a.Row.Text("CertificateNo").Trim();
+        if (!cert.StartsWith(ProfessionalVerification.AssessorCertificate, StringComparison.OrdinalIgnoreCase))
+            return "This assessor's certificate is for Bronze only. To assess other levels, please add the person again with an assessor certificate (it starts with AS).";
+        var r = await ProfessionalVerification.TrainingRecordAsync(db, false, cert, a.Row.Text("ProfessionalEmailId"), a.Row.Text("Email"), log, ct);
+        // The certificate is what counts here; a missing mobile number in the record does not matter.
+        return r.Ok || r.Error == ProfessionalVerification.TrainingNoMobile ? null : "The new levels were not saved. " + r.Error;
+    }
+
+    /// <summary>A PAN card number typed on the edit must be the PAN saved (as on the Add form); the number already stored stays.</summary>
+    private async Task<string?> PanCardErrorAsync(ManagedUser a, string? type, string? number, CancellationToken ct)
+    {
+        var typed = number?.Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(typed) || type?.Trim() != StaffUserRules.IdProofPan) return null;
+        if (a.Row.Text("IdProofType") == StaffUserRules.IdProofPan && a.Row.Text("IdProofNumber").Trim().ToUpperInvariant() == typed) return null;
+        return await PanOfAsync(a, ct) is { } pan && pan != typed ? "The PAN Card number must be the PAN saved for this login." : null;
     }
 
     private async Task<ManagedUser?> FindAsync(string userId, CancellationToken ct)

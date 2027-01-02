@@ -1,5 +1,6 @@
 import { Component, HostListener, computed, inject, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, apiErrorMessage } from '@zed/shared';
@@ -509,9 +510,59 @@ export class AssessorFormPage implements HasUnsavedChanges {
     return this.isNew && (this.typed || this.verifyOff);
   }
 
-  /** 2026-11-13: the agency changes an assessor's mobile number on its edit page (the list's Mobile No button left). */
+  /**
+   * 2026-11-13: the agency changes an assessor's mobile number on its edit page (the list's Mobile No button left).
+   * 2027-01-02 (rule 80): typed only while the Admin's check is off; with a check on it is read from the same place (fetchesMobile).
+   */
   protected get editsMobile(): boolean {
-    return !this.isNew && this.canEdit();
+    return !this.isNew && this.canEdit() && !this.fetchesMobile;
+  }
+
+  protected get fetchesMobile(): boolean {
+    return !this.isNew && this.canEdit() && !this.incentiveAgency && this.searches && this.model.assessorType !== 'TechnicalExpert';
+  }
+
+  /** What "Get current number" answered. */
+  protected readonly mobileNote = signal('');
+
+  protected async fetchMobile(): Promise<void> {
+    this.error.set('');
+    this.mobileNote.set('');
+    this.searching.set(true);
+    try {
+      const { mobileNo } = await firstValueFrom(this.api.registeredMobile(this.userId!));
+      if (mobileNo === this.model.mobileNo.trim()) {
+        this.mobileNote.set(t('staff.assessorForm.mobile.same', 'This is the current number.'));
+      } else {
+        this.model.mobileNo = mobileNo;
+        this.dirty.set(true);
+        this.mobileNote.set(t('staff.assessorForm.mobile.found', 'New number found. Press Update to save it.'));
+      }
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
+    } finally {
+      this.searching.set(false);
+    }
+  }
+
+  /**
+   * 2027-01-02 (rule 80): the Admin changed the setting while this form was open (the server answers 409): the form takes the new
+   * choice at once, and what was filled in under the old one is cleared.
+   */
+  private async takeNewVerification(err: unknown): Promise<void> {
+    if (!(err instanceof HttpErrorResponse) || err.status !== 409) return;
+    try {
+      this.setVerification((await firstValueFrom(this.api.assessorOptions())).verification?.mode);
+      this.professional.set(null);
+      this.submitted.set(false);
+      Object.assign(this.model, { professionalEmail: '', pan: '', userName: '', emailId: '', mobileNo: '' });
+    } catch {
+      /* the message asks to enter the details again; the next try reads the setting again */
+    }
+  }
+
+  private setVerification(mode: VerificationMode | undefined): void {
+    this.verification.set(mode === 'TrainingPortal' || mode === 'Api' ? mode : 'Off');
   }
 
   protected get panValid(): boolean {
@@ -563,8 +614,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
       this.states.set(options.states.map((s) => ({ value: s, label: s })));
       this.sectors.set(options.sectors.map((s) => ({ value: s.sectorCode, label: `${s.sectorCode}-${s.sectorName}` })));
       this.areas.set(options.areasOfKnowledge.map((a) => ({ value: a, label: a })));
-      const mode = options.verification?.mode;
-      this.verification.set(mode === 'TrainingPortal' || mode === 'Api' ? mode : 'Off');
+      this.setVerification(options.verification?.mode);
       // 2026-11-26: an incentive agency's assessor has no certification levels (it verifies schemes): no grid, the plain type.
       this.levels.set(this.consultancy || this.incentiveAgency ? [] : options.levels ?? []);
       if (this.incentiveAgency && this.isNew) this.model.assessorType = 'Assessor';
@@ -624,12 +674,13 @@ export class AssessorFormPage implements HasUnsavedChanges {
     this.searching.set(true);
     try {
       const p = await firstValueFrom(this.byApi
-        ? this.api.lookupProfessionalByPan(m.assessorType, m.certificateNo.trim(), m.pan.trim())
-        : this.api.lookupProfessional(m.assessorType, m.certificateNo.trim(), m.professionalEmail.trim()));
+        ? this.api.lookupProfessionalByPan(m.assessorType, m.certificateNo.trim(), m.pan.trim(), this.verification())
+        : this.api.lookupProfessional(m.assessorType, m.certificateNo.trim(), m.professionalEmail.trim(), this.verification()));
       Object.assign(m, { userName: p.name, emailId: p.email, mobileNo: p.mobileNo, address: p.address ?? '', pinCode: p.pinCode ?? '' });
       this.professional.set({ key: this.lookupKey(), data: p });
     } catch (err) {
       this.error.set(apiErrorMessage(err));
+      await this.takeNewVerification(err);
     } finally {
       this.searching.set(false);
     }
@@ -704,6 +755,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
             states: m.states, nicSectors: m.nicSectors, areasOfKnowledge: m.areasOfKnowledge, sectorActivity: m.sectorActivity,
             ...(this.typesIdentity ? { userName: m.userName.trim(), emailId: m.emailId.trim(), mobileNo: m.mobileNo.trim() } : {}),
             ...(this.verifyOff || this.byApi ? { pan: m.pan.trim() } : {}),
+            ...(this.typed ? {} : { verification: this.verification() }),
             ...(this.consultancy ? {} : { assessments: this.ticks() }),
           }),
         );
@@ -725,9 +777,11 @@ export class AssessorFormPage implements HasUnsavedChanges {
         );
         this.toast.success(t('staff.assessorForm.toast.updated', '{noun} updated', { noun: this.noun }), r.message);
         this.dirty.set(false);
+        this.mobileNote.set('');
       }
     } catch (err) {
       this.error.set(apiErrorMessage(err));
+      if (this.isNew) await this.takeNewVerification(err);
     } finally {
       this.saving.set(false);
     }

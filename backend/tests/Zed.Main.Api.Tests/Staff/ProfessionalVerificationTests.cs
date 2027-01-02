@@ -197,7 +197,236 @@ public sealed class ProfessionalVerificationTests : IDisposable
         Assert.Equal("ABCDE1234F", FakeSql.Arg(Call(ProfessionalVerification.SavePanSql).Args, "Pan"));
 
         var bad = await client.PostAsJsonAsync("/api/staff/users/assessors", Body(new() { ["professionalEmail"] = "other@zed.test" }));
-        Assert.Equal("Invalid details.", await bad.ProblemTitle());
+        Assert.Equal("No certified professional was found in the training portal for this certificate number and e-mail.", await bad.ProblemTitle());
+    }
+
+    // ---- 2027-01-02 (rule 80): the check cannot be got round -----------------------------------
+
+    private const string Add = "/api/staff/users/assessors";
+    private bool Inserted => _host.Sql.Calls.Any(c => c.Name == "SP_INSERT_USER");
+
+    /// <summary>A direct request without the page's search: the server looks the person up itself and never takes the typed details.</summary>
+    [Theory]
+    [InlineData("BronzeAssessor", "AS7777", "When only Bronze is ticked, the certificate number must be a Bronze assessor's (it starts with BA).")]
+    [InlineData("Assessor", "BA7777", "For the levels ticked, the certificate number must be an assessor's (it starts with AS).")]
+    public async Task A_direct_save_of_an_unknown_certificate_is_refused_and_says_which_certificate_the_levels_need(string type, string cert, string hint)
+    {
+        UseMode(_host, "TrainingPortal");
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var r = await client.PostAsJsonAsync(Add, Body(new() { ["assessorType"] = type, ["certificateNo"] = cert, ["professionalEmail"] = "pro@zed.test" }));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.EndsWith(hint, await r.ProblemTitle());
+        // Without the registered e-mail (the typed details only).
+        r = await client.PostAsJsonAsync(Add, Body());
+        Assert.Equal("Please enter the registered Email Id.", await r.ProblemTitle());
+        Assert.False(Inserted);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("12345")]
+    public async Task A_training_portal_record_without_a_mobile_number_is_refused(string? contact)
+    {
+        UseMode(_host, "TrainingPortal");
+        _host.Sql.Procs[StaffUserRules.ProfessionalProcedure] = _ => FakeSql.Sets(
+            [new { Email = "pro@zed.test", ContactNumber = contact, Name = "Training Pro", CertificateNo = "{}" }], [new { Status = 1, ErrorMessage = "ok" }]);
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        Assert.Equal(ProfessionalVerification.TrainingNoMobile, await (await client.PostAsJsonAsync(Add, Body(new() { ["professionalEmail"] = "pro@zed.test" }))).ProblemTitle());
+        Assert.False(Inserted);
+    }
+
+    [Fact]
+    public async Task The_training_portal_or_the_api_out_of_reach_refuses_with_a_clear_message()
+    {
+        UseMode(_host, "TrainingPortal");
+        _host.Sql.Procs[StaffUserRules.ProfessionalProcedure] = _ => throw new Unreachable();
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        Assert.Equal(ProfessionalVerification.TrainingUnreachable, await (await client.PostAsJsonAsync(Add, Body(new() { ["professionalEmail"] = "pro@zed.test" }))).ProblemTitle());
+
+        UseApi();
+        _host.ProfessionalApi.Respond = _ => throw new HttpRequestException("no route");
+        Assert.Equal("The other portal could not be reached. Please try again later.", await (await client.PostAsJsonAsync(Add, Body())).ProblemTitle());
+        _host.ProfessionalApi.Respond = _ => throw new TaskCanceledException();
+        Assert.Equal("The other portal did not answer in time. Please try again later.", await (await client.PostAsJsonAsync(Add, Body())).ProblemTitle());
+        _host.ProfessionalApi.Respond = _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>sign in</html>") };
+        Assert.Equal("The other portal's answer could not be read.", await (await client.PostAsJsonAsync(Add, Body())).ProblemTitle());
+        Assert.False(Inserted);
+    }
+
+    private sealed class Unreachable : System.Data.Common.DbException;
+
+    /// <summary>A setting that cannot be read was taken as Off for 30 seconds: an unchecked person could be added.</summary>
+    [Fact]
+    public async Task When_the_setting_cannot_be_read_nobody_is_added()
+    {
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        _host.Sql.Queries[SettingsQuery] = _ => throw new Unreachable();
+        try { Assert.False((await client.PostAsJsonAsync(Add, Body())).IsSuccessStatusCode); }
+        catch (Unreachable) { /* the test server passes an unhandled error on */ }
+        Assert.False(Inserted);
+    }
+
+    /// <summary>The Admin's switch counts from the next request (it was cached for 30 seconds), also for a form already open.</summary>
+    [Fact]
+    public async Task A_switch_of_the_mode_counts_at_once_and_an_open_form_is_told()
+    {
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        async Task<string?> Mode() => (await client.GetFromJsonAsync<JsonElement>(Add + "/options")).GetProperty("verification").GetProperty("mode").GetString();
+        Assert.Equal("Off", await Mode());
+        UseMode(_host, "TrainingPortal");
+        Assert.Equal("TrainingPortal", await Mode());
+        var r = await client.PostAsJsonAsync(Add, Body(new() { ["verification"] = "Off" }));
+        Assert.Equal((HttpStatusCode.Conflict, ProfessionalVerification.ChangedMessage), (r.StatusCode, await r.ProblemTitle()));
+        UseApi();
+        Assert.Equal("Api", await Mode());
+        r = await client.PostAsJsonAsync(Add + "/lookup", new { assessorType = "BronzeAssessor", certificateNo = "BA1234", email = "pro@zed.test", verification = "TrainingPortal" });
+        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+        Assert.Empty(_host.ProfessionalApi.Requests);
+        Assert.False(Inserted);
+    }
+
+    // ---- editing a person already added -----------------------------------------------------
+
+    private Dictionary<string, object?> Person(Dictionary<string, object?>? extra = null)
+    {
+        var row = new Dictionary<string, object?>
+        {
+            ["UserId"] = "ZEDAS0001", ["UserName"] = "Saved Pro", ["RoleId"] = 3, ["IsActive"] = true, ["CreatedBy"] = "AGENCY1", ["MobileNo"] = "9000000001",
+            ["Email"] = "saved@zed.test", ["ProfessionalEmailId"] = "pro@zed.test", ["Address"] = "Street", ["Pincode"] = "560001", ["IdProofType"] = "PAN Card",
+            ["IdProofNumber"] = "ABCDE1234F", ["PanNo"] = "ABCDE1234F", ["AssessorType"] = "BronzeAssessor", ["CertificateNo"] = "BA1234", ["SectorActivity"] = "Both",
+        };
+        foreach (var (k, v) in extra ?? []) row[k] = v;
+        var before = _host.Sql.Procs.GetValueOrDefault("SP_GET_USER_DETAILS_BY_USER_ID");
+        _host.Sql.Procs["SP_GET_USER_DETAILS_BY_USER_ID"] = args => FakeSql.Arg(args, "UserId") == "ZEDAS0001"
+            ? FakeSql.Sets([row], [new { States = "KERALA" }], [], []) : before?.Invoke(args) ?? FakeSql.Sets([], [], [], []);
+        return row;
+    }
+
+    private static object Edit(string? mobile = null, string idProofType = "PAN Card", string idProofNumber = "", object? assessments = null) => new
+    {
+        userName = "Other Name", emailId = "other@zed.test", certificateNo = "BA0000", pan = "ZZZZZ9999Z",
+        address = "New address", pinCode = "560002", idProofType, idProofNumber, states = new[] { "KERALA" }, sectorActivity = "Both", mobileNo = mobile, assessments,
+    };
+
+    private static readonly object[] Silver = [new { level = "Silver", modes = new[] { "Desktop" } }];
+    private bool Updated => _host.Sql.Calls.Any(c => c.Name == "SP_UPDATE_USER");
+
+    [Fact]
+    public async Task With_the_training_portal_a_new_mobile_number_must_be_the_registers()
+    {
+        UseMode(_host, "TrainingPortal");
+        Person();
+        string? contact = "+91 91234 56780";
+        _host.Sql.Queries[ProfessionalVerification.RegisterSql("BA1234", false)!] = args =>
+            FakeSql.Arg(args, "RegisteredEmail") == "pro@zed.test" && FakeSql.Arg(args, "CertificateNo") == "BA1234"
+                ? [new { Name = "Saved Pro", Email = "saved@zed.test", MobileNo = contact }] : [];
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+
+        var r = await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit("9888888888"));
+        Assert.StartsWith("The mobile number comes from the training portal", await r.ProblemTitle());
+        r = await client.PostAsJsonAsync(Add + "/ZEDAS0001/mobile", new { mobileNo = "9888888888" });
+        Assert.StartsWith("The mobile number comes from the training portal", await r.ProblemTitle());
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.PostAsJsonAsync(Add + "/ZEDAS0001/mobile", new { mobileNo = "9888888888" })).StatusCode);
+        Assert.False(Updated);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("UPDATE Users SET MobileNo", StringComparison.Ordinal));
+
+        // The number the training portal has now: read by the page, then saved.
+        var now = await (await client.PostAsJsonAsync(Add + "/ZEDAS0001/registered-mobile", new { })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("9123456780", now.GetProperty("mobileNo").GetString());
+        r = await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit("9123456780"));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var update = Call("SP_UPDATE_USER");
+        // Name, e-mail and certificate number of the request are never taken.
+        Assert.Equal(("Saved Pro", "saved@zed.test", "9123456780"), (FakeSql.Arg(update.Args, "UserName"), FakeSql.Arg(update.Args, "Email"), FakeSql.Arg(update.Args, "MobileNo")));
+        Assert.Null(FakeSql.Arg(update.Args, "CertificateNo"));
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == ProfessionalVerification.SavePanSql);
+
+        _host.Sql.Queries[ProfessionalVerification.RegisterSql("BA1234", false)!] = _ => throw new Unreachable();
+        r = await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit("9777777777"));
+        Assert.EndsWith(ProfessionalVerification.TrainingUnreachable, await r.ProblemTitle());
+    }
+
+    [Fact]
+    public async Task With_the_api_a_new_mobile_number_must_be_the_one_it_answers_for_the_saved_certificate_and_pan()
+    {
+        UseApi();
+        Person();
+        _host.ProfessionalApi.Respond = _ => Json(new { status = true, data = new { fullName = "Saved Pro", email = "saved@zed.test", phone = "9123456780" } });
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var r = await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit("9888888888"));
+        Assert.StartsWith("The mobile number comes from the other portal", await r.ProblemTitle());
+        var sent = JsonDocument.Parse(_host.ProfessionalApi.Requests.Last().Body!).RootElement;
+        Assert.Equal(("BA1234", "ABCDE1234F"), (sent.GetProperty("certificateNo").GetString(), sent.GetProperty("pan").GetString()));
+        Assert.False(Updated);
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit("9123456780"))).StatusCode);
+
+        Person(new() { ["PanNo"] = null, ["IdProofType"] = "Aadhaar Card", ["IdProofNumber"] = "123412341234" });
+        r = await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit("9888888888", "Aadhaar Card"));
+        Assert.Contains("No PAN is saved for this login", await r.ProblemTitle());
+    }
+
+    /// <summary>People already added stay as they are: an edit that changes none of the checked details asks nobody.</summary>
+    [Theory]
+    [InlineData("TrainingPortal")]
+    [InlineData("Api")]
+    public async Task Other_edits_of_a_person_already_added_ask_no_register(string mode)
+    {
+        if (mode == "Api") UseApi(); else UseMode(_host, mode);
+        // An old number the typing rule would refuse stays too.
+        Person(new() { ["CertificateNo"] = null, ["PanNo"] = null, ["MobileNo"] = "5000000001" });
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit("5000000001"))).StatusCode);
+        Assert.Equal("5000000001", FakeSql.Arg(Call("SP_UPDATE_USER").Args, "MobileNo"));
+        Assert.Empty(_host.ProfessionalApi.Requests);
+    }
+
+    /// <summary>Added with a Bronze certificate, then ticked for Silver: the edit got round the check of the Add form.</summary>
+    [Fact]
+    public async Task A_bronze_certificate_cannot_be_ticked_for_other_levels_later()
+    {
+        UseMode(_host, "TrainingPortal");
+        Person();
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var r = await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit(assessments: Silver));
+        Assert.StartsWith("This assessor's certificate is for Bronze only.", await r.ProblemTitle());
+        Assert.False(Updated);
+
+        // An assessor certificate of which only Bronze was ticked so far.
+        Person(new() { ["CertificateNo"] = "AS1234" });
+        r = await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit(assessments: Silver));
+        Assert.StartsWith("The new levels were not saved. The training portal has no record", await r.ProblemTitle());
+        _host.Sql.Queries[ProfessionalVerification.RegisterSql("AS1234", false)!] = _ => [new { Name = "Saved Pro", Email = "saved@zed.test", MobileNo = (string?)null }];
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit(assessments: Silver))).StatusCode);
+
+        // Off: as before.
+        UseMode(_host, "Off");
+        Person();
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit(assessments: Silver))).StatusCode);
+    }
+
+    [Fact]
+    public async Task With_a_check_on_the_pan_card_of_an_edit_must_be_the_saved_pan()
+    {
+        UseApi();
+        Person(new() { ["IdProofType"] = "Aadhaar Card", ["IdProofNumber"] = "123412341234" });
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var r = await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit(idProofNumber: "ZZZZZ9999Z"));
+        Assert.Equal("The PAN Card number must be the PAN saved for this login.", await r.ProblemTitle());
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit(idProofNumber: "abcde1234f"))).StatusCode);
+    }
+
+    /// <summary>Re-enabling brings back a person already added: no register is asked.</summary>
+    [Fact]
+    public async Task Unblocking_a_person_already_added_asks_no_register()
+    {
+        UseApi();
+        Person(new() { ["IsActive"] = false });
+        _host.Sql.Procs["SP_BLOCK_UNBLOCK_USER"] = _ => FakeSql.Sets([new { StatusCode = "200" }]);
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(Add + "/ZEDAS0001/unblock", new { reason = "Back" })).StatusCode);
+        Assert.Empty(_host.ProfessionalApi.Requests);
     }
 
     // ---- another portal's API ---------------------------------------------------------------

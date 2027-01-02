@@ -190,20 +190,30 @@ public static partial class StaffUserRules
     public static async Task<(Professional? Found, string? Error)> LookupProfessionalAsync(
         ISqlExecutor db, ZedUser agency, string assessorType, string certificateNo, string email, CancellationToken ct)
     {
-        var sets = await db.QueryProcMultipleAsync(ProfessionalProcedure, new
+        ResultSets sets;
+        try
         {
-            UserId = agency.UserId,
-            RoleId = agency.RoleId.ToString(),
-            CertificationNo = certificateNo,
-            EmailId = email,
-            AssessorType = assessorType,
-        }, ct);
+            sets = await db.QueryProcMultipleAsync(ProfessionalProcedure, new
+            {
+                UserId = agency.UserId,
+                RoleId = agency.RoleId.ToString(),
+                CertificationNo = certificateNo,
+                EmailId = email,
+                AssessorType = assessorType,
+            }, ct);
+        }
+        catch (System.Data.Common.DbException)
+        {
+            return (null, ProfessionalVerification.TrainingUnreachable);
+        }
         var status = sets[1].FirstOrDefault();
         var row = sets[0].FirstOrDefault();
         if (status is null || status.Text("Status") != "1" || row is null)
         {
             var message = status?.Text("ErrorMessage");
-            return (null, string.IsNullOrEmpty(message) ? "Failed to retrieve assessor details." : message);
+            // 2027-01-02 (rule 80): the procedure's "Invalid details." did not say what was wrong.
+            return (null, message == "Invalid details." ? NotInTrainingPortal(assessorType, certificateNo)
+                : string.IsNullOrEmpty(message) ? "Failed to retrieve assessor details." : message);
         }
 
         string? address = null, pin = null;
@@ -227,7 +237,25 @@ public static partial class StaffUserRules
             string.IsNullOrEmpty(address) ? null : address, PinCodePattern().IsMatch(pin ?? "") ? pin : null, PhotoUrl(row.Text("SelfiePath")));
         if (professional.Name.Length == 0 || !IsEmail(professional.Email))
             return (null, "Failed to retrieve assessor details.");
-        return (professional, null);
+        // 2027-01-02 (rule 80): the number cannot be typed in this mode, so one that is missing or not a number is refused here.
+        return ProfessionalApiClient.Mobile(professional.MobileNo) is { } mobile
+            ? (professional with { MobileNo = mobile }, null)
+            : (null, ProfessionalVerification.TrainingNoMobile);
+    }
+
+    /// <summary>The training portal does not know the certificate number with that e-mail; on main, also which certificate the ticked levels need.</summary>
+    public static string NotInTrainingPortal(string assessorType, string certificateNo)
+    {
+        const string message = "No certified professional was found in the training portal for this certificate number and e-mail.";
+        bool Is(string kind) => certificateNo.StartsWith(kind, StringComparison.OrdinalIgnoreCase);
+        return assessorType switch
+        {
+            AssessorTypeBronze when !Is(ProfessionalVerification.BronzeCertificate) =>
+                message + " When only Bronze is ticked, the certificate number must be a Bronze assessor's (it starts with BA).",
+            AssessorTypeAssessor when !Is(ProfessionalVerification.AssessorCertificate) =>
+                message + " For the levels ticked, the certificate number must be an assessor's (it starts with AS).",
+            _ => message,
+        };
     }
 }
 

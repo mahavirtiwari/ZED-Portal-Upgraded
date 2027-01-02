@@ -367,6 +367,8 @@ export interface AssessorCreateRequest {
   pan?: string;
   /** Main (2026-11-14): the ticked levels and modes; the old type follows them. */
   assessments?: AssessorAssessment[];
+  /** 2027-01-02: the verification the form shows (409 when the Admin has changed it meanwhile). */
+  verification?: VerificationMode;
 }
 
 export interface AssessorUpdateRequest {
@@ -475,13 +477,19 @@ export class UsersApi {
     return this.http.get<AssessorDetails>(`${this.base}/assessors/${encodeURIComponent(userId)}`);
   }
 
-  lookupProfessional(assessorType: string, certificateNo: string, email: string): Observable<Professional> {
-    return this.http.post<Professional>(`${this.base}/assessors/lookup`, { assessorType, certificateNo, email });
+  /** `verification`: the mode the form shows; the server answers 409 when the Admin has changed it meanwhile. */
+  lookupProfessional(assessorType: string, certificateNo: string, email: string, verification: VerificationMode): Observable<Professional> {
+    return this.http.post<Professional>(`${this.base}/assessors/lookup`, { assessorType, certificateNo, email, verification });
   }
 
   /** Verification by another portal's API: certificate number and PAN. */
-  lookupProfessionalByPan(assessorType: string, certificateNo: string, pan: string): Observable<Professional> {
-    return this.http.post<Professional>(`${this.base}/assessors/lookup`, { assessorType, certificateNo, pan });
+  lookupProfessionalByPan(assessorType: string, certificateNo: string, pan: string, verification: VerificationMode): Observable<Professional> {
+    return this.http.post<Professional>(`${this.base}/assessors/lookup`, { assessorType, certificateNo, pan, verification });
+  }
+
+  /** With a check on: the mobile number the training portal (the other portal's API) has now for a saved assessor / consultant. */
+  registeredMobile(userId: string): Observable<{ mobileNo: string }> {
+    return this.http.post<{ mobileNo: string }>(`${this.base}/assessors/${encodeURIComponent(userId)}/registered-mobile`, null);
   }
 
   createAssessor(req: AssessorCreateRequest): Observable<CreatedUserResponse> {

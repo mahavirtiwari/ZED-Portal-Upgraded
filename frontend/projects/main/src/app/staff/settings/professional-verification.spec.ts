@@ -115,6 +115,17 @@ describe('ProfessionalVerificationPage', () => {
     expect(el.querySelector('.alert-danger')!.textContent).toContain('https://');
   });
 
+  it('on Surveillance shows the choice of ZED Certification, which cannot be changed there (2027-01-02, rule 80)', async () => {
+    await create({ mode: 'Api', api: { ...api, url: 'https://pro.example.test/verify' }, portal: 'surveillance', followsMain: true });
+    expect(el.querySelector('.pv-note')!.textContent).toContain('the choice made there is used for them too');
+    expect(el.querySelector('.pv-option.is-on .status-badge')!.textContent!.trim()).toBe('Current');
+    expect(el.querySelector('.pv-option.is-on')!.textContent).toContain('Other portal API');
+    expect(['pv-Off', 'pv-TrainingPortal', 'pv-Api'].map((id) => radio(id).disabled)).toEqual([true, true, true]);
+    expect(el.querySelector('#pv-url')).toBeNull();
+    expect(el.querySelector('button[type="submit"]')).toBeNull();
+    await submit();
+  });
+
   it('shows what failed when the API test does not answer the professional', async () => {
     await create({ mode: 'Off', api, portal: 'main' });
     radio('pv-Api').click();
