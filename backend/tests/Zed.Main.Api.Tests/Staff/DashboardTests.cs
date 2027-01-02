@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Zed.Core.Data;
+using Zed.Portal.Features.Staff.Dashboard;
 
 namespace Zed.Main.Api.Tests.Staff;
 
@@ -71,7 +72,6 @@ public sealed class DashboardTests : IDisposable
     [InlineData("AGENCY1", "/api/staff/dashboard/registered-msme")]
     [InlineData("MASTER1", "/api/staff/dashboard/registered-msme")]
     [InlineData("CFB1", "/api/staff/dashboard/failed-transactions")]
-    [InlineData("MASTER1", "/api/staff/dashboard/failed-transactions")]
     [InlineData("SUPER1", "/api/staff/dashboard/payments-received")]
     [InlineData("QC1", "/api/staff/dashboard/financial-support")]
     [InlineData("AGENCY1", "/api/staff/history/ZEDMSME000001")]
@@ -319,13 +319,13 @@ public sealed class DashboardTests : IDisposable
         Assert.Equal("Duplicate unit", FakeSql.Arg(call.Args, "DisableRemarks"));
     }
 
-    private static object FailedRow(int allow = 1, int coupon = 0, string? tanNo = null) => new
+    private static object FailedRow(int allow = 1, int coupon = 0, string? tanNo = null, string? gstin = null, string? pan = "ABCDE1234F") => new
     {
         RowNumber = 1, ZedId = "ZEDMSME000001", Certification = "Silver", TransactionDate = "Mar  4 2026 10:00:00:000AM",
         PUnitName = "Acme", TransactionId = "TX123", EnterpriseTypee = "Micro", Gender = "male", SocialCategoryName = "General",
-        IsCouponUsed = coupon, UseCoupon = coupon == 1 ? "Yes" : "No", AllowManualUpdate = allow, PStateName = "ASSAM", PDistrictName = "KAMRUP",
+        IsCouponUsed = coupon, UseCoupon = coupon == 1 ? "Yes" : "No", AllowManualUpdate = allow, PStateId = 18, StateId = 18, PStateName = "ASSAM", PDistrictName = "KAMRUP",
         FinalAmountPaid = 21240, Tds = 2, SubsidyPercentage = 80, GstinNumber = (string?)null, TanNumber = (string?)null,
-        Gstin = (string?)null, PanNo = "ABCDE1234F", TanNo = tanNo, MobileNo = "9999999999", EmailId = "owner@acme.test",
+        Gstin = gstin, PanNo = pan, TanNo = tanNo, MobileNo = "9999999999", EmailId = "owner@acme.test",
     };
 
     [Fact]
@@ -343,7 +343,7 @@ public sealed class DashboardTests : IDisposable
     private static object UpdateBody(string trackingId = "123456789012", string transactionId = "TX123") => new
     {
         zedId = "ZEDMSME000001", transactionId, certification = "Silver", pgType = "Unified Payments", trackingId,
-        bankRefNumber = "BR1", bankCode = "", paymentReceivedDate = "2026-03-04", gstNumber = "22AAAAA0000A1Z5", paymentRemarks = "Bank confirmed",
+        bankRefNumber = "BR1", bankCode = "", paymentReceivedDate = "2026-03-04", gstNumber = "18ABCDE1234F1Z5", paymentRemarks = "Bank confirmed",
     };
 
     /// <summary>
@@ -362,7 +362,7 @@ public sealed class DashboardTests : IDisposable
         object Body(string tan) => new
         {
             zedId = "ZEDMSME000001", transactionId = "TX123", certification = "Silver", pgType = "Unified Payments", trackingId = "123456789012",
-            bankRefNumber = "BR1", bankCode = "", paymentReceivedDate = "2026-03-04", gstNumber = "", paymentRemarks = "TAN corrected", tanNumber = tan,
+            bankRefNumber = "BR1", bankCode = "", paymentReceivedDate = "2026-03-04", gstNumber = "", noGst = true, paymentRemarks = "TAN corrected", tanNumber = tan,
         };
 
         var bad = await super.PostAsJsonAsync(url, Body("DEL1"));
@@ -384,6 +384,57 @@ public sealed class DashboardTests : IDisposable
         recorded = false;
         (await super.PostAsJsonAsync(url, Body("DELA12345B"))).EnsureSuccessStatusCode();
         Assert.Null(FakeSql.Arg(_host.LastCall("SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO").Args, "TanNumber"));
+    }
+
+    /// <summary>2027-01-02 (rule 93, the user): the GST number is asked and must match the PAN; the unit's own, when right, is kept.</summary>
+    [Theory]
+    [InlineData(null, "", false, "tick that the unit has no GST number")]
+    [InlineData(null, "", true, null)]
+    [InlineData(null, "18AAAAA0000A1Z5", false, "does not match the unit's PAN")]
+    [InlineData(null, "22ABCDE1234F1Z5", false, "starts with 18")]
+    [InlineData(null, "18abcde1234f1z5", false, null)]
+    [InlineData("18ABCDE1234F1Z5", "", false, null)]
+    [InlineData("18ZZZZZ1234F1Z5", "", true, "does not have the unit's PAN ABCDE1234F")]
+    [InlineData("18ZZZZZ1234F1Z5", "18ABCDE1234F1Z5", false, null)]
+    public async Task Update_payment_asks_a_gst_number_that_matches_the_pan(string? own, string entered, bool none, string? refusal)
+    {
+        const string proc = "SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO";
+        var recorded = false;
+        _host.Sql.Procs[proc] = _ => { recorded = true; return FakeSql.Sets(); };
+        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS"] = _ => recorded ? FakeSql.Sets(Array.Empty<object>()) : FakeSql.Sets([FailedRow(gstin: own)]);
+        var super = await _host.SignInAsync("SUPER1");
+        var r = await super.PostAsJsonAsync("/api/staff/dashboard/failed-transactions/update-payment", new
+        {
+            zedId = "ZEDMSME000001", transactionId = "TX123", certification = "Silver", pgType = "Unified Payments", trackingId = "123456789012",
+            bankRefNumber = "BR1", bankCode = "", paymentReceivedDate = "2026-03-04", gstNumber = entered, noGst = none, paymentRemarks = "Bank confirmed",
+        });
+        if (refusal is not null)
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+            Assert.Contains(refusal, await r.ProblemTitle());
+            Assert.False(recorded);
+            return;
+        }
+        r.EnsureSuccessStatusCode();
+        var expected = entered.Length == 0 ? null : "18ABCDE1234F1Z5";
+        Assert.Equal(expected, FakeSql.Arg(_host.LastCall(proc).Args, "GstNumber"));
+        // The number is the payment's own, before the procedure copies it (UnitGstin 'Yes').
+        Assert.Equal(expected is null ? 0 : 1, _host.Sql.Calls.Count(c => c.Name == PaymentsDashboardController.SaveGstSql));
+    }
+
+    /// <summary>2027-01-02 (rule 93): the GST number, TAN and TDS percentage of the transaction itself (the columns were always empty).</summary>
+    [Fact]
+    public async Task The_main_master_admin_sees_failed_transactions_with_their_tax_details()
+    {
+        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS"] = _ => FakeSql.Sets([FailedRow(tanNo: "DELA12345B", gstin: "18ABCDE1234F1Z5")]);
+        _host.Sql.Queries[PaymentsDashboardController.FailedTaxSql] = _ =>
+            [new { ZedId = "ZEDMSME000001", TransactionId = "TX123", Gstin = "18ABCDE1234F1Z5", TdsDeductible = "Yes", Tds = "7.5", TanNumber = "DELA12345B" }];
+        var master = await _host.SignInAsync("MASTER1");
+        var row = (await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/failed-transactions"))[0];
+        Assert.Equal(("10%", "18ABCDE1234F1Z5", "DELA12345B", "18"), (row.GetProperty("Tds").GetString(), row.GetProperty("GstinNumber").GetString(),
+            row.GetProperty("TanNumber").GetString(), row.GetProperty("GstStateCode").GetString()));
+        Assert.Equal(("2%", null, null), (PaymentsDashboardController.TdsPercent("Yes", "1.5"), PaymentsDashboardController.TdsPercent("No", "1.5"),
+            PaymentsDashboardController.TdsPercent(null, null)));
     }
 
     [Fact]
@@ -418,7 +469,7 @@ public sealed class DashboardTests : IDisposable
         Assert.Equal("10", FakeSql.Arg(call.Args, "RoleId"));
         Assert.Equal("SUPER1", FakeSql.Arg(call.Args, "Userid"));
         Assert.Equal("TX123", FakeSql.Arg(call.Args, "TransactionId"));
-        Assert.Equal("22AAAAA0000A1Z5", FakeSql.Arg(call.Args, "GstNumber"));
+        Assert.Equal("18ABCDE1234F1Z5", FakeSql.Arg(call.Args, "GstNumber"));
         // 4 March 00:00 IST, sent as UTC because the procedure adds 5h30.
         Assert.Equal(new DateTime(2026, 3, 3, 18, 30, 0).ToString(), FakeSql.Arg(call.Args, "PaymentReceivedDate"));
     }

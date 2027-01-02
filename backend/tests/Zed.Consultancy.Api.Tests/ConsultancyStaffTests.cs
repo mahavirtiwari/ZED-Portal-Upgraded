@@ -764,7 +764,7 @@ public sealed class ConsultancyStaffTests : IDisposable
         var update = new
         {
             zedId = "ZEDMSME1", transactionId = "T1", certification = "Silver", pgType = "Net Banking", trackingId = "123456789012",
-            bankRefNumber = "B1", paymentReceivedDate = DateTime.UtcNow.ToString("yyyy-MM-dd"), paymentRemarks = "Bank confirmed",
+            bankRefNumber = "B1", paymentReceivedDate = DateTime.UtcNow.ToString("yyyy-MM-dd"), noGst = true, paymentRemarks = "Bank confirmed",
         };
 
         // Milestone 2 already paid by another order (or milestone 3 due): marking T1 paid would open the next milestone unpaid.
@@ -804,7 +804,7 @@ public sealed class ConsultancyStaffTests : IDisposable
         var r = await master.PostAsJsonAsync("/api/staff/dashboard/failed-transactions/update-payment", new
         {
             zedId = "ZEDMSME1", transactionId = "T1", certification = "Silver", pgType = "Net Banking", trackingId = "123456789012",
-            bankRefNumber = "B1", paymentReceivedDate = DateTime.UtcNow.ToString("yyyy-MM-dd"), paymentRemarks = "Bank confirmed",
+            bankRefNumber = "B1", paymentReceivedDate = DateTime.UtcNow.ToString("yyyy-MM-dd"), noGst = true, paymentRemarks = "Bank confirmed",
             tanNumber = "dela12345c",
         });
 

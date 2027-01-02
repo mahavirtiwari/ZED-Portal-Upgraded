@@ -278,6 +278,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Rejected Certification', legacyPath: '/Assessment/Rejected', route: '/staff/assessment/rejected', roles: [R.MasterAdmin], menu: 'Certification', group: 'Cases' },
   // 2026-11-16: the ZED team's quality observations (the Incentives Master Admin's and the agencies' entry is below).
   { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.MasterAdmin], menu: 'Certification', group: 'Checks' },
+  // 2027-01-02 (rule 93, the user): the Master Admin's on the main portal too, as on the other two.
+  { label: 'Failed Transactions', route: '/staff/failed-transactions', roles: [R.MasterAdmin], menu: 'Certification', group: 'Checks' },
   { label: 'ZED ID History', legacyPath: '/Msme/History', route: '/staff/history', roles: [R.MasterAdmin], menu: 'Certification', group: 'Checks' },
   // Agencies & Assessors: who does the work, and the logins the Master Admin looks after.
   { label: 'Assessment Agencies', legacyPath: '/User/AssessmentAgencies', route: '/staff/users/agencies', roles: [R.MasterAdmin], menu: 'Agencies & Assessors', group: 'Agencies' },

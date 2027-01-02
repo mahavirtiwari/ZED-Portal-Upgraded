@@ -11,7 +11,7 @@ describe('FailedTransactionsPage', () => {
 
   const base = {
     RowNumber: 1, ZedId: 'ZEDMSME000001', Certification: 'Silver', TransactionDate: 'Mar 4 2026', PUnitName: 'Acme',
-    TransactionId: 'TX1', IsCouponUsed: 0, UseCoupon: 'No', AllowManualUpdate: 1, Gstin: null, PanNo: 'ABCDE1234F',
+    TransactionId: 'TX1', IsCouponUsed: 0, UseCoupon: 'No', AllowManualUpdate: 1, Gstin: null, PanNo: 'ABCDE1234F', GstStateCode: '18',
   };
 
   async function settle() {
@@ -88,8 +88,19 @@ describe('FailedTransactionsPage', () => {
     expect(submit.disabled).toBe(true);
 
     type('#trackingId', '123456789012');
-    type('#gstin', '22AAAAA0000A1Z5');
+    // 2027-01-02 (rule 93): a GST number is asked, with the unit's PAN and its state's code.
     await settle();
+    expect(submit.disabled).toBe(true);
+    for (const [gst, message] of [['22AAAAA', 'Invalid GSTIN format'], ['18AAAAA0000A1Z5', "Does not match the unit's PAN. It must have ABCDE1234F"],
+      ['22ABCDE1234F1Z5', 'starts with 18']]) {
+      type('#gstin', gst);
+      await settle();
+      expect(el.querySelector('#gstin-note')!.textContent).toContain(message);
+      expect(submit.disabled).toBe(true);
+    }
+    type('#gstin', '18abcde1234f1z5');
+    await settle();
+    expect(el.querySelector('#gstin-note')!.textContent!.trim()).toBe('');
     expect(submit.disabled).toBe(false);
     submit.click();
     await settle();
@@ -97,7 +108,7 @@ describe('FailedTransactionsPage', () => {
     const req = http.expectOne('/api/staff/dashboard/failed-transactions/update-payment');
     expect(req.request.body).toEqual({
       zedId: 'ZEDMSME000001', transactionId: 'TX1', certification: 'Silver', pgType: 'Unified Payments', trackingId: '123456789012',
-      bankRefNumber: 'BR1', bankCode: '', paymentReceivedDate: '2026-03-04', gstNumber: '22AAAAA0000A1Z5', paymentRemarks: 'Bank confirmed',
+      bankRefNumber: 'BR1', bankCode: '', paymentReceivedDate: '2026-03-04', gstNumber: '18ABCDE1234F1Z5', noGst: false, paymentRemarks: 'Bank confirmed',
       tanNumber: '',
     });
     req.flush({ message: 'Payment status updated.' });
@@ -114,7 +125,9 @@ describe('FailedTransactionsPage', () => {
     type('#bankRefNumber', 'BR1');
     type('#paymentReceivedDate', '2026-03-04');
     type('#paymentRemarks', 'x');
+    (el.querySelector('#noGst') as HTMLInputElement).click();
     await settle();
+    expect((el.querySelector('#gstin') as HTMLInputElement).disabled).toBe(true);
     (el.querySelector('.modal button[type="submit"]') as HTMLButtonElement).click();
     await settle();
     http.expectOne('/api/staff/dashboard/failed-transactions/update-payment')
@@ -126,15 +139,21 @@ describe('FailedTransactionsPage', () => {
   it('corrects a TAN only where the transaction has one (2026-12-16, migration 0186)', async () => {
     (el.querySelector('tbody tr button') as HTMLButtonElement).click();
     await settle();
-    // The first row has no TAN: no TAN field.
-    expect(el.querySelector('#tanNo')).toBeNull();
+    // The first row has no TAN: shown as not given, no entry; and no TDS.
+    expect((el.querySelector('#tanNo') as HTMLInputElement).readOnly).toBe(true);
+    expect((el.querySelector('#tanNo') as HTMLInputElement).value).toBe('Not given');
+    expect((el.querySelector('#tdsPercent') as HTMLInputElement).value).toBe('No TDS deducted');
 
     const page = fixture.componentInstance as unknown as { open(row: Record<string, unknown>): void };
-    page.open({ ...base, TransactionId: 'TX2', TanNo: 'DELA12345B' });
+    page.open({ ...base, TransactionId: 'TX2', TanNo: 'DELA12345B', Tds: '10%', Gstin: '18ABCDE1234F1Z5' });
     await settle();
     const tan = el.querySelector('#tanNo') as HTMLInputElement;
     expect(tan.readOnly).toBe(false);
     expect(tan.value).toBe('DELA12345B');
+    expect((el.querySelector('#tdsPercent') as HTMLInputElement).value).toBe('10%');
+    // The GST number given at the payment has the unit's PAN: kept.
+    expect((el.querySelector('#gstin') as HTMLInputElement).readOnly).toBe(true);
+    expect(el.querySelector('#noGst')).toBeNull();
     type('#pgType', 'Debit Card');
     type('#trackingId', '123456789012');
     type('#bankRefNumber', 'BR1');
@@ -155,5 +174,14 @@ describe('FailedTransactionsPage', () => {
     expect(req.request.body.transactionId).toBe('TX2');
     expect(req.request.body.tanNumber).toBe('DELA12345C');
     req.flush({ message: 'Payment status updated.' });
+  });
+
+  it("asks the GST number again when the one given does not match the unit's PAN (2027-01-02, rule 93)", async () => {
+    const page = fixture.componentInstance as unknown as { open(row: Record<string, unknown>): void };
+    page.open({ ...base, Gstin: '18ZZZZZ1234F1Z5' });
+    await settle();
+    expect((el.querySelector('#gstin') as HTMLInputElement).readOnly).toBe(false);
+    expect(el.querySelector('#gstin-note')!.textContent).toContain('18ZZZZZ1234F1Z5');
+    expect(el.querySelector('#noGst')).toBeNull();
   });
 });

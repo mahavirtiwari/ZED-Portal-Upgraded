@@ -31,7 +31,7 @@ function today(): string {
 }
 
 /**
- * Failed gateway transactions (SuperAdmin). Port of Views/Dashboard/FailedTransactions.cshtml with its
+ * Failed gateway transactions (Dashboard Admin, and the Master Admin on all three portals since 2027-01-02, rule 93). Port of Views/Dashboard/FailedTransactions.cshtml with its
  * "Update Payment Status" pop-up. The API re-checks that the transaction may be updated.
  */
 @Component({
@@ -49,6 +49,8 @@ function today(): string {
     .cell-lines > * { display: block; }
     .cell-lines > * + * { margin-top: 4px; }
     .zed-card { margin-bottom: 14px; }
+    .no-gst { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .no-gst .form-check-input { margin: 0; flex: none; }
   `,
 })
 export class FailedTransactionsPage {
@@ -128,7 +130,7 @@ export class FailedTransactionsPage {
   private emptyForm(row?: Row): UpdatePaymentRequest {
     return {
       zedId: row ? text(row, 'ZedId') : '', transactionId: row ? text(row, 'TransactionId') : '', certification: row ? text(row, 'Certification') : '',
-      pgType: '', trackingId: '', bankRefNumber: '', bankCode: '', paymentReceivedDate: '', gstNumber: '', paymentRemarks: '',
+      pgType: '', trackingId: '', bankRefNumber: '', bankCode: '', paymentReceivedDate: '', gstNumber: '', noGst: false, paymentRemarks: '',
       tanNumber: row && this.tanEditable(row) ? text(row, 'TanNo').trim() : '',
     };
   }
@@ -143,8 +145,32 @@ export class FailedTransactionsPage {
     return /^\d{12}$/.test(this.form.trackingId);
   }
 
-  protected gstValid(): boolean {
-    return !this.form.gstNumber || GSTIN.test(this.form.gstNumber);
+  /**
+   * 2027-01-02 (rule 93, the user: "GST number should be matches with the PAN number"): the GST number given at the checkout stays when
+   * it has the unit's PAN; otherwise it is asked here (the API checks the same).
+   */
+  protected gstKept(row: Row): boolean {
+    const own = text(row, 'Gstin').trim().toUpperCase();
+    const pan = text(row, 'PanNo').trim().toUpperCase();
+    return !!own && (!pan || own.slice(2, 12) === pan);
+  }
+
+  /** What is wrong with the GST number typed; empty while nothing is typed. */
+  protected gstError(row: Row): string {
+    const gst = this.form.gstNumber.trim().toUpperCase();
+    if (!gst || this.form.noGst) return '';
+    if (!GSTIN.test(gst)) return t('staff.failedTransactions.update.gstError', 'Invalid GSTIN format (e.g., 22AAAAA0000A1Z5).');
+    const pan = text(row, 'PanNo').trim().toUpperCase();
+    if (!pan) return t('staff.failedTransactions.update.gstNoPan', "The unit's PAN is not available, so the GST number cannot be matched with it.");
+    if (gst.slice(2, 12) !== pan) {
+      return t('staff.failedTransactions.update.gstPanError', "Does not match the unit's PAN. It must have {pan} after the first two digits.", { pan });
+    }
+    const code = text(row, 'GstStateCode');
+    return code && !gst.startsWith(code) ? t('staff.failedTransactions.update.gstStateError', 'The GST number of this unit starts with {code} (the code of its state).', { code }) : '';
+  }
+
+  private gstGiven(row: Row): boolean {
+    return this.gstKept(row) || (!text(row, 'Gstin').trim() && this.form.noGst) || (!!this.form.gstNumber.trim() && !this.gstError(row));
   }
 
   /**
@@ -162,7 +188,8 @@ export class FailedTransactionsPage {
 
   protected canSubmit(): boolean {
     const f = this.form;
-    return !!(f.paymentRemarks.trim() && f.pgType && this.trackingIdValid() && f.bankRefNumber.trim() && f.paymentReceivedDate && this.gstValid() && this.tanValid());
+    const row = this.current();
+    return !!(row && f.paymentRemarks.trim() && f.pgType && this.trackingIdValid() && f.bankRefNumber.trim() && f.paymentReceivedDate && this.gstGiven(row) && this.tanValid());
   }
 
   protected async submit(): Promise<void> {
@@ -173,7 +200,7 @@ export class FailedTransactionsPage {
     try {
       const tan = (this.form.tanNumber ?? '').trim().toUpperCase();
       const tanNumber = this.tanEditable(row) && tan !== text(row, 'TanNo').trim().toUpperCase() ? tan : '';
-      await firstValueFrom(this.api.updatePayment({ ...this.form, gstNumber: text(row, 'Gstin') ? '' : this.form.gstNumber, tanNumber }));
+      await firstValueFrom(this.api.updatePayment({ ...this.form, gstNumber: this.gstKept(row) || this.form.noGst ? '' : this.form.gstNumber.trim().toUpperCase(), tanNumber }));
       this.updated.update((s) => new Set([...s, this.key(row)]));
       this.current.set(null);
     } catch (err) {

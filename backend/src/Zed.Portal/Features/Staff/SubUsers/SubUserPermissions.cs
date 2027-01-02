@@ -94,9 +94,9 @@ public static class SubUserPermissions
         new("payments", "Payment Received", UserRole.MasterAdmin, All, None,
             ["/staff/payments-received"], ["/api/staff/dashboard/payments-received"]),
         // 2026-12-06 (Consultancy Master Admin audit): Failed Transactions and its "Update payment status", which the Master Admin has
-        // on the consultancy portal (main: SuperAdmin only), as a tick of its own.
-        // 2026-12-06 (Surveillance audit): and on the Surveillance portal (the API serves its Master Admin there too).
-        new("failed-transactions", "Failed Transactions", UserRole.MasterAdmin, [PortalSystem.Consultancy, PortalSystem.Surveillance], None,
+        // on the consultancy portal, as a tick of its own.
+        // 2026-12-06 (Surveillance audit): and on the Surveillance portal (the API serves its Master Admin there too). 2027-01-02 (rule 93): and on main.
+        new("failed-transactions", "Failed Transactions", UserRole.MasterAdmin, All, None,
             ["/staff/failed-transactions"], ["/api/staff/dashboard/failed-transactions"]),
         new("allot", "Allotment", UserRole.MasterAdmin, All, None,
             ["/staff/assessment/allot"], ["/api/staff/assessment/allot"]),

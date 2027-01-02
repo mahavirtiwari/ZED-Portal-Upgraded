@@ -16,8 +16,8 @@ namespace Zed.Portal.Features.Staff.Dashboard;
 /// PaymentReceived / GetPaymentTransactions (since the 2026-12-10 redesign read from MsmePaymentInfo, see PaymentsReceivedList).
 /// The pages page and search in the browser, as before; only the shown columns are sent.
 /// <para>
-/// Also served by Consultancy and Surveillance, where the MasterAdmin may also open the failed transactions (legacy
-/// filter "|SuperAdmin|MasterAdmin|"), Consultancy adds the milestone column, and a manual update is NOT posted to the ERP:
+/// Also served by Consultancy and Surveillance; the MasterAdmin opens the failed transactions on all three portals (legacy
+/// filter "|SuperAdmin|MasterAdmin|"; main since 2027-01-02, rule 93). Consultancy adds the milestone column, and a manual update is NOT posted to the ERP:
 /// the old Consultancy and Surveillance portals did not post either, and main's ERP module reads its invoice and receipt
 /// data with procedures that exist only in ZEDCS_V2_LIVE (SP_API_FINANCE_CONSULTANCY_* / _SURVEILLANCE_*). The update is
 /// logged so the finance team can post it from main.
@@ -33,7 +33,7 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
     [
         "RowNumber", "ZedId", "Certification", "TransactionDate", "PUnitName", "TransactionId", "EnterpriseTypee", "Gender",
         "SocialCategoryName", "IsCouponUsed", "UseCoupon", "AllowManualUpdate", "PStateName", "PDistrictName", "FinalAmountPaid",
-        "Tds", "SubsidyPercentage", "GstinNumber", "TanNumber", "Gstin", "PanNo", "TanNo",
+        "Tds", "SubsidyPercentage", "GstinNumber", "TanNumber", "Gstin", "PanNo", "TanNo", GstStateCode,
     ];
 
     /// <summary>PG Type drop-down of the pop-up (value stored in PaymentGatewayTransactions.PgType).</summary>
@@ -42,8 +42,11 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
     /// <summary>Consultancy: milestone of the payment (SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS / _TRANSACTIONS of ZED_CONSULTANT).</summary>
     public const string ConsultancyFailedMilestone = "MileStoneNumber";
 
-    /// <summary>Main: SuperAdmin only; Consultancy and Surveillance: also the MasterAdmin.</summary>
-    private bool MayUseFailedTransactions => IsRole(UserRole.SuperAdmin) || (host.System != PortalSystem.Main && IsRole(UserRole.MasterAdmin));
+    /// <summary>
+    /// The Dashboard Admin and the Master Admin. 2027-01-02 (old-versus-new rule 93, the user: "You can add now in master admin both
+    /// surveillance handholding and main system also"): on main too, for its own units (<see cref="ScopeFilter"/>).
+    /// </summary>
+    private bool MayUseFailedTransactions => IsRole(UserRole.SuperAdmin) || IsRole(UserRole.MasterAdmin);
 
     /// <param name="milestone">2026-12-10 (the user: "milestone-wise filters"): Consultancy, the payments of one handholding milestone (1-3).</param>
     [HttpGet("failed-transactions")]
@@ -56,6 +59,7 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
             return this.Problem400("Invalid filter.");
         var consultancy = host.System == PortalSystem.Consultancy;
         var rows = await ScopeFilter.ApplyAsync(HttpContext, await LoadFailed(f, ct), ct);
+        await AddTaxAsync(rows, ct);
         if (consultancy && milestone is not null)
             rows = rows.Where(r => Assessment.AssessmentInput.InMilestone(r, ConsultancyFailedMilestone, milestone)).ToList();
         return DashboardFilters.Pick(rows, consultancy ? [.. FailedColumns, ConsultancyFailedMilestone] : FailedColumns);
@@ -347,7 +351,7 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
     public sealed record UpdatePaymentRequest(
         string? ZedId, string? TransactionId, string? Certification, string? PgType, string? TrackingId,
         string? BankRefNumber, string? BankCode, string? PaymentReceivedDate, string? GstNumber, string? PaymentRemarks,
-        string? TanNumber = null);
+        string? TanNumber = null, bool NoGst = false);
 
     /// <summary>
     /// "UPDATE PAYMENT STATUS": records a gateway payment that the bank confirmed but the portal never received.
@@ -372,7 +376,8 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
         var row = failed.FirstOrDefault(r =>
             string.Equals(r.Text("ZedId"), zedId, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(r.Text("TransactionId"), transactionId, StringComparison.Ordinal));
-        if (row is null) return this.Problem400("This transaction is not in the list of failed transactions.");
+        if (row is null || !await ScopeFilter.AllowsAsync(HttpContext, zedId, cert, ct))
+            return this.Problem400("This transaction is not in the list of failed transactions.");
         if (row.Text("AllowManualUpdate") != "1" || (IsTrue(row.Text("IsCouponUsed")) && row.Text("UseCoupon") == "Yes"))
             return this.Problem400("The payment status of this transaction cannot be updated.");
 
@@ -387,7 +392,8 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
         }
 
         var date = DateOnly.ParseExact(req.PaymentReceivedDate!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var gst = string.IsNullOrWhiteSpace(req.GstNumber) || !string.IsNullOrEmpty(row.Text("Gstin")) ? null : req.GstNumber.Trim().ToUpperInvariant();
+        var (gst, gstError) = GstOf(row, req.GstNumber, req.NoGst);
+        if (gstError is not null) return this.Problem400(gstError);
         // 2026-12-16 (the old portal's rule, the user: "Yes" to a TAN corrected only where one already existed; migration 0186): on
         // the certification portal the TAN of a transaction that has one (TanNo) may be corrected; the procedure keeps the old one in
         // ManualUpdatePaymentDetails.OldTanNumber. The same on the consultancy portal (migration 0187, the user's "Go ahead" to the
@@ -396,6 +402,10 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
         if (tan is not null && string.IsNullOrWhiteSpace(row.Text("TanNo")))
             return this.Problem400("This transaction has no TAN. A TAN can be corrected only where one was given.");
         if (tan is not null && string.Equals(tan, row.Text("TanNo").Trim(), StringComparison.OrdinalIgnoreCase)) tan = null;
+
+        // The procedure fills only an empty Gstin and copies "no GSTIN" to the payment: the number given here is the payment's.
+        if (gst is not null)
+            await db.ExecuteSqlAsync(SaveGstSql, new { ZedId = row.Text("ZedId"), TransactionId = transactionId, Certification = cert, Gstin = gst }, ct);
 
         var values = new Dictionary<string, object?>
         {

@@ -165,14 +165,14 @@ describe('staff menu', () => {
       // 2026-11-25: no Schemes drop-down: the incentive screens are the Incentives Master Admin's.
       // 2026-12-08 (approved Master Admin menu regroup): three drop-downs and two links, nothing under "More"; the Dashboards drop-down
       // with one screen is the Dashboard link.
-      expect(bar(StaffRole.MasterAdmin, 'main')).toEqual(['Dashboard', 'Certification (7)', 'Agencies & Assessors (6)', 'Expenditure', 'Documents']);
+      expect(bar(StaffRole.MasterAdmin, 'main')).toEqual(['Dashboard', 'Certification (8)', 'Agencies & Assessors (6)', 'Expenditure', 'Documents']);
       const maSections = (menu: string, subRoles: string[] = []) => {
         const e = menuEntries(menuFor(StaffRole.MasterAdmin, subRoles, 'main')).find((x) => 'group' in x && x.group === menu);
         return e && 'sections' in e ? e.sections.map((x) => `${x.heading ?? '-'}: ${x.items.map((i) => i.label).join(', ')}`) : [];
       };
       expect(maSections('Certification')).toEqual([
         'Cases: Payment Received, Allot Assessment, Assessment Monitoring, Assessment Completed, Rejected Certification',
-        'Checks: Quality Observations, ZED ID History',
+        'Checks: Quality Observations, Failed Transactions, ZED ID History',
       ]);
       expect(maSections('Agencies & Assessors')).toEqual([
         'Agencies: Assessment Agencies, Agency Level Allocation, Assessors',

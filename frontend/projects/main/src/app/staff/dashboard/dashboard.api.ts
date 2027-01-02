@@ -117,6 +117,8 @@ export interface UpdatePaymentRequest {
   paymentReceivedDate: string;
   gstNumber: string;
   paymentRemarks: string;
+  /** 2027-01-02 (rule 93): the unit has no GST number (else one is required). */
+  noGst: boolean;
   /** 2026-12-16: a corrected TAN (certification portal, a transaction that has one); empty = unchanged. */
   tanNumber?: string;
 }

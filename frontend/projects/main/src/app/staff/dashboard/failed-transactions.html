@@ -69,7 +69,7 @@
           <td class="cell-lines"><strong>{{ s['PStateName'] }}</strong><span>{{ s['PDistrictName'] }}</span></td>
           <td class="text-center"><strong>{{ s['FinalAmountPaid'] }}</strong></td>
           <td class="cell-lines text-center"><span>{{ s['Tds'] }}</span><span class="muted">{{ s['SubsidyPercentage'] }}</span></td>
-          <td class="text-center">{{ s['GstinNumber'] }} {{ s['TanNumber'] }}</td>
+          <td class="cell-lines text-center"><span>{{ s['GstinNumber'] }}</span><span>{{ s['TanNumber'] }}</span></td>
         </tr>
       } @empty {
         @if (!loading()) { <tr><td [attr.colspan]="showReward ? 12 : 11" style="padding: 0"><div class="no-data">{{ 'No failed transaction to show.' | t: 'staff.failedTransactions.empty' }}</div></td></tr> }
@@ -127,33 +127,40 @@
                        [(ngModel)]="form.paymentReceivedDate" />
               </div>
               <div class="col-sm-6 mb-2">
-                <label class="form-label" for="gstin">{{ 'GST Number' | t: 'staff.failedTransactions.update.gstLabel' }}</label>
-                @if (m['Gstin']) {
+                <label class="form-label" for="gstin">{{ 'GST Number' | t: 'staff.failedTransactions.update.gstLabel' }}@if (!gstKept(m) && !form.noGst) {<span class="req">*</span>}</label>
+                @if (gstKept(m)) {
                   <input type="text" id="gstin" class="form-control" readonly [value]="m['Gstin']" />
                 } @else {
-                  <input type="text" id="gstin" name="gstNumber" class="form-control" maxlength="15" [placeholder]="'Enter 15-digit GSTIN (Optional)' | t: 'staff.failedTransactions.update.gstPlaceholder'"
-                         [(ngModel)]="form.gstNumber" />
-                  @if (!gstValid()) { <small class="help-block">{{ 'Invalid GSTIN format (e.g., 22AAAAA0000A1Z5).' | t: 'staff.failedTransactions.update.gstError' }}</small> }
+                  <input type="text" id="gstin" name="gstNumber" class="form-control" maxlength="15" [placeholder]="'Enter 15-digit GST number' | t: 'staff.failedTransactions.update.gstAskPlaceholder'"
+                         [disabled]="form.noGst" [(ngModel)]="form.gstNumber" aria-describedby="gstin-note" />
+                  <div id="gstin-note" role="status">
+                    @if (gstError(m); as problem) { <small class="help-block d-block">{{ problem }}</small> }
+                    @if (m['Gstin']) { <small class="help-block d-block">{{ "The number given at the payment, {gstin}, does not match the unit's PAN. Enter the right one." | t: 'staff.failedTransactions.update.gstWrongNote' : { gstin: m['Gstin'] } }}</small> }
+                  </div>
+                  @if (!m['Gstin']) {
+                    <label class="no-gst"><input type="checkbox" id="noGst" name="noGst" class="form-check-input" [(ngModel)]="form.noGst" /> {{ 'The unit has no GST number' | t: 'staff.failedTransactions.update.noGst' }}</label>
+                  }
                 }
               </div>
-              @if (m['PanNo']) {
-                <div class="col-sm-6 mb-2">
-                  <label class="form-label" for="panNo">{{ 'PAN Number' | t: 'staff.failedTransactions.update.panLabel' }}</label>
-                  <input type="text" id="panNo" class="form-control" readonly [value]="m['PanNo']" />
-                </div>
-              }
-              @if (m['TanNo']) {
-                <div class="col-sm-6 mb-2">
+              <!-- 2027-01-02 (rule 93, the user): the PAN, the TAN and the TDS percentage deducted are always shown. -->
+              <div class="col-sm-6 mb-2">
+                <label class="form-label" for="panNo">{{ 'PAN Number' | t: 'staff.failedTransactions.update.panLabel' }}</label>
+                <input type="text" id="panNo" class="form-control" readonly [value]="m['PanNo'] || ('Not available' | t: 'staff.failedTransactions.update.panNone')" />
+              </div>
+              <div class="col-sm-6 mb-2">
+                <label class="form-label" for="tdsPercent">{{ 'TDS Deducted' | t: 'staff.failedTransactions.update.tdsLabel' }}</label>
+                <input type="text" id="tdsPercent" class="form-control" readonly [value]="m['Tds'] || ('No TDS deducted' | t: 'staff.failedTransactions.update.tdsNone')" />
+              </div>
+              <div class="col-sm-6 mb-2">
                   <label class="form-label" for="tanNo">{{ 'TAN Number' | t: 'staff.failedTransactions.update.tanLabel' }}</label>
                   <!-- 2026-12-16 (the old portal's rule): on every portal (0186, 0187, 0189) a TAN already given may be corrected. -->
                   @if (tanEditable(m)) {
                     <input type="text" id="tanNo" name="tanNumber" class="form-control" maxlength="10" [(ngModel)]="form.tanNumber" />
                     @if (!tanValid()) { <small class="help-block">{{ 'Invalid TAN format (e.g., DELA12345B).' | t: 'staff.failedTransactions.update.tanError' }}</small> }
                   } @else {
-                    <input type="text" id="tanNo" class="form-control" readonly [value]="m['TanNo']" />
+                    <input type="text" id="tanNo" class="form-control" readonly [value]="'Not given' | t: 'staff.failedTransactions.update.tanNone'" />
                   }
-                </div>
-              }
+              </div>
             </div>
             <div class="mb-2">
               <label class="form-label" for="paymentRemarks">{{ 'Remarks if Any' | t: 'staff.failedTransactions.update.remarksLabel' }}<span class="req">*</span></label>
