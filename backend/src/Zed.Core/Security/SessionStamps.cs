@@ -321,8 +321,11 @@ public sealed class SessionRevocations(IServiceProvider services, IMemoryCache m
 {
     public const string AbsoluteHoursSetting = "Security:SessionAbsoluteHours";
     public const int DefaultAbsoluteHours = 12;
-    /// <summary>The sign-in cookie's sliding lifetime (AddZedAuthentication).</summary>
-    public static readonly TimeSpan IdleLifetime = TimeSpan.FromMinutes(120);
+    /// <summary>
+    /// The sign-in cookie's sliding lifetime (AddZedAuthentication). 2027-01-02 (the user on rule 104: "keep the idle time 30 minutes
+    /// throughout the module"): 30 minutes on all three portals (it was 120); the pages' idle-session.ts has the same time.
+    /// </summary>
+    public static readonly TimeSpan IdleLifetime = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan Keep = IdleLifetime + TimeSpan.FromMinutes(15);
 
     private readonly TimeSpan check = int.TryParse(config[SessionStampValidator.CacheSetting], out var s) && s >= 0

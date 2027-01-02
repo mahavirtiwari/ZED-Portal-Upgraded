@@ -1,8 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Zed.Core.Security;
 using Zed.Main.Api.Tests.Staff;
 
@@ -73,6 +76,28 @@ public sealed class SessionRevocationTests : IDisposable
         var home = await SignInAsync();
         Assert.Equal(HttpStatusCode.NoContent, (await home.SendAsync(HttpMethod.Post, "/api/auth/logout")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await office.SendAsync(HttpMethod.Get, "/api/staff/accounts")).StatusCode);
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now = DateTimeOffset.UtcNow;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    /// <summary>2027-01-02 (the user on rule 104): 30 minutes from the last action, however long the person has been working.</summary>
+    [Fact]
+    public async Task A_sign_in_ends_30_minutes_after_the_last_action()
+    {
+        var clock = new Clock();
+        _host.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(CookieAuthenticationDefaults.AuthenticationScheme).TimeProvider = clock;
+        var jar = await SignInAsync();
+        for (var i = 0; i < 8; i++)
+        {
+            clock.Now += TimeSpan.FromMinutes(i % 2 == 0 ? 10 : 29);
+            Assert.Equal(HttpStatusCode.OK, (await jar.SendAsync(HttpMethod.Get, "/api/staff/accounts")).StatusCode);
+        }
+        clock.Now += TimeSpan.FromMinutes(31);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await jar.SendAsync(HttpMethod.Get, "/api/staff/accounts")).StatusCode);
     }
 
     private static ClaimsPrincipal SignedIn(DateTimeOffset at) => new(new ClaimsIdentity(

@@ -662,6 +662,12 @@ $Migrations = @(
     @{ File = '0320_bronze_units_per_day.sql'; Dbs = @($Main); Markers = @('COL:dbo.SectionTypes.DesktopUnitsPerDay', 'DEF:dbo.SP_ASSESSMENT_ALLOT_LIST:V4 0320') }
     # 0321 (2027-01-02, the user on rule 90): which details of an assessor / consultant were fetched, not typed (locked while a check is on).
     @{ File = '0321_users_fetched_details.sql'; Dbs = @($Main, $Cons); Markers = @('COL:dbo.Users.FetchedDetails') }
+    # 0325 (2027-01-02, the user on rule 110): a deactivated unit is kept whole and can be brought back (0322 rule 107; 0323, 0324 unused).
+    @{ File = '0325_bring_back_deactivated_unit.sql'; Dbs = @($Main, $Cons, $Surv); Markers = @('COL:dbo.MsmeDeletedRecords.FullRecord', 'COL:dbo.MsmeDeletedRecords.RevertedOn',
+        'COL:dbo.MsmeCertificationsDeletedRecords.FullRecord', 'DEF:dbo.SP_MSME_DISABLE_PLANT:V4 0325', 'DEF:dbo.SP_MSME_REVERT_DISABLED_PLANT:V4 0325') }
+    # 0326 (2027-01-02, the user on rules 103 / 110): an applicant is blocked (shifted, closed, complaint), its certificates and numbers stay.
+    @{ File = '0326_block_unit.sql'; Dbs = @($Main); Markers = @('COL:dbo.Msme.BlockedOn', 'COL:dbo.Msme.ShiftedToZedId', 'COL:dbo.Msme.BlockLoginWasActive',
+        'DEF:dbo.SP_V4_LEVEL_SURVEILLANCE_SCHEDULE:V4 0326', 'DEF:dbo.SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_RECERTIFICATION:V4 0326') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

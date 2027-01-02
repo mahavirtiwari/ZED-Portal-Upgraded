@@ -103,6 +103,13 @@ describe('VerifyPage', () => {
     expect(el.querySelector('.rounds')).toBeNull();
   });
 
+  it('says that the unit has shifted (2027-01-02, rules 103 / 110)', async () => {
+    await open('bc', 'P12abcd', { ...bronze, status: { code: 'SHIFTED', since: '2027-01-02' } });
+    expect(el.querySelector('.pill-withdrawn')!.textContent).toContain('Unit shifted');
+    expect(text()).toContain('This certificate is not valid at this address.');
+    expect(el.querySelector('.reason-title')).toBeNull();
+  });
+
   it('shows an upgraded certificate and a renewed one', async () => {
     await open('sc', 'P13abcd', { ...bronze, certification: 'Silver', status: { code: 'UPGRADED', since: '2027-11-02', upgradedTo: 'Gold' } });
     expect(el.querySelector('.pill-upgraded')!.textContent).toContain('Upgraded');

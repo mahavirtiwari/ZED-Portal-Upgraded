@@ -131,6 +131,8 @@ public static class PortalSetup
         services.AddHostedService<Features.Staff.Masters.StateMasterRefresher>();
         if (system == PortalSystem.Main) services.AddHostedService<Features.Staff.Schemes.FaAutoAllotmentSweep>();
         services.AddScoped<Features.Staff.Users.ScopedUnits>();
+        services.AddScoped<Features.Staff.Dashboard.DeactivatedUnits>();
+        builder.Services.AddScoped<Features.Staff.Dashboard.UnitBlocks>();
         services.AddScoped<Features.Staff.SubUsers.SubUserAccessFilter>();
         services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o => o.Filters.AddService<Features.Staff.SubUsers.SubUserAccessFilter>());
         // Master Admin / Ministry logins with a scope: units outside it answer 404 (migration 0057).

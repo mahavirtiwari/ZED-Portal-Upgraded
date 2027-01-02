@@ -50,6 +50,9 @@ public sealed partial class MsmeController(
         if (user is null || masterPassword || sets.Count < 4 || sets[1].Count == 0)
         {
             if (masterPassword) log.LogWarning("Blocked app login with a procedure master password for {UserId}", userName);
+            // 2027-01-02 (migration 0326): a blocked unit is told why, with its new ZED ID when it has shifted.
+            if (user is null && await UnitLoginBlocks.MessageAsync(db, userName, login.ProcedurePassword, log, ct) is { } blocked)
+                return LegacyJson(new MsmeLoginResponse { status = "0", errorMessage = blocked });
             throttle.Failed(userName);
             return LegacyJson(new MsmeLoginResponse { status = "0", errorMessage = "Invalid Credentials." });
         }

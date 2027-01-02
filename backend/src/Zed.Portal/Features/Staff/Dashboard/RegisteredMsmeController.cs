@@ -21,7 +21,7 @@ namespace Zed.Portal.Features.Staff.Dashboard;
 [StaffRoles(UserRole.SuperAdmin, UserRole.Ministry, UserRole.CitizenFeedback, UserRole.QC, UserRole.MasterAdmin)]
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 public sealed class RegisteredMsmeController(
-    ISqlExecutor db, PortalHost host,
+    ISqlExecutor db, PortalHost host, UnitBlocks blocks,
     ILogger<RegisteredMsmeController> log) : StaffApiController
 {
     /// <summary>Columns the table shows to every role (CertificationStatus drives the Assessment Details links).</summary>
@@ -76,6 +76,9 @@ public sealed class RegisteredMsmeController(
         // status (stage) filter on every portal (its own stages); duplicates: same Udyam and address (main) or same PAN (every portal).
         status = string.IsNullOrWhiteSpace(status) ? null : status.Trim().ToLowerInvariant();
         duplicates = string.IsNullOrWhiteSpace(duplicates) ? null : duplicates.Trim().ToLowerInvariant();
+        // 2027-01-02 (rules 103 / 110): "Login blocked", main's (the block is there).
+        var blockedOnly = status == BlockedFilter && host.System == PortalSystem.Main;
+        if (blockedOnly) status = null;
         if (status is not null && !RegisteredMsmeMarks.StagesFor(host.System).Contains(status)
             || duplicates is not null && !(duplicates == "pan" || duplicates == "udyam" && host.System == PortalSystem.Main)
             || !Assessment.AssessmentInput.Milestone(milestone))
@@ -104,6 +107,15 @@ public sealed class RegisteredMsmeController(
         // Agency and Udyam columns: not for a Dashboard Admin set to hide agency and assessor names (the old QC login's rule).
         var columns = IsRole(UserRole.SuperAdmin, UserRole.MasterAdmin) && !DashboardScreens.HidesNames(CurrentUser, host.System)
             ? [.. baseColumns, .. AdminColumns] : baseColumns;
+        if (blockedOnly)
+        {
+            var units = await blocks.AllBlockedAsync(ct);
+            var byEmail = search is not null && Search.UnitEmailSearch.IsEmail(field);
+            if (byEmail) units = units.Intersect(await Search.UnitEmailSearch.ZedIdsAsync(db, search!, ct), StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // A search in another field needs the procedure's own search: every row of it is read, then the blocked units are kept.
+            return await FilteredAsync(stateCode, cert, genderValue, sizeValue, byEmail ? "Zed Id" : field, byEmail ? null : search, null, duplicates, columns, pageNo, pageSize, ct,
+                units, readByUnit: search is null || byEmail);
+        }
         // 2026-12-10: the procedure cannot search by e-mail: the units of that e-mail are kept from every row of the other filters.
         if (search is not null && Search.UnitEmailSearch.IsEmail(field))
             return await FilteredAsync(stateCode, cert, genderValue, sizeValue, "Zed Id", null, status, duplicates, columns, pageNo, pageSize, ct,
@@ -126,8 +138,12 @@ public sealed class RegisteredMsmeController(
             await Tat.CaseFlowRows.MarkAsync(db, page, log, ct);
         }
         await RegisteredMsmeMarks.MarkAsync(db, page, log, ct, host.System == PortalSystem.Main);
+        await blocks.MarkAsync(page, IsRole(UserRole.SuperAdmin), ct);
         return new ListResponse(page, paged ? rows.Count : DashboardFilters.Int(sets[1].FirstOrDefault(), "TotalCounts"), pageNo, pageSize);
     }
+
+    /// <summary>The status filter's "Login blocked".</summary>
+    public const string BlockedFilter = "blocked";
 
     /// <summary>Most rows read for a status or duplicates filter (the procedure gives at most 1,000 a call).</summary>
     public const int FilterMaxRows = 50_000;
@@ -169,11 +185,11 @@ public sealed class RegisteredMsmeController(
     /// </summary>
     private async Task<ActionResult<ListResponse>> FilteredAsync(string? stateCode, string? cert, string? gender, string? size, string field,
         string? search, string? status, string? duplicates, string[] columns, int pageNo, int pageSize, CancellationToken ct,
-        IReadOnlySet<string>? emailUnits = null, int? milestone = null)
+        IReadOnlySet<string>? emailUnits = null, int? milestone = null, bool readByUnit = true)
     {
         // 2026-12-10: a few units of an e-mail are read by their ZED IDs (the procedure's "contains"), else every row of the filters.
         var all = new List<IDictionary<string, object?>>();
-        if (emailUnits is { Count: <= EmailUnitsReadOneByOne })
+        if (readByUnit && emailUnits is { Count: <= EmailUnitsReadOneByOne })
             foreach (var id in emailUnits.Order(StringComparer.OrdinalIgnoreCase))
             {
                 // Only this unit's rows (a longer ZED ID containing it is read by its own call).
@@ -196,6 +212,7 @@ public sealed class RegisteredMsmeController(
         var page = kept.Skip((pageNo - 1) * pageSize).Take(pageSize).ToList();
         for (var i = 0; i < page.Count; i++) page[i]["RowNumber"] = (pageNo - 1) * pageSize + i + 1;
         if (main) await Assessment.DesktopSkip.MarkAsync(db, page, log, ct);
+        await blocks.MarkAsync(page, IsRole(UserRole.SuperAdmin), ct);
         return new ListResponse(page, kept.Count, pageNo, pageSize);
     }
 
@@ -223,26 +240,171 @@ public sealed class RegisteredMsmeController(
     // edited date; every round's due date follows Administration → Certification Levels (first surveillance, interval), and
     // SP_V4_LEVEL_SURVEILLANCE_SCHEDULE keeps the stored dates in line with them (migration 0214).
 
-    public sealed record DisableRequest(string? DisableRemarks);
+    /// <param name="ConfirmRunning">The Dashboard Admin has seen the unit's running cases and deactivates it all the same.</param>
+    public sealed record DisableRequest(string? DisableRemarks, bool ConfirmRunning = false);
+
+    /// <summary>
+    /// 2027-01-02 (the user on rule 110: "the page does not warn when the unit's handholding is still running"): the unit's running
+    /// certification, handholding and surveillance, for the warning of the Deactivate MSME dialog.
+    /// </summary>
+    [HttpGet("{zedId}/running")]
+    [StaffRoles(UserRole.SuperAdmin)]
+    [Users.DashboardEdit]
+    public async Task<ActionResult<DeactivatedUnits.Running>> Running(string zedId, [FromServices] DeactivatedUnits units, CancellationToken ct) =>
+        DashboardFilters.IsZedId(zedId) ? await units.RunningAsync(zedId, ct) : this.Problem400("Invalid ZED ID.");
 
     /// <summary>
     /// "IN-ACTIVE MSME". The procedure moves the unit to the *DeletedRecords tables and deactivates the login;
     /// it only does so for RoleId 10. The legacy Msme/DisablePlant had no authentication filter.
+    /// 2027-01-02 (rule 110): a unit with a running case only after the Dashboard Admin has confirmed it; the whole unit is kept
+    /// (migration 0325) and can be brought back (<see cref="BringBack"/>).
     /// </summary>
     [HttpPost("{zedId}/disable")]
     [StaffRoles(UserRole.SuperAdmin)]
     [Users.DashboardEdit]
-    public async Task<ActionResult<MessageResponse>> Disable(string zedId, DisableRequest req, CancellationToken ct)
+    public async Task<ActionResult<MessageResponse>> Disable(string zedId, DisableRequest req, [FromServices] DeactivatedUnits units, CancellationToken ct)
     {
         if (!DashboardFilters.IsZedId(zedId)) return this.Problem400("Invalid ZED ID.");
         var remarks = req.DisableRemarks?.Trim();
         if (string.IsNullOrEmpty(remarks)) return this.Problem400("Please enter the reason for deactivation.");
         if (remarks.Length > 2000) return this.Problem400("The reason must be at most 2000 characters.");
+        // 2027-01-02 (the user on rules 103 / 110): the numbers must not fall: deactivation is for wrong, duplicate or test registrations.
+        if (await blocks.IsKeptAsync(zedId, ct))
+            return this.Problem400(host.System == PortalSystem.Main
+                ? "This unit has paid or is certified, so it cannot be deactivated. Please block it: its certificates and the dashboard numbers stay."
+                : "This unit has paid or has a case here, so it cannot be deactivated. Please block it on the main portal.");
+        if (!req.ConfirmRunning && await units.RunningAsync(zedId, ct) is { } running && (running.Cases.Count > 0 || running.NotChecked.Count > 0))
+            return this.Problem400("This unit has a case that is still running, or its cases could not be checked. Please confirm that you want to deactivate it all the same.");
 
-        await db.ExecuteProcAsync("SP_MSME_DISABLE_PLANT", new { ZedId = zedId, UserId, RoleId = RoleId.ToString(), DisableRemarks = remarks }, ct);
+        try
+        {
+            await db.ExecuteProcAsync("SP_MSME_DISABLE_PLANT", new { ZedId = zedId, UserId, RoleId = RoleId.ToString(), DisableRemarks = remarks }, ct);
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (DeactivatedUnits.IsOwnMessage(ex))
+        {
+            return this.Problem400(ex.Message);
+        }
         log.LogWarning("{UserId} deactivated MSME {ZedId}", UserId, zedId);
         // M12: the unit's open sessions end with its login.
         await Zed.Core.Security.SessionStamps.EndSessionsAsync(db, host.System, zedId, log, ct);
         return new MessageResponse("MSME deactivated.");
+    }
+
+    /// <summary>2027-01-02 (rules 103 / 110): the unit at the new location, shown before the old one is blocked as shifted.</summary>
+    [HttpGet("{zedId}/new-unit")]
+    [StaffRoles(UserRole.SuperAdmin)]
+    [Users.DashboardEdit]
+    public async Task<ActionResult<UnitBlocks.NewUnit>> NewUnit(string zedId, string? newZedId, CancellationToken ct)
+    {
+        if (host.System != PortalSystem.Main) return NotFound();
+        newZedId = newZedId?.Trim();
+        if (!DashboardFilters.IsZedId(zedId) || !DashboardFilters.IsZedId(newZedId)) return this.Problem400("Please enter a valid new ZED ID.");
+        var (unit, error) = await blocks.NewUnitAsync(zedId, newZedId!, ct);
+        return unit is null ? this.Problem400(error!) : unit;
+    }
+
+    public sealed record BlockRequest(string? Reason, string? Remarks, string? NewZedId = null, bool ConfirmRunning = false);
+
+    /// <summary>
+    /// 2027-01-02 (the user on rules 103 / 110: "Should we have a block?"): the unit cannot sign in any more; its certificates, payments,
+    /// reports and the dashboard numbers stay. Shifted to a new location: with the new ZED ID.
+    /// </summary>
+    [HttpPost("{zedId}/block")]
+    [StaffRoles(UserRole.SuperAdmin)]
+    [Users.DashboardEdit]
+    public async Task<ActionResult<MessageResponse>> Block(string zedId, BlockRequest req, [FromServices] DeactivatedUnits units, CancellationToken ct)
+    {
+        if (host.System != PortalSystem.Main) return NotFound();
+        if (!DashboardFilters.IsZedId(zedId)) return this.Problem400("Invalid ZED ID.");
+        var reason = req.Reason?.Trim().ToUpperInvariant() ?? "";
+        if (!UnitBlocks.Reasons.Contains(reason)) return this.Problem400("Please choose the reason.");
+        var remarks = req.Remarks?.Trim();
+        if (string.IsNullOrEmpty(remarks)) return this.Problem400("Please enter the remarks.");
+        if (remarks.Length > 2000) return this.Problem400("The remarks must be at most 2000 characters.");
+        string? newZedId = null;
+        if (reason == UnitLoginBlocks.Shifted)
+        {
+            if (!DashboardFilters.IsZedId(req.NewZedId?.Trim())) return this.Problem400("Please enter a valid new ZED ID.");
+            var (unit, error) = await blocks.NewUnitAsync(zedId, req.NewZedId!.Trim(), ct);
+            if (unit is null) return this.Problem400(error!);
+            newZedId = unit.ZedId;
+        }
+        if (!req.ConfirmRunning && await units.RunningAsync(zedId, ct) is { } running && (running.Cases.Count > 0 || running.NotChecked.Count > 0))
+            return this.Problem400("This unit has a case that is still running, or its cases could not be checked. Please confirm that you want to block it all the same.");
+        try
+        {
+            await blocks.BlockAsync(zedId, reason, remarks, newZedId, UserId, RoleId, ct);
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (UnitBlocks.IsOwnMessage(ex))
+        {
+            return this.Problem400(ex.Message);
+        }
+        log.LogWarning("{UserId} blocked MSME {ZedId} ({Reason})", UserId, zedId, reason);
+        await Zed.Core.Security.SessionStamps.EndSessionsAsync(db, host.System, zedId, log, ct);
+        return new MessageResponse("The unit is blocked. Its certificates and the dashboard numbers stay as they are.");
+    }
+
+    public sealed record UnblockRequest(string? Remarks);
+
+    [HttpPost("{zedId}/unblock")]
+    [StaffRoles(UserRole.SuperAdmin)]
+    [Users.DashboardEdit]
+    public async Task<ActionResult<MessageResponse>> Unblock(string zedId, UnblockRequest req, CancellationToken ct)
+    {
+        if (host.System != PortalSystem.Main) return NotFound();
+        if (!DashboardFilters.IsZedId(zedId)) return this.Problem400("Invalid ZED ID.");
+        var remarks = req.Remarks?.Trim();
+        if (string.IsNullOrEmpty(remarks)) return this.Problem400("Please enter the remarks.");
+        if (remarks.Length > 2000) return this.Problem400("The remarks must be at most 2000 characters.");
+        try
+        {
+            await blocks.UnblockAsync(zedId, remarks, UserId, RoleId, ct);
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (UnitBlocks.IsOwnMessage(ex))
+        {
+            return this.Problem400(ex.Message);
+        }
+        log.LogWarning("{UserId} unblocked MSME {ZedId}", UserId, zedId);
+        return new MessageResponse("The unit is unblocked and can sign in again.");
+    }
+
+    /// <summary>2027-01-02 (rule 110): the units deactivated on this portal and not brought back, newest first.</summary>
+    [HttpGet("deactivated")]
+    [StaffRoles(UserRole.SuperAdmin)]
+    [Users.DashboardEdit]
+    public async Task<ActionResult<DeactivatedUnits.UnitPage>> Deactivated([FromServices] DeactivatedUnits units, string? search, int pageNo = 1, int pageSize = 20,
+        CancellationToken ct = default)
+    {
+        search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        if (search?.Length > 50 || pageNo < 1 || !PageSizes.Contains(pageSize)) return this.Problem400("Invalid filter.");
+        return await units.ListAsync(HttpContext, search, pageNo, pageSize, ct);
+    }
+
+    public sealed record BringBackRequest(string? Remarks);
+
+    /// <summary>
+    /// 2027-01-02 (rule 110): "Bring back": the unit, its levels and its login as they were when it was deactivated on this portal. The
+    /// route value is not named zedId: <see cref="Users.ScopeAccessFilter"/> knows the active units only; the scope is checked here.
+    /// </summary>
+    [HttpPost("deactivated/{unitId}/bring-back")]
+    [StaffRoles(UserRole.SuperAdmin)]
+    [Users.DashboardEdit]
+    public async Task<ActionResult<MessageResponse>> BringBack(string unitId, BringBackRequest req, [FromServices] DeactivatedUnits units, CancellationToken ct)
+    {
+        if (!DashboardFilters.IsZedId(unitId)) return this.Problem400("Invalid ZED ID.");
+        var remarks = req.Remarks?.Trim();
+        if (string.IsNullOrEmpty(remarks)) return this.Problem400("Please enter the reason for bringing the unit back.");
+        if (remarks.Length > 2000) return this.Problem400("The reason must be at most 2000 characters.");
+        if (await units.FindAsync(HttpContext, unitId, ct) is not { } unit) return this.Problem400("This unit is not among the deactivated units.");
+        try
+        {
+            await units.BringBackAsync(unit.ZedId, UserId, RoleId, remarks, ct);
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (DeactivatedUnits.IsOwnMessage(ex))
+        {
+            return this.Problem400(ex.Message);
+        }
+        log.LogWarning("{UserId} brought back MSME {ZedId}", UserId, unit.ZedId);
+        return new MessageResponse("The unit is active again.");
     }
 }

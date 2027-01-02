@@ -4,6 +4,10 @@
 <zed-page-head [crumbs]="crumbs()" [title]="'Registered MSME' | t: 'staff.registeredMsme.title'"
                [subtitle]="'Units registered on the portal with their certification level and status.' | t: 'staff.registeredMsme.sub'">
   <!-- 2026-12-01 (the user, Dashboard Admin: "Introduce refresh button"): the list again, same filters, search and page. -->
+  @if (isSuperAdmin()) {
+    <!-- 2027-01-02 (the user on rule 110): the deactivated units, each with "Bring back". -->
+    <button type="button" class="btn btn-ph" data-deactivated (click)="showDeactivated.set(true)">{{ 'Deactivated units' | t: 'staff.registeredMsme.deactivatedButton' }}</button>
+  }
   <button type="button" class="btn btn-ph refresh-link" [disabled]="loading()" (click)="load()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.registeredMsme.refreshButton' }}</button>
 </zed-page-head>
 
@@ -93,6 +97,9 @@
             @if (main && (s['CertificationStatus'] !== null || s['AssessmentStatus'])) {
               <span class="status-badge is-info wrap" data-case-status>{{ statusName(s) }}</span>
             } @else if (s['AssessmentStatus']) { <span class="status-badge is-info wrap">{{ s['AssessmentStatus'] }}</span> }
+            @if (s['BlockedOn']) {
+              <span class="status-badge is-inactive wrap mt-1" data-blocked>{{ 'Blocked: {reason}' | t: 'staff.registeredMsme.blockedTag' : { reason: blockText(s) } }}</span>
+            }
             @if (isDuplicate(s)) {
               <span class="rm-dup-tag" data-duplicate [title]="'Another unit has the same Udyam registration and plant address' | t: 'staff.registeredMsme.duplicate.tooltip'">{{ 'Duplicate' | t: 'staff.registeredMsme.duplicate.tag' }}</span>
             }
@@ -125,7 +132,7 @@
               <!-- 2026-11-26 (the user: Dashboard Admin UI): the actions one under the other in a narrow column; in one row they
                    made the column ~780px wide, the address a tall strip and the first columns scrolled out of view. -->
               <div class="row-actions rm-actions">
-                @if (isSuperAdmin() && main) {
+                @if (isSuperAdmin() && main && !s['BlockedOn']) {
                   <button type="button" class="btn btn-outline-primary" (click)="resend(s)">{{ 'Resend Details' | t: 'staff.registeredMsme.resendButton' }}</button>
                 }
                 <a class="btn btn-outline-primary" [routerLink]="profileUrl(s)" target="_blank" rel="noopener">{{ 'View Profile' | t: 'staff.registeredMsme.profileButton' }}</a>
@@ -135,8 +142,16 @@
                 @if (assessmentLink(s); as link) {
                   <a class="btn btn-outline-primary" [routerLink]="link" target="_blank" rel="noopener">{{ 'Assessment Details' | t: 'staff.registeredMsme.assessmentButton' }}</a>
                 }
+                <!-- 2027-01-02 (the user on rules 103 / 110): a unit that has paid or is certified is blocked only, so the numbers stay. -->
                 @if (isSuperAdmin()) {
-                  <button type="button" class="btn btn-outline-danger" (click)="openDisable(s)">{{ 'IN-ACTIVE MSME' | t: 'staff.registeredMsme.deactivateButton' }}</button>
+                  @if (main) {
+                    <button type="button" class="btn" [class.btn-outline-danger]="!s['BlockedOn']" [class.btn-outline-primary]="!!s['BlockedOn']" data-block (click)="blocking.set(s)">{{ s['BlockedOn'] ? ('Unblock' | t: 'staff.registeredMsme.unblockButton') : ('Block' | t: 'staff.registeredMsme.blockButton') }}</button>
+                  }
+                  @if (!s['Kept']) {
+                    <button type="button" class="btn btn-outline-danger" (click)="openDisable(s)">{{ 'IN-ACTIVE MSME' | t: 'staff.registeredMsme.deactivateButton' }}</button>
+                  } @else if (!main && !s['BlockedOn']) {
+                    <p class="rm-block-note" data-block-note>{{ 'To stop this unit, block it on the main portal.' | t: 'staff.registeredMsme.blockOnMain' }}</p>
+                  }
                 }
               </div>
             }
@@ -166,18 +181,31 @@
             <div><strong>{{ 'ZED ID:' | t: 'staff.registeredMsme.disable.zedIdLabel' }}</strong> {{ m['ZedId'] }}</div>
             <div><strong>{{ 'Unit name:' | t: 'staff.registeredMsme.disable.unitNameLabel' }}</strong> {{ m['PUnitName'] }}</div>
           </div>
+          <zed-running-cases [zedId]="$any(m['ZedId'])" [(answer)]="running"
+            [effect]="main
+              ? ('After you deactivate it, the unit cannot sign in and cannot go on with its work.' | t: 'staff.registeredMsme.disable.effectMain')
+              : ('After you deactivate it, the unit and its case leave the lists of this portal.' | t: 'staff.registeredMsme.disable.effectOther')" />
           <label class="form-label" for="disableRemarks">{{ 'Reason for Deactivate' | t: 'staff.registeredMsme.disable.reasonLabel' }}<span class="req">*</span></label>
           <textarea id="disableRemarks" class="form-control" maxlength="2000" [(ngModel)]="disableRemarks"></textarea>
+          <p class="rm-note mt-2">{{ 'You can bring the unit back later from "Deactivated units" at the top of this page.' | t: 'staff.registeredMsme.disable.bringBackNote' }}</p>
           @if (modalError()) { <div class="alert alert-danger mt-2" role="alert">{{ modalError() }}</div> }
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-default" (click)="disabling.set(null)">{{ 'Cancel' | t: 'staff.registeredMsme.disable.cancelButton' }}</button>
-          <button type="button" class="btn btn-primary" [disabled]="!disableRemarks.trim() || saving()" (click)="submitDisable()">{{ 'SUBMIT' | t: 'staff.registeredMsme.disable.submitButton' }}</button>
+          <button type="button" class="btn btn-primary" [disabled]="!canSubmitDisable()" (click)="submitDisable()">{{ 'SUBMIT' | t: 'staff.registeredMsme.disable.submitButton' }}</button>
         </div>
       </div>
     </div>
   </div>
   <div class="modal-backdrop fade show"></div>
+}
+
+@if (blocking(); as b) {
+  <zed-block-unit [unit]="b" (closed)="blocking.set(null)" (done)="onBlockDone($event)" />
+}
+
+@if (showDeactivated()) {
+  <zed-deactivated-units (closed)="showDeactivated.set(false)" (broughtBack)="onBroughtBack($event)" />
 }
 
 @if (loading()) {

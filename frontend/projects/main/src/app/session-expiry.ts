@@ -28,17 +28,21 @@ export const sessionExpiryInterceptor: HttpInterceptorFn = (req, next) => {
         const user = auth.currentUser();
         if (user) {
           auth.forget();
-          const msme = user.roleId === 5;
-          const login = msme ? '/msme/login' : '/login';
-          if (!router.url.startsWith(login)) {
-            void router.navigate([login], { queryParams: { [EXPIRED_PARAM]: 1, [RETURN_PARAM]: router.url } });
-          }
+          toLoginPage(router, user.roleId);
         }
       }
       return throwError(() => err);
     }),
   );
 };
+
+/** The user's login page, with the note that the session ended and the way back. */
+export function toLoginPage(router: Router, roleId: number): void {
+  const login = roleId === 5 ? '/msme/login' : '/login';
+  if (!router.url.startsWith(login)) {
+    void router.navigate([login], { queryParams: { [EXPIRED_PARAM]: 1, [RETURN_PARAM]: router.url } });
+  }
+}
 
 /** Where to go after signing in again: the page the session ended on, when it is one of this area's own pages. */
 export function returnUrl(value: string | null | undefined, area: '/staff' | '/msme/'): string | null {

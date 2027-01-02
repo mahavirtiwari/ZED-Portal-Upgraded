@@ -274,7 +274,7 @@ export class VerifyPage {
     const code = this.status()?.code;
     if (!code) return null;
     return code === 'ACTIVE' ? 'active' : code === 'SUSPENDED' ? 'suspended' : code === 'WITHDRAWN' ? 'withdrawn'
-      : code === 'UPGRADED' ? 'upgraded' : 'expired';
+      : code === 'UPGRADED' ? 'upgraded' : code === 'SHIFTED' ? 'withdrawn' : 'expired';
   });
 
   protected readonly badge = computed(() => {
@@ -285,6 +285,7 @@ export class VerifyPage {
       case 'WITHDRAWN': return t('public.verify.status.withdrawn', 'Withdrawn');
       case 'EXPIRED': return t('public.verify.status.expired', 'Expired');
       case 'UPGRADED': return t('public.verify.status.upgraded', 'Upgraded');
+      case 'SHIFTED': return t('public.verify.status.shifted', 'Unit shifted');
       default: return s?.code ?? '';
     }
   });
@@ -305,6 +306,8 @@ export class VerifyPage {
         return s.upgradedTo
           ? t('public.verify.line.upgraded', 'The unit has moved up to {level} certification; this certificate was replaced.', { level: levelName(s.upgradedTo) })
           : t('public.verify.line.upgradedNoLevel', 'The unit has moved up to a higher level; this certificate was replaced.');
+      // 2027-01-02 (the user on rules 103 / 110): a certificate belongs to the place that was assessed.
+      case 'SHIFTED': return t('public.verify.line.shifted', 'The unit has shifted to a new location. This certificate is not valid at this address.');
       default: return t('public.verify.line.other', 'Status recorded on the portal: {status}.', { status: s?.code ?? '' });
     }
   });

@@ -9,6 +9,7 @@ import { editGuardInterceptor } from './staff/edit-guard';
 import { showAllInterceptor } from './staff/show-all';
 import { adminPortalInterceptor } from './staff/admin-portal';
 import { sessionExpiryInterceptor } from './session-expiry';
+import { IdleSession } from './idle-session';
 import { MaintenanceService, maintenanceInterceptor } from './maintenance';
 import { BrandingService } from './branding';
 import { routes } from './app.routes';
@@ -30,6 +31,8 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       // 2026-12-30: no text box takes emoji (rule 46), and the mic of every comment box (text-boxes/).
       void startTextBoxes(window);
+      // 2027-01-02 (rule 104): signed out after 30 minutes without work.
+      inject(IdleSession).start(window);
       // 2026-11-15: Maintenance mode: whether this portal is down.
       void inject(MaintenanceService).check();
       // 2026-11-15: the Admin's logos and colour theme (Branding).

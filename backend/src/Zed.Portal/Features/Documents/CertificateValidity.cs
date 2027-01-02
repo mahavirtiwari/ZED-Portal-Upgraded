@@ -21,6 +21,8 @@ public static class CertificateValidity
     public const string Withdrawn = "WITHDRAWN";
     /// <summary>Replaced by a higher level's certificate while it was still valid (migration 0299).</summary>
     public const string Upgraded = "UPGRADED";
+    /// <summary>The QR page only: the unit was blocked as shifted to a new location; the certificate was issued for the old one (migration 0326).</summary>
+    public const string Shifted = "SHIFTED";
 
     /// <summary>The last day the certificate is valid: the certification day plus the level's months.</summary>
     public static DateTime ValidTill(DateTime certifiedOn, int validityMonths) => certifiedOn.Date.AddMonths(validityMonths);

@@ -39,7 +39,8 @@ public sealed class MsmeAuthController(
             // could lock a ZED ID and so sign its owner out everywhere, again and again.
             if (Staff.StaffAuthController.IsLocked(sets.Scalar(1)))
                 log.LogWarning("MSME login for {UserId} from {Ip}: the account is locked by wrong passwords", userId, HttpContext.Connection.RemoteIpAddress?.ToString());
-            return this.Problem400(sets.Scalar(1) ?? "Invalid credentials.");
+            // 2027-01-02 (migration 0326): a blocked unit is told why, with its new ZED ID when it has shifted.
+            return this.Problem400(await UnitLoginBlocks.MessageAsync(db, userId, login.ProcedurePassword, log, ct) ?? sets.Scalar(1) ?? "Invalid credentials.");
         }
         if (!await passwords.CompleteLoginAsync(login, row, ct))
         {

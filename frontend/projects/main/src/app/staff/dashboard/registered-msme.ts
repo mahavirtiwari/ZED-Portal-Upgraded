@@ -6,6 +6,9 @@ import { AuthService, ClientConfigService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { STAFF_SYSTEM, StaffRole } from '../staff-menu';
 import { DashboardApi, ListFilter, Row } from './dashboard.api';
+import { BlockUnitDialog, blockReason } from './block-unit';
+import { DeactivatedUnitsPanel } from './deactivated-units';
+import { RunningCasesBox } from './running-cases';
 import { flag, text } from './dashboard-filters';
 import { ListFiltersBar } from './list-controls';
 import { LABELS } from '../../portal-labels';
@@ -28,7 +31,7 @@ import { EMAIL_SEARCH_BY, canSearchByEmail, emailSearchOption } from '../unit-em
 @Component({
   selector: 'zed-staff-registered-msme',
   providers: [dashboardSystemProvider(['registered-msme'])],
-  imports: [FormsModule, DatePipe, RouterLink, ListFiltersBar, PagerComponent, DashboardPortalSwitchComponent, PageHead, DashIcon, TextPipe],
+  imports: [FormsModule, DatePipe, RouterLink, ListFiltersBar, PagerComponent, DashboardPortalSwitchComponent, PageHead, DashIcon, TextPipe, BlockUnitDialog, DeactivatedUnitsPanel, RunningCasesBox],
   host: { class: 'list-v2 d-block' },
   templateUrl: './registered-msme.html',
   styles: `
@@ -48,6 +51,7 @@ import { EMAIL_SEARCH_BY, canSearchByEmail, emailSearchOption } from '../unit-em
     tr.rm-dup > td { background: #fff4f2; }
     /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.rm-dup > td { background: #fdf3f1; }
     .rm-dup-tag { display: inline-block; margin-top: 6px; border-radius: 10px; padding: 2px 9px; font-size: 11px; font-weight: 700; background: #fde3e1; color: #8f1f15; white-space: normal; }
+    .rm-block-note { margin: 0; font-size: 12px; color: #5f7477; }
     .rm-pan-tag { display: block; margin-top: 4px; font-size: 12px; color: #7a4700; }
   `,
 })
@@ -132,6 +136,7 @@ export class RegisteredMsmePage {
     { key: 'submitted', label: t('staff.registeredMsme.stage.submitted', 'Assessment submitted') },
     { key: 'certified', label: t('staff.registeredMsme.stage.certified', 'Certified') },
     { key: 'rejected', label: t('staff.registeredMsme.stage.rejected', 'Rejected') },
+    { key: 'blocked', label: t('staff.registeredMsme.stage.blocked', 'Login blocked') },
   ];
   protected searchBy = 'Zed Id';
   protected search = '';
@@ -150,6 +155,12 @@ export class RegisteredMsmePage {
   protected disableRemarks = '';
   protected readonly saving = signal(false);
   protected readonly modalError = signal('');
+  /** 2027-01-02 (rule 110): the running-cases box of the dialog: null until it is read (and ticked when something runs). */
+  protected readonly running = signal<boolean | null>(null);
+  /** 2027-01-02 (rules 103 / 110): the unit whose Block / Unblock dialog is open. */
+  protected readonly blocking = signal<Row | null>(null);
+  /** The panel of the deactivated units ("Bring back"). */
+  protected readonly showDeactivated = signal(false);
 
   protected readonly text = text;
   protected readonly flag = flag;
@@ -265,16 +276,39 @@ export class RegisteredMsmePage {
   protected openDisable(row: Row): void {
     this.disableRemarks = '';
     this.modalError.set('');
+    this.running.set(null);
     this.disabling.set(row);
+  }
+
+  protected canSubmitDisable(): boolean {
+    return !!this.disableRemarks.trim() && !this.saving() && this.running() !== null;
+  }
+
+  protected blockText(row: Row): string {
+    const reason = blockReason(text(row, 'BlockReason'));
+    return row['ShiftedToZedId'] ? `${reason} (${text(row, 'ShiftedToZedId')})` : reason;
+  }
+
+  /** Blocked or unblocked in the dialog: the list is read again. */
+  protected onBlockDone(message: string): void {
+    this.blocking.set(null);
+    this.message.set(message);
+    void this.load();
+  }
+
+  /** A unit was brought back in the panel: its row is active again. */
+  protected onBroughtBack(zedId: string): void {
+    this.disabled.update((s) => new Set([...s].filter((z) => z !== zedId)));
+    void this.load();
   }
 
   protected async submitDisable(): Promise<void> {
     const row = this.disabling();
-    if (!row || !this.disableRemarks.trim()) return;
+    if (!row || !this.canSubmitDisable()) return;
     this.saving.set(true);
     this.modalError.set('');
     try {
-      await firstValueFrom(this.api.disable(text(row, 'ZedId'), this.disableRemarks.trim()));
+      await firstValueFrom(this.api.disable(text(row, 'ZedId'), this.disableRemarks.trim(), this.running() === true));
       this.disabled.update((s) => new Set([...s, text(row, 'ZedId')]));
       this.disabling.set(null);
     } catch (err) {

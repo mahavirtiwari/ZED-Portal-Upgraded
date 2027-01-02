@@ -216,6 +216,19 @@ function params(values: object): HttpParams {
 }
 
 /** Endpoints of the staff dashboard pages (api/staff/dashboard). */
+/** 2027-01-02 (rule 110): a case of a unit that is still going on. module: Assessment, Handholding or Surveillance; milestone 0 = none. */
+export interface RunningCase { module: string; level: string; milestone: number; status: string; since: string | null }
+export interface RunningCases { cases: RunningCase[]; notChecked: string[] }
+
+/** The unit at the new location of a unit that has shifted. */
+export interface NewUnit { zedId: string; unitName: string | null; address: string | null; state: string | null }
+
+/** A unit deactivated on this portal; complete false: deactivated before every detail was kept. */
+export interface DeactivatedUnit {
+  zedId: string; unitName: string | null; state: string | null; levels: string | null; reason: string | null;
+  deactivatedBy: string | null; deactivatedOn: string | null; complete: boolean; otherUnits: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DashboardApi {
   private readonly http = inject(HttpClient);
@@ -242,8 +255,35 @@ export class DashboardApi {
     return this.http.post<MessageResponse>(`${this.base}/registered-msme/${encodeURIComponent(zedId)}/resend`, null);
   }
 
-  disable(zedId: string, disableRemarks: string): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${this.base}/registered-msme/${encodeURIComponent(zedId)}/disable`, { disableRemarks });
+  /** 2027-01-02 (rule 110): the unit's running cases on all three portals, before it is deactivated. */
+  running(zedId: string): Observable<RunningCases> {
+    return this.http.get<RunningCases>(`${this.base}/registered-msme/${encodeURIComponent(zedId)}/running`);
+  }
+
+  disable(zedId: string, disableRemarks: string, confirmRunning = false): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base}/registered-msme/${encodeURIComponent(zedId)}/disable`, { disableRemarks, confirmRunning });
+  }
+
+  /** 2027-01-02 (rules 103 / 110): the unit at the new location; then the old one is blocked. */
+  newUnit(zedId: string, newZedId: string): Observable<NewUnit> {
+    return this.http.get<NewUnit>(`${this.base}/registered-msme/${encodeURIComponent(zedId)}/new-unit`, { params: params({ newZedId }) });
+  }
+
+  block(zedId: string, body: { reason: string; remarks: string; newZedId: string | null; confirmRunning: boolean }): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base}/registered-msme/${encodeURIComponent(zedId)}/block`, body);
+  }
+
+  unblock(zedId: string, remarks: string): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base}/registered-msme/${encodeURIComponent(zedId)}/unblock`, { remarks });
+  }
+
+  /** 2027-01-02 (rule 110): the units deactivated on this portal, and "Bring back". */
+  deactivated(search: string, pageNo: number, pageSize: number): Observable<{ rows: DeactivatedUnit[]; totalCounts: number }> {
+    return this.http.get<{ rows: DeactivatedUnit[]; totalCounts: number }>(`${this.base}/registered-msme/deactivated`, { params: params({ search, pageNo, pageSize }) });
+  }
+
+  bringBack(zedId: string, remarks: string): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base}/registered-msme/deactivated/${encodeURIComponent(zedId)}/bring-back`, { remarks });
   }
 
 

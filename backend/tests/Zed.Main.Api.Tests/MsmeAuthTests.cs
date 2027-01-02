@@ -41,6 +41,18 @@ public sealed class MsmeAuthTests : IDisposable
     }
 
     [Fact]
+    public async Task A_blocked_unit_is_told_its_new_zed_id()
+    {
+        // 2027-01-02 (the user on rules 103 / 110).
+        _host.Sql.Queries[Zed.Core.Security.UnitLoginBlocks.Sql] = args => FakeSql.Arg(args, "UserId") == "ZEDMSME000001"
+            ? [new { Reason = "SHIFTED", ShiftedToZedId = "ZEDMSME000002" }] : [];
+        var client = await _host.CreateBrowserAsync();
+        var login = await client.PostAsJsonAsync("/api/msme/auth/login", new { userId = "ZEDMSME000001", password = "wrong" });
+        Assert.Equal(HttpStatusCode.BadRequest, login.StatusCode);
+        Assert.Contains("new ZED ID ZEDMSME000002", await login.ProblemTitle());
+    }
+
+    [Fact]
     public async Task A_master_password_the_procedure_accepts_is_refused()
     {
         // The legacy procedures accept hard-coded master passwords for any account; the row they return then

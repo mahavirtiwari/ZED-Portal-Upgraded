@@ -156,6 +156,11 @@ describe('RegisteredMsmePage', () => {
     await settle();
     const submit = [...el.querySelectorAll('.modal button')].find((b) => b.textContent!.trim() === 'SUBMIT') as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
+    expect(el.querySelector('[data-checking]')).not.toBeNull();
+    http.expectOne('/api/staff/dashboard/registered-msme/ZEDMSME000001/running').flush({ cases: [], notChecked: [] });
+    await settle();
+    expect(el.querySelector('[data-checking]')).toBeNull();
+    expect(el.querySelector('[data-running]')).toBeNull();
 
     const textarea = el.querySelector('#disableRemarks') as HTMLTextAreaElement;
     textarea.value = 'Duplicate unit';
@@ -166,11 +171,151 @@ describe('RegisteredMsmePage', () => {
     await settle();
 
     const req = http.expectOne('/api/staff/dashboard/registered-msme/ZEDMSME000001/disable');
-    expect(req.request.body).toEqual({ disableRemarks: 'Duplicate unit' });
+    expect(req.request.body).toEqual({ disableRemarks: 'Duplicate unit', confirmRunning: false });
     req.flush({ message: 'MSME deactivated.' });
     await settle();
     expect(el.querySelector('.modal')).toBeNull();
     expect(el.textContent).toContain('DISABLED');
+  });
+
+  it('warns about a running handholding and deactivates only after the tick (2027-01-02, rule 110)', async () => {
+    await render(10);
+    button('IN-ACTIVE MSME')!.click();
+    await settle();
+    http.expectOne('/api/staff/dashboard/registered-msme/ZEDMSME000001/running').flush({
+      cases: [{ module: 'Handholding', level: 'Silver', milestone: 2, status: 'Consultants allotted', since: '2026-12-18T10:00:00' }], notChecked: ['Surveillance'],
+    });
+    await settle();
+    const box = el.querySelector('[data-running]')!;
+    expect(box.textContent).toContain('Handholding, Silver, Milestone 2: Consultants allotted');
+    expect(box.textContent).toContain('since 18 Dec 2026');
+    expect(box.textContent).toContain('Could not be checked now: Surveillance.');
+    expect(box.textContent).toContain('cannot sign in');
+
+    const textarea = el.querySelector('#disableRemarks') as HTMLTextAreaElement;
+    textarea.value = 'Closed';
+    textarea.dispatchEvent(new Event('input'));
+    await settle();
+    const submit = [...el.querySelectorAll('.modal button')].find((b) => b.textContent!.trim() === 'SUBMIT') as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    (el.querySelector('#confirmRunning') as HTMLInputElement).click();
+    await settle();
+    expect(submit.disabled).toBe(false);
+    submit.click();
+    await settle();
+    const req = http.expectOne('/api/staff/dashboard/registered-msme/ZEDMSME000001/disable');
+    expect(req.request.body).toEqual({ disableRemarks: 'Closed', confirmRunning: true });
+    req.flush({ message: 'MSME deactivated.' });
+    await settle();
+  });
+
+  it('asks for the tick when the running cases cannot be read', async () => {
+    await render(10);
+    button('IN-ACTIVE MSME')!.click();
+    await settle();
+    http.expectOne('/api/staff/dashboard/registered-msme/ZEDMSME000001/running').flush({}, { status: 500, statusText: 'x' });
+    await settle();
+    expect(el.querySelector('[data-running]')!.textContent).toContain('Certification, Handholding, Surveillance');
+    expect(el.querySelector('#confirmRunning')).not.toBeNull();
+  });
+
+  it('blocks a certified unit that has shifted, with its new ZED ID, and never offers to deactivate it (2027-01-02, rules 103 / 110)', async () => {
+    await render(10, { ...row, Kept: true });
+    expect(button('IN-ACTIVE MSME')).toBeFalsy();
+    (el.querySelector('[data-block]') as HTMLButtonElement).click();
+    await settle();
+    http.expectOne('/api/staff/dashboard/registered-msme/ZEDMSME000001/running').flush({ cases: [], notChecked: [] });
+    await settle();
+    const dialog = el.querySelector('zed-block-unit')!;
+    const set = async (id: string, value: string, event = 'input') => {
+      const field = dialog.querySelector(id) as HTMLInputElement;
+      field.value = value;
+      field.dispatchEvent(new Event(event));
+      await settle();
+    };
+    const submit = dialog.querySelector('#blockSubmit') as HTMLButtonElement;
+    await set('#blockRemarks', 'Shifted in December');
+    expect(submit.disabled).toBe(true);
+    await set('#blockReason', 'SHIFTED', 'change');
+    expect(submit.disabled).toBe(true);
+    await set('#newZedId', 'ZEDMSME000002');
+    (dialog.querySelector('.bu-find button') as HTMLButtonElement).click();
+    await settle();
+    const find = http.expectOne((r) => r.url === '/api/staff/dashboard/registered-msme/ZEDMSME000001/new-unit');
+    expect(find.request.params.get('newZedId')).toBe('ZEDMSME000002');
+    find.flush({ zedId: 'ZEDMSME000002', unitName: 'Acme Unit 2', address: 'Plot 9', state: 'ASSAM' });
+    await settle();
+    expect(dialog.querySelector('[data-new-unit]')!.textContent).toContain('Acme Unit 2');
+    expect(submit.disabled).toBe(false);
+    submit.click();
+    await settle();
+    const req = http.expectOne('/api/staff/dashboard/registered-msme/ZEDMSME000001/block');
+    expect(req.request.body).toEqual({ reason: 'SHIFTED', remarks: 'Shifted in December', newZedId: 'ZEDMSME000002', confirmRunning: false });
+    req.flush({ message: 'The unit is blocked.' });
+    await settle();
+    http.expectOne((r) => r.url === '/api/staff/dashboard/registered-msme')
+      .flush({ rows: [{ ...row, Kept: true, BlockedOn: '2027-01-02T10:00:00', BlockReason: 'SHIFTED', ShiftedToZedId: 'ZEDMSME000002' }], totalCounts: 1, pageNo: 1, pageSize: 10 });
+    await settle();
+    expect(el.querySelector('zed-block-unit')).toBeNull();
+    expect(el.querySelector('[data-blocked]')!.textContent).toContain('Blocked: Shifted to new location (ZEDMSME000002)');
+    expect(el.querySelector('[data-block]')!.textContent).toContain('Unblock');
+  });
+
+  it('unblocks a unit with a reason', async () => {
+    await render(10, { ...row, Kept: true, BlockedOn: '2027-01-02T10:00:00', BlockReason: 'COMPLAINT', BlockRemarks: 'Fake bills', BlockedBy: 'SUPER1' });
+    (el.querySelector('[data-block]') as HTMLButtonElement).click();
+    await settle();
+    const dialog = el.querySelector('zed-block-unit')!;
+    expect(dialog.textContent).toContain('Fake bills');
+    const area = dialog.querySelector('#blockRemarks') as HTMLTextAreaElement;
+    area.value = 'Cleared';
+    area.dispatchEvent(new Event('input'));
+    await settle();
+    (dialog.querySelector('#blockSubmit') as HTMLButtonElement).click();
+    await settle();
+    const req = http.expectOne('/api/staff/dashboard/registered-msme/ZEDMSME000001/unblock');
+    expect(req.request.body).toEqual({ remarks: 'Cleared' });
+    req.flush({ message: 'The unit is unblocked and can sign in again.' });
+    await settle();
+    http.expectOne((r) => r.url === '/api/staff/dashboard/registered-msme').flush({ rows: [row], totalCounts: 1, pageNo: 1, pageSize: 10 });
+    await settle();
+    expect(el.textContent).toContain('can sign in again');
+  });
+
+  it('brings a deactivated unit back with a reason (2027-01-02, rule 110)', async () => {
+    await render(10);
+    (el.querySelector('[data-deactivated]') as HTMLButtonElement).click();
+    await settle();
+    const unit = { zedId: 'ZEDMSME000009', unitName: 'Beta', state: 'ASSAM', levels: 'Bronze, Silver', reason: 'Duplicate', deactivatedBy: 'SUPER1',
+      deactivatedOn: '2026-12-18T10:00:00', complete: false, otherUnits: 'ZEDMSME000001' };
+    const list = http.expectOne((r) => r.url === '/api/staff/dashboard/registered-msme/deactivated');
+    expect(list.request.params.get('pageNo')).toBe('1');
+    list.flush({ rows: [unit], totalCounts: 1 });
+    await settle();
+    const card = el.querySelector('[data-unit="ZEDMSME000009"]')!;
+    expect(card.textContent).toContain('18 Dec 2026');
+    expect(card.querySelector('[data-other-units]')!.textContent).toContain('ZEDMSME000001');
+    expect(card.querySelector('[data-incomplete]')).not.toBeNull();
+
+    (card.querySelector('.du-head button') as HTMLButtonElement).click();
+    await settle();
+    const yes = card.querySelector('.du-actions .btn-primary') as HTMLButtonElement;
+    expect(yes.disabled).toBe(true);
+    const area = card.querySelector('#bringBackRemarks') as HTMLTextAreaElement;
+    area.value = 'By mistake';
+    area.dispatchEvent(new Event('input'));
+    await settle();
+    yes.click();
+    await settle();
+    const req = http.expectOne('/api/staff/dashboard/registered-msme/deactivated/ZEDMSME000009/bring-back');
+    expect(req.request.body).toEqual({ remarks: 'By mistake' });
+    req.flush({ message: 'The unit is active again.' });
+    await settle();
+    http.expectOne((r) => r.url === '/api/staff/dashboard/registered-msme').flush({ rows: [row], totalCounts: 1, pageNo: 1, pageSize: 10 });
+    http.expectOne((r) => r.url === '/api/staff/dashboard/registered-msme/deactivated').flush({ rows: [], totalCounts: 0 });
+    await settle();
+    expect(el.querySelector('zed-deactivated-units')!.textContent).toContain('ZEDMSME000009: The unit is active again.');
+    expect(el.querySelector('zed-deactivated-units')!.textContent).toContain('No deactivated unit found.');
   });
 
   it('shows the surveillance date with no edit: it follows Administration → Certification Levels (2026-12-18)', async () => {

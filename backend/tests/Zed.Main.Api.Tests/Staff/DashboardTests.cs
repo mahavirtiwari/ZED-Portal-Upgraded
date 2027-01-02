@@ -319,6 +319,125 @@ public sealed class DashboardTests : IDisposable
         Assert.Equal("Duplicate unit", FakeSql.Arg(call.Args, "DisableRemarks"));
     }
 
+    [Fact]
+    public async Task Disable_warns_about_running_cases_and_needs_the_confirmation()
+    {
+        // 2027-01-02 (rule 110): handholding at milestone 2, an accepted milestone 1, an archived handholding, a certified Bronze; the
+        // surveillance of the unit is completed.
+        var day = new DateTime(2026, 12, 18, 10, 0, 0);
+        _host.Sql.Queries[DeactivatedUnits.AssessmentSql] = _ => [new { Level = "Bronze", Status = 6, NcCount = 0, Flow = "Desktop", Since = day }, new { Level = "Gold", Status = 99, NcCount = 0, Flow = "", Since = day }];
+        _host.Sql.Queries[DeactivatedUnits.HandholdingSql] = _ =>
+        [
+            new { Level = "GoldR1", Status = 9, NcCount = 1, Flow = (string?)null, Since = day },
+            new { Level = "Silver", Status = 100, NcCount = 1, Flow = (string?)null, Since = day }, new { Level = "Silver", Status = 9, NcCount = 2, Flow = (string?)null, Since = day },
+        ];
+        _host.Sql.Queries[DeactivatedUnits.SurveillanceSql] = _ => [new { Level = "Bronze", Status = 16, NcCount = 0, Flow = "DesktopOnsite", Since = day }];
+
+        var super = await _host.SignInAsync("SUPER1");
+        var running = await super.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/registered-msme/ZEDMSME000001/running");
+        Assert.Equal(0, running.GetProperty("notChecked").GetArrayLength());
+        var only = Assert.Single(running.GetProperty("cases").EnumerateArray());
+        Assert.Equal("Handholding", only.GetProperty("module").GetString());
+        Assert.Equal("Silver", only.GetProperty("level").GetString());
+        Assert.Equal(2, only.GetProperty("milestone").GetInt32());
+        Assert.Equal("Consultants allotted", only.GetProperty("status").GetString());
+
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await super.PostAsJsonAsync("/api/staff/dashboard/registered-msme/ZEDMSME000001/disable", new { disableRemarks = "Closed" })).StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MSME_DISABLE_PLANT");
+        (await super.PostAsJsonAsync("/api/staff/dashboard/registered-msme/ZEDMSME000001/disable", new { disableRemarks = "Closed", confirmRunning = true })).EnsureSuccessStatusCode();
+        Assert.Contains(_host.Sql.Calls, c => c.Name == "SP_MSME_DISABLE_PLANT");
+
+        var cfb = await _host.SignInAsync("CFB1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await cfb.GetAsync("/api/staff/dashboard/registered-msme/ZEDMSME000001/running")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(null, 1, false)]
+    [InlineData(1, 1, true)]
+    [InlineData(100, 1, true)] // the next milestone is not paid yet
+    [InlineData(16, 3, false)]
+    [InlineData(100, 3, false)]
+    [InlineData(15, 3, true)]
+    [InlineData(99, 2, false)]
+    public void A_handholding_runs_until_its_last_milestone(int? status, int milestone, bool runs) =>
+        Assert.Equal(runs, DeactivatedUnits.HandholdingRuns(status, milestone, 3));
+
+    [Theory]
+    [InlineData(null, "Desktop", false)]
+    [InlineData(0, "DesktopOnsite", false)]
+    [InlineData(1, "DesktopOnsite", true)]
+    [InlineData(6, "Desktop", false)]
+    [InlineData(6, "DesktopRemote", true)]
+    [InlineData(17, "DesktopOnsite", true)] // partly rejected: the rejection is not final yet
+    [InlineData(16, "DesktopOnsite", false)]
+    [InlineData(99, "Desktop", false)]
+    public void An_assessment_runs_from_the_payment_to_the_certificate(int? status, string flow, bool runs) =>
+        Assert.Equal(runs, DeactivatedUnits.AssessmentRuns(status, flow));
+
+    [Fact]
+    public async Task A_paid_unit_is_blocked_with_its_new_zed_id_and_never_deactivated()
+    {
+        // 2027-01-02 (the user on rules 103 / 110).
+        const string unit = "/api/staff/dashboard/registered-msme/ZEDMSME000001/";
+        _host.Sql.Queries[UnitBlocks.KeptSql] = _ => ["ZEDMSME000001"];
+        var cfb = await _host.SignInAsync("CFB1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await cfb.PostAsJsonAsync(unit + "block", new { reason = "CLOSED", remarks = "x" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await cfb.PostAsJsonAsync(unit + "unblock", new { remarks = "x" })).StatusCode);
+
+        var super = await _host.SignInAsync("SUPER1");
+        Assert.Equal(HttpStatusCode.BadRequest, (await super.PostAsJsonAsync(unit + "disable", new { disableRemarks = "x", confirmRunning = true })).StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MSME_DISABLE_PLANT");
+
+        foreach (var bad in new object[] { new { reason = "", remarks = "x" }, new { reason = "CLOSED", remarks = " " }, new { reason = "SHIFTED", remarks = "x" },
+            new { reason = "SHIFTED", remarks = "x", newZedId = "ZEDMSME000001" }, new { reason = "SHIFTED", remarks = "x", newZedId = "ZEDMSME000002" } })
+            Assert.Equal(HttpStatusCode.BadRequest, (await super.PostAsJsonAsync(unit + "block", bad)).StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == UnitBlocks.BlockSql);
+
+        object New(bool same, bool blocked) => new { ZedId = "ZEDMSME000002", UnitName = "Acme 2", Address = "Plot 9", State = "ASSAM", Blocked = blocked, SameEnterprise = same };
+        foreach (var (same, blocked) in new[] { (false, false), (true, true) })
+        {
+            _host.Sql.Queries[UnitBlocks.NewUnitSql] = _ => [New(same, blocked)];
+            Assert.Equal(HttpStatusCode.BadRequest, (await super.GetAsync(unit + "new-unit?newZedId=ZEDMSME000002")).StatusCode);
+        }
+        _host.Sql.Queries[UnitBlocks.NewUnitSql] = _ => [New(true, false)];
+        Assert.Equal("Acme 2", (await super.GetFromJsonAsync<JsonElement>(unit + "new-unit?newZedId=ZEDMSME000002")).GetProperty("unitName").GetString());
+        (await super.PostAsJsonAsync(unit + "block", new { reason = "SHIFTED", remarks = "Moved", newZedId = "ZEDMSME000002" })).EnsureSuccessStatusCode();
+        var call = _host.LastCall(UnitBlocks.BlockSql);
+        Assert.Equal(("ZEDMSME000001", "ZEDMSME000002", "SHIFTED", "SUPER1"),
+            (FakeSql.Arg(call.Args, "ZedId"), FakeSql.Arg(call.Args, "NewZedId"), FakeSql.Arg(call.Args, "Reason"), FakeSql.Arg(call.Args, "UserId")));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await super.PostAsJsonAsync(unit + "unblock", new { remarks = "" })).StatusCode);
+        (await super.PostAsJsonAsync(unit + "unblock", new { remarks = "By mistake" })).EnsureSuccessStatusCode();
+        Assert.Equal("By mistake", FakeSql.Arg(_host.LastCall(UnitBlocks.UnblockSql).Args, "Remarks"));
+    }
+
+    [Fact]
+    public async Task Bring_back_is_for_super_admin_needs_a_reason_and_a_deactivated_unit()
+    {
+        const string list = "/api/staff/dashboard/registered-msme/deactivated";
+        var cfb = await _host.SignInAsync("CFB1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await cfb.GetAsync(list)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await cfb.PostAsJsonAsync(list + "/ZEDMSME000009/bring-back", new { remarks = "x" })).StatusCode);
+
+        var super = await _host.SignInAsync("SUPER1");
+        Assert.Equal(HttpStatusCode.BadRequest, (await super.PostAsJsonAsync(list + "/ZEDMSME000009/bring-back", new { remarks = "By mistake" })).StatusCode);
+        _host.Sql.Queries[DeactivatedUnits.ListSql] = _ => [new { ZedId = "ZEDMSME000009", UnitName = "Beta", State = "ASSAM", Levels = "Bronze, Silver", Reason = "Duplicate",
+            DeactivatedBy = "SUPER1", DeactivatedOn = new DateTime(2026, 12, 18), Complete = true }];
+        _host.Sql.Queries[DeactivatedUnits.OtherUnitsSql] = _ => [new { ZedId = "ZEDMSME000009", Other = "ZEDMSME000001" }];
+        var page = await super.GetFromJsonAsync<JsonElement>(list + "?search=Beta");
+        Assert.Equal(1, page.GetProperty("totalCounts").GetInt32());
+        Assert.Equal("ZEDMSME000001", page.GetProperty("rows")[0].GetProperty("otherUnits").GetString());
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await super.PostAsJsonAsync(list + "/ZEDMSME000009/bring-back", new { remarks = " " })).StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MSME_REVERT_DISABLED_PLANT");
+        (await super.PostAsJsonAsync(list + "/ZEDMSME000009/bring-back", new { remarks = "By mistake" })).EnsureSuccessStatusCode();
+        var call = _host.LastCall("SP_MSME_REVERT_DISABLED_PLANT");
+        Assert.Equal("ZEDMSME000009", FakeSql.Arg(call.Args, "ZedId"));
+        Assert.Equal("By mistake", FakeSql.Arg(call.Args, "DisableRemarks"));
+        Assert.Equal("SUPER1", FakeSql.Arg(call.Args, "UserId"));
+    }
+
     private static object FailedRow(int allow = 1, int coupon = 0, string? tanNo = null, string? gstin = null, string? pan = "ABCDE1234F") => new
     {
         RowNumber = 1, ZedId = "ZEDMSME000001", Certification = "Silver", TransactionDate = "Mar  4 2026 10:00:00:000AM",

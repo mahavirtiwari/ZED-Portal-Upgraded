@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14364,
+  "count": 14425,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -32262,6 +32262,18 @@
       ]
     },
     {
+      "key": "public.verify.line.shifted",
+      "standard": "The unit has shifted to a new location. This certificate is not valid at this address.",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
       "key": "public.verify.line.suspended",
       "standard": "This certificate is suspended and is not valid until the suspension is lifted.",
       "kind": "note",
@@ -32532,6 +32544,18 @@
     {
       "key": "public.verify.status.expired",
       "standard": "Expired",
+      "kind": "label",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.status.shifted",
+      "standard": "Unit shifted",
       "kind": "label",
       "portal": "public",
       "page": "verify",
@@ -49814,6 +49838,318 @@
       ]
     },
     {
+      "key": "staff.blockUnit.blockButton",
+      "standard": "Block",
+      "kind": "button",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.blockedFor",
+      "standard": "Blocked for",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.blockedOn",
+      "standard": "Blocked on",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.cancelButton",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.checkButton",
+      "standard": "Check",
+      "kind": "button",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.closeAria",
+      "standard": "Close",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.effect",
+      "standard": "After you block it, the unit cannot sign in and cannot go on with this work.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.newZedIdField",
+      "standard": "New ZED ID of the unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.newZedIdLabel",
+      "standard": "New ZED ID",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.newZedIdNote",
+      "standard": "The unit registers at the new address first. Enter that ZED ID and press Check.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.note",
+      "standard": "The unit can no longer sign in. Its certificates, payments, reports and the dashboard numbers stay. Reminders and surveillance stop until you unblock it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.qrNote",
+      "standard": "The QR code of its old certificate will show: Unit shifted, not valid at this address.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.reason.closed",
+      "standard": "Unit closed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.reason.complaint",
+      "standard": "Complaint",
+      "kind": "text",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.reason.other",
+      "standard": "Other reason",
+      "kind": "text",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.reason.shifted",
+      "standard": "Shifted to new location",
+      "kind": "text",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.reasonLabel",
+      "standard": "Reason",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.remarksLabel",
+      "standard": "Remarks",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.selectReason",
+      "standard": "Select",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.title",
+      "standard": "Block unit",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.unblockButton",
+      "standard": "Unblock",
+      "kind": "button",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.unblockNote",
+      "standard": "After you unblock it, the unit can sign in again and its reminders and surveillance continue.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.unblockRemarks",
+      "standard": "Reason for unblocking",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.unblockTitle",
+      "standard": "Unblock unit",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.unitNameLabel",
+      "standard": "Unit name:",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
+      "key": "staff.blockUnit.zedIdLabel",
+      "standard": "ZED ID:",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockUnit",
+      "pageName": "Block unit",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/block-unit.ts"
+      ]
+    },
+    {
       "key": "staff.branding.confirm.resetButton",
       "standard": "Reset",
       "kind": "button",
@@ -63753,6 +64089,188 @@
       "placeholders": [],
       "files": [
         "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.bringBackButton",
+      "standard": "Bring back",
+      "kind": "button",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.cancelButton",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.confirmButton",
+      "standard": "Yes, bring back",
+      "kind": "button",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.empty",
+      "standard": "No deactivated unit found.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.incomplete",
+      "standard": "Deactivated before the portal kept every detail. Some newer details of its case are missing: please check the case after bringing it back.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.loading",
+      "standard": "Please wait ...",
+      "kind": "note",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.noDate",
+      "standard": "Date not recorded",
+      "kind": "text",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.onLabel",
+      "standard": "Deactivated",
+      "kind": "label",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.otherUnits",
+      "standard": "An active unit has the same Udyam number and address: {units}. Bringing this unit back makes them duplicates.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [
+        "units"
+      ],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.reasonLabel",
+      "standard": "Reason",
+      "kind": "label",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.remarksLabel",
+      "standard": "Reason for bringing the unit back",
+      "kind": "label",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.searchButton",
+      "standard": "Search",
+      "kind": "button",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.searchLabel",
+      "standard": "Search by ZED ID or unit name",
+      "kind": "label",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.subtitle",
+      "standard": "Units made inactive on this portal. A unit comes back with its levels, its case and its login as they were.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
+      ]
+    },
+    {
+      "key": "staff.deactivatedUnits.title",
+      "standard": "Deactivated units",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "deactivatedUnits",
+      "pageName": "Deactivated units",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/deactivated-units.ts"
       ]
     },
     {
@@ -135804,6 +136322,44 @@
       ]
     },
     {
+      "key": "staff.registeredMsme.blockButton",
+      "standard": "Block",
+      "kind": "button",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.blockOnMain",
+      "standard": "To stop this unit, block it on the main portal.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.blockedTag",
+      "standard": "Blocked: {reason}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [
+        "reason"
+      ],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
       "key": "staff.registeredMsme.column.actions",
       "standard": "Actions",
       "kind": "label",
@@ -136008,6 +136564,30 @@
       ]
     },
     {
+      "key": "staff.registeredMsme.deactivatedButton",
+      "standard": "Deactivated units",
+      "kind": "button",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.disable.bringBackNote",
+      "standard": "You can bring the unit back later from \"Deactivated units\" at the top of this page.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
       "key": "staff.registeredMsme.disable.cancelButton",
       "standard": "Cancel",
       "kind": "button",
@@ -136017,6 +136597,18 @@
       "placeholders": [],
       "files": [
         "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.disable.checking",
+      "standard": "Checking whether the unit has a running case ...",
+      "kind": "note",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/running-cases.ts"
       ]
     },
     {
@@ -136032,6 +136624,106 @@
       ]
     },
     {
+      "key": "staff.registeredMsme.disable.confirmRunning",
+      "standard": "I have checked this and want to go on all the same.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/running-cases.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.disable.effectMain",
+      "standard": "After you deactivate it, the unit cannot sign in and cannot go on with its work.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.disable.effectOther",
+      "standard": "After you deactivate it, the unit and its case leave the lists of this portal.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.disable.milestone",
+      "standard": "Milestone {no}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "staff/dashboard/running-cases.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.disable.moduleCertification",
+      "standard": "Certification",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/running-cases.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.disable.moduleHandholding",
+      "standard": "Handholding",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/running-cases.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.disable.moduleSurveillance",
+      "standard": "Surveillance",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/running-cases.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.disable.notChecked",
+      "standard": "Could not be checked now: {modules}.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [
+        "modules"
+      ],
+      "files": [
+        "staff/dashboard/running-cases.ts"
+      ]
+    },
+    {
       "key": "staff.registeredMsme.disable.reasonLabel",
       "standard": "Reason for Deactivate",
       "kind": "label",
@@ -136041,6 +136733,32 @@
       "placeholders": [],
       "files": [
         "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.disable.runningTitle",
+      "standard": "Please note: this unit has work in progress",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/running-cases.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.disable.since",
+      "standard": "since {date}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/dashboard/running-cases.ts"
       ]
     },
     {
@@ -136367,6 +137085,18 @@
       "placeholders": [],
       "files": [
         "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.blocked",
+      "standard": "Login blocked",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
       ]
     },
     {
@@ -136793,6 +137523,18 @@
       "key": "staff.registeredMsme.title",
       "standard": "Registered MSME",
       "kind": "heading",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.unblockButton",
+      "standard": "Unblock",
+      "kind": "button",
       "portal": "staff",
       "page": "registeredMsme",
       "pageName": "Registered msme",

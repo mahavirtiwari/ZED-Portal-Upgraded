@@ -64,6 +64,11 @@ export class AuthService {
     this.user.set(me ?? null);
   }
 
+  /** 2027-01-02 (rule 104): somebody works on the page without saving: the sign-in on the server goes on. */
+  async keepAlive(): Promise<void> {
+    await firstValueFrom(this.http.get('/api/auth/me')).catch(() => undefined);
+  }
+
   setUser(user: CurrentUser | null): void {
     this.user.set(user);
     this.loaded = Promise.resolve();

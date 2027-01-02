@@ -69,6 +69,20 @@ public sealed class VerifyStatusTests : IDisposable
         Assert.Equal("Surveillance 1 was due by 16 January 2027 and was not applied for.", status.GetProperty("reason").GetString());
     }
 
+    [Theory]
+    [InlineData("ACTIVE", "SHIFTED")]
+    [InlineData("SUSPENDED", "SHIFTED")]
+    [InlineData("WITHDRAWN", "WITHDRAWN")]
+    public async Task A_unit_that_has_shifted_reads_shifted(string phase, string code)
+    {
+        // 2027-01-02 (the user on rules 103 / 110): a certificate belongs to the place that was assessed.
+        Record("ZEDM000041", new DateTime(2026, 12, 16), phase);
+        _host.Sql.Queries[VerifyController.ShiftedSql] = args => FakeSql.Arg(args, "Unit") == "ZEDM000041" ? [new DateTime(2027, 1, 2, 10, 0, 0)] : [];
+        var status = (await Verify()).GetProperty("status");
+        Assert.Equal(code, status.GetProperty("code").GetString());
+        if (code == "SHIFTED") Assert.Equal("2027-01-02", status.GetProperty("since").GetString());
+    }
+
     [Fact]
     public async Task A_withdrawal_without_a_recorded_reason_gives_the_day_and_round_of_its_mail()
     {

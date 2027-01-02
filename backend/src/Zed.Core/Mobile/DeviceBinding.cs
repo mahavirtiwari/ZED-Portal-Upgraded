@@ -315,7 +315,8 @@ public sealed class DeviceBoundAttribute(string app, params string[] userFields)
         var http = context.HttpContext;
         // 2026-11-08: a staff user (assessor, consultant) blocked by the Master Admin or the agency is signed out of the app on
         // its next call, whatever the token mode (the installed apps' old write calls are not refused by a Monitor token).
-        if (!MobileApps.ActsAsUnit(App)
+        // 2027-01-02 (the user on rules 103 / 110): a blocked or deactivated unit too, in the ZED MSME app.
+        if (App != MobileApps.RemoteAssessor
             && FindUser(context, await LegacyRequestValues.GetAsync(http)) is { Length: > 0 } staff
             && await ActiveStaffUsers.IsBlockedAsync(http, staff))
         {

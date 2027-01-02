@@ -136,8 +136,8 @@ public static class ZedAuthenticationExtensions
     public const string XsrfHeaderName = "X-XSRF-TOKEN";
 
     /// <summary>
-    /// Cookie authentication for the Angular front end (HttpOnly, SameSite=Strict, 120 min sliding,
-    /// matching the old sessionState timeout) plus Angular-compatible anti-forgery. 2026-12-19 (security audit L-04): logout ends
+    /// Cookie authentication for the Angular front end (HttpOnly, SameSite=Strict, 30 min sliding:
+    /// <see cref="SessionRevocations.IdleLifetime"/>) plus Angular-compatible anti-forgery. 2026-12-19 (security audit L-04): logout ends
     /// the sign-in on the server too, and a sign-in lasts at most Security:SessionAbsoluteHours (default 12) however active.
     /// </summary>
     public static IServiceCollection AddZedAuthentication(this IServiceCollection services, string cookieName)
@@ -149,8 +149,11 @@ public static class ZedAuthenticationExtensions
                 o.Cookie.HttpOnly = true;
                 o.Cookie.SameSite = SameSiteMode.Strict;
                 o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-                o.ExpireTimeSpan = TimeSpan.FromMinutes(120);
+                o.ExpireTimeSpan = SessionRevocations.IdleLifetime;
                 o.SlidingExpiration = true;
+                // 2027-01-02 (rule 104): counted from the last request; by default a cookie is renewed only after half its time, so that
+                // somebody could be signed out 15 minutes after the last click.
+                o.Events.OnCheckSlidingExpiration = ctx => { ctx.ShouldRenew = ctx.ElapsedTime >= TimeSpan.FromMinutes(1); return Task.CompletedTask; };
                 // An API returns status codes; the Angular app decides where to navigate.
                 o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
                 o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };

@@ -239,6 +239,9 @@ public sealed partial class VerifyController(ISqlExecutor db, ILogger<VerifyCont
         var status = CertificateValidity.Status(phase, validUpto, DateTime.Today);
         if (status == CertificateValidity.Expired)
             return new VerifyStatus(CertificateValidity.Expired, Iso(validUpto));
+        // 2027-01-02 (the user on rules 103 / 110): the unit has shifted; a certificate belongs to the place that was assessed.
+        if (status != CertificateValidity.Withdrawn && await ShiftedOnAsync(unit, ct) is { } shifted)
+            return new VerifyStatus(CertificateValidity.Shifted, Iso(shifted.Date));
         if (status is CertificateValidity.Suspended or CertificateValidity.Withdrawn)
         {
             var args = new { ZedId = AssessmentInput.Ansi(recordId), Certification = AssessmentInput.Ansi(level), Phase = AssessmentInput.Ansi(phase) };
@@ -254,6 +257,22 @@ public sealed partial class VerifyController(ISqlExecutor db, ILogger<VerifyCont
         }
         // ACTIVE, CERTIFIED (older records), no phase or a stale EXPIRED flag: the certificate is in force.
         return new VerifyStatus(status is "ACTIVE" or "CERTIFIED" ? "ACTIVE" : status);
+    }
+
+    /// <summary>The day the unit was blocked as shifted to a new location (migration 0326).</summary>
+    internal const string ShiftedSql = "SELECT BlockedOn FROM dbo.Msme WHERE ZedId = @Unit AND BlockReason = 'SHIFTED' AND BlockedOn IS NOT NULL;";
+
+    private async Task<DateTime?> ShiftedOnAsync(string unit, CancellationToken ct)
+    {
+        try
+        {
+            return (await db.QuerySqlAsync<DateTime?>(ShiftedSql, new { Unit = AssessmentInput.Ansi(unit) }, ct)).FirstOrDefault();
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Verify: whether {ZedId} has shifted was not read (migration 0326)", unit);
+            return null;
+        }
     }
 
     private static string? Text(IDictionary<string, object?> row, string field) =>
