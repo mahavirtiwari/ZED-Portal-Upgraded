@@ -133,6 +133,16 @@ export type ReportsResponse = BaseServiceResponse & {
   monthCounts?: Array<{ month?: string | null; count?: number | null }> | null;
 };
 
+/**
+ * 2027-01-02 (rule 72, the user: "Co-assessor cannot log into the respective case after final submission"): the co-assessor's own final
+ * submission is in, so the case is finished for them: no View, also when a copy is still on the phone.
+ */
+export const finishedByCo = (a: Pick<AssessmentSummary, 'userType' | 'stage' | 'canOpen' | 'certificationStatus'>) =>
+  a.userType === 2 && a.canOpen === false && a.stage === 'submitted' && (a.certificationStatus ?? 0) < 13;
+
+/** "View" on a card: the server lets it open, or its copy is on the phone. */
+export const canOpenCase = (a: AssessmentSummary, stored: boolean) => a.canOpen !== false || (stored && !finishedByCo(a));
+
 /** The dashboard counts (as the server's): Upcoming = scheduled, Ongoing = in progress, Submitted = submitted, NC round or under review. */
 export function counts(list: Array<{ stage?: string | null }>) {
   const by = (...stages: string[]) => list.filter(a => stages.includes(a.stage ?? 'scheduled')).length;

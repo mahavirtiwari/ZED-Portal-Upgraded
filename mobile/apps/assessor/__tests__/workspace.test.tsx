@@ -64,6 +64,7 @@ describe('Case screen WORKSPACE as design 07', () => {
     const r = render(app);
     expect(rowIds(r)).toEqual([
       'start-alloc-button',
+      'option-unit-details',
       'option-attendance',
       'option-site-photos',
       'option-open-meeting',
@@ -201,5 +202,5 @@ describe('Case screen WORKSPACE as design 07', () => {
     expect(sent.assessmentPhotos!.map(p => p.name)).toEqual(['Site Exterior Photo 1', 'Site Exterior Photo 2', 'Opening Meeting Photo']);
     // Sent: the draft is gone.
     expect(meetingDraft(app)).toBeNull();
-  });
+  }, 150_000);   // real photo checks: about 15 s alone, over a minute while the computer builds something else
 });

@@ -20,7 +20,7 @@ import type { LoginResponse } from '@zed/bronze-surveillance';
 import type { BronzeCasesResponse } from './bronze/cases';
 import type { AssessmentsResponse, NotificationsResponse, ReportsResponse, SignInResponse } from './portfolio';
 import type { VisitEntry, VisitPerson, SchemeCheckInput, SchemePhotoInput, SchemeVisitDetailResponse, SchemeVisitListResponse, SchemeVisitWriteResponse } from './schemes/visits';
-import type { Attendance, AssessmentDetails, BaseServiceRequest, BasicInformation, ParametersDetails, AllottedParameters, PhotoInformation, ServiceResponse, SubmitAssessmentRequest, SubmitSelfieImageRequest } from './models';
+import type { Attendance, AssessmentDetails, BaseServiceRequest, BasicInformation, ParametersDetails, AllottedParameters, PhotoInformation, ServiceResponse, SubmitAssessmentRequest, SubmitSelfieImageRequest, UnitDetails } from './models';
 
 export type SaSystem = 'main' | 'surveillance';
 
@@ -132,6 +132,16 @@ export class SaApi {
    */
   bronzeSurveillanceSession(request: { saId: string; zedId: string }) {
     return this.retrofit.postJson<LoginResponse>(this.base + 'BronzeSurveillanceSession', this.body(request));
+  }
+
+  /** 2027-01-02 (rule 73): the basic information the unit filled in its app, for the lead assessor to read. */
+  unitDetails(request: { saId: string; zedId: string; certificationType: string }) {
+    return this.retrofit.postJson<UnitDetails & BaseServiceResponse>(this.base + 'UnitDetails', this.body(request));
+  }
+
+  /** One of its photos (downloaded with the sign-in token). */
+  unitPhotoUrl(request: { saId: string; zedId: string; certificationType: string; name: string }): string {
+    return `${this.base}UnitPhoto?${Object.entries(request).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
   }
 
   /** New (redesign): the Login answer for one unit, without the password. */

@@ -21,6 +21,7 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { AboutScreen, HelpScreen, NotificationsScreen, ViewProfileScreen } from './src/screens/InfoScreens';
 import { ForgotPasswordScreen, LoginScreen, SplashScreen } from './src/screens/LoginScreen';
 import { MeetingScreen, SiteImagesScreen } from './src/screens/MeetingScreens';
+import { UnitDetailsScreen } from './src/screens/UnitDetailsScreen';
 import { ParametersPagerScreen, QuestionsPagerScreen } from './src/screens/ParametersScreens';
 import { SchemeVisitScreen, SchemeVisitsScreen } from './src/screens/SchemeVisitScreens';
 import { SubmitParametersScreen } from './src/screens/SubmitParametersScreen';
@@ -67,6 +68,8 @@ export const SCREENS: ScreenMap = {
   SiteImages: withAssessment(SiteImagesScreen),
   Meeting: withAssessment(MeetingScreen),
   ParametersPager: withAssessment(ParametersPagerScreen),
+  // 2027-01-02 (rule 73): what the unit filled in its app, the lead's to read.
+  UnitDetails: withAssessment(UnitDetailsScreen),
   CheckpointFlow: withAssessment(CheckpointFlowScreen),
   QuestionsPager: withAssessment(QuestionsPagerScreen),
   NewEvidence: withAssessment(NewEvidenceScreen),

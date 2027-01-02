@@ -295,6 +295,41 @@ public sealed class DesktopAssessmentAllotmentTests : IDisposable
         Assert.Empty(DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_ACCEPT_UNIT_FOR_DA"));
     }
 
+    [Theory]
+    [InlineData("S", "Maharashtra")]
+    [InlineData("N", "28")]
+    public async Task Agency_allots_to_an_assessor_whose_state_or_sector_covers_the_unit(string kind, string value)
+    {
+        // 2027-01-02 (old-versus-new rule 85).
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets([
+            new { ZedId = "ZEDMSME000001", Certification = "Bronze", CertificationStatus = 2, PStateName = "Maharashtra", TwoDigitActivity = "28 - Machinery" },
+        ], [new { UserId = "ASSESSOR1", UserName = "Assessor One" }], [new { UserId = "ASSESSOR1", UserName = "Assessor One", NoOfAllocationsInDay = 0 }]);
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.AssessorAreas.Sql] = _ => [new { UserId = "ASSESSOR1", Kind = kind, Value = value }];
+        var client = await DaTestUsers.SignInAsync(_host, "AGENCY1");
+        var r = await client.PostAsJsonAsync("/api/staff/assessment/da-allotment/allot",
+            new { zedId = "ZEDMSME000001", certification = "Bronze", desktopAssessorId = "ASSESSOR1" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Single(DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_ACCEPT_UNIT_FOR_DA"));
+    }
+
+    [Theory]
+    [InlineData("S", "NO SUCH STATE")]
+    [InlineData("N", "99")]
+    public async Task Agency_cannot_allot_to_an_assessor_whose_states_or_sectors_do_not_cover_the_unit(string kind, string value)
+    {
+        // 2027-01-02 (old-versus-new rule 85).
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets([
+            new { ZedId = "ZEDMSME000001", Certification = "Bronze", CertificationStatus = 2, PStateName = "Maharashtra", TwoDigitActivity = "28 - Machinery" },
+        ], [new { UserId = "ASSESSOR1", UserName = "Assessor One" }], [new { UserId = "ASSESSOR1", UserName = "Assessor One", NoOfAllocationsInDay = 0 }]);
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.AssessorAreas.Sql] = _ => [new { UserId = "ASSESSOR1", Kind = kind, Value = value }];
+        var client = await DaTestUsers.SignInAsync(_host, "AGENCY1");
+        var r = await client.PostAsJsonAsync("/api/staff/assessment/da-allotment/allot",
+            new { zedId = "ZEDMSME000001", certification = "Bronze", desktopAssessorId = "ASSESSOR1" });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("does not cover", await r.ProblemTitle());
+        Assert.Empty(DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_ACCEPT_UNIT_FOR_DA"));
+    }
+
     [Fact]
     public async Task Agency_allots_to_its_assessor_and_the_assessor_is_mailed_without_a_password()
     {

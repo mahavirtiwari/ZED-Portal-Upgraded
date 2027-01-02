@@ -51,9 +51,12 @@ public sealed partial class RemoteAssessmentController
     /// <summary>The pictures are chosen here: a remote assessment's first round, not a review of the ZED SA app's visit.</summary>
     private bool PicturesFromTour(RemoteRecord record) => !OnsiteReview(record) && !InNcRound(record);
 
-    private async Task<EvidenceRule?> EvidenceRuleAsync(string zedId, string level, RemoteRecord record, IReadOnlyList<CheckpointAnswers.Checkpoint> checkpoints, CancellationToken ct) =>
-        !await YesEvidenceRule.AppliesAsync(db, zedId, level, log, ct) ? null
-            : new EvidenceRule(PicturesFromTour(record), SiteEvidenceChecks.MaxPhotos, YesEvidenceRule.MaxExtra, await PicturesAsync(zedId, level, checkpoints, ct));
+    private async Task<EvidenceRule?> EvidenceRuleAsync(string zedId, string level, RemoteRecord record, IReadOnlyList<CheckpointAnswers.Checkpoint> checkpoints, CancellationToken ct)
+    {
+        if (!await YesEvidenceRule.AppliesAsync(db, zedId, level, log, ct)) return null;
+        var limits = await EvidencePhotoLimits.CaseAsync(db, zedId, level, log, ct);
+        return new EvidenceRule(PicturesFromTour(record), limits.Listed, limits.Free, await PicturesAsync(zedId, level, checkpoints, ct));
+    }
 
     private async Task<IReadOnlyList<CheckpointPicture>> PicturesAsync(string zedId, string level, IReadOnlyList<CheckpointAnswers.Checkpoint> checkpoints, CancellationToken ct)
     {
@@ -91,7 +94,8 @@ public sealed partial class RemoteAssessmentController
             var linked = (await SitePictures.ReadAsync(db, zedId, level!, ct))
                 .Where(p => p.RequirementRowId == id && p.OptionCode?.Trim() == checkpoint.OptionCode).Select(p => p.PhotoId?.Trim() ?? "").ToList();
             var chosen = wanted.Select(SitePictures.IdOf).ToList();
-            var (keep, problem) = SitePictures.Choose(checkpoint, linked, req.EvidenceId, chosen);
+            var (keep, problem) = SitePictures.Choose(checkpoint, linked, req.EvidenceId, chosen,
+                await EvidencePhotoLimits.CaseAsync(db, zedId, level, log, ct));
             if (keep is null) return this.Problem400(problem!);
             await SitePictures.SaveAsync(db, zedId, level!, checkpoint, req.EvidenceId, chosen, keep, MeetingMode ? RemoteFiles.SurveillanceApp : "mobileapi", UserId, ct);
         }

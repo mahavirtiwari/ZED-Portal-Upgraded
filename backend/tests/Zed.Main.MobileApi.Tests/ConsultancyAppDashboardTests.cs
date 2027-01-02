@@ -397,6 +397,22 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
         Assert.Equal(2, _t.Fake.Calls.Count(c => c.Name.Contains("INSERT INTO dbo.V4AppSessions", StringComparison.Ordinal)));
     }
 
+    // 2027-01-02 (row 130, the user's "Yes, please go ahead"): as rule 72 in the site assessor app.
+
+    [Fact]
+    public async Task A_co_consultant_cannot_open_the_milestone_after_the_own_final_submission()
+    {
+        var token = await TokenAsync(Co);
+        var done = 0;
+        _t.Fake.Queries[ConsultancyAppData.CoDoneSql] = _ => [done];
+        Assert.Equal("1", (await Call("/SA/Assessment", new { saId = Co, zedId = Zed }, token)).GetProperty("status").GetString());
+        done = 1;
+        AssertFail(await Call("/SA/Assessment", new { saId = Co, zedId = Zed }, token),
+            "You have completed your final submission, so this case is closed for you. ZEDID: " + Zed);
+        var args = _t.LastArgs(ConsultancyAppData.CoDoneSql);
+        Assert.Equal((Co, Zed, "Silver"), (FakeSql.Arg(args, "UserId"), FakeSql.Arg(args, "ZedId"), FakeSql.Arg(args, "Level")));
+    }
+
     [Fact]
     public async Task Assessment_refuses_as_login_did()
     {

@@ -657,6 +657,9 @@ $Migrations = @(
     @{ File = '0318_exterior_not_confirmed.sql'; Dbs = @($Main, $Cons, $Surv);
        DbMarkers = @{ $Main = @('COL:dbo.SaPhotos.NotConfirmedReal', 'COL:dbo.FinancialAssistancePhotos.NotConfirmedReal')
                       $Cons = @('COL:dbo.SaPhotos.NotConfirmedReal'); $Surv = @('COL:dbo.SaPhotos.NotConfirmedReal') } }
+    # 0319 (2027-01-02, the user on rule 77): the Admin sets the photos an evidence takes; room for the ids of up to 10.
+    @{ File = '0319_evidence_photo_limits.sql'; Dbs = @($Main, $Surv); Markers = @('EP:dbo.MsmeEvidences:V4_0319_PhotoLimits') }
+    @{ File = '0320_bronze_units_per_day.sql'; Dbs = @($Main); Markers = @('COL:dbo.SectionTypes.DesktopUnitsPerDay', 'DEF:dbo.SP_ASSESSMENT_ALLOT_LIST:V4 0320') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

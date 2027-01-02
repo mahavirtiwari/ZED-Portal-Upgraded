@@ -311,4 +311,57 @@ public sealed class ConsultancyAppCompletedTests : IDisposable
         Assert.True(Assert.Single(await db.QuerySqlAsync<int>(ConsultancyCompletedData.CountSql, byZedId)) <= total);
         Assert.Equal(0, Assert.Single(await db.QuerySqlAsync<int>(ConsultancyCompletedData.CountSql, ConsultancyCompletedData.Filters(consultant, "no-such-unit-xyz", null, null))));
     }
+
+    /// <summary>
+    /// 2027-01-02 (row 130): the co-consultant's own Final Submit row of the milestone decides (ZED_TEST_SQL = ZED_CONSULTANT; rolled back):
+    /// not the lead's list, not another co-consultant's, not the next milestone.
+    /// </summary>
+    [Fact]
+    public async Task The_co_consultants_finished_milestone_moves_to_completed_on_a_real_database()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        await using var conn = new Microsoft.Data.SqlClient.SqlConnection(cs);
+        await conn.OpenAsync();
+        if (await Dapper.SqlMapper.ExecuteScalarAsync<int>(conn, "SELECT ISNULL(OBJECT_ID('dbo.AllotedCoAssessors'), 0);") == 0) return;
+        await using var tx = conn.BeginTransaction();
+        const string zed = "ZEDMCODONE130";
+        Dapper.DbString A(string v) => new() { Value = v, IsAnsi = true, Length = 50 };
+        Task Run(string sql) => Dapper.SqlMapper.ExecuteAsync(conn, sql, transaction: tx);
+        async Task<(string? Stage, bool Open, int Completed, int Years, int Done)> See(string user)
+        {
+            var row = (await Dapper.SqlMapper.QueryAsync<ConsultancyAppData.CaseRow>(conn, ConsultancyAppData.CasesSql,
+                new { UserId = A(user), Since = DateTime.Today.AddYears(-1) }, tx)).Where(r => r.ZedId == zed).OrderByDescending(r => r.NcCount).First();
+            var c = ConsultancyAppData.Case(row, [], user);
+            var filters = ConsultancyCompletedData.Filters(user, null, null, "Gold");
+            var page = (await Dapper.SqlMapper.QueryAsync<ConsultancyCompletedData.CompletedRow>(conn, ConsultancyCompletedData.PageSql, ConsultancyCompletedData.Page(filters, 0), tx)).ToList();
+            Assert.Equal(page.Count, await Dapper.SqlMapper.ExecuteScalarAsync<int>(conn, ConsultancyCompletedData.CountSql, filters, tx));
+            Assert.All(page, p => Assert.Equal("submitted", ConsultancyCompletedData.Case(p, [], user).stage));
+            return (c.stage, c.canOpen == true, page.Count,
+                (await Dapper.SqlMapper.QueryAsync<int>(conn, ConsultancyCompletedData.YearsSql, new { UserId = A(user) }, tx)).Count(),
+                await Dapper.SqlMapper.ExecuteScalarAsync<int>(conn, ConsultancyAppData.CoDoneSql, new { UserId = A(user), ZedId = A(zed), Level = A("Gold") }, tx));
+        }
+        await Run("INSERT dbo.MsmeCertifications (ZedId, Certification, NcCount, CertificationStatus, SiteAssessorId, AssessmentDate, CreatedDate) " +
+            "VALUES ('" + zed + "', 'Gold', 1, 9, 'LEAD130', GETDATE(), GETDATE()); " +
+            "INSERT dbo.AllotedCoAssessors (ZedId, Certification, NcCount, CoAssessorId) VALUES ('" + zed + "', 'Gold', 1, 'CO130'), ('" + zed + "', 'Gold', 1, 'CO131'); " +
+            "INSERT dbo.Meetings (ZedId, CertificationType, NcCount, AssessorId, MeetingType) VALUES ('" + zed + "', 'Gold', 1, 'LEAD130', 'Open Meeting');");
+        Assert.Equal(("inProgress", true, 0, 0, 0), await See("CO130"));
+        await Run("INSERT dbo.Meetings (ZedId, CertificationType, NcCount, AssessorId, MeetingType) VALUES ('" + zed + "', 'Gold', 1, 'CO130', 'Final Submit');");
+        Assert.Equal(("submitted", false, 1, 1, 1), await See("CO130"));
+        Assert.Equal(("inProgress", true, 0, 0, 0), await See("CO131"));
+        Assert.Equal(("inProgress", true, 0, 0, 0), await See("LEAD130"));
+        // After the lead's closing meeting it is listed once; sent back by the CO it leaves Completed as before.
+        await Run("UPDATE dbo.MsmeCertifications SET CertificationStatus = 13 WHERE ZedId = '" + zed + "';");
+        Assert.Equal(("submitted", false, 1, 1, 0), await See("CO130"));
+        await Run("UPDATE dbo.MsmeCertifications SET SendBackStatus = 1 WHERE ZedId = '" + zed + "';");
+        Assert.Equal(("sentBack", false, 0, 0, 0), await See("CO130"));
+        // The next milestone opens: milestone 1's final submission does not close it.
+        await Run("UPDATE dbo.MsmeCertifications SET SendBackStatus = 0, CertificationStatus = 16, SaCertificateNo = 'X' WHERE ZedId = '" + zed + "'; " +
+            "INSERT dbo.MsmeCertifications (ZedId, Certification, NcCount, CertificationStatus, SiteAssessorId, AssessmentDate, CreatedDate) " +
+            "VALUES ('" + zed + "', 'Gold', 2, 8, 'LEAD130', GETDATE(), GETDATE()); " +
+            "INSERT dbo.AllotedCoAssessors (ZedId, Certification, NcCount, CoAssessorId) VALUES ('" + zed + "', 'Gold', 2, 'CO130');");
+        var next = (await Dapper.SqlMapper.QueryAsync<ConsultancyAppData.CaseRow>(conn, ConsultancyAppData.CasesSql,
+            new { UserId = A("CO130"), Since = DateTime.Today.AddYears(-1) }, tx)).Single(r => r.ZedId == zed && r.NcCount == 2);
+        Assert.Equal(("scheduled", true), (ConsultancyAppData.Case(next, [], "CO130").stage, ConsultancyAppData.Case(next, [], "CO130").canOpen == true));
+        Assert.Equal(0, await Dapper.SqlMapper.ExecuteScalarAsync<int>(conn, ConsultancyAppData.CoDoneSql, new { UserId = A("CO130"), ZedId = A(zed), Level = A("Gold") }, tx));
+    }
 }

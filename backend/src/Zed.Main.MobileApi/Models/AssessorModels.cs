@@ -312,6 +312,8 @@ public sealed class AssessmentDetails : ServiceResponse
     /// has uploaded. Older apps ignore it.
     /// </summary>
     public List<SiteTourSectionInfo>? siteTourSections { get; set; }
+    /// <summary>2027-01-02 (rule 77): the photos an evidence takes in this case. Older apps ignore it.</summary>
+    public EvidencePhotoLimitInfo? evidencePhotoLimits { get; set; }
     /// <summary>
     /// New in V4 (2026-11-17, approved): the items of the Admin's assessor final submit checklist (Onsite) the app asks before the
     /// closing meeting (lead) or the final submit (co-assessor). Older apps ignore it.
@@ -553,6 +555,68 @@ public sealed class SaAssessmentRequest
     public string? zedId { get; set; }
     public string? certificationType { get; set; }
     public DeviceInfo? deviceInfo { get; set; }
+}
+
+/// <summary>SA/UnitPhoto: a photo named by SA/UnitDetails (2027-01-02, rule 73).</summary>
+public sealed class SaUnitPhotoRequest
+{
+    public string? saId { get; set; }
+    public string? zedId { get; set; }
+    public string? certificationType { get; set; }
+    public string? name { get; set; }
+    public DeviceInfo? deviceInfo { get; set; }
+}
+
+/// <summary>
+/// SA/UnitDetails (2027-01-02, rule 73): the basic information the unit filled in its app, for the lead assessor to read. Photos are file
+/// names, asked one by one from SA/UnitPhoto.
+/// </summary>
+public sealed class SaUnitDetails : ServiceResponse
+{
+    /// <summary>The unit's final submit (yyyy-MM-dd).</summary>
+    public string? filledOn { get; set; }
+    public List<string>? sitePhotos { get; set; }
+    public List<SaUnitProduct>? products { get; set; }
+    /// <summary>"Whether raw material is imported?" and its answer; <see cref="rawMaterials"/> the materials.</summary>
+    public SaUnitAnswer? rawMaterial { get; set; }
+    public List<SaUnitRawMaterial>? rawMaterials { get; set; }
+    /// <summary>Everything else, the fields the Admin added last.</summary>
+    public List<SaUnitAnswer>? answers { get; set; }
+}
+
+public sealed class SaUnitAnswer
+{
+    public string? label { get; set; }
+    public string? value { get; set; }
+    /// <summary>Several answers (energy sources).</summary>
+    public List<string>? items { get; set; }
+    public List<string>? photos { get; set; }
+}
+
+public sealed class SaUnitProduct
+{
+    public string? name { get; set; }
+    public string? exported { get; set; }
+    public string? photo { get; set; }
+    public string? descriptionPhoto { get; set; }
+    /// <summary>Customers, capacity and utilization of the product (empty on a case paid before they were asked per product).</summary>
+    public List<SaUnitAnswer>? answers { get; set; }
+}
+
+public sealed class SaUnitRawMaterial
+{
+    public string? name { get; set; }
+    public string? percentage { get; set; }
+    public string? country { get; set; }
+}
+
+/// <summary>2027-01-02 (rule 77): the photos one listed evidence takes, and a checkpoint with no evidence listed (Admin → Site Tour Sections).</summary>
+public sealed class EvidencePhotoLimitInfo
+{
+    public int listed { get; set; }
+    public int free { get; set; }
+
+    public static EvidencePhotoLimitInfo Of(Zed.Core.Assessment.EvidencePhotoLimits l) => new() { listed = l.Listed, free = l.Free };
 }
 
 public sealed class SaSignInResponse : ServiceResponse

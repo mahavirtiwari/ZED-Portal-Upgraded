@@ -82,7 +82,7 @@ export const images = {
 export type IconName =
   | 'home' | 'clipboard' | 'document' | 'user' | 'bell' | 'search' | 'plus' | 'check' | 'info' | 'close' | 'chevron-right'
   | 'chevron-down' | 'chevron-left' | 'lock' | 'phone' | 'mail' | 'calendar' | 'map-pin' | 'camera' | 'paperclip' | 'shield'
-  | 'logout' | 'settings' | 'help' | 'flag' | 'edit' | 'arrow-right' | 'back' | 'sync' | 'users' | 'image';
+  | 'logout' | 'settings' | 'help' | 'flag' | 'edit' | 'arrow-right' | 'back' | 'sync' | 'users' | 'image' | 'eye';
 
 export function ZIcon({ name, size = 20, color = C.tPrimary, strokeWidth = 1.8 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
   const sp = { fill: 'none', stroke: color, strokeWidth, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -128,6 +128,7 @@ export function ZIcon({ name, size = 20, color = C.tPrimary, strokeWidth = 1.8 }
     back: [l(19, 12, 5, 12, 'a'), p('M11 6l-6 6 6 6', 'b')],
     sync: [p('M21 12a9 9 0 1 1-3-6.7L21 8', 'a'), p('M21 3v5h-5', 'b'), p('M3 12a9 9 0 0 0 15 6.7L3 16', 'c'), p('M3 21v-5h5', 'd')],
     users: [c(9, 8, 4, 'a'), p('M2 21c0-3.5 3-6 7-6s7 2.5 7 6', 'b'), c(17, 7, 3, 'c'), p('M22 19c0-2.8-2.2-5-5-5', 'd')],
+    eye: [p('M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', 'a'), c(12, 12, 3, 'b')],
     image: [r(3, 4, 18, 16, 'a', 2), c(8.5, 9.5, 1.5, 'b'), p('M21 16l-5-5-9 9', 'c')],
   };
   return (

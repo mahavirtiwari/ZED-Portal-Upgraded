@@ -7,6 +7,7 @@ import { DaDetailsPage } from './da-details';
 import { NO_REVIEW } from '../monitoring/review.api';
 import { flushBasicInfo } from '../case-overview/basic-compare.testing';
 import { ToastService } from '../toast';
+import { todayIso } from '../site-assessment/site-assessment.api';
 
 const BASE = '/api/staff/assessment/da/ZEDMSME000001/Bronze';
 
@@ -223,7 +224,7 @@ describe('DaDetailsPage: the agency preview before acceptance (2026-11-18)', () 
       input.value = value;
       input.dispatchEvent(new Event(input.tagName === 'SELECT' ? 'change' : 'input'));
     };
-    set('#FinalSaDate', '2099-01-15');
+    set('#FinalSaDate', todayIso());
     set('#ModeOfAssessment', 'Onsite Assessment');
     await settle();
     set('#SiteAssessorId', 'ASR1');
@@ -232,7 +233,7 @@ describe('DaDetailsPage: the agency preview before acceptance (2026-11-18)', () 
     await settle();
     const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/site-assessment/allotments');
     expect(post.request.body).toEqual({
-      zedId: 'ZEDMSME000001', certification: 'Bronze', siteAssessorId: 'ASR1', coAssessorId: null, assessmentDate: '2099-01-15', modeOfAssessment: 'Onsite Assessment',
+      zedId: 'ZEDMSME000001', certification: 'Bronze', siteAssessorId: 'ASR1', coAssessorId: null, assessmentDate: todayIso(), modeOfAssessment: 'Onsite Assessment',
     });
     post.flush({ message: 'Unit allotted.' });
     await settle();

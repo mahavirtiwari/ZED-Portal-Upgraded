@@ -48,6 +48,8 @@ public sealed partial class CertificationLevelsController(
         /// <summary>2026-12-30: the least hours on site of the level's visits (<see cref="LevelSiteHours"/>; null = no mark).</summary>
         public decimal? LeastSiteHours { get; init; }
         public decimal? SurveillanceLeastSiteHours { get; init; }
+        /// <summary>2027-01-02 (rule 82): Bronze only, on the main portal (<see cref="CertLevels.BronzeUnitsPerDay"/>).</summary>
+        public int? BronzeUnitsPerDay { get; init; }
         /// <summary>2026-12-03: the units that may apply, Manufacturing or Services (<see cref="LevelOpenTo"/>; null = both).</summary>
         public string? OpenTo { get; init; }
     }
@@ -114,6 +116,7 @@ public sealed partial class CertificationLevelsController(
         var manDays = await LevelManDays.StoredAsync(db, log, ct);
         var siteHours = await LevelSiteHours.StoredAsync(db, log, ct);
         var openTo = await LevelOpenTo.StoredAsync(db, log, ct, host.System != PortalSystem.Main);
+        int? bronzeUnits = host.System == PortalSystem.Main ? await BronzeUnitsPerDay.OfAsync(db, log, ct) : null;
         var items = new List<LevelItem>();
         foreach (var l in levels)
         {
@@ -133,6 +136,7 @@ public sealed partial class CertificationLevelsController(
                 ManDays = manDays.GetValueOrDefault(l.Code)?.ManDays, SurveillanceManDays = manDays.GetValueOrDefault(l.Code)?.SurveillanceManDays,
                 LeastSiteHours = siteHours.GetValueOrDefault(l.Code)?.LeastSiteHours, SurveillanceLeastSiteHours = siteHours.GetValueOrDefault(l.Code)?.SurveillanceLeastSiteHours,
                 OpenTo = openTo.GetValueOrDefault(l.Code),
+                BronzeUnitsPerDay = IsBronze(l.Code) ? bronzeUnits : null,
             });
         }
         return new LevelsResponse(items, CertificateNumbers.Tokens, stored);
@@ -269,7 +273,9 @@ public sealed partial class CertificationLevelsController(
         bool? SurveillanceAutoApply = null, int? SurveillanceSuspendRounds = null,
         string? AssessmentFlow = null, string? SurveillanceMode = null, int? NcRounds = null, int? NcDays = null,
         int? ManDays = null, int? SurveillanceManDays = null, string? OpenTo = null, int? PartialRejectDays = null, int? OrderNo = null,
-        decimal? LeastSiteHours = null, decimal? SurveillanceLeastSiteHours = null);
+        decimal? LeastSiteHours = null, decimal? SurveillanceLeastSiteHours = null, int? BronzeUnitsPerDay = null);
+
+    private static bool IsBronze(string code) => string.Equals(code, BronzeUnitsPerDay.Level, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// 2026-12-18 (Admin review): the level's place in the order (dbo.SectionTypes.OrderNo: a higher number is a higher level;
@@ -298,7 +304,7 @@ public sealed partial class CertificationLevelsController(
          LevelFlows.Problem(req.AssessmentFlow, req.SurveillanceMode, code) ?? LevelNcRules.Problem(req.NcRounds, req.NcDays) ??
          Staff.Monitoring.PartialRejection.Problem(req.PartialRejectDays) ??
          LevelManDays.Problem(NotSet(req.ManDays), NotSet(req.SurveillanceManDays)) ??
-         LevelSiteHours.Problem(NotSet(req.LeastSiteHours), NotSet(req.SurveillanceLeastSiteHours)));
+         LevelSiteHours.Problem(NotSet(req.LeastSiteHours), NotSet(req.SurveillanceLeastSiteHours)) ?? BronzeUnitsPerDay.Problem(req.BronzeUnitsPerDay));
 
     /// <summary>
     /// 2026-11-27 (the owner): each case keeps the flow it started with (CaseFlows, migration 0117), so a level's flow may be changed at
@@ -377,6 +383,9 @@ public sealed partial class CertificationLevelsController(
             note += await LevelSiteHours.SaveAsync(db, code, req.LeastSiteHours is null ? stored?.LeastSiteHours : NotSet(req.LeastSiteHours),
                 req.SurveillanceLeastSiteHours is null ? stored?.SurveillanceLeastSiteHours : NotSet(req.SurveillanceLeastSiteHours), log, ct) ? "" : LevelSiteHours.NotSaved;
         }
+        // 2027-01-02 (rule 82): the Bronze units one assessor may be given in a day.
+        if (req.BronzeUnitsPerDay is { } units && IsBronze(code) && host.System == PortalSystem.Main)
+            note += await BronzeUnitsPerDay.SaveAsync(db, units, log, ct) ? "" : BronzeUnitsPerDay.NotSaved;
         // 2026-12-03: who may apply ("Manufacturing", "Services", or "Both"; left out keeps the stored value). 2026-12-10 (zedv3 server
         // log: "Open to of Bronze not saved" on the Surveillance portal): main's alone (migration 0124); the copy the Admin's page
         // also saves on the Surveillance portal has no applications to hold back, so the value is not saved there.

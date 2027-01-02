@@ -206,6 +206,22 @@ describe('Baseline checkpoint flow (2026-12-04, as ZED SA)', () => {
     expect(req11(app).capturedEvidences!.map(p => p.name)).toEqual(['Policy']);
   });
 
+  it('takes as many photos as the Admin set for the handholding (2027-01-02, rule 77)', async () => {
+    const app = await open();
+    app.details!.evidencePhotoLimits = { listed: 1, free: 2 };
+    const r = await openFlow(app);
+    await press(r, 'cp-answer-yes');
+    await press(r, 'cp-ev-0-capture');
+    expect(has(r, 'cp-ev-0-capture')).toBe(false);
+    await press(r, 'cp-ev-1-capture');
+    await addPoint(r, 'Policy on the wall');
+    await press(r, 'cp-save-next');
+    await press(r, 'cp-answer-yes');
+    expect(texts(r)).toContain('Evidence photos (0 of 2)');
+    for (let i = 0; i < 2; i++) await press(r, 'cp-ev-free-capture');
+    expect(has(r, 'cp-ev-free-capture')).toBe(false);
+  });
+
   it('Yes with no evidence listed: free capture, up to five photos and at least one; a photo comes off after asking', async () => {
     const app = await open();
     const r = await openFlow(app);

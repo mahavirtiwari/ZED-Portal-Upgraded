@@ -28,10 +28,17 @@ export interface SiteTourSectionsResponse {
   levels: { code: string; name: string }[];
   /** False while the standard sections are in use (nothing saved yet). */
   customised: boolean;
+  /** 2027-01-02 (rule 77): the photos one listed evidence takes, and a checkpoint with no evidence listed (Zed.Core.Assessment.EvidencePhotoLimits). */
+  photoLimits?: EvidencePhotoLimits | null;
+}
+
+export interface EvidencePhotoLimits {
+  listed: number;
+  free: number;
 }
 
 /** The server's limits (Zed.Core.Assessment.SiteTourSections). */
-export const SITE_TOUR_LIMITS = { sections: 30, title: 100, hint: 200, photos: 50 } as const;
+export const SITE_TOUR_LIMITS = { sections: 30, title: 100, hint: 200, photos: 50, evidencePhotos: 10 } as const;
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 
@@ -120,6 +127,27 @@ export function sectionId(title: string, taken: readonly string[]): string {
         {{ 'A change reaches the app when an assessment is next opened.' | t: 'staff.siteTour.syncNote' }}
         {{ 'A unit whose level and NIC sector no section is in use for has no site tour: the apps skip it and the closing meeting goes ahead.' | t: 'staff.siteTour.noSectionsNote' }}
       </p>
+      <!-- 2027-01-02 (rule 77): the photos an evidence takes, set by the Admin (3 and 5 before). -->
+      @if (d.photoLimits) {
+        <form class="ev-limits" (ngSubmit)="saveLimits()" novalidate>
+          <div class="ev-head">
+            <b>{{ 'Photos of each evidence' | t: 'staff.siteTour.evidence.title' }}</b>
+            <small>{{ consultantApp()
+              ? ('The most photos the ZED Consultant app takes at a checkpoint.' | t: 'staff.siteTour.evidence.noteConsultant')
+              : ('The most photos the ZED SA app takes at a checkpoint. In a remote assessment, the most the assessor can choose from the site tour.' | t: 'staff.siteTour.evidence.note') }}</small>
+          </div>
+          <div class="ev-field">
+            <label for="evListed">{{ 'For one listed evidence' | t: 'staff.siteTour.evidence.listed' }}</label>
+            <input type="number" class="form-control" id="evListed" name="evListed" min="1" [max]="limits.evidencePhotos" step="1" [ngModel]="listedMax()" (ngModelChange)="listedMax.set($event)" />
+          </div>
+          <div class="ev-field">
+            <label for="evFree">{{ 'For a checkpoint with no evidence listed' | t: 'staff.siteTour.evidence.free' }}</label>
+            <input type="number" class="form-control" id="evFree" name="evFree" min="1" [max]="limits.evidencePhotos" step="1" [ngModel]="freeMax()" (ngModelChange)="freeMax.set($event)" />
+          </div>
+          <button type="submit" class="btn btn-primary" id="evSave" [disabled]="busy() || !limitsChanged() || !limitsValid()">{{ 'Save' | t: 'staff.siteTour.evidence.saveButton' }}</button>
+          @if (!limitsValid()) { <span class="invalid" id="evError">{{ 'Enter a whole number from 1 to {max}.' | t: 'staff.siteTour.error.maxRange' : { max: limits.evidencePhotos } }}</span> }
+        </form>
+      }
       <div class="table-responsive">
         <table class="table table-zed sections-table">
           <colgroup>
@@ -303,6 +331,13 @@ export function sectionId(title: string, taken: readonly string[]): string {
     .st-tile { background: #fff; border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; }
     .st-tile b { font-size: 20px; font-weight: 700; color: var(--zt-ink); line-height: 1.2; }
     .st-tile small { font-size: 12.5px; color: #5f6f70; }
+    .ev-limits { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 20px; background: #fff; border: 1px solid #dfe9ea; border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; }
+    .ev-head { flex: 1 1 300px; align-self: center; }
+    .ev-head b { display: block; color: var(--zt-ink); font-size: 14.5px; }
+    .ev-head small { display: block; color: #5f6f70; font-size: 12.5px; }
+    .ev-field label { display: block; font-size: 12.5px; font-weight: 600; color: #3b4b4c; margin: 0 0 4px; }
+    .ev-field .form-control { width: 100px; }
+    .ev-limits .invalid { flex: 1 0 100%; margin: 0; }
     .st-tile b.st-word { font-size: 16px; line-height: 1.5; }
     /* Phone: one card per section, no sideways scroll. */
     @media (max-width: 767.98px) {
@@ -383,6 +418,21 @@ export class SiteTourSectionsPage {
     return off ? t('staff.siteTour.totals.manyOff', '{count} sections ({off} off) · up to {photos} photos in total', values)
       : t('staff.siteTour.totals.many', '{count} sections · up to {photos} photos in total', values);
   });
+
+  /** The evidence photo limits as typed. */
+  protected readonly listedMax = signal<number | null>(null);
+  protected readonly freeMax = signal<number | null>(null);
+  protected readonly limitsValid = computed(() =>
+    [this.listedMax(), this.freeMax()].every((v) => Number.isInteger(v) && v! >= 1 && v! <= SITE_TOUR_LIMITS.evidencePhotos));
+  protected readonly limitsChanged = computed(() => {
+    const now = this.data()?.photoLimits;
+    return !!now && (now.listed !== this.listedMax() || now.free !== this.freeMax());
+  });
+
+  protected saveLimits(): Promise<void> {
+    if (this.busy() || !this.limitsValid() || !this.limitsChanged()) return Promise.resolve();
+    return this.change(() => this.http.put<MessageResponse>(`${SiteTourSectionsPage.url}/photo-limits`, { listed: this.listedMax(), free: this.freeMax() }));
+  }
 
   /** Save was pressed in the pop-up: an empty name is reported too. */
   private readonly tried = signal(false);
@@ -572,7 +622,10 @@ export class SiteTourSectionsPage {
   private async load(): Promise<void> {
     this.busy.set(true);
     try {
-      this.data.set(await firstValueFrom(this.http.get<SiteTourSectionsResponse>(SiteTourSectionsPage.url)));
+      const d = await firstValueFrom(this.http.get<SiteTourSectionsResponse>(SiteTourSectionsPage.url));
+      this.data.set(d);
+      this.listedMax.set(d.photoLimits?.listed ?? null);
+      this.freeMax.set(d.photoLimits?.free ?? null);
     } catch (err) {
       this.data.set(null);
       this.error.set(apiErrorMessage(err));

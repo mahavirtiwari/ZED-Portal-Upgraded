@@ -316,6 +316,8 @@ public sealed class AssessmentDetails : ServiceResponse
     /// site tour since 2026-12-01; empty at milestone 2), with their photo limits and the photos the team has uploaded. Older apps ignore it.
     /// </summary>
     public List<SiteTourSectionInfo>? siteTourSections { get; set; }
+    /// <summary>2027-01-02 (rule 77): the photos an evidence takes in this case. Older apps ignore it.</summary>
+    public Assessor.EvidencePhotoLimitInfo? evidencePhotoLimits { get; set; }
     /// <summary>
     /// New in V4 (2026-12-01, the redesigned consultant app's milestone 3 Owner Video Byte): the milestone's owner video and
     /// photograph are on the server (SA/SubmitOwnerVideo). False at the other milestones. Older apps ignore it.

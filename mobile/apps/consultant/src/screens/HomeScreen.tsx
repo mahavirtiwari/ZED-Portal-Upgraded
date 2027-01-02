@@ -9,6 +9,8 @@ import { milestoneProgress } from '../milestone';
 import { isSecondMilestone, type AssessmentDetails } from '../models';
 import {
   ACTIVE_STAGES,
+  canOpenCase,
+  finishedByCo,
   counts,
   formatDate,
   formatRange,
@@ -132,7 +134,7 @@ export function HomeScreen() {
   // 2026-12-04 (the user: "When clicking on view, both the screens are visible. These screens are not required"): View
   // opens the case's current milestone page straight away, as the assessor app opens its assessment; no case page between.
   const view = (a: AssessmentSummary) =>
-    a.canOpen !== false || currentCopy(a, stored[a.zedId]) ? openMilestone(app, ui, nav, a) : ui.showAlert(t('caseDetail.cannotOpen'));
+    canOpenCase(a, !!currentCopy(a, stored[a.zedId])) ? openMilestone(app, ui, nav, a) : ui.showAlert(t('caseDetail.cannotOpen'));
   const clear = (a: AssessmentSummary) => setClearing(a);
   const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[C.primary]} />;
 
@@ -300,7 +302,9 @@ function CaseCard({
         <Text style={[z.sub, { marginTop: 8 }]}>{t('card.notStarted', { Role: role })}</Text>
       ) : null}
       <View style={st.cardActions}>
-        <ZButton title={t('card.view')} icon="arrow-right" small onPress={() => onView(a)} style={{ minWidth: 110 }} testID={`view-${id}`} />
+        {finishedByCo(a) ? null : (
+          <ZButton title={t('card.view')} icon="arrow-right" small onPress={() => onView(a)} style={{ minWidth: 110 }} testID={`view-${id}`} />
+        )}
         {d ? <ZButton title={t('card.clearData')} icon="close" variant="dangerOutline" small onPress={() => onClear(a)} style={{ minWidth: 136 }} testID={`clean-${id}`} /> : null}
       </View>
     </Card>

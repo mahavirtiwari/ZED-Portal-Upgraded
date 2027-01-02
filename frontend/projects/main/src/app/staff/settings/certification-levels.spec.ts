@@ -247,6 +247,45 @@ describe('CertificationLevelsPage', () => {
     await settle();
   });
 
+  it('sets how many Bronze units one assessor is given in a day, on Bronze only (2027-01-02, rule 82)', async () => {
+    const r = response(false);
+    (r.levels[0] as Record<string, unknown>)['bronzeUnitsPerDay'] = 10;
+    fixture.destroy();
+    fixture = TestBed.createComponent(CertificationLevelsPage);
+    el = fixture.nativeElement;
+    await settle();
+    http.expectOne(api).flush(r);
+    await settle();
+    const edit = async (name: string) => {
+      button(box(name), 'Edit').click();
+      await settle();
+      button(el.querySelector('.modal')!, 'Certificate').click();
+      await settle();
+    };
+    await edit('ZED-X');
+    expect(el.querySelector('#lv-bronze-units')).toBeNull();
+    button(el.querySelector('.modal')!, 'Cancel').click();
+    await settle();
+    await edit('Bronze');
+    expect((el.querySelector('#lv-bronze-units') as HTMLInputElement).value).toBe('10');
+    expect(el.querySelector('.modal')!.textContent).not.toContain('{{');
+    typeIn('#lv-bronze-units', '0');
+    await settle();
+    (el.querySelector('.modal form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle();
+    expect(el.querySelector('.modal')!.textContent).toContain('Bronze units a day for one assessor must be 1 to 999.');
+    typeIn('#lv-bronze-units', '15');
+    await settle();
+    (el.querySelector('.modal form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle();
+    const save = http.expectOne(`${api}/Bronze`);
+    expect(save.request.body.bronzeUnitsPerDay).toBe(15);
+    save.flush({ message: 'Bronze saved.' });
+    await settle();
+    http.expectOne(api).flush(r);
+    await settle();
+  });
+
   it('opens a level to Manufacturing or Services units only, and shows it on the card (2026-12-03)', async () => {
     const r = response(false);
     (r.levels[1] as Record<string, unknown>)['openTo'] = 'Services';

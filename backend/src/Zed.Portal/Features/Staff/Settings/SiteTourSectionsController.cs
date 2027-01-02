@@ -23,7 +23,10 @@ public sealed class SiteTourSectionsController(IPortalSettings settings, ISqlExe
     public sealed record LevelOption(string Code, string Name);
 
     /// <param name="Customised">False while the defaults of the redesigned app are in use (nothing saved yet).</param>
-    public sealed record SectionsResponse(IReadOnlyList<SiteTourSection> Sections, IReadOnlyList<LevelOption> Levels, bool Customised);
+    public sealed record SectionsResponse(IReadOnlyList<SiteTourSection> Sections, IReadOnlyList<LevelOption> Levels, bool Customised,
+        EvidencePhotoLimits? PhotoLimits = null);
+
+    public sealed record PhotoLimitsRequest(int? Listed, int? Free);
 
     public sealed record SectionsRequest(IReadOnlyList<SiteTourSection>? Sections);
 
@@ -36,7 +39,8 @@ public sealed class SiteTourSectionsController(IPortalSettings settings, ISqlExe
         var levels = host.System == PortalSystem.Consultancy
             ? Zed.Core.Data.LevelRegistry.Handholding.Select(l => new LevelOption(l, Zed.Core.Data.LevelRegistry.NameOf(l))).ToList()
             : (await CertLevels.CertificationLevels.AllAsync(db, log, ct)).Select(l => new LevelOption(l.Code, l.Name)).ToList();
-        return new SectionsResponse(await SiteTourSections.LoadAsync(settings, ct), levels, !string.IsNullOrWhiteSpace(await settings.GetAsync(SiteTourSections.Key, ct)));
+        return new SectionsResponse(await SiteTourSections.LoadAsync(settings, ct), levels, !string.IsNullOrWhiteSpace(await settings.GetAsync(SiteTourSections.Key, ct)),
+            await EvidencePhotoLimits.NowAsync(settings, ct));
     }
 
     /// <summary>The whole list, in order (new sections with a key the page made up).</summary>
@@ -61,6 +65,16 @@ public sealed class SiteTourSectionsController(IPortalSettings settings, ISqlExe
         }
         log.LogInformation("Site tour sections saved by {UserId}: {Count} sections, {Active} in use", UserId, req.Sections!.Count, req.Sections.Count(s => s.Active));
         return new MessageResponse("Site tour sections saved. The app uses them when an assessment is next opened.");
+    }
+
+    /// <summary>2027-01-02 (rule 77): the photos one listed evidence takes, and a checkpoint with no evidence listed, for applications paid from now on.</summary>
+    [HttpPut("photo-limits")]
+    public async Task<ActionResult<MessageResponse>> SavePhotoLimits(PhotoLimitsRequest req, CancellationToken ct)
+    {
+        if (EvidencePhotoLimits.Problem(req.Listed, req.Free) is { } problem) return this.Problem400(problem);
+        await EvidencePhotoLimits.SaveAsync(settings, new EvidencePhotoLimits(req.Listed!.Value, req.Free!.Value), DateTime.Now, UserId, ct);
+        log.LogInformation("Evidence photo limits saved by {UserId}: {Listed} per evidence, {Free} per checkpoint", UserId, req.Listed, req.Free);
+        return new MessageResponse("Evidence photo limits saved.");
     }
 
     /// <summary>Back to the ten sections of the redesigned app.</summary>

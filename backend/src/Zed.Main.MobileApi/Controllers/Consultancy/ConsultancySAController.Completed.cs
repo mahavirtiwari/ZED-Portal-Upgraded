@@ -77,6 +77,13 @@ public static class ConsultancyCompletedData
     /// </summary>
     public const string Rework = "C.ApplicantRejectedOn IS NOT NULL AND C.CertificationStatus < 16";
 
+    /// <summary>
+    /// Finished for the consultant: the closing meeting is in (13) and the milestone is not back for more work; 2027-01-02 (row 130):
+    /// a co-consultant's after their own final submission (<see cref="ConsultancyAppData.CoDone"/>).
+    /// </summary>
+    private const string Finished = "(C.CertificationStatus >= 13 AND NOT (C.CertificationStatus = 13 AND ISNULL(C.SendBackStatus, 0) = 1) AND NOT (" +
+        Rework + ")) OR (" + ConsultancyAppData.CoDone + ")";
+
     /// <summary>The completed date: the milestone's status date (the last step), else its visit date (as SA/Reports orders).</summary>
     private const string CompletedOn = "ISNULL(C.CertificationStatusDate, C.AssessmentDate)";
 
@@ -90,9 +97,8 @@ public static class ConsultancyCompletedData
         WHERE C.Certification IN (
         """ + ConsultancyAppData.Levels + """
         ) AND C.NcCount BETWEEN 1 AND 3 AND CHARINDEX('_', C.ZedId) = 0
-          AND C.CertificationStatus >= 13 AND NOT (C.CertificationStatus = 13 AND ISNULL(C.SendBackStatus, 0) = 1)
-          AND NOT (
-        """ + Rework + """
+          AND (
+        """ + Finished + """
         )
           AND (@Level IS NULL OR C.Certification = @Level)
           AND (@YearFrom IS NULL OR (
@@ -150,9 +156,8 @@ public static class ConsultancyCompletedData
         WHERE C.Certification IN (
         """ + ConsultancyAppData.Levels + """
         ) AND C.NcCount BETWEEN 1 AND 3 AND CHARINDEX('_', C.ZedId) = 0
-          AND C.CertificationStatus >= 13 AND NOT (C.CertificationStatus = 13 AND ISNULL(C.SendBackStatus, 0) = 1)
-          AND NOT (
-        """ + Rework + """
+          AND (
+        """ + Finished + """
         ) AND
         """ + " " + CompletedOn + """
          IS NOT NULL
@@ -263,6 +268,7 @@ public static class ConsultancyCompletedData
         var row = new ConsultancyAppData.CaseRow
         {
             NcCount = r.NcCount, CertificationStatus = r.CertificationStatus, SendBackStatus = r.SendBackStatus, OpenMeetingSubmitted = true,
+            CoSubmitted = r.CertificationStatus < 13,
             Milestone1Status = r.Milestone1Status, Milestone2Status = r.Milestone2Status, Milestone3Status = r.Milestone3Status, LatestMilestone = r.LatestMilestone,
         };
         var (stage, label) = ConsultancyAppData.StageOf(row);

@@ -7,7 +7,7 @@ import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { openAssessment, signIn } from '../src/flows/login';
 import { milestoneProgress, milestoneSections } from '../src/milestone';
-import { counts, matches, milestoneLabel, milestonesOf, scheduledAhead, visitRange, type AssessmentSummary } from '../src/portfolio';
+import { canOpenCase, counts, matches, milestoneLabel, milestonesOf, scheduledAhead, visitRange, type AssessmentSummary } from '../src/portfolio';
 import { Status } from '../src/models';
 import { stageOf } from '../src/screens/HomeScreen';
 import { FakeServer, makeApp } from './helpers/harness';
@@ -468,5 +468,34 @@ describe('scheduledAhead', () => {
     expect(scheduledAhead('2026-12-01T10:00:00', now)).toBe(false);
     expect(scheduledAhead(null, now)).toBe(false);
     expect(scheduledAhead('', now)).toBe(false);
+  });
+});
+
+// 2027-01-02 (row 130, the user's "Yes, please go ahead"): as rule 72 in the site assessor app.
+describe('a milestone the co-consultant has finally submitted', () => {
+  const ID = 'ZEDRNCS0009';
+  const finished = unit({ zedId: ID, stage: 'submitted', statusLabel: 'Submitted', canOpen: false, userType: 2, certificationStatus: 9 });
+
+  it('does not open, also when a copy is still on the phone; everyone else as before', () => {
+    expect(canOpenCase(finished, false)).toBe(false);
+    expect(canOpenCase(finished, true)).toBe(false);
+    expect(counts([finished])).toEqual({ total: 1, upcoming: 0, ongoing: 0, submitted: 1 });
+    expect(canOpenCase(unit({ stage: 'inProgress', userType: 2, certificationStatus: 9 }), false)).toBe(true);
+    expect(canOpenCase(unit({ stage: 'submitted', canOpen: false, userType: 1, certificationStatus: 13 }), true)).toBe(true);
+  });
+
+  it('is out of Active and has no View button in the case list', async () => {
+    const { app } = await makeApp(server({ SignIn: signInAnswer({ assessments: [finished, unit()] }), Assessments: { status: '1', assessments: [finished, unit()] } }));
+    await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
+    const r = render(app, 'Home', { tab: 'assessments' });
+    await act(async () => {
+      await new Promise(res => setTimeout(res, 50));
+    });
+    expect(byTestId(r, `assessment-${ZED_ID}`).length).toBeGreaterThan(0);
+    expect(byTestId(r, `assessment-${ID}`)).toHaveLength(0);
+    act(() => handler(r, 'filter-all').props.onPress());
+    expect(byTestId(r, `assessment-${ID}`).length).toBeGreaterThan(0);
+    expect(byTestId(r, `view-${ID}`)).toHaveLength(0);
+    expect(byTestId(r, `view-${ZED_ID}`).length).toBeGreaterThan(0);
   });
 });

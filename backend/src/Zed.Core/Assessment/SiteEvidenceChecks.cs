@@ -124,7 +124,7 @@ public static class SiteEvidenceChecks
     /// a case paid since rule 63 (2026-12-30): an optional evidence need not be answered and never holds a Yes back.
     /// </summary>
     public static string? Problem(IReadOnlyList<Listed> listed, IReadOnlyList<Check>? checks, IReadOnlyCollection<string> photoIds,
-        IReadOnlyCollection<string> yesCheckpoints, string? conformance, bool optionalFree = false)
+        IReadOnlyCollection<string> yesCheckpoints, string? conformance, bool optionalFree = false, int maxPhotos = MaxPhotos)
     {
         var given = checks ?? [];
         if (given.Any(c => listed.All(e => e.Id != c.Id)) || given.GroupBy(c => c.Id).Any(g => g.Count() > 1)) return "Invalid request.";
@@ -137,7 +137,7 @@ public static class SiteEvidenceChecks
             {
                 var ids = (c!.PhotoIds ?? []).Select(p => p?.Trim() ?? "").Where(p => p.Length > 0).Distinct().ToList();
                 if (ids.Count == 0 || ids.Any(p => !photoIds.Contains(p))) return $"Please capture a photo of \"{e.Name}\".";
-                if (ids.Count > MaxPhotos) return $"\"{e.Name}\" takes at most {MaxPhotos} photos.";
+                if (ids.Count > maxPhotos) return $"\"{e.Name}\" takes at most {maxPhotos} {(maxPhotos == 1 ? "photo" : "photos")}.";
                 continue;
             }
             if (e.Checkpoint is { } code && yesCheckpoints.Contains(code))
@@ -164,7 +164,7 @@ public static class SiteEvidenceChecks
                 PhotoIds = new Dapper.DbString
                 {
                     Value = available == CheckpointAnswers.Yes ? string.Join(',', c!.PhotoIds!.Select(p => p.Trim()).Where(p => p.Length > 0).Distinct()) : null,
-                    IsAnsi = true, Length = 200,
+                    IsAnsi = true, Length = 1000,
                 },
                 AnsweredBy = new Dapper.DbString { Value = userId.Length <= 50 ? userId : userId[..50], IsAnsi = true, Length = 50 },
                 Id = e.Id,

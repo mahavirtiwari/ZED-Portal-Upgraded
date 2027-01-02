@@ -4,7 +4,7 @@ import { useBackHandler, useNavigation, useRoute, useUi, VoiceInputButton, ZedTe
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 import { actionsFor, capturedEvidence, checkpointOptions, checkpointProblem, conformanceOf, initialAnswers, PARTIAL, requirementCode } from '../checkpoints';
-import { bulletsOf, bulletText, checksForRequest, evidenceCheckpoints, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, optionalOnly, type EvidenceCheck } from '../listedEvidence';
+import { bulletsOf, bulletText, checksForRequest, evidenceCheckpoints, initialChecks, listedOf, listedProblem, optionalOnly, photoLimits, type EvidenceCheck } from '../listedEvidence';
 import { COMPLETED, IN_PROGRESS, NO, YES, parameterNo, type CheckpointAnswer, type ListedEvidence, type Option, type PhotoInformation, type RequirementDetails } from '../models';
 import { RequirementVideoButton } from '../components/RequirementVideoButton';
 import { Badge, C, Card, HeroHeader, Page, z, ZButton, ZIcon, ZScroll, useBottomInset } from '../ui/zed';
@@ -13,8 +13,6 @@ import { base64Uri } from './MeetingScreens';
 
 /** The remarks' limit (each checkpoint's points, joined as "• point" lines). */
 const REMARKS_MAX = 500;
-/** 2026-12-04: photos a checkpoint takes when the Admin listed no evidence for it. */
-export const FREE_PHOTOS_MAX = 5;
 
 /** The requirement's remarks the server keeps (CheckpointAnswers.MaxRequirementRemarks). */
 const REQUIREMENT_REMARKS_MAX = 2000;
@@ -38,6 +36,7 @@ export function CheckpointFlowScreen() {
   const t = useT();
   const bottomInset = useBottomInset();
   const { params } = useRoute<{ parameterId?: string | null; requirementId?: string; onResult?: () => void }>();
+  const { listed: listedMax, free: freeMax } = photoLimits(app.details);
   const parameter = useMemo(
     () => (app.details?.allottedParameters ?? []).find(p => p?.parameterId != null && p.parameterId === params.parameterId) ?? null,
     [app.details, params.parameterId],
@@ -80,7 +79,7 @@ export function CheckpointFlowScreen() {
       // Drafts of an older build kept the free photos for the whole requirement: each answered checkpoint now keeps them as its own.
       const legacy = listed.length === 0 && list.length > 0 && !(question.checkpointAnswers ?? []).some(a => (a.photoIds ?? []).length > 0);
       if (legacy) {
-        const ids = list.map(p => p.photoId).slice(0, FREE_PHOTOS_MAX);
+        const ids = list.map(p => p.photoId).slice(0, freeMax);
         setAnswers(as => as.map(a => (a.answer && a.answer !== NO ? { ...a, photoIds: ids } : a)));
       }
       setLoaded(true);
@@ -150,7 +149,7 @@ export function CheckpointFlowScreen() {
 
   /** A photo of a listed evidence (up to 3): taken with its name filled in, or picked from the site tour (as before). */
   const capture = async (e: ListedEvidence) => {
-    if (photosOf(e).length >= MAX_EVIDENCE_PHOTOS) return ui.toast(t('listedEvidence.maxPhotos', { Max: MAX_EVIDENCE_PHOTOS }));
+    if (photosOf(e).length >= listedMax) return ui.toast(t('listedEvidence.maxPhotos', { Max: listedMax }));
     const choice = await ui.pickItem(e.name, [t('listedEvidence.addPhoto.capture'), t('listedEvidence.addPhoto.pick')]);
     if (choice == null) return;
     nav.push('NewEvidence', {
@@ -161,7 +160,7 @@ export function CheckpointFlowScreen() {
         const info = await app.store.evidence(app.userId, evidenceId);
         if (!info) return ui.showAlert(t('questions.addEvidenceFailed'));
         setAdded(list => [...list, info]);
-        setChecks(cs => cs.map(c => (c.id === e.id ? { ...c, available: 'Yes', photoIds: [...c.photoIds, info.photoId].slice(0, MAX_EVIDENCE_PHOTOS) } : c)));
+        setChecks(cs => cs.map(c => (c.id === e.id ? { ...c, available: 'Yes', photoIds: [...c.photoIds, info.photoId].slice(0, listedMax) } : c)));
         setErrors(x => ({ ...x, evidence: undefined }));
       },
     });
@@ -169,7 +168,7 @@ export function CheckpointFlowScreen() {
 
   /** A free evidence photo of the requirement (no evidence listed by the Admin): new, or from the site tour. */
   const captureFree = async () => {
-    if (ownPhotos(step).length >= FREE_PHOTOS_MAX) return ui.toast(t('listedEvidence.maxPhotos', { Max: FREE_PHOTOS_MAX }));
+    if (ownPhotos(step).length >= freeMax) return ui.toast(t('listedEvidence.maxPhotos', { Max: freeMax }));
     const keep = answer.photoIds ?? [];
     const choice = await ui.pickItem(t('questions.addEvidence.title'), [t('questions.addEvidence.addNew'), t('questions.addEvidence.pick')]);
     if (choice == null) return;
@@ -180,7 +179,7 @@ export function CheckpointFlowScreen() {
         const info = await app.store.evidence(app.userId, evidenceId);
         if (!info) return ui.showAlert(t('questions.addEvidenceFailed'));
         setAdded(list => [...list, info]);
-        update(a => ({ ...a, photoIds: [...keep, info.photoId].slice(0, FREE_PHOTOS_MAX) }));
+        update(a => ({ ...a, photoIds: [...keep, info.photoId].slice(0, freeMax) }));
         setErrors(x => ({ ...x, evidence: undefined }));
       },
     });
@@ -305,7 +304,7 @@ export function CheckpointFlowScreen() {
     // The server's rules once more (the same wording as it answers).
     const decided = conformanceOf(answers)!;
     const kept = finalChecks();
-    const problem = checkpointProblem(question, answers, t, capturedEvidence(kept, listed)) ?? (listed.length > 0 ? listedProblem(question, kept, added, answers, decided, t) : null);
+    const problem = checkpointProblem(question, answers, t, capturedEvidence(kept, listed)) ?? (listed.length > 0 ? listedProblem(question, kept, added, answers, decided, t, listedMax) : null);
     if (problem) return { problem };
     const comments = bulletText(answers.flatMap(a => bulletsOf(a.remarks)));
     return {
@@ -410,7 +409,7 @@ export function CheckpointFlowScreen() {
                     <View key={e.id} style={[styles.evBlock, i > 0 && styles.evBlockDivider]} testID={`cp-ev-${e.id}`}>
                       <View style={styles.evRow}>
                         <Text style={styles.evName}>{e.name}</Text>
-                        {ids.length < MAX_EVIDENCE_PHOTOS ? (
+                        {ids.length < listedMax ? (
                           <Pressable style={({ pressed }) => [styles.captureButton, pressed && { opacity: 0.85 }]} onPress={() => capture(e)} accessibilityRole="button" testID={`cp-ev-${e.id}-capture`}>
                             <ZIcon name="camera" size={14} color={C.tInverse} />
                             <Text style={styles.captureText}>{t('cpflow.capture')}</Text>
@@ -420,7 +419,7 @@ export function CheckpointFlowScreen() {
                       <EvidenceStatus evidence={e} testID={`cp-ev-${e.id}`} />
                       <PhotoStrip
                         photos={ids.map(id => added.find(p => p.photoId === id)).filter((p): p is PhotoInformation => !!p)}
-                        max={MAX_EVIDENCE_PHOTOS}
+                        max={listedMax}
                         onRemove={photo => removeListedPhoto(e, photo)}
                         testID={`cp-ev-${e.id}`}
                       />
@@ -430,15 +429,15 @@ export function CheckpointFlowScreen() {
               ) : (
                 <View style={styles.evBlock} testID="cp-ev-free">
                   <View style={styles.evRow}>
-                    <Text style={styles.evName}>{t('questions.evidence.label', { Count: ownPhotos(step).length, Max: FREE_PHOTOS_MAX })}</Text>
-                    {ownPhotos(step).length < FREE_PHOTOS_MAX ? (
+                    <Text style={styles.evName}>{t('questions.evidence.label', { Count: ownPhotos(step).length, Max: freeMax })}</Text>
+                    {ownPhotos(step).length < freeMax ? (
                       <Pressable style={({ pressed }) => [styles.captureButton, pressed && { opacity: 0.85 }]} onPress={captureFree} accessibilityRole="button" testID="cp-ev-free-capture">
                         <ZIcon name="camera" size={14} color={C.tInverse} />
                         <Text style={styles.captureText}>{t('cpflow.capture')}</Text>
                       </Pressable>
                     ) : null}
                   </View>
-                  <PhotoStrip photos={ownPhotos(step)} max={FREE_PHOTOS_MAX} onRemove={removeFreePhoto} testID="cp-ev-free" />
+                  <PhotoStrip photos={ownPhotos(step)} max={freeMax} onRemove={removeFreePhoto} testID="cp-ev-free" />
                 </View>
               )}
               {errors.evidence ? <Text style={styles.error}>{errors.evidence}</Text> : null}

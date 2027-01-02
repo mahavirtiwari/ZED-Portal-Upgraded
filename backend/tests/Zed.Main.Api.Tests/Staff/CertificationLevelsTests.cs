@@ -488,6 +488,32 @@ public sealed class CertificationLevelsTests : IDisposable
         Assert.Null(LevelOpenTo.Canonical("Both"));
     }
 
+    /// <summary>2027-01-02 (rule 82, the user): the Admin sets how many Bronze units an assessor is given in a day; 10 when not set.</summary>
+    [Fact]
+    public async Task The_admin_sets_the_bronze_units_a_day()
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        async Task<Dictionary<string, int?>> Shown() => (await admin.GetFromJsonAsync<JsonElement>(Url)).GetProperty("levels").EnumerateArray()
+            .ToDictionary(l => l.GetProperty("level").GetProperty("code").GetString()!, l => l.GetProperty("bronzeUnitsPerDay") is { ValueKind: JsonValueKind.Number } n ? n.GetInt32() : (int?)null);
+        var before = await Shown();
+        Assert.Equal(10, before["Bronze"]);
+        Assert.All(before.Where(l => l.Key != "Bronze"), l => Assert.Null(l.Value));
+        _host.Sql.Queries[BronzeUnitsPerDay.ReadSql] = _ => [(int?)15];
+        Assert.Equal(15, (await Shown())["Bronze"]);
+
+        Dictionary<string, object?> Body(int units) => new()
+        {
+            ["name"] = "Bronze", ["isEnabled"] = true, ["assessmentMode"] = "Desktop", ["validityMonths"] = 24, ["surveillanceEnabled"] = false,
+            ["certNoFormat"] = "B/{YYYY}/{ZEDNO}", ["fee"] = 10000, ["bronzeUnitsPerDay"] = units,
+        };
+        foreach (var bad in new[] { 0, -1, 1000 })
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"{Url}/Bronze", Body(bad))).StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == BronzeUnitsPerDay.SaveSql);
+        var saved = await admin.PutAsJsonAsync($"{Url}/Bronze", Body(25));
+        Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync());
+        Assert.Equal("25", FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == BronzeUnitsPerDay.SaveSql).Args, "Units"));
+    }
+
     /// <summary>2026-12-30 (migration 0310): the least hours on site: checked, saved, a value left out keeps the stored one, 0 clears it.</summary>
     [Fact]
     public async Task Least_hours_on_site_are_checked_and_saved()

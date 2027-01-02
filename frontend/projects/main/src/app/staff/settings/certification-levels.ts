@@ -112,6 +112,8 @@ interface LevelItem {
   /** 2026-12-30 (migration 0310): the least hours of an onsite visit, opening to closing meeting (null = not set). */
   leastSiteHours?: number | null;
   surveillanceLeastSiteHours?: number | null;
+  /** 2027-01-02 (rule 82): Bronze only: the units an assessor ticked for Bronze alone is given in a day. */
+  bronzeUnitsPerDay?: number | null;
   /** 2026-12-03 (migration 0124): the units that may apply, Manufacturing or Services; null = both. */
   openTo?: string | null;
 }
@@ -144,6 +146,7 @@ export const defaultNcDays = (flow: AssessmentFlow): number => (flow === 'Deskto
 
 /** A man-days field as sent: 0 when blank (clears the stored value), else the number. */
 export const manDaysValue = (v: number | string | null | undefined): number => (v === null || v === undefined || v === '' ? 0 : Number(v));
+export const BRONZE_UNITS_MAX = 999;
 export const NC_MAX_ROUNDS = 5;
 export const NC_MAX_DAYS = 365;
 /** 2026-12-15 (the user: "Please make 15 days editable in admin"): the days to review a partial rejection, when not set. */
@@ -197,6 +200,9 @@ interface LevelForm {
   surveillanceManDays: number | null;
   leastSiteHours: number | null;
   surveillanceLeastSiteHours: number | null;
+  /** Null: not Bronze, no such box. */
+  bronzeUnitsPerDay: number | null;
+  hasBronzeUnits: boolean;
   /** '' = both, 'Manufacturing' or 'Services'. */
   openTo: string;
   /** 2026-12-18 (Admin review): the level's place in the order (a higher number is a higher level); null for a new level = after the highest. */
@@ -548,6 +554,17 @@ const API = '/api/staff/settings/levels';
                           </div>
                           <small class="muted d-block">{{ 'Days a site visit takes (1 to 30). From the assessment date the assessor is busy for these days: no other onsite assessment can be allotted to them or started in ZED SA (Bronze, remote and scheme visits excepted). A visit still not submitted through the mobile app this many days after it started shows as "Submission pending through mobile app" in monitoring. Blank = not set.' | t: 'staff.levels.edit.manDays.busyNote' }}</small>
                         </div>
+                        <!-- 2027-01-02 (rule 82, migration 0320): the Bronze units one assessor is given in a day; it was fixed at 10. -->
+                        @if (e.hasBronzeUnits) {
+                          <span class="label-like top">{{ 'Units a day for one assessor' | t: 'staff.levels.edit.bronzeUnits.label' }}</span>
+                          <div class="lv-nc" data-bronze-units>
+                            <div class="lv-nc-row">
+                              <label for="lv-bronze-units">{{ 'Maximum Bronze units a day' | t: 'staff.levels.edit.bronzeUnits.max.label' }}<span class="req">*</span></label>
+                              <input id="lv-bronze-units" name="bronzeUnitsPerDay" type="number" min="1" max="999" class="form-control lv-short" [(ngModel)]="e.bronzeUnitsPerDay" />
+                            </div>
+                            <small class="muted d-block">{{ 'An assessor ticked for Bronze only who was given this many Bronze units today is not offered to the agency again until the next day. An assessor who is also ticked for another level has no daily limit.' | t: 'staff.levels.edit.bronzeUnits.note' }}</small>
+                          </div>
+                        }
                         <!-- 2026-12-30 (migration 0310): the least hours of an onsite visit; a shorter one is marked on the agency's page. -->
                         <span class="label-like top">{{ 'Least hours on site' | t: 'staff.levels.edit.siteHours.label' }}</span>
                         <div class="lv-nc" data-site-hours>
@@ -557,7 +574,7 @@ const API = '/api/staff/settings/levels';
                             <label for="lv-surv-site-hours">{{ 'Surveillance' | t: 'staff.levels.edit.siteHours.surveillance.label' }}</label>
                             <input id="lv-surv-site-hours" name="surveillanceLeastSiteHours" type="number" min="0.5" max="100" step="0.5" class="form-control lv-short" [placeholder]="'Not set' | t: 'staff.levels.edit.siteHours.surveillance.placeholder'" [(ngModel)]="e.surveillanceLeastSiteHours" />
                           </div>
-                          <small class="muted d-block">{{ 'Hours from the opening to the closing meeting of an onsite visit. A shorter visit is marked in red on the agency\'s assessment page; nothing is refused. Leave blank for no mark.' | t: 'staff.levels.edit.siteHours.note' }}</small>
+                          <small class="muted d-block">{{ 'Hours from the opening to the closing meeting of an onsite visit. A shorter visit is marked in red on the agency\\'s assessment page; nothing is refused. Leave blank for no mark.' | t: 'staff.levels.edit.siteHours.note' }}</small>
                         </div>
                         <label for="lv-order">{{ 'Order' | t: 'staff.levels.edit.order.label' }}</label>
                         <div>
@@ -1020,7 +1037,7 @@ export class CertificationLevelsPage {
     this.editing.set({
       code: '', isNew: true, name: '', description: '', comment: '', isEnabled: false, assessmentMode: 'Site',
       assessmentFlow: 'DesktopOnsite', surveillanceMode: 'Remote', availableFlows: ['Desktop', 'DesktopOnsite'], availableSurveillanceModes: ['Remote'],
-      ncRounds: NC_MAX_ROUNDS, ncDays: defaultNcDays('DesktopOnsite'), partialRejectDays: PARTIAL_REJECT_DAYS, manDays: null, surveillanceManDays: null, leastSiteHours: null, surveillanceLeastSiteHours: null, openTo: '',
+      ncRounds: NC_MAX_ROUNDS, ncDays: defaultNcDays('DesktopOnsite'), partialRejectDays: PARTIAL_REJECT_DAYS, manDays: null, surveillanceManDays: null, leastSiteHours: null, surveillanceLeastSiteHours: null, bronzeUnitsPerDay: null, hasBronzeUnits: false, openTo: '',
       orderNo: null, validityMonths: 36,
       surveillanceEnabled: true, certNoFormat: '{DDMMYYYY}_{ZEDNO}', certNoFormatManufacturing: '', certNoFormatService: '', fee: null,
       ...DEFAULT_SCHEDULE, surveillanceAutoApply: false, surveillanceSuspendRounds: null, surveillanceScheduleFrom: null,
@@ -1077,6 +1094,7 @@ export class CertificationLevelsPage {
       ncDays: i.ncDays ?? defaultNcDays(i.assessmentFlow ?? (l.assessmentMode === 'Desktop' ? 'Desktop' : 'DesktopOnsite')),
       manDays: i.manDays ?? null, surveillanceManDays: i.surveillanceManDays ?? null,
       leastSiteHours: i.leastSiteHours ?? null, surveillanceLeastSiteHours: i.surveillanceLeastSiteHours ?? null, openTo: i.openTo ?? '',
+      bronzeUnitsPerDay: i.bronzeUnitsPerDay ?? null, hasBronzeUnits: i.bronzeUnitsPerDay != null,
       firstSurveillanceMonths: l.firstSurveillanceMonths, certNoFormat: l.certNoFormat, certNoFormatManufacturing: l.certNoFormatManufacturing ?? '',
       certNoFormatService: l.certNoFormatService ?? '', fee: l.fee,
       ...(Object.fromEntries(SCHEDULE_KEYS.map((k) => [k, l[k] ?? DEFAULT_SCHEDULE[k]])) as Record<ScheduleKey, number>),
@@ -1118,6 +1136,7 @@ export class CertificationLevelsPage {
       // 0 clears a man-days value (null would keep the stored one).
       manDays: manDaysValue(e.manDays), surveillanceManDays: manDaysValue(e.surveillanceManDays),
       leastSiteHours: manDaysValue(e.leastSiteHours), surveillanceLeastSiteHours: manDaysValue(e.surveillanceLeastSiteHours),
+      bronzeUnitsPerDay: e.hasBronzeUnits ? e.bronzeUnitsPerDay : undefined,
       // "Both" clears the value (null would keep the stored one).
       openTo: e.openTo || 'Both',
       firstSurveillanceMonths: e.surveillanceEnabled ? e.firstSurveillanceMonths : null, certNoFormat: e.certNoFormat.trim(),
@@ -1228,6 +1247,8 @@ export class CertificationLevelsPage {
     const badHours = (v: number | null) => manDaysValue(v) !== 0 && !(Number.isInteger(Number(v) * 2) && Number(v) >= 0.5 && Number(v) <= 100);
     if (badHours(e.leastSiteHours)) return t('staff.levels.error.siteHoursAssessment', 'Least hours on site (assessment) must be 0.5 to 100, in half hours.');
     if (badHours(e.surveillanceLeastSiteHours)) return t('staff.levels.error.siteHoursSurveillance', 'Least hours on site (surveillance) must be 0.5 to 100, in half hours.');
+    if (e.hasBronzeUnits && (!Number.isInteger(e.bronzeUnitsPerDay) || e.bronzeUnitsPerDay! < 1 || e.bronzeUnitsPerDay! > BRONZE_UNITS_MAX))
+      return t('staff.levels.error.bronzeUnits', 'Bronze units a day for one assessor must be 1 to {max}.', { max: BRONZE_UNITS_MAX });
     if (e.surveillanceEnabled && (!e.firstSurveillanceMonths || e.firstSurveillanceMonths < 1 || e.firstSurveillanceMonths >= e.validityMonths))
       return t('staff.levels.error.firstSurveillance', 'The first surveillance must be due before the certificate expires.');
     if (e.surveillanceEnabled) {

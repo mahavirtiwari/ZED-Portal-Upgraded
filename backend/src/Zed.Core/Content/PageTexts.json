@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14320,
+  "count": 14346,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -7563,6 +7563,18 @@
     {
       "key": "common.report.v3.rej.agency",
       "standard": "The assessment agency confirmed the rejection.",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.rej.masterAdmin",
+      "standard": "The ZED team confirmed the rejection.",
       "kind": "text",
       "portal": "common",
       "page": "report",
@@ -77659,6 +77671,18 @@
       ]
     },
     {
+      "key": "staff.failedTransactions.update.gstAskPlaceholder",
+      "standard": "Enter 15-digit GST number",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "failedTransactions",
+      "pageName": "Failed transactions",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/failed-transactions.html"
+      ]
+    },
+    {
       "key": "staff.failedTransactions.update.gstError",
       "standard": "Invalid GSTIN format (e.g., 22AAAAA0000A1Z5).",
       "kind": "message",
@@ -77667,7 +77691,7 @@
       "pageName": "Failed transactions",
       "placeholders": [],
       "files": [
-        "staff/dashboard/failed-transactions.html"
+        "staff/dashboard/failed-transactions.ts"
       ]
     },
     {
@@ -77683,9 +77707,63 @@
       ]
     },
     {
-      "key": "staff.failedTransactions.update.gstPlaceholder",
-      "standard": "Enter 15-digit GSTIN (Optional)",
-      "kind": "placeholder",
+      "key": "staff.failedTransactions.update.gstNoPan",
+      "standard": "The unit's PAN is not available, so the GST number cannot be matched with it.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "failedTransactions",
+      "pageName": "Failed transactions",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/failed-transactions.ts"
+      ]
+    },
+    {
+      "key": "staff.failedTransactions.update.gstPanError",
+      "standard": "Does not match the unit's PAN. It must have {pan} after the first two digits.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "failedTransactions",
+      "pageName": "Failed transactions",
+      "placeholders": [
+        "pan"
+      ],
+      "files": [
+        "staff/dashboard/failed-transactions.ts"
+      ]
+    },
+    {
+      "key": "staff.failedTransactions.update.gstStateError",
+      "standard": "The GST number of this unit starts with {code} (the code of its state).",
+      "kind": "message",
+      "portal": "staff",
+      "page": "failedTransactions",
+      "pageName": "Failed transactions",
+      "placeholders": [
+        "code"
+      ],
+      "files": [
+        "staff/dashboard/failed-transactions.ts"
+      ]
+    },
+    {
+      "key": "staff.failedTransactions.update.gstWrongNote",
+      "standard": "The number given at the payment, {gstin}, does not match the unit's PAN. Enter the right one.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "failedTransactions",
+      "pageName": "Failed transactions",
+      "placeholders": [
+        "gstin"
+      ],
+      "files": [
+        "staff/dashboard/failed-transactions.html"
+      ]
+    },
+    {
+      "key": "staff.failedTransactions.update.noGst",
+      "standard": "The unit has no GST number",
+      "kind": "label",
       "portal": "staff",
       "page": "failedTransactions",
       "pageName": "Failed transactions",
@@ -77698,6 +77776,18 @@
       "key": "staff.failedTransactions.update.panLabel",
       "standard": "PAN Number",
       "kind": "label",
+      "portal": "staff",
+      "page": "failedTransactions",
+      "pageName": "Failed transactions",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/failed-transactions.html"
+      ]
+    },
+    {
+      "key": "staff.failedTransactions.update.panNone",
+      "standard": "Not available",
+      "kind": "button",
       "portal": "staff",
       "page": "failedTransactions",
       "pageName": "Failed transactions",
@@ -77770,6 +77860,42 @@
       "key": "staff.failedTransactions.update.tanLabel",
       "standard": "TAN Number",
       "kind": "label",
+      "portal": "staff",
+      "page": "failedTransactions",
+      "pageName": "Failed transactions",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/failed-transactions.html"
+      ]
+    },
+    {
+      "key": "staff.failedTransactions.update.tanNone",
+      "standard": "Not given",
+      "kind": "button",
+      "portal": "staff",
+      "page": "failedTransactions",
+      "pageName": "Failed transactions",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/failed-transactions.html"
+      ]
+    },
+    {
+      "key": "staff.failedTransactions.update.tdsLabel",
+      "standard": "TDS Deducted",
+      "kind": "label",
+      "portal": "staff",
+      "page": "failedTransactions",
+      "pageName": "Failed transactions",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/failed-transactions.html"
+      ]
+    },
+    {
+      "key": "staff.failedTransactions.update.tdsNone",
+      "standard": "No TDS deducted",
+      "kind": "button",
       "portal": "staff",
       "page": "failedTransactions",
       "pageName": "Failed transactions",
@@ -96541,6 +96667,42 @@
       ]
     },
     {
+      "key": "staff.levels.edit.bronzeUnits.label",
+      "standard": "Units a day for one assessor",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.bronzeUnits.max.label",
+      "standard": "Maximum Bronze units a day",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.bronzeUnits.note",
+      "standard": "An assessor ticked for Bronze only who was given this many Bronze units today is not offered to the agency again until the next day. An assessor who is also ticked for another level has no daily limit.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
       "key": "staff.levels.edit.cancelButton",
       "standard": "Cancel",
       "kind": "button",
@@ -97685,6 +97847,20 @@
       "page": "levels",
       "pageName": "Levels",
       "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.error.bronzeUnits",
+      "standard": "Bronze units a day for one assessor must be 1 to {max}.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [
+        "max"
+      ],
       "files": [
         "staff/settings/certification-levels.ts"
       ]
@@ -125206,7 +125382,7 @@
     },
     {
       "key": "staff.partialRejection.body",
-      "standard": "The agency confirms the rejection or sends the case back by {date}. If neither is done, the system rejects the case on {rejects} and mails the assessment report to the unit.",
+      "standard": "The agency or the Master Admin confirms the rejection or sends the case back by {date}. If neither is done, the system rejects the case on {rejects} and mails the assessment report to the unit.",
       "kind": "note",
       "portal": "staff",
       "page": "partialRejection",
@@ -144945,6 +145121,20 @@
       ]
     },
     {
+      "key": "staff.saAllotment.visitDate.tooFarError",
+      "standard": "Please select a date within {months} months from today.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [
+        "months"
+      ],
+      "files": [
+        "staff/site-assessment/site-assessment.api.ts"
+      ]
+    },
+    {
       "key": "staff.saAllotment.wait.text",
       "standard": "Please wait ...",
       "kind": "note",
@@ -149771,19 +149961,6 @@
       ]
     },
     {
-      "key": "staff.schemeVerification.action.rename",
-      "standard": "Change verification officer",
-      "kind": "button",
-      "portal": "staff",
-      "page": "schemeVerification",
-      "pageName": "Scheme verification",
-      "placeholders": [],
-      "files": [
-        "staff/scheme-verification/scheme-detail.ts",
-        "staff/scheme-verification/scheme-list.ts"
-      ]
-    },
-    {
       "key": "staff.schemeVerification.action.resume",
       "standard": "Resume",
       "kind": "button",
@@ -150856,6 +151033,30 @@
       ]
     },
     {
+      "key": "staff.schemeVerification.dialog.lowerAmountLabel",
+      "standard": "Remarks for the lower amount",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-shared.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.dialog.lowerAmountRequired",
+      "standard": "Please write why the approved amount is lower than the eligible amount.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-shared.ts"
+      ]
+    },
+    {
       "key": "staff.schemeVerification.dialog.masterAdminNote",
       "standard": "With this reason the application goes back to the ZED team (Master Admin) for allotment.",
       "kind": "note",
@@ -150906,6 +151107,18 @@
     {
       "key": "staff.schemeVerification.dialog.noOnsiteAssessor",
       "standard": "None of your verification officers is ticked for onsite verification of this scheme. Tick one on its page first.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-shared.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.dialog.noOtherAssessor",
+      "standard": "You have no other verification officer ticked for this scheme. Tick one on its page first.",
       "kind": "text",
       "portal": "staff",
       "page": "schemeVerification",
@@ -150990,6 +151203,18 @@
       ]
     },
     {
+      "key": "staff.schemeVerification.dialog.onsiteReallotMessage",
+      "standard": "It is taken from the verification officer who has it. The agency you select names an officer, who does the visit from the beginning.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-shared.ts"
+      ]
+    },
+    {
       "key": "staff.schemeVerification.dialog.onsiteReallotTitle",
       "standard": "Re-allot to an onsite agency",
       "kind": "heading",
@@ -151002,9 +151227,45 @@
       ]
     },
     {
+      "key": "staff.schemeVerification.dialog.onsiteRenameMessage",
+      "standard": "The new verification officer does the visit from the beginning, also when it has already started.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-shared.ts"
+      ]
+    },
+    {
       "key": "staff.schemeVerification.dialog.reallotButton",
       "standard": "Re-allot",
       "kind": "button",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-shared.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.dialog.reallotMessage",
+      "standard": "It is taken from the verification officer who has it. The agency you select names an officer, who goes on from there. What is already checked is kept.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-shared.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.dialog.reallotOfficerTitle",
+      "standard": "Re-allot to another verification officer",
+      "kind": "heading",
       "portal": "staff",
       "page": "schemeVerification",
       "pageName": "Scheme verification",
@@ -151112,21 +151373,9 @@
       ]
     },
     {
-      "key": "staff.schemeVerification.dialog.renameButton",
-      "standard": "Save",
-      "kind": "button",
-      "portal": "staff",
-      "page": "schemeVerification",
-      "pageName": "Scheme verification",
-      "placeholders": [],
-      "files": [
-        "staff/scheme-verification/scheme-shared.ts"
-      ]
-    },
-    {
-      "key": "staff.schemeVerification.dialog.renameTitle",
-      "standard": "Name another verification officer",
-      "kind": "heading",
+      "key": "staff.schemeVerification.dialog.renameMessage",
+      "standard": "The new verification officer accepts the application and goes on from there. What is already checked is kept.",
+      "kind": "text",
       "portal": "staff",
       "page": "schemeVerification",
       "pageName": "Scheme verification",
@@ -155676,6 +155925,78 @@
       "placeholders": [
         "count"
       ],
+      "files": [
+        "staff/settings/site-tour-sections.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTour.evidence.free",
+      "standard": "For a checkpoint with no evidence listed",
+      "kind": "label",
+      "portal": "staff",
+      "page": "siteTour",
+      "pageName": "Site tour",
+      "placeholders": [],
+      "files": [
+        "staff/settings/site-tour-sections.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTour.evidence.listed",
+      "standard": "For one listed evidence",
+      "kind": "label",
+      "portal": "staff",
+      "page": "siteTour",
+      "pageName": "Site tour",
+      "placeholders": [],
+      "files": [
+        "staff/settings/site-tour-sections.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTour.evidence.note",
+      "standard": "The most photos the ZED SA app takes at a checkpoint. In a remote assessment, the most the assessor can choose from the site tour.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "siteTour",
+      "pageName": "Site tour",
+      "placeholders": [],
+      "files": [
+        "staff/settings/site-tour-sections.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTour.evidence.noteConsultant",
+      "standard": "The most photos the ZED Consultant app takes at a checkpoint.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "siteTour",
+      "pageName": "Site tour",
+      "placeholders": [],
+      "files": [
+        "staff/settings/site-tour-sections.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTour.evidence.saveButton",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "siteTour",
+      "pageName": "Site tour",
+      "placeholders": [],
+      "files": [
+        "staff/settings/site-tour-sections.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTour.evidence.title",
+      "standard": "Photos of each evidence",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "siteTour",
+      "pageName": "Site tour",
+      "placeholders": [],
       "files": [
         "staff/settings/site-tour-sections.ts"
       ]

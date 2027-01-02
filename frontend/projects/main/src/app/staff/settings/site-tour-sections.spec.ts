@@ -22,6 +22,7 @@ describe('SiteTourSectionsPage', () => {
     sections: sections(),
     levels: [{ code: 'Silver', name: 'Silver' }, { code: 'Gold', name: 'Gold' }, { code: 'ZEDX', name: 'ZED-X' }],
     customised: false,
+    photoLimits: { listed: 3, free: 5 },
     ...more,
   });
 
@@ -95,6 +96,27 @@ describe('SiteTourSectionsPage', () => {
     expect(el.querySelector('.totals')!.textContent!.trim()).toBe('3 sections (1 off) · up to 7 photos in total');
     expect(el.querySelector('.sync-note')!.textContent).toContain('Standard sections (not changed yet)');
     expect(button('Reset to standard sections').disabled).toBe(true);
+  });
+
+  it('sets the photos an evidence takes (2027-01-02, rule 77)', async () => {
+    const input = (id: string) => el.querySelector(`#${id}`) as HTMLInputElement;
+    const save = () => el.querySelector('#evSave') as HTMLButtonElement;
+    expect([input('evListed').value, input('evFree').value]).toEqual(['3', '5']);
+    expect(save().disabled).toBe(true);
+    for (const wrong of ['0', '11', '2.5', '']) {
+      await type(input('evListed'), wrong);
+      expect(save().disabled).toBe(true);
+      expect(el.querySelector('#evError')!.textContent).toContain('from 1 to 10');
+    }
+    await type(input('evListed'), '6');
+    expect(el.querySelector('#evError')).toBeNull();
+    save().click();
+    await settle();
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${url}/photo-limits`);
+    expect(put.request.body).toEqual({ listed: 6, free: 5 });
+    put.flush({ message: 'Evidence photo limits saved.' });
+    await reloaded('Evidence photo limits saved.', response({ photoLimits: { listed: 6, free: 5 } }));
+    expect(save().disabled).toBe(true);
   });
 
   it('adds a section, checking the name and the photos first', async () => {

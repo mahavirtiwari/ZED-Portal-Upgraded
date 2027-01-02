@@ -101,6 +101,7 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
     if (loginResp.isOwnerVideoSubmitted) d.isOwnerVideoSubmitted = true;
     // V4: the unit's site tour sections as the Admin has them now.
     if (loginResp.siteTourSections) d.siteTourSections = loginResp.siteTourSections;
+    if (loginResp.evidencePhotoLimits) d.evidencePhotoLimits = loginResp.evidencePhotoLimits;
     // 2026-12-23: the case's own Basic Information form while the phone is online (the visit may not be).
     if (needsSaBasicInfo(d) && !d.isBasicInfoSubmitted) void app.refreshBasicInfoForm();
     // 2026-11-08: the Admin's requirement videos as the server has them now (also for a consultancy already on the phone).

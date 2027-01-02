@@ -153,7 +153,7 @@ public static partial class ProductBlocks
     }
 
     /// <summary>"Monthly manufacturing capacity (value)" → "Monthly manufacturing capacity": the value and its unit are one line.</summary>
-    private static string PairTitle(string label) => ValueSuffix().Replace(label, "");
+    public static string PairTitle(string label) => ValueSuffix().Replace(label, "");
 
     [GeneratedRegex(@"\s*\((value|unit)\)\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex ValueSuffix();

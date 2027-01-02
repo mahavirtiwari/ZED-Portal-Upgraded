@@ -79,7 +79,7 @@ public sealed class ProductDetailsTests
         "DELETE FROM dbo.MsmeBasicInformation WHERE ZedId IN (@Unit, @Old); DELETE FROM dbo.Msme WHERE ZedId IN (@Unit, @Old); " +
         "DELETE FROM dbo.Users WHERE UserId IN (@Unit, @Old, @Assessor);";
 
-    private static object Photo(string id) => new { photoId = id, name = id, timeStamp = "t", latitude = "1", longitude = "1" };
+    private static object Photo(string id) => new { photoId = id, photo = "/9j/4AAQSkZJRg==", name = id, timeStamp = "t", latitude = "1", longitude = "1" };
 
     private static Dictionary<string, object?> Product(string name, string exported, string domestic, string? international, string unit, string capacity, string used) => new()
     {
@@ -158,6 +158,8 @@ public sealed class ProductDetailsTests
 
             Ok(await Post("/Msme/SubmitBasicInformation", Msme(Info(bolt, nut))));
             Ok(await Post("/Msme/SubmitBasicInformation", Msme(Info(bolt, nut))));   // sent again (offline sync): the same rows
+            // The product photos come in a call of their own, as the app sends them.
+            Ok(await Post("/Msme/SubmitPhotos", new { userName = Unit, certificationType = "Silver", photos = new[] { Photo("pBolt"), Photo("dBolt"), Photo("pNut"), Photo("dNut") } }));
 
             // The assessor at the visit: their own answers, a third product of their own.
             await db.ExecuteSqlAsync("UPDATE dbo.MsmeCertifications SET CertificationStatus = 10 WHERE ZedId IN (@Unit, @Old); " +
@@ -175,6 +177,44 @@ public sealed class ProductDetailsTests
             Assert.Equal("Please update the ZED SA app to fill in the details of each product of this application.", Text(refused, "errorMessage"));
             Ok(await Post("/SA/SubmitBasicInformation", Site(Unit, Info(Product("Bolt", "No", "\u2022 Hero", null, "Number", "1800", "900"),
                 Product("Washer", "No", "\u2022 Local", null, "Litre", "10", "5")), true, Text(site, "version")), token));
+
+            // 2027-01-02 (rule 73): "Unit Details" of the ZED SA app, what the unit filled, for its lead assessor to read only.
+            var details = await Post("/SA/UnitDetails", new { saId = Assessor, zedId = Unit, certificationType = "Silver" }, token);
+            Ok(details);
+            static (string?, string?)[] Lines(JsonElement e) => [.. e.EnumerateArray().Select(a => (Text(a, "label"), Text(a, "value")?.ReplaceLineEndings("\n")))];
+            Assert.Equal(["Bolt", "Nut"], details.GetProperty("products").EnumerateArray().Select(p => Text(p, "name")));
+            var first = details.GetProperty("products")[0];
+            Assert.Equal(("Yes", 4), (Text(first, "exported"), first.GetProperty("answers").GetArrayLength()));
+            Assert.Equal(["\u2022 Tata\n\u2022 Bajaj", "\u2022 Bosch", "2000 Number", "1500 Number"], Lines(first.GetProperty("answers")).Select(l => l.Item2));
+            // Not exported: no line about international customers.
+            Assert.Equal(["\u2022 Ashok", "500 Litre", "500 Litre"], Lines(details.GetProperty("products")[1].GetProperty("answers")).Select(l => l.Item2));
+            Assert.Equal("No", Text(details.GetProperty("rawMaterial"), "value"));
+            Assert.Contains("Painting", Lines(details.GetProperty("answers")).Select(l => l.Item2));
+            Assert.Contains("Solar", details.GetProperty("answers").EnumerateArray().Where(a => a.GetProperty("items").ValueKind == JsonValueKind.Array)
+                .SelectMany(a => a.GetProperty("items").EnumerateArray()).Select(i => i.GetString()));
+            Assert.Equal(1, details.GetProperty("sitePhotos").GetArrayLength());
+            async Task<HttpResponseMessage> PhotoOf(string name, string unit = Unit, string saId = Assessor)
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, $"/SA/UnitPhoto?saId={saId}&zedId={unit}&certificationType=Silver&name={Uri.EscapeDataString(name)}");
+                request.Headers.Add(AppTokens.Header, token);
+                return await client.SendAsync(request);
+            }
+            foreach (var name in new[] { Text(first, "photo")!, Text(first, "descriptionPhoto")!, details.GetProperty("sitePhotos")[0].GetString()! })
+            {
+                var photo = await PhotoOf(name);
+                Assert.Equal((System.Net.HttpStatusCode.OK, "image/jpeg"), (photo.StatusCode, photo.Content.Headers.ContentType?.MediaType));
+                Assert.True(photo.Headers.CacheControl is { NoStore: true, Private: true });
+            }
+            // Only the case's own files, and only its lead.
+            foreach (var other in new[] { "other.jpg", "../" + Text(first, "photo"), "..\\..\\web.config" })
+                Assert.Equal(System.Net.HttpStatusCode.NotFound, (await PhotoOf(other)).StatusCode);
+            await db.ExecuteSqlAsync("UPDATE dbo.MsmeCertifications SET SiteAssessorId = 'SOMEONE', CoAssessorId = @Assessor WHERE ZedId = @Unit;", ids);
+            var coRefused = await Post("/SA/UnitDetails", new { saId = Assessor, zedId = Unit, certificationType = "Silver" }, token);
+            Assert.Equal(("0", "This step is done by the Lead Assessor only."), (Text(coRefused, "status"), Text(coRefused, "errorMessage")));
+            Assert.Equal(System.Net.HttpStatusCode.NotFound, (await PhotoOf(Text(first, "photo")!)).StatusCode);
+            await db.ExecuteSqlAsync("UPDATE dbo.MsmeCertifications SET CoAssessorId = NULL WHERE ZedId = @Unit;", ids);
+            Assert.Equal("0", Text(await Post("/SA/UnitDetails", new { saId = Assessor, zedId = Unit, certificationType = "Silver" }, token), "status"));
+            await db.ExecuteSqlAsync("UPDATE dbo.MsmeCertifications SET SiteAssessorId = @Assessor WHERE ZedId = @Unit;", ids);
 
             // The web tab and the report: one block per product, each side its own answers.
             var forms = new AppForms(new SqlAppFormStore(db, Microsoft.Extensions.Logging.Abstractions.NullLogger<SqlAppFormStore>.Instance));
@@ -198,6 +238,12 @@ public sealed class ProductDetailsTests
             var kept = (await db.QuerySqlAsync<OldAnswers>("SELECT DomesticCustomers AS Da, SaDomesticCustomers AS Sa, ManufacturingCapacityValue AS Capacity, MonthlyUtilizationValue AS Used, " +
                 "(SELECT COUNT(*) FROM dbo.MsmeProducts p WHERE p.ZedId = c.ZedId AND p.DomesticCustomers IS NOT NULL) AS Filled FROM dbo.MsmeCertifications c WHERE ZedId = @Old", ids)).Single();
             Assert.Equal(new OldAnswers { Da = "Old customer", Sa = "Old customer", Capacity = "70", Used = "60" }, kept);
+            // Unit Details of a case paid before: its products, and the customers and capacity once for the unit.
+            details = await Post("/SA/UnitDetails", new { saId = Assessor, zedId = Old, certificationType = "Silver" }, token);
+            Ok(details);
+            Assert.Equal(0, details.GetProperty("products")[0].GetProperty("answers").GetArrayLength());
+            Assert.Contains("Old customer", Lines(details.GetProperty("answers")).Select(l => l.Item2));
+            Assert.Contains("70 Litre", Lines(details.GetProperty("answers")).Select(l => l.Item2));
             // A new app that shows the other form by mistake is told to load the case's own.
             refused = await Post("/Msme/SubmitBasicInformation", Msme(Info(bolt), Old));
             Assert.EndsWith("(The form was changed on the server; please refresh it.)", Text(refused, "errorMessage"));

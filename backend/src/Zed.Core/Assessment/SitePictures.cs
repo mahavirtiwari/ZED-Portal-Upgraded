@@ -65,13 +65,14 @@ public static class SitePictures
     /// <param name="linked">The ids of the checkpoint's linked pictures now.</param>
     /// <param name="evidenceId">The evidence the pictures are for; null = the additional pictures.</param>
     /// <param name="chosen">The ids chosen, all of this unit's site tour.</param>
-    public static (IReadOnlyList<string>? Keep, string? Problem) Choose(Checkpoint c, IReadOnlyCollection<string> linked, long? evidenceId, IReadOnlyList<string> chosen)
+    public static (IReadOnlyList<string>? Keep, string? Problem) Choose(Checkpoint c, IReadOnlyCollection<string> linked, long? evidenceId, IReadOnlyList<string> chosen,
+        EvidencePhotoLimits limits)
     {
         if (evidenceId is { } id && c.Evidences.All(e => e.Id != id)) return (null, "Invalid request.");
         // Rule 63: an optional evidence's picture may be taken off again.
         if (chosen.Count == 0 && c.Evidences.Any(e => e.Id == evidenceId && e.Mandatory)) return (null, "Please choose a picture.");
-        var max = evidenceId is null ? YesEvidenceRule.MaxExtra : SiteEvidenceChecks.MaxPhotos;
-        if (chosen.Count > max) return (null, $"At most {max} pictures can be chosen here.");
+        var max = evidenceId is null ? limits.Free : limits.Listed;
+        if (chosen.Count > max) return (null, $"At most {max} {(max == 1 ? "picture" : "pictures")} can be chosen here.");
         var ofEvidences = c.Evidences.SelectMany(e => e.PhotoIds ?? []).ToHashSet(StringComparer.Ordinal);
         var others = c.Evidences.Where(e => e.Id != evidenceId).SelectMany(e => e.PhotoIds ?? []);
         var extra = evidenceId is null ? [] : linked.Where(l => !ofEvidences.Contains(l));
@@ -94,7 +95,7 @@ public static class SitePictures
             await tx.ExecuteSqlAsync(SiteEvidenceChecks.UpdateSql, new
             {
                 Available = YesEvidenceRule.Ansi(chosen.Count > 0 ? CheckpointAnswers.Yes : CheckpointAnswers.No, 10),
-                PhotoIds = YesEvidenceRule.Ansi(chosen.Count > 0 ? string.Join(',', chosen) : null, 200),
+                PhotoIds = YesEvidenceRule.Ansi(chosen.Count > 0 ? string.Join(',', chosen) : null, 1000),
                 AnsweredBy = YesEvidenceRule.Ansi(userId.Length <= 50 ? userId : userId[..50]), Id = id, ZedId = YesEvidenceRule.Ansi(zedId),
             }, ct);
     }, ct);

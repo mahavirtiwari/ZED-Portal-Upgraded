@@ -105,7 +105,7 @@ public sealed partial class SAController
             return LegacyJson(new AssessmentDetails { status = "0", errorMessage = NotAllocated + request.zedId });
         }
 
-        var answer = await UnitAnswerAsync(sets, request.zedId, ct);
+        var answer = await UnitAnswerAsync(sets, request.zedId, request.saId, ct);
         return LegacyJson(answer.Response ?? new AssessmentDetails { status = "0", errorMessage = answer.Refusal });
     });
 
@@ -321,6 +321,18 @@ public static class SaAppData
     public const string VisitCase = "C.AssessmentFlow IN ('Remote', 'Onsite', 'DesktopRemote', 'DesktopOnsite')";
 
     /// <summary>
+    /// 2027-01-02 (rule 72, the user: "Co-assessor cannot log into the respective case after final submission ... The case will go to the
+    /// completed section"): the signed-in assessor is the case's co-assessor and made their own final submission of the visit still running.
+    /// A replaced co-assessor has no such row, and a Master Admin's reset moves it to the archived copy (0292), so both open the case.
+    /// </summary>
+    public const string CoDone = "C.CertificationStatus BETWEEN 8 AND 12 AND CHARINDEX('_', C.ZedId) = 0 AND C.CoAssessorId = @UserId " +
+        "AND C.CoAssessorId <> ISNULL(C.SiteAssessorId, '') AND EXISTS (SELECT 1 FROM dbo.Meetings FM WHERE FM.ZedId = C.ZedId " +
+        "AND FM.CertificationType = C.Certification AND FM.AssessorId = C.CoAssessorId AND FM.MeetingType = 'Final Submit')";
+
+    /// <summary>1 when <see cref="CoDone"/> holds for one case.</summary>
+    public const string CoDoneSql = "SELECT COUNT(*) FROM dbo.MsmeCertifications C WHERE C.ZedId = @ZedId AND C.Certification = @Level AND " + CoDone + ";";
+
+    /// <summary>
     /// One row per certification of the assessor (lead or co-assessor), with the unit, the team, the unit's representative and
     /// location, and whether the open meeting is in. The two allotment columns are searched separately (UNION), so each can use
     /// an index; the per-unit look-ups seek by ZED ID. A rejected or reset copy (ZedId with "_") is matched to its unit by
@@ -338,7 +350,10 @@ public static class SaAppData
                ISNULL(G.Latitude, OM.Latitude) AS Latitude, ISNULL(G.Longitude, OM.Longitude) AS Longitude,
                CAST(CASE WHEN OM.Id IS NULL THEN 0 ELSE 1 END AS bit) AS OpenMeetingSubmitted,
                CAST(CASE WHEN C.CertificationStatus = 14 AND EXISTS (SELECT 1 FROM dbo.MsmeSections S WHERE S.ZedId = C.ZedId AND S.SectionType = C.Certification
-                    AND S.NcCount = C.NcCount AND S.AssessorId = C.CoAssessorId) THEN 1 ELSE 0 END AS bit) AS CoHasNc
+                    AND S.NcCount = C.NcCount AND S.AssessorId = C.CoAssessorId) THEN 1 ELSE 0 END AS bit) AS CoHasNc,
+               CAST(CASE WHEN
+        """ + " " + CoDone + """
+         THEN 1 ELSE 0 END AS bit) AS CoSubmitted
         FROM (SELECT Id FROM dbo.MsmeCertifications WHERE SiteAssessorId = @UserId
               UNION SELECT Id FROM dbo.MsmeCertifications WHERE CoAssessorId = @UserId) X
         INNER JOIN dbo.MsmeCertifications C ON C.Id = X.Id
@@ -375,14 +390,16 @@ public static class SaAppData
 
         WHERE (C.Certification IN (
         """ + SiteLevels + ") OR " + VisitCase + """
-        ) AND C.CertificationStatus >= 13
+        ) AND (C.CertificationStatus >= 13 OR (
+        """ + " " + CoDone + """
+        ))
         ORDER BY ISNULL(C.CertificationStatusDate, C.AssessmentDate) DESC;
         """;
 
     // ------------------------------------------------------------------ 2026-12-03: Reports in pages
 
     /// <summary>The records of <see cref="ReportsSql"/> (closing meeting done, rejected and reset copies included).</summary>
-    private static string ReportsWhere => "(C.Certification IN (" + SiteLevels + ") OR " + VisitCase + ") AND C.CertificationStatus >= 13";
+    private static string ReportsWhere => "(C.Certification IN (" + SiteLevels + ") OR " + VisitCase + ") AND (C.CertificationStatus >= 13 OR (" + CoDone + "))";
 
     /// <summary>A report's date: the assessment date (it does not move when the record is certified later), else the status date.</summary>
     private const string ReportDate = "ISNULL(C.AssessmentDate, C.CertificationStatusDate)";
@@ -546,6 +563,8 @@ public static class SaAppData
         public bool OpenMeetingSubmitted { get; init; }
         /// <summary>2026-12-29: the current NC round has an NC on the co-assessor's parameters.</summary>
         public bool CoHasNc { get; init; }
+        /// <summary>2027-01-02 (rule 72): the signed-in co-assessor made their final submission (<see cref="CoDone"/>).</summary>
+        public bool CoSubmitted { get; init; }
 
         public int Status => CertificationStatus ?? 0;
         public int Nc => NcCount ?? 0;
@@ -595,6 +614,7 @@ public static class SaAppData
     /// </summary>
     public static (string Stage, string Label) StageOf(AssessmentRow r) => r.Status switch
     {
+        >= 8 and <= 12 when r.CoSubmitted => (Submitted, "Submitted"),
         8 => (Scheduled, "Scheduled"),
         >= 9 and <= 12 => (r.Remote ? r.JoinRoomStatus == 1 : r.OpenMeetingSubmitted) ? (InProgress, "In Progress") : (Scheduled, "Scheduled"),
         13 => (Submitted, "Submitted"),
@@ -650,10 +670,10 @@ public static class SaAppData
             ncRound = r.Status == 14 && r.Nc is >= 1 and <= 5 ? r.Nc : 0,
             ncAnswered = r.Status == 14 && r.CurrentNcStatus == 2,
             openMeetingSubmitted = r.OpenMeetingSubmitted,
-            canOpen = r.Status is >= 8 and < 13,
+            canOpen = r.Status is >= 8 and < 13 && !r.CoSubmitted,
             // 2026-12-17: the punch-in and the opening meeting wait for the scheduled day (ScheduledStart); the app shows "Starts on".
             startsOn = r.AssessmentDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            canStart = r.Status is >= 8 and < 13 && (r.AssessmentDate is null || r.AssessmentDate.Value.Date <= DateTime.Today),
+            canStart = r.Status is >= 8 and < 13 && !r.CoSubmitted && (r.AssessmentDate is null || r.AssessmentDate.Value.Date <= DateTime.Today),
             role = role,
             userType = role == "Lead" ? 1 : 2,
             team = Team(r),

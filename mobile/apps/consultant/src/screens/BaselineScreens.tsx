@@ -63,6 +63,11 @@ export const REMARKS_MAX = 500;
 export const FREE_PHOTOS_MAX = 5;
 /** As ZED SA: photos of one listed evidence. */
 export const LISTED_PHOTOS_MAX = 3;
+/** 2027-01-02 (rule 77): both as the Admin had set them when the handholding was paid; those above from an older server. */
+export function photoLimits(d: Pick<AssessmentDetails, 'evidencePhotoLimits'> | null | undefined): { listed: number; free: number } {
+  const of = (v: number | null | undefined, standard: number) => (Number.isInteger(v) && v! >= 1 ? v! : standard);
+  return { listed: of(d?.evidencePhotoLimits?.listed, LISTED_PHOTOS_MAX), free: of(d?.evidencePhotoLimits?.free, FREE_PHOTOS_MAX) };
+}
 /** The requirement's remarks the server keeps (CheckpointAnswers.MaxRequirementRemarks). */
 const REQUIREMENT_REMARKS_MAX = 2000;
 
@@ -347,6 +352,7 @@ const missingEvidence = (t: T, listed: readonly CheckpointEvidence[], own: reado
  */
 export function CheckpointFlowScreen() {
   const app = useSa();
+  const { listed: listedMax, free: freeMax } = photoLimits(app.details);
   const ui = useUi();
   const nav = useNavigation();
   const t = useT();
@@ -658,21 +664,21 @@ export function CheckpointFlowScreen() {
                       <View style={styles.evRow}>
                         <Text style={styles.evName}>{label}</Text>
                         <EvidenceNeed evidence={e} listed={listedHere} testID={`cp-ev-${i}`} />
-                        {mine.length < LISTED_PHOTOS_MAX ? (
+                        {mine.length < listedMax ? (
                           <CaptureButton label={t('cpflow.capture')} onPress={() => capture(label)} testID={`cp-ev-${i}-capture`} />
                         ) : null}
                       </View>
-                      <PhotoStrip photos={mine} max={LISTED_PHOTOS_MAX} onRemove={remove} testID={`cp-ev-${i}`} />
+                      <PhotoStrip photos={mine} max={listedMax} onRemove={remove} testID={`cp-ev-${i}`} />
                     </View>
                   );
                 })
               ) : (
                 <View style={styles.evBlock} testID="cp-ev-free">
                   <View style={styles.evRow}>
-                    <Text style={styles.evName}>{t('cpflow.freeEvidence', { Count: freeHere.length, Max: FREE_PHOTOS_MAX })}</Text>
-                    {freeHere.length < FREE_PHOTOS_MAX ? <CaptureButton label={t('cpflow.capture')} onPress={() => capture(null)} testID="cp-ev-free-capture" /> : null}
+                    <Text style={styles.evName}>{t('cpflow.freeEvidence', { Count: freeHere.length, Max: freeMax })}</Text>
+                    {freeHere.length < freeMax ? <CaptureButton label={t('cpflow.capture')} onPress={() => capture(null)} testID="cp-ev-free-capture" /> : null}
                   </View>
-                  <PhotoStrip photos={freeHere} max={FREE_PHOTOS_MAX} onRemove={remove} testID="cp-ev-free" />
+                  <PhotoStrip photos={freeHere} max={freeMax} onRemove={remove} testID="cp-ev-free" />
                 </View>
               )}
               {errors.evidence ? <Text style={styles.error}>{errors.evidence}</Text> : null}
@@ -742,6 +748,7 @@ const ANSWER_CHIP: Record<string, { bg: string; fg: string }> = { [YES]: CHIP.co
  */
 export function ReviewRequirementScreen() {
   const app = useSa();
+  const { listed: listedMax, free: freeMax } = photoLimits(app.details);
   const ui = useUi();
   const nav = useNavigation();
   const t = useT();
@@ -1089,23 +1096,23 @@ export function ReviewRequirementScreen() {
                         <View style={styles.evRow}>
                           <Text style={styles.evName}>{label}</Text>
                           <EvidenceNeed evidence={e} listed={listed} testID={`rv-checkpoint-${k}-ev-${i}`} />
-                          {mine.length < LISTED_PHOTOS_MAX ? (
+                          {mine.length < listedMax ? (
                             <CaptureButton label={t('cpflow.capture')} onPress={() => capture(k, label)} testID={`rv-checkpoint-${k}-ev-${i}-capture`} />
                           ) : null}
                         </View>
-                        <PhotoStrip photos={mine} max={LISTED_PHOTOS_MAX} onRemove={remove} testID={`rv-checkpoint-${k}-ev-${i}`} />
+                        <PhotoStrip photos={mine} max={listedMax} onRemove={remove} testID={`rv-checkpoint-${k}-ev-${i}`} />
                       </View>
                     );
                   })
                 ) : (
                   <View style={styles.evBlock} testID={`rv-checkpoint-${k}-ev-free`}>
                     <View style={styles.evRow}>
-                      <Text style={styles.evName}>{t('cpflow.freeEvidence', { Count: own.length, Max: FREE_PHOTOS_MAX })}</Text>
-                      {own.length < FREE_PHOTOS_MAX ? (
+                      <Text style={styles.evName}>{t('cpflow.freeEvidence', { Count: own.length, Max: freeMax })}</Text>
+                      {own.length < freeMax ? (
                         <CaptureButton label={t('cpflow.capture')} onPress={() => capture(k, null)} testID={`rv-checkpoint-${k}-ev-free-capture`} />
                       ) : null}
                     </View>
-                    <PhotoStrip photos={own} max={FREE_PHOTOS_MAX} onRemove={remove} testID={`rv-checkpoint-${k}-ev-free`} />
+                    <PhotoStrip photos={own} max={freeMax} onRemove={remove} testID={`rv-checkpoint-${k}-ev-free`} />
                   </View>
                 )}
                 {errors[`${k}.evidence`] ? <Text style={styles.error}>{errors[`${k}.evidence`]}</Text> : null}
@@ -1132,11 +1139,11 @@ export function ReviewRequirementScreen() {
               <View style={styles.evBlock} testID="cp-ev-free">
                 {!perCheckpoint ? (
                   <View style={styles.evRow}>
-                    <Text style={styles.evName}>{t('cpflow.freeEvidence', { Count: photos.length, Max: FREE_PHOTOS_MAX })}</Text>
-                    {photos.length < FREE_PHOTOS_MAX ? <CaptureButton label={t('cpflow.capture')} onPress={() => capture(null, null)} testID="cp-ev-free-capture" /> : null}
+                    <Text style={styles.evName}>{t('cpflow.freeEvidence', { Count: photos.length, Max: freeMax })}</Text>
+                    {photos.length < freeMax ? <CaptureButton label={t('cpflow.capture')} onPress={() => capture(null, null)} testID="cp-ev-free-capture" /> : null}
                   </View>
                 ) : null}
-                <PhotoStrip photos={perCheckpoint ? loose : photos} max={perCheckpoint ? loose.length : FREE_PHOTOS_MAX} onRemove={remove} testID="cp-ev-free" />
+                <PhotoStrip photos={perCheckpoint ? loose : photos} max={perCheckpoint ? loose.length : freeMax} onRemove={remove} testID="cp-ev-free" />
               </View>
               {errors.evidence ? <Text style={styles.error}>{errors.evidence}</Text> : null}
             </View>

@@ -271,7 +271,24 @@ export type Attendance = {
 export type AttendanceData = { attendanceList: Attendance[] };
 
 /** AssessmentDetails (extends LoginServiceResponse): the sign-in answer, kept and changed on the phone. */
+/** 2027-01-02 (rule 73): an answer of the unit's basic information, under its form's own label. */
+export type UnitAnswer = { label?: string | null; value?: string | null; items?: string[] | null; photos?: string[] | null };
+
+export type UnitProduct = { name?: string | null; exported?: string | null; photo?: string | null; descriptionPhoto?: string | null; answers?: UnitAnswer[] | null };
+
+/** SA/UnitDetails: the basic information the unit filled, to read only; photos are names (SaApi.unitPhotoUrl). */
+export type UnitDetails = {
+  filledOn?: string | null;
+  sitePhotos?: string[] | null;
+  products?: UnitProduct[] | null;
+  rawMaterial?: UnitAnswer | null;
+  rawMaterials?: { name?: string | null; percentage?: string | null; country?: string | null }[] | null;
+  answers?: UnitAnswer[] | null;
+};
+
 export type AssessmentDetails = BaseServiceResponse & {
+  /** 2027-01-02 (rule 73): the last SA/UnitDetails answer, to read without network; it goes with the case. */
+  unitDetails?: UnitDetails | null;
   /** New in V4 (audit C1): the app sign-in token of a successful login; taken out before the answer is stored. */
   appToken?: string | null;
   names?: string[] | null;
@@ -315,6 +332,8 @@ export type AssessmentDetails = BaseServiceResponse & {
   otherCaseWaiting?: boolean;
   /** V4 (redesign): the unit's site tour sections, their photo limits and the team's photos uploaded (siteTour.ts). */
   siteTourSections?: SiteTourSectionInfo[] | null;
+  /** 2027-01-02 (rule 77): the photos an evidence takes in this case (listedEvidence.ts photoLimits); none from an older server. */
+  evidencePhotoLimits?: { listed?: number | null; free?: number | null } | null;
   /**
    * V4 (2026-11-17, approved): the Admin's assessor final submit checklist (Onsite), ticked before the closing meeting (lead) or
    * the final submission (co-assessor). Missing on assessments downloaded before it existed: nothing is asked then.

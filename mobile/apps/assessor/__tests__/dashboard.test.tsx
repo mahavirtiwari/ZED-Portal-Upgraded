@@ -5,7 +5,7 @@ import { SCREENS } from '../App';
 import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { openAssessment, signIn } from '../src/flows/login';
-import { progressOf, type AssessmentSummary } from '../src/portfolio';
+import { canOpenCase, counts, progressOf, type AssessmentSummary } from '../src/portfolio';
 import { FakeServer, makeApp } from './helpers/harness';
 import { loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
 
@@ -171,5 +171,35 @@ describe('ZED SA dashboard (04_Dashboard_Captured / _Empty)', () => {
       await app.schemes.load(SA_ID);
       expect(app.schemes.onsiteVerifier).toBe(true);
     });
+  });
+});
+
+// 2027-01-02 (rule 72, the user: "Co-assessor cannot log into the respective case after final submission ... The case will go to the
+// completed section").
+describe('a case the co-assessor has finally submitted', () => {
+  const finished = unit({ stage: 'submitted', statusLabel: 'Submitted', canOpen: false, userType: 2, certificationStatus: 9 });
+
+  it('has no View, also when a copy is still on the phone, and counts as submitted', () => {
+    expect(canOpenCase(finished, false)).toBe(false);
+    expect(canOpenCase(finished, true)).toBe(false);
+    expect(counts([finished])).toEqual({ total: 1, upcoming: 0, ongoing: 0, submitted: 1 });
+    // Everyone else as before.
+    expect(canOpenCase(unit({ stage: 'inProgress', userType: 2, certificationStatus: 9 }), false)).toBe(true);
+    expect(canOpenCase(unit({ stage: 'submitted', canOpen: false, userType: 1, certificationStatus: 13 }), true)).toBe(true);
+  });
+
+  it('is not under Ongoing and shows Submitted without a View button in the list', async () => {
+    const { app } = await makeApp(server([finished]));
+    await signIn(app, { assessorId: SA_ID, password: 'pw' }, true);
+    const r = render(app);
+    await act(async () => {
+      await new Promise(res => setTimeout(res, 50));
+    });
+    const has = (id: string) => r.root.findAll(n => n.props?.testID === id).length > 0;
+    expect(has(`assessment-${NEXT_ID}`)).toBe(false);
+    act(() => r.root.findAll(n => n.props?.testID === 'tab-assessments' && n.props.onPress)[0]!.props.onPress());
+    expect(has(`assessment-${NEXT_ID}`)).toBe(true);
+    expect(has(`status-${NEXT_ID}`)).toBe(true);
+    expect(has(`view-${NEXT_ID}`)).toBe(false);
   });
 });

@@ -342,6 +342,19 @@ public static class ConsultancyAppData
         """;
 
     /// <summary>
+    /// 2027-01-02 (row 130, the user's "Yes, please go ahead": as rule 72 in the site assessor app): the signed-in consultant is a
+    /// co-consultant of the milestone and made their own final submission, while the lead still works on it (up to the closing meeting,
+    /// 13). The milestone is then in their Completed list and no longer opens. A replaced co-consultant has no allotment row.
+    /// </summary>
+    public const string CoDone = "C.CertificationStatus BETWEEN 8 AND 12 AND ISNULL(C.SiteAssessorId, '') <> @UserId " +
+        "AND EXISTS (SELECT 1 FROM dbo.AllotedCoAssessors FA WHERE FA.ZedId = C.ZedId AND FA.Certification = C.Certification AND FA.NcCount = C.NcCount " +
+        "AND FA.CoAssessorId = @UserId) AND EXISTS (SELECT 1 FROM dbo.Meetings FM WHERE FM.ZedId = C.ZedId AND FM.CertificationType = C.Certification " +
+        "AND FM.NcCount = C.NcCount AND FM.AssessorId = @UserId AND FM.MeetingType = 'Final Submit')";
+
+    /// <summary>1 when <see cref="CoDone"/> holds for the unit's milestone.</summary>
+    public const string CoDoneSql = "SELECT COUNT(*) FROM dbo.MsmeCertifications C WHERE C.ZedId = @ZedId AND C.Certification = @Level AND " + CoDone + ";";
+
+    /// <summary>
     /// One row per milestone of the consultant, with the unit, the lead, the unit's representative and location, whether the
     /// milestone's open meeting is in, and the status of each of the unit's milestones (for the progress).
     /// 2026-12-12: the EnterpriseName column, the apps' title of the unit, is the unit (plant) name chosen at registration, else the enterprise name.
@@ -354,7 +367,10 @@ public static class ConsultancyAppData
                B.EmailId AS UnitEmail, R.RepresentativeName, R.Designation AS RepresentativeDesignation,
                ISNULL(G.Latitude, OM.Latitude) AS Latitude, ISNULL(G.Longitude, OM.Longitude) AS Longitude,
                CAST(CASE WHEN OM.Id IS NULL THEN 0 ELSE 1 END AS bit) AS OpenMeetingSubmitted,
-               S.Milestone1Status, S.Milestone2Status, S.Milestone3Status, S.LatestMilestone
+               S.Milestone1Status, S.Milestone2Status, S.Milestone3Status, S.LatestMilestone,
+               CAST(CASE WHEN
+        """ + " " + CoDone + """
+         THEN 1 ELSE 0 END AS bit) AS CoSubmitted
         """ + Mine + """
 
         OUTER APPLY (SELECT TOP (1) EnterpriseName, PUnitName, PAddress, PDistrictName, PStateName, PPin, OwnerName, MobileNo
@@ -421,6 +437,8 @@ public static class ConsultancyAppData
 
     public sealed class CaseRow
     {
+        /// <summary>2027-01-02: the signed-in co-consultant made their final submission (<see cref="CoDone"/>).</summary>
+        public bool CoSubmitted { get; init; }
         public string? ZedId { get; init; }
         public string? Certification { get; init; }
         public int? NcCount { get; init; }
@@ -497,7 +515,7 @@ public static class ConsultancyAppData
     /// meeting is in); 13 closing meeting done, the lead final-submits on the web (sent back by the CO: SendBackStatus 1);
     /// 15 with the Consultant Organisation; 16 completed, 100 accepted by the MSME; 99 rejected.
     /// </summary>
-    public static (string Stage, string Label) StageOf(CaseRow r) => r.Status switch
+    public static (string Stage, string Label) StageOf(CaseRow r) => r.CoSubmitted ? (Submitted, "Submitted") : r.Status switch
     {
         8 => (Scheduled, "Scheduled"),
         9 => r.OpenMeetingSubmitted ? (InProgress, "In Progress") : (Scheduled, "Scheduled"),
@@ -578,7 +596,7 @@ public static class ConsultancyAppData
             statusLabel = label,
             openMeetingSubmitted = r.OpenMeetingSubmitted,
             // What SA/Login opens: the unit's milestone at status 8 or 9 (SP_APP_SA_CHECK_LOGIN_V2).
-            canOpen = r.Status is 8 or 9 && r.Milestone == (r.LatestMilestone ?? r.Milestone),
+            canOpen = !r.CoSubmitted && r.Status is 8 or 9 && r.Milestone == (r.LatestMilestone ?? r.Milestone),
             role = role,
             userType = role == "Lead" ? 1 : 2,
             team = Team(r, team),

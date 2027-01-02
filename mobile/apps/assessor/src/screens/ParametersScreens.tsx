@@ -4,7 +4,7 @@ import { useBackHandler, useNavigation, useRoute, useUi, VoiceInputButton, ZedTe
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 import { isAttendanceTakenToday, isLoggedOutToday } from '../attendance';
-import { adoptServerAnswers, bulletsOf, bulletText, checksForRequest, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, optionalOnly, serverDecided, type EvidenceCheck } from '../listedEvidence';
+import { adoptServerAnswers, bulletsOf, bulletText, checksForRequest, initialChecks, listedOf, listedProblem, optionalOnly, photoLimits, serverDecided, type EvidenceCheck } from '../listedEvidence';
 import {
   areAllParametersCompletedOrSubmitted,
   COMPLETED,
@@ -401,6 +401,7 @@ function QuestionView({
 }) {
   const bottomInset = useBottomInset(); // 2026-12-04: clear of the phone's navigation bar.
   const app = useSa();
+  const { listed: listedMax } = photoLimits(app.details);
   const ui = useUi();
   const nav = useNavigation();
   const t = useT();
@@ -478,7 +479,7 @@ function QuestionView({
         return null;
       }
       const decided = conformanceOf(answers)!;
-      const listedIssue = listedMode ? listedProblem(question, checks, added, answers, decided, t) : null;
+      const listedIssue = listedMode ? listedProblem(question, checks, added, answers, decided, t, listedMax) : null;
       if (listedIssue) {
         ui.snackbar(listedIssue);
         return null;
@@ -504,7 +505,7 @@ function QuestionView({
       return null;
     }
     const comments = comment.trim();
-    const listedIssue = listedMode ? listedProblem(question, checks, added, [], conformance, t) : null;
+    const listedIssue = listedMode ? listedProblem(question, checks, added, [], conformance, t, listedMax) : null;
     if (listedIssue) {
       ui.snackbar(listedIssue);
       return null;
@@ -562,7 +563,7 @@ function QuestionView({
 
   /** A photo of a listed evidence (up to 3): taken with its name filled in, or picked from the site tour. */
   const addListedPhoto = async (e: ListedEvidence) => {
-    if ((checks.find(c => c.id === e.id)?.photoIds.length ?? 0) >= MAX_EVIDENCE_PHOTOS) return ui.toast(t('listedEvidence.maxPhotos', { Max: MAX_EVIDENCE_PHOTOS }));
+    if ((checks.find(c => c.id === e.id)?.photoIds.length ?? 0) >= listedMax) return ui.toast(t('listedEvidence.maxPhotos', { Max: listedMax }));
     const choice = await ui.pickItem(e.name, [t('listedEvidence.addPhoto.capture'), t('listedEvidence.addPhoto.pick')]);
     if (choice == null) return;
     nav.push('NewEvidence', {
@@ -573,7 +574,7 @@ function QuestionView({
         const info = await app.store.evidence(app.userId, evidenceId);
         if (!info) return ui.showAlert(t('questions.addEvidenceFailed'));
         setAdded(list => [...list, info]);
-        setChecks(cs => cs.map(c => (c.id === e.id ? { ...c, available: 'Yes', photoIds: [...c.photoIds, info.photoId].slice(0, MAX_EVIDENCE_PHOTOS) } : c)));
+        setChecks(cs => cs.map(c => (c.id === e.id ? { ...c, available: 'Yes', photoIds: [...c.photoIds, info.photoId].slice(0, listedMax) } : c)));
       },
     });
   };
@@ -784,7 +785,7 @@ function QuestionView({
         </Card>
 
         {listedMode ? (
-          <ListedEvidenceList
+          <ListedEvidenceList max={listedMax}
             listed={listed}
             checks={checks}
             photos={added}
@@ -874,6 +875,7 @@ function ListedEvidenceList({
   onAnswer,
   onAdd,
   onRemove,
+  max,
 }: {
   listed: ListedEvidence[];
   checks: EvidenceCheck[];
@@ -881,6 +883,8 @@ function ListedEvidenceList({
   onAnswer: (e: ListedEvidence, value: string) => void;
   onAdd: (e: ListedEvidence) => void;
   onRemove: (e: ListedEvidence, photoId: string) => void;
+  /** The photos one evidence takes. */
+  max: number;
 }) {
   const t = useT();
   const done = listed.filter(e => {
@@ -921,12 +925,12 @@ function ListedEvidenceList({
                     </Pressable>
                   </Pressable>
                 ))}
-                {mine.length < MAX_EVIDENCE_PHOTOS ? (
+                {mine.length < max ? (
                   <Pressable style={[styles.listedPhoto, styles.tileAdd]} onPress={() => onAdd(e)} testID={`ev-${e.id}-add`} accessibilityLabel="Add photo">
                     <ZIcon name="camera" size={18} color={C.primary} />
                   </Pressable>
                 ) : null}
-                <Text style={[z.muted, styles.flex]}>{t('listedEvidence.photoCount', { Count: mine.length, Max: MAX_EVIDENCE_PHOTOS })}</Text>
+                <Text style={[z.muted, styles.flex]}>{t('listedEvidence.photoCount', { Count: mine.length, Max: max })}</Text>
               </View>
             ) : null}
             {c?.available === 'Yes' && mine.length === 0 ? <Text style={styles.listedWarn}>{t('listedEvidence.needPhoto')}</Text> : null}

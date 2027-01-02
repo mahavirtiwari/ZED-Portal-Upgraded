@@ -167,6 +167,16 @@ export function byCompletedMonth(list: CompletedCase[]): Array<{ key: string; mo
   return groups;
 }
 
+/**
+ * 2027-01-02 (row 130, the user's "Yes, please go ahead"; as rule 72 in the site assessor app): the co-consultant's own final submission of
+ * the milestone is in, so the case is finished for them: no View, also when a copy is still on the phone.
+ */
+export const finishedByCo = (a: Pick<AssessmentSummary, 'userType' | 'stage' | 'canOpen' | 'certificationStatus'>) =>
+  a.userType === 2 && a.canOpen === false && a.stage === 'submitted' && (a.certificationStatus ?? 0) < 13;
+
+/** "View": the server lets the milestone open, or its copy is on the phone. */
+export const canOpenCase = (a: AssessmentSummary, stored: boolean) => a.canOpen !== false || (stored && !finishedByCo(a));
+
 /** The dashboard counts (as the server's): Upcoming = scheduled, Ongoing = in progress or sent back, Submitted = submitted or under review. */
 export function counts(list: Array<{ stage?: string | null }>) {
   const by = (...stages: string[]) => list.filter(a => stages.includes(a.stage ?? 'scheduled')).length;

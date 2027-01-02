@@ -61,6 +61,8 @@ public sealed partial class ConsultancySAController(
     public const string OpenNotSubmitted = "Open Meeting not Submitted for the ZEDID: ";
     public const string OpenSubmitted = "MSME SA Open Meeting Submitted for the ZEDID: ";
     public const string NotSynced = "All Parameters not synced yet for the ZEDID: ";
+    /// <summary>2027-01-02 (row 130, as rule 72): a co-consultant opening a milestone after their own final submission.</summary>
+    internal const string CoDone = "You have completed your final submission, so this case is closed for you. ZEDID: ";
     public const string FinalDone = "Final Submission done for the ZEDID: ";
     public const string FinalSubmitDone = "MSME SA Final Submit done for the ZEDID: ";
     public const string FinalNotSynced = "Final submissions not synced yet by Assessors for the ZEDID: ";
@@ -321,6 +323,9 @@ public sealed partial class ConsultancySAController(
             log.LogWarning("Refused consultant app {Action}: {UserId} is not allotted to {ZedId} {Certification}", action, userKey, requestedZedId, certification);
             return new UnitAnswer(null, notAllotted);
         }
+        if (!dfo && (await db.QuerySqlAsync<int>(ConsultancyAppData.CoDoneSql, new { UserId = Ansi(userKey.Trim()), ZedId = Ansi(requestedZedId!.Trim()), Level = Ansi(certification) }, ct))
+            .FirstOrDefault() > 0)
+            return new UnitAnswer(null, CoDone + requestedZedId);
 
         // The app's technology upgradation calls to the consultancy web site carry no identity; the portal accepts them for a
         // unit whose allotted DFO signed in here recently (dbo.V4AppSessions, migration 0010; TuAppController).
@@ -449,6 +454,9 @@ public sealed partial class ConsultancySAController(
             response.siteTourSections = sections.Select((t, i) => SiteTourSectionInfo.Of(t, i + 1, counts[t.Id], mine[t.Id])).ToList();
         }
         else response.siteTourSections = [];
+        // 2027-01-02 (rule 77): the photos an evidence takes, as the Admin had set them when the handholding was paid.
+        if (!dfo && certification.Length > 0) 
+            response.evidencePhotoLimits = Models.Assessor.EvidencePhotoLimitInfo.Of(await EvidencePhotoLimits.CaseAsync(db, zedId, certification, log, ct, handholding: true));
         // V4 (2026-12-01): whether milestone 3's Owner Video Byte is on the server.
         if (!dfo && response.milestone == OwnerVideoMilestone && certification.Length > 0)
             response.isOwnerVideoSubmitted = await HasOwnerVideoAsync(zedId, certification, OwnerVideoMilestone, ct);

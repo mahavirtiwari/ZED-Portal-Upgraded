@@ -9,7 +9,7 @@ import { BUILT_IN_TEXTS } from '../src/content/builtInTexts';
 import { textsOf } from '../src/content/texts';
 import { openAssessment, signIn } from '../src/flows/login';
 import { saveOpenMeetingOffline } from '../src/flows/submissions';
-import { bulletsOf, bulletText, initialChecks, listedProblem } from '../src/listedEvidence';
+import { bulletsOf, bulletText, initialChecks, listedProblem, photoLimits } from '../src/listedEvidence';
 import { decodeTourComment, encodeTourComment, sectionsOf, siteTourAsked, tourCounts, tourShortfall, withSection } from '../src/siteTour';
 import { counts, formatRange, levelFilters, matches, progressOf, scheduledAhead, type AssessmentSummary } from '../src/portfolio';
 import { FakeServer, makeApp } from './helpers/harness';
@@ -383,6 +383,12 @@ describe('listed evidence rules and comment bullets', () => {
     );
     expect(listedProblem(q, [{ id: 31, available: 'Yes', photoIds: ['p1', 'p2', 'p3', 'p4'] }, { id: 32, available: 'No', photoIds: [] }],
       [...photos, { photoId: 'p2', type: 1 }, { photoId: 'p3', type: 2 }, { photoId: 'p4', type: 1 }], yes, 'No')).toBe('"Policy" takes at most 3 photos.');
+    // 2027-01-02 (rule 77): the number the Admin set for the case.
+    expect(listedProblem(q, [{ id: 31, available: 'Yes', photoIds: ['p1', 'p2', 'p3', 'p4'] }, { id: 32, available: 'No', photoIds: [] }],
+      [...photos, { photoId: 'p2', type: 1 }, { photoId: 'p3', type: 2 }, { photoId: 'p4', type: 1 }], yes, 'No', undefined, 4)).toBeNull();
+    expect(photoLimits({ evidencePhotoLimits: { listed: 4, free: 8 } })).toEqual({ listed: 4, free: 8 });
+    expect(photoLimits({})).toEqual({ listed: 3, free: 5 });
+    expect(photoLimits({ evidencePhotoLimits: { listed: 0, free: null } })).toEqual({ listed: 3, free: 5 });
     const partial = [{ id: 501, answer: 'Yes', actions: [] }, { id: 502, answer: 'Partial', actions: ['x'] }];
     expect(listedProblem(q, [{ id: 31, available: 'Yes', photoIds: ['p1'] }, { id: 32, available: 'No', photoIds: [] }], photos, partial, 'No')).toBeNull();
     // Rule 63: an optional one is never asked for.

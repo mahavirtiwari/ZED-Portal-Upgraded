@@ -458,6 +458,80 @@ public sealed class SaAppTests : IDisposable
         Assert.Equal(JsonValueKind.Null, e.GetProperty("companyProfile").ValueKind);
     }
 
+    // 2027-01-02 (rule 72, the user: "Co-assessor cannot log into the respective case after final submission").
+
+    [Fact]
+    public async Task A_co_assessor_cannot_open_the_case_after_the_own_final_submission()
+    {
+        var token = await TokenAsync();
+        var done = 0;
+        _t.Fake.Queries[SaAppData.CoDoneSql] = _ => [done];
+        Assert.Equal("1", (await Call("/SA/Assessment", new { saId = Lead, zedId = Zed }, token)).GetProperty("status").GetString());
+        done = 1;
+        var e = await Call("/SA/Assessment", new { saId = Lead, zedId = Zed }, token);
+        Assert.Equal("0", e.GetProperty("status").GetString());
+        Assert.Equal("You have completed your final submission, so this case is closed for you. ZEDID: " + Zed, e.GetProperty("errorMessage").GetString());
+        Assert.Equal(JsonValueKind.Null, e.GetProperty("companyProfile").ValueKind);
+        var args = _t.CallsTo(SaAppData.CoDoneSql).Last().Args;
+        Assert.Equal((Lead, Zed, "Silver"), (FakeSql.Arg(args, "UserId"), FakeSql.Arg(args, "ZedId"), FakeSql.Arg(args, "Level")));
+    }
+
+    [Fact]
+    public void A_case_finished_by_the_co_assessor_is_submitted_and_closed_in_the_list()
+    {
+        SaAppData.AssessmentRow Case(int status, bool done) => new()
+        {
+            ZedId = Zed, Certification = "Silver", CertificationStatus = status, OpenMeetingSubmitted = true, SiteAssessorId = Lead, CoAssessorId = Co, CoSubmitted = done,
+        };
+        var a = SaAppData.Assessment(Case(9, true), Co);
+        Assert.Equal(("submitted", "Submitted", false, false), (a.stage, a.statusLabel, a.canOpen, a.canStart));
+        Assert.Equal("submitted", SaAppData.Report(Case(9, true), Co).stage);
+        var open = SaAppData.Assessment(Case(9, false), Co);
+        Assert.Equal(("inProgress", true), (open.stage, open.canOpen));
+        // From the closing meeting on, the case's own stage.
+        Assert.Equal("underReview", SaAppData.Assessment(Case(15, false), Co).stage);
+    }
+
+    /// <summary>The co-assessor's own Final Submit row decides (ZED_TEST_SQL; rolled back): not the lead's list, not a replaced co-assessor's.</summary>
+    [Fact]
+    public async Task The_co_assessors_finished_case_moves_to_the_completed_ones_on_a_real_database()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        await using var conn = new Microsoft.Data.SqlClient.SqlConnection(cs);
+        await conn.OpenAsync();
+        await using var tx = conn.BeginTransaction();
+        const string zed = "ZEDMCODONE72";
+        Dapper.DbString A(string v) => new() { Value = v, IsAnsi = true, Length = 50 };
+        object Args(string user) => new
+        {
+            UserId = A(user), Since = (DateTime?)DateTime.Today.AddYears(-1), ZedId = A(zed), Level = A("Gold"),
+            Search = (string?)null, From = (DateTime?)null, Offset = 0, PageSize = 50,
+        };
+        async Task<(string? Stage, bool Open, int Reports, int Page, int Counted, int Done)> See(string user)
+        {
+            var row = (await Dapper.SqlMapper.QueryAsync<SaAppData.AssessmentRow>(conn, SaAppData.AssessmentsSql, Args(user), tx)).Single(r => r.ZedId == zed);
+            var a = SaAppData.Assessment(row, user);
+            return (a.stage, a.canOpen == true,
+                (await Dapper.SqlMapper.QueryAsync<SaAppData.AssessmentRow>(conn, SaAppData.ReportsSql, Args(user), tx)).Count(r => r.ZedId == zed),
+                (await Dapper.SqlMapper.QueryAsync<SaAppData.AssessmentRow>(conn, SaAppData.ReportsPageSql, Args(user), tx)).Count(r => r.ZedId == zed),
+                (await Dapper.SqlMapper.QueryAsync<SaAppData.ReportCountRow>(conn, SaAppData.ReportsCountsSql, Args(user), tx)).Sum(r => r.AllCount),
+                await Dapper.SqlMapper.ExecuteScalarAsync<int>(conn, SaAppData.CoDoneSql, Args(user), tx));
+        }
+        await Dapper.SqlMapper.ExecuteAsync(conn, "INSERT dbo.MsmeCertifications (ZedId, Certification, CertificationStatus, ModeOfAssessment, SiteAssessorId, CoAssessorId, AssessmentDate, CreatedDate) " +
+            "VALUES ('" + zed + "', 'Gold', 9, 'Onsite Assessment', 'LEAD72', 'CO72', GETDATE(), GETDATE()); " +
+            "INSERT dbo.Meetings (ZedId, CertificationType, AssessorId, MeetingType) VALUES ('" + zed + "', 'Gold', 'LEAD72', 'Open Meeting');", transaction: tx);
+        Assert.Equal(("inProgress", true, 0, 0, 0, 0), await See("CO72"));
+        await Dapper.SqlMapper.ExecuteAsync(conn, "INSERT dbo.Meetings (ZedId, CertificationType, AssessorId, MeetingType) VALUES ('" + zed + "', 'Gold', 'CO72', 'Final Submit');", transaction: tx);
+        Assert.Equal(("submitted", false, 1, 1, 1, 1), await See("CO72"));
+        Assert.Equal(("inProgress", true, 0, 0, 0, 0), await See("LEAD72"));
+        // Another co-assessor in their place has the work still to do.
+        await Dapper.SqlMapper.ExecuteAsync(conn, "UPDATE dbo.MsmeCertifications SET CoAssessorId = 'CO73' WHERE ZedId = '" + zed + "';", transaction: tx);
+        Assert.Equal(("inProgress", true, 0, 0, 0, 0), await See("CO73"));
+        // After the lead's closing the case is listed once.
+        await Dapper.SqlMapper.ExecuteAsync(conn, "UPDATE dbo.MsmeCertifications SET CoAssessorId = 'CO72', CertificationStatus = 13 WHERE ZedId = '" + zed + "';", transaction: tx);
+        Assert.Equal(("submitted", false, 1, 1, 1, 0), await See("CO72"));
+    }
+
     // ---------------------------------------------------------------- SA/Notifications
 
     [Fact]

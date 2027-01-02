@@ -306,6 +306,17 @@ export function AssessmentDetailScreen() {
             onPress={lead && available && d.isOpenMeetingSubmitted ? undefined : allocation}
             testID="start-alloc-button"
           />
+          {/* 2027-01-02 (rule 73, approved design): what the unit filled, to read before the visit; open from the allotment on. */}
+          {lead ? (
+            <ListRow
+              icon="eye"
+              title={t('workspace.unitDetails.title')}
+              subtitle={t('workspace.unitDetails.subtitle')}
+              badge={<Badge label={t('workspace.unitDetails.badge')} tone="info" soft small />}
+              onPress={() => nav.push('UnitDetails')}
+              testID="option-unit-details"
+            />
+          ) : null}
           <ListRow
             icon="calendar"
             title={t('workspace.attendance.title')}

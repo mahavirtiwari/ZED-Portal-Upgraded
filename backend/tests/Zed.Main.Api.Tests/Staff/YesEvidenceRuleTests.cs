@@ -141,6 +141,22 @@ public sealed class YesEvidenceRuleTests : IDisposable
             "Checkpoint 2: Yes needs at least one remark.");
     }
 
+    /// <summary>2027-01-02 (rule 77): as many pictures as the Admin had set when the case was paid.</summary>
+    [Fact]
+    public async Task The_admins_photo_limits_of_the_case_decide()
+    {
+        var c = await As("ASSESSOR1");
+        long[] four = [201, 202, 203, 204], six = [201, 202, 203, 204, 205, 206];
+        await Refused(c, One + "701/pictures", new { evidenceId = 81, photoIds = four }, "At most 3 pictures can be chosen here.");
+        await Refused(c, One + "702/pictures", new { evidenceId = (long?)null, photoIds = six }, "At most 5 pictures can be chosen here.");
+        _host.Sql.Queries[EvidencePhotoLimits.CaseSql] = _ => [new EvidencePhotoLimits.CaseRow
+            { Value = "[{\"from\":\"2027-01-02T10:00:00\",\"listed\":4,\"free\":6}]", PaidOn = new DateTime(2027, 1, 3) }];
+        await Ok(c, One + "701/pictures", new { evidenceId = 81, photoIds = four });
+        await Ok(c, One + "702/pictures", new { evidenceId = (long?)null, photoIds = six });
+        var rule = (await c.GetFromJsonAsync<JsonElement>(Unit)).GetProperty("evidenceRule");
+        Assert.Equal((4, 6), (rule.GetProperty("maxPerEvidence").GetInt32(), rule.GetProperty("maxExtra").GetInt32()));
+    }
+
     /// <summary>Rule 63 (the user: "Optional evidence: never blocks Yes, Partial or No"): only optional evidences listed, no picture taken.</summary>
     [Fact]
     public async Task Optional_evidences_never_hold_a_yes_back()

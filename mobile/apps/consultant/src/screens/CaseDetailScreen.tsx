@@ -4,7 +4,7 @@ import { useBackHandler, useFocusEffect, useNavigation, useRoute, useUi } from '
 import { useCallback } from 'react';
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
-import { formatDate, formatRange, keyOf, visitRange, labelOf, milestoneLabel, milestonesOf, nameOf, placeOf, roleOf, toneOf, type CompletedCase, type MilestoneInfo } from '../portfolio';
+import { canOpenCase, finishedByCo, formatDate, formatRange, keyOf, visitRange, labelOf, milestoneLabel, milestonesOf, nameOf, placeOf, roleOf, toneOf, type CompletedCase, type MilestoneInfo } from '../portfolio';
 import { Badge, C, Card, EmptyState, HeroHeader, LevelBadge, Page, ProgressBar, SectionLabel, Strip, SubmitButton, useBottomInset, z, ZIcon, ZScroll } from '../ui/zed';
 import { openMap, openMilestone } from './assessmentActions';
 import { caseProgress, currentCopy, stageOf, statusLabel, TeamList, useStored } from './HomeScreen';
@@ -55,7 +55,7 @@ export function CaseDetailScreen() {
   const milestones = milestonesOf(a);
   const current = a.milestone ?? milestones.find(m => m.status === 'current')?.no ?? null;
   const address = a.address || placeOf(a);
-  const canOpen = a.canOpen !== false || !!copy;
+  const canOpen = canOpenCase(a, !!copy);
 
   const card = (m: MilestoneInfo) => {
     const isCurrent = m.no === current;
@@ -134,7 +134,7 @@ export function CaseDetailScreen() {
           <Strip tone="warning" icon="info" text={t('caseDetail.earlierMilestone')} />
         ) : null}
 
-        {current && !readOnly ? (
+        {current && !readOnly && !finishedByCo(a) ? (
           <SubmitButton
             title={t('caseDetail.open', { Milestone: milestoneLabel(current, t) })}
             ready={canOpen}

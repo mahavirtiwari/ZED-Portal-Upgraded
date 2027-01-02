@@ -1,17 +1,25 @@
 import { checkpointOptions, conformanceOf, hasCheckpoints, initialAnswers, standardText } from './checkpoints';
 import type { T } from './content/texts';
-import { EVIDENCE_ADDED, type CheckpointAnswer, type ListedEvidence, type Option, type PhotoInformation, type RequirementDetails } from './models';
+import { EVIDENCE_ADDED, type AssessmentDetails, type CheckpointAnswer, type ListedEvidence, type Option, type PhotoInformation, type RequirementDetails } from './models';
 
 /**
  * V4 (redesign; server SiteEvidenceChecks): the evidences the Admin lists for a requirement are each answered at the site,
- * Yes (available, with 1 to 3 photos, taken or picked from the site tour) or No. A No keeps the requirement from
+ * Yes (available, with its photos, taken or picked from the site tour) or No. A No keeps the requirement from
  * conforming: the checkpoint the evidence belongs to cannot be Yes, and an evidence of no checkpoint (or of a requirement
  * without checkpoints) makes its conformance No. A requirement without listed evidences keeps the free evidence photos
  * ("Add evidence").
  */
 export type EvidenceCheck = { id: number; available: 'Yes' | 'No' | null; photoIds: string[] };
 
+/** The photos one listed evidence takes, and a checkpoint with no evidence listed, when the server names no others. */
 export const MAX_EVIDENCE_PHOTOS = 3;
+export const FREE_PHOTOS_MAX = 5;
+
+/** 2027-01-02 (rule 77): both as the Admin had set them when the case was paid. */
+export function photoLimits(d: Pick<AssessmentDetails, 'evidencePhotoLimits'> | null | undefined): { listed: number; free: number } {
+  const of = (v: number | null | undefined, standard: number) => (Number.isInteger(v) && v! >= 1 ? v! : standard);
+  return { listed: of(d?.evidencePhotoLimits?.listed, MAX_EVIDENCE_PHOTOS), free: of(d?.evidencePhotoLimits?.free, FREE_PHOTOS_MAX) };
+}
 
 export const listedOf = (q: RequirementDetails): ListedEvidence[] => (q.listedEvidences ?? []).filter(Boolean);
 
@@ -45,6 +53,7 @@ export function listedProblem(
   answers: readonly CheckpointAnswer[],
   conformance: string | null,
   t: T = standardText,
+  max = MAX_EVIDENCE_PHOTOS,
 ): string | null {
   const photoIds = new Set(photos.map(p => p.photoId));
   const yes = yesCheckpoints(q.options ?? [], answers);
@@ -55,7 +64,7 @@ export function listedProblem(
     if (!c?.available) return t('listedEvidence.problem.answer', { Evidence: e.name });
     if (c.available === 'Yes') {
       if (c.photoIds.length === 0 || c.photoIds.some(id => !photoIds.has(id))) return t('listedEvidence.problem.photo', { Evidence: e.name });
-      if (c.photoIds.length > MAX_EVIDENCE_PHOTOS) return t('listedEvidence.problem.tooMany', { Evidence: e.name, Max: MAX_EVIDENCE_PHOTOS });
+      if (c.photoIds.length > max) return t('listedEvidence.problem.tooMany', { Evidence: e.name, Max: max });
       continue;
     }
     if (e.checkpoint && yes.includes(e.checkpoint.trim())) return t('listedEvidence.problem.checkpoint', { Checkpoint: e.checkpoint, Evidence: e.name });

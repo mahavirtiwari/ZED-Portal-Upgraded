@@ -2061,6 +2061,50 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.case.reallocated.text.one": "{{Parameters}} moved to another assessor; the answers on this phone for it were removed.",
   // Case: parameters re-allocated away: note (several parameters) (Main)
   "app.assessor.case.reallocated.text.other": "{{Parameters}} moved to another assessor; the answers on this phone for them were removed.",
+  // Unit details (view only): page title (Main)
+  "app.assessor.unitDetails.title": "Unit Details",
+  // Unit details (view only): note: title (Main)
+  "app.assessor.unitDetails.note.title": "View only",
+  // Unit details (view only): note (Main)
+  "app.assessor.unitDetails.note.text": "Filled by the unit in the ZED MSME app on {{Date}}. It cannot be changed here.",
+  // Unit details (view only): note without a date (Main)
+  "app.assessor.unitDetails.note.noDate": "Filled by the unit in the ZED MSME app. It cannot be changed here.",
+  // Unit details (view only): site exterior photos: section label (Main)
+  "app.assessor.unitDetails.sitePhotos": "Site exterior photos",
+  // Unit details (view only): caption of a photo (Main)
+  "app.assessor.unitDetails.photo": "Photo {{No}}",
+  // Unit details (view only): products: section label (Main)
+  "app.assessor.unitDetails.products": "Products ({{Count}})",
+  // Unit details (view only): product: exported (Main)
+  "app.assessor.unitDetails.exported": "Exported: {{Answer}}",
+  // Unit details (view only): product: photo caption (Main)
+  "app.assessor.unitDetails.productPhoto": "Product photo",
+  // Unit details (view only): product: label photo caption (Main)
+  "app.assessor.unitDetails.productLabel": "Product label / description",
+  // Unit details (view only): raw material: section label (Main)
+  "app.assessor.unitDetails.rawMaterial": "Raw material",
+  // Unit details (view only): raw material table: name (Main)
+  "app.assessor.unitDetails.rawMaterial.name": "Raw material",
+  // Unit details (view only): raw material table: imported (Main)
+  "app.assessor.unitDetails.rawMaterial.imported": "Imported",
+  // Unit details (view only): raw material table: country (Main)
+  "app.assessor.unitDetails.rawMaterial.country": "Country",
+  // Unit details (view only): other details: section label (Main)
+  "app.assessor.unitDetails.other": "Other details",
+  // Unit details (view only): an answer the unit left empty (Main)
+  "app.assessor.unitDetails.notFilled": "Not filled",
+  // Unit details (view only): a photo not loaded (tap loads it) (Main)
+  "app.assessor.unitDetails.photoLoad": "Tap to load the photo",
+  // Unit details (view only): a photo that could not be loaded (message) (Main)
+  "app.assessor.unitDetails.photoFailed": "The photo could not be loaded. Please check your internet connection.",
+  // Unit details (view only): no network: the details kept on the phone (Main)
+  "app.assessor.unitDetails.kept": "No internet connection. These are the details loaded earlier.",
+  // Unit details (view only): could not be loaded: title (Main)
+  "app.assessor.unitDetails.failed.title": "Details not loaded",
+  // Unit details (view only): could not be loaded (Main)
+  "app.assessor.unitDetails.failed.text": "Please check your internet connection and try again.",
+  // Unit details (view only): try again button (Main)
+  "app.assessor.unitDetails.retry": "Try again",
   // Case: workspace: section label (Main)
   "app.assessor.workspace.label": "Workspace",
   // Case: workspace: completed chip (Main)
@@ -2077,6 +2121,12 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.workspace.allocation.co": "Parameters allotted to you",
   // Case: workspace: parameter allocation row: lock note (opening meeting done) (Main)
   "app.assessor.workspace.allocation.lockedMeetingDone": "Locked · opening meeting done",
+  // Case: workspace: unit details row (Main)
+  "app.assessor.workspace.unitDetails.title": "Unit Details",
+  // Case: workspace: unit details row: subtitle (Main)
+  "app.assessor.workspace.unitDetails.subtitle": "Basic information filled by the unit",
+  // Case: workspace: unit details row: view only chip (Main)
+  "app.assessor.workspace.unitDetails.badge": "View only",
   // Case: workspace: attendance row (Main)
   "app.assessor.workspace.attendance.title": "Attendance",
   // Case: workspace: attendance row: subtitle (Main)

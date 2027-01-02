@@ -7,6 +7,7 @@ import type { SaApp } from '../app/SaApp';
 import { useT, type T } from '../content/texts';
 import type { AssessmentDetails } from '../models';
 import {
+  canOpenCase,
   counts,
   formatDate,
   formatRange,
@@ -283,7 +284,7 @@ function CardButtons({ a, d, onView, onClean }: { a: AssessmentSummary; d?: Asse
   const t = useT();
   return (
     <View style={st.cardActions}>
-      {a.canOpen !== false || d ? (
+      {canOpenCase(a, !!d) ? (
         <ZButton title={t('card.view')} icon="arrow-right" small onPress={() => onView(a)} style={st.viewButton} testID={`view-${a.zedId}`} />
       ) : (
         <Text style={[z.muted, st.updated]}>{a.statusDate ? t('card.updated', { Date: formatDate(a.statusDate) }) : ''}</Text>
@@ -423,7 +424,7 @@ function AssessmentCard({
         </View>
       ) : null}
       <View style={st.cardActions}>
-        {a.canOpen !== false || d ? (
+        {canOpenCase(a, !!d) ? (
           <ZButton title={t('card.view')} icon="arrow-right" small onPress={() => onView(a)} style={{ minWidth: 110 }} testID={`view-${id}`} />
         ) : (
           <Text style={[z.muted, { alignSelf: 'center' }]}>{a.statusDate ? t('card.updated', { Date: formatDate(a.statusDate) }) : ''}</Text>

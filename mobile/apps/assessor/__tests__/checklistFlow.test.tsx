@@ -216,11 +216,14 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
         ],
       }),
     );
+    // 2027-01-02 (rule 77): the photos an evidence takes, as the Admin set them for the case.
+    app.details!.evidencePhotoLimits = { listed: 1, free: 7 };
     const r = render(app);
     await press(r, 'param-1-header');
     await press(r, 'param-1-req-0');
     await act(async () => undefined);
     await press(r, 'cp-answer-yes');
+    expect(byTestId(r, 'cp-ev-71-capture')).toHaveLength(0);
     // The photo taken is shown under its evidence (2026-12-04), with its remove button.
     expect(byTestId(r, 'cp-ev-71-photo-0')).toHaveLength(1);
     expect(byTestId(r, 'cp-ev-71-photo-0-remove')).toHaveLength(1);
@@ -231,7 +234,7 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
     // Not the evidence of checkpoint 1 here: this checkpoint's own photos (up to 5).
     expect(byTestId(r, 'cp-ev-71')).toHaveLength(0);
     expect(byTestId(r, 'cp-ev-free-photo-0')).toHaveLength(1);
-    expect(texts(r)).toContain('Add evidence · 1 of 5');
+    expect(texts(r)).toContain('Add evidence · 1 of 7');
     await remark(r, 'Records kept');
     expect(byTestId(r, 'cp-result')).toHaveLength(0);
     await press(r, 'cp-submit');

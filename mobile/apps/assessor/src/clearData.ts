@@ -448,6 +448,8 @@ export const photosInUse = (c: CaseData) => new Set(photosIn(c.details, c.openMe
  * the phone are kept from the stored row instead of being replaced by the download.
  */
 export function carryOverLocalWork(before: AssessmentDetails, fresh: AssessmentDetails): void {
+  // 2027-01-02: what the unit filled stays readable without network (the same level's only).
+  if (before.unitDetails && !fresh.unitDetails && before.certificationType === fresh.certificationType) fresh.unitDetails = before.unitDetails;
   if (!(before as Reloadable).reloadAllocation) return;
   if (before.saBasicInformation) fresh.saBasicInformation = before.saBasicInformation;
   if (before.attendanceData?.attendanceList?.length) fresh.attendanceData = before.attendanceData;

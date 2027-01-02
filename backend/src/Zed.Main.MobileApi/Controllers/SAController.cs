@@ -59,6 +59,8 @@ public sealed partial class SAController(
         (await db.QuerySqlAsync<ModeRow>("SELECT TOP 1 ModeOfAssessment FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification;",
             new { ZedId = zedId, Certification = certification }, ct)).FirstOrDefault()?.ModeOfAssessment;
     internal const string LoginClosed = "SA Closing Meeting Submitted, hence SA is deemed completed for the ZEDID: ";
+    /// <summary>2027-01-02 (rule 72): opening a case after the co-assessor's own final submission.</summary>
+    internal const string CoDone = "You have completed your final submission, so this case is closed for you. ZEDID: ";
     internal const string Closed = "MSME SA Closing Meeting Submitted, hence SA is deemed completed for the ZEDID: ";
     internal const string OpenNotSubmitted = "MSME SA Open Meeting not Submitted for the ZEDID: ";
     internal const string OpenSubmitted = "MSME SA Open Meeting Submitted for the ZEDID: ";
@@ -100,7 +102,7 @@ public sealed partial class SAController(
                 ? new ServiceResponse { status = refusal.Status, errorMessage = refusal.Message }
                 : new AssessmentDetails { status = refusal.Status, errorMessage = refusal.Message });
 
-        var answer = await UnitAnswerAsync(signIn.Sets!, request.zedId, ct);
+        var answer = await UnitAnswerAsync(signIn.Sets!, request.zedId, signIn.UserKey, ct);
         if (answer.Response is not { } response)
             return LegacyJson(new AssessmentDetails { status = "0", errorMessage = answer.Refusal });
 
@@ -197,12 +199,16 @@ public sealed partial class SAController(
     /// <see cref="Assessment"/>: "not allocated" when set 1 is empty (the procedure answers it only for the unit's lead or
     /// co-assessor), "closed" from the closing meeting on (status 13).
     /// </summary>
-    private async Task<UnitAnswer> UnitAnswerAsync(ResultSets sets, string? requestedZedId, CancellationToken ct)
+    private async Task<UnitAnswer> UnitAnswerAsync(ResultSets sets, string? requestedZedId, string? saId, CancellationToken ct)
     {
         // Set 1 only has a row when this assessor is the lead or co-assessor of the unit.
         if (sets[1].Count == 0) return new UnitAnswer(null, NotAllocated + requestedZedId, null);
         var unit = sets[1][0];
         if (unit.Int("CertificationStatus") >= 13) return new UnitAnswer(null, LoginClosed + requestedZedId, null);
+        // 2027-01-02 (rule 72): the co-assessor's own final submission ends the case for them; the lead goes on.
+        if ((await db.QuerySqlAsync<int>(SaAppData.CoDoneSql, new { UserId = Ansi(saId?.Trim()), ZedId = Ansi(unit.Text("ZedId")), Level = Ansi(unit.Text("CertificationType")) }, ct))
+            .FirstOrDefault() > 0)
+            return new UnitAnswer(null, CoDone + requestedZedId, null);
         // 2026-11-14: a main remote assessment (Desktop + Remote, Remote only) is held on the meeting link and filled in on the web.
         if (portal.System == PortalSystem.Main && await ModeAsync(unit.Text("ZedId"), unit.Text("CertificationType"), ct) is { } mode
             && string.Equals(mode.Trim(), "Remote Assessment", StringComparison.OrdinalIgnoreCase))
@@ -377,6 +383,8 @@ public sealed partial class SAController(
             var sections = await UnitSiteTourSectionsAsync(zedId, response.certificationType, ct);
             var counts = SiteTourSections.Count(sections, (await SiteTourSections.PhotosAsync(db, zedId, response.certificationType, ct)).Select(r => (r.PhotoId, r.Name)));
             response.siteTourSections = sections.Select((t, i) => SiteTourSectionInfo.Of(t, i + 1, counts[t.Id])).ToList();
+            // 2027-01-02 (rule 77): the photos an evidence takes, as the Admin had set them when the case was paid.
+            response.evidencePhotoLimits = EvidencePhotoLimitInfo.Of(await EvidencePhotoLimits.CaseAsync(db, zedId, response.certificationType, log, ct));
             // 2026-11-17 (approved): the Admin's assessor final submit checklist (Onsite), ticked before the closing / final submit.
             response.submitChecklist = WithoutTour(sections, await SubmissionChecklists.AskedAsync(settings, SubmissionChecklists.AssessorSubmitKind, SubmissionChecklists.Onsite, ct))
                 .Select(i => new SubmitChecklistItem { id = i.Id, text = i.Text }).ToList();
@@ -963,6 +971,7 @@ public sealed partial class SAController(
         var listed = await SiteEvidenceChecks.LoadAsync(db, request.zedId ?? "", request.certificationType ?? "", "dbo", log, ct);
         // Rule 63: an optional evidence holds nothing back in a case paid since.
         var optionalFree = listed.Any(e => !e.Mandatory) && (yesRule ?? await YesEvidenceRule.AppliesAsync(db, request.zedId, request.certificationType, log, ct));
+        var limits = listed.Count == 0 ? EvidencePhotoLimits.Standard : await EvidencePhotoLimits.CaseAsync(db, request.zedId, request.certificationType, log, ct);
         var checked_ = new List<(IReadOnlyList<SiteEvidenceChecks.Listed> Listed, List<SiteEvidenceChecks.Check> Checks)>();
         foreach (var r in requirements)
         {
@@ -977,7 +986,7 @@ public sealed partial class SAController(
             var decided = decisions.GetValueOrDefault(r.id);
             var yes = decided is null ? [] : decided.Answers.Where(a => a.Answer.Value == CheckpointAnswers.Yes).Select(a => a.Checkpoint.OptionCode).ToList();
             var photoIds = (r.addedEvidences ?? []).Select(p => p.photoId?.Trim() ?? "").Where(p => p.Length > 0).ToList();
-            if (SiteEvidenceChecks.Problem(mine, checks, photoIds, yes, decided?.Conformance ?? r.conformance, optionalFree) is { } evidenceProblem)
+            if (SiteEvidenceChecks.Problem(mine, checks, photoIds, yes, decided?.Conformance ?? r.conformance, optionalFree, limits.Listed) is { } evidenceProblem)
                 return Fail($"{r.code}: {evidenceProblem}");
             checked_.Add((mine, checks));
         }
