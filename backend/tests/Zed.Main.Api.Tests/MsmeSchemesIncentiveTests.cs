@@ -24,12 +24,6 @@ public sealed class MsmeSchemesIncentiveTests : IDisposable
                 [Row(31, "Other dept", "Other scheme", "http://other.test/x")],
                 [Row(41, "SIDBI", "Loan", "https://sidbi.test")],
                 [new { MinistryOrDepartment = "SIDBI" }]);
-        _host.Sql.Procs["SP_GET_API_INCENTIVES"] = _ => FakeSql.Sets([new
-        {
-            PUnitName = "Acme Unit", PStateName = "UTTAR PRADESH", Certification = "Bronze", ServiceName = "Subsidy", IncentiveName = "Capital",
-            UdyamNo = "UDYAM-UP-29-0003915", ApplicationId = "APP-1", Gender = "female", DisbursedAmount = 125000m, Token = "tok-secret",
-            UnitAddress = "Plot 4", Certificateno = "C-77", DataFrom = "API",
-        }]);
     }
 
     private static Dictionary<string, object?> Row(long id, string ministry, string name, string link) => new()
@@ -129,28 +123,6 @@ public sealed class MsmeSchemesIncentiveTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/public/incentives?ct=Gold&id=1000")).StatusCode);
         var none = await client.GetFromJsonAsync<JsonElement>("/api/public/incentives");
         Assert.Equal(0, none.GetProperty("common").GetArrayLength());
-    }
-
-    [Fact]
-    public async Task Public_submissions_show_no_personal_columns_and_no_gender_filter()
-    {
-        var client = await _host.CreateBrowserAsync();
-        var r = await client.GetAsync("/api/public/incentives/submissions?id=9&ct=Bronze&msmeSize=micro&gender=female&un=UDYAM-UP-29-0003915");
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        var body = await r.Content.ReadAsStringAsync();
-        var row = JsonDocument.Parse(body).RootElement[0];
-        Assert.Equal(["PUnitName", "PStateName", "Certification", "ServiceName", "IncentiveName", "DataFrom"],
-            row.EnumerateObject().Select(p => p.Name).ToArray());
-        foreach (var hidden in new[] { "UDYAM", "APP-1", "female", "125000", "tok-secret", "C-77", "Plot 4" })
-            Assert.DoesNotContain(hidden, body);
-
-        var call = Assert.Single(MsmeSchemesTestSupport.CallsTo(_host, "SP_GET_API_INCENTIVES"));
-        Assert.Null(FakeSql.Arg(call, "Gender"));
-        Assert.Null(FakeSql.Arg(call, "UdyamNo"));
-        Assert.Equal("Micro", FakeSql.Arg(call, "MsmeSize"));
-        Assert.Equal("9", FakeSql.Arg(call, "State"));
-
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/public/incentives/submissions?msmeSize=Huge")).StatusCode);
     }
 
     [Fact]

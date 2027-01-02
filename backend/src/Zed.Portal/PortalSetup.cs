@@ -130,6 +130,8 @@ public static class PortalSetup
         // 2027-01-02 (rule 108): the numbers of the public counters page, counted every hour from 6 AM to 10 PM (main only).
         services.AddScoped<Features.PublicWebsite.PublicCounterCounting>();
         if (system == PortalSystem.Main) services.AddHostedService<Features.PublicWebsite.PublicCountersService>();
+        // 2027-01-02 (rule 101): the incentives given, read for the public page and kept for some minutes.
+        services.AddSingleton<Features.PublicWebsite.PublicIncentiveData>();
         // States of the LG Directory masters for every drop-down and check (2026-11-08).
         services.AddHostedService<Features.Staff.Masters.StateMasterRefresher>();
         if (system == PortalSystem.Main) services.AddHostedService<Features.Staff.Schemes.FaAutoAllotmentSweep>();

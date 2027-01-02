@@ -1,0 +1,167 @@
+<zed-public-layout [title]="'Incentives given to ZED certified MSMEs' | t: 'public.incentivesGiven.title'" [head]="false">
+  <div class="hero"><div class="container">
+    <h1>{{ 'Incentives given to ZED certified MSMEs' | t: 'public.incentivesGiven.title' }}</h1>
+    @if (!closed()) { <p>{{ 'Benefits that units got for their ZED certificate, from the ZED scheme, states, departments and banks.' | t: 'public.incentivesGiven.lead' }}</p> }
+  </div></div>
+  <div class="container">
+    @if (info(); as p) {
+      @if (p.open) {
+        <div class="duo" [class.one]="!shows('byU') && !shows('byC')">
+          <form class="box find" (submit)="$event.preventDefault(); search()">
+            <h2>{{ 'Search the list' | t: 'public.incentivesGiven.search.title' }}</h2>
+            <label class="f q">{{ 'Unit name' | t: 'public.incentivesGiven.filter.name' }}
+              <input type="search" data-f="q" maxlength="50" autocomplete="off" [value]="text()" (input)="text.set($any($event.target).value)" /></label>
+            <button type="button" class="b toggle" [attr.aria-expanded]="more()" aria-controls="ig-more" (click)="more.set(!more())">{{ chosen() ? ('Filters ({n})' | t: 'public.incentivesGiven.filter.toggleCount' : { n: chosen() }) : ('Filters' | t: 'public.incentivesGiven.filter.toggle') }}</button>
+            <div class="more" id="ig-more" [class.open]="more()">
+              <label class="f">{{ 'Incentive' | t: 'public.incentivesGiven.filter.incentive' }}
+                <span class="long"><span aria-hidden="true">{{ incentiveText() }}</span>
+                  <select data-f="incentive" (change)="set({ incentive: $any($event.target).value })">
+                    <option value="">{{ 'All incentives' | t: 'public.incentivesGiven.filter.allIncentives' }}</option>
+                    @for (i of incentives(); track i.code) { <option [value]="i.code" [selected]="i.code === filters().incentive">{{ i.name }}</option> }
+                  </select></span></label>
+              @if (shows('state')) {
+                <label class="f">{{ 'State' | t: 'public.incentivesGiven.filter.state' }}
+                  <select data-f="state" (change)="set({ state: $any($event.target).value, district: '' })">
+                    <option value="">{{ 'All states' | t: 'public.incentivesGiven.filter.allStates' }}</option>
+                    @for (s of p.states; track s.code) { <option [value]="s.code" [selected]="s.code === filters().state">{{ s.name }}</option> }
+                  </select></label>
+              }
+              @if (shows('district')) {
+                <label class="f">{{ 'District' | t: 'public.incentivesGiven.filter.district' }}
+                  <select data-f="district" [disabled]="!filters().state" (change)="set({ district: $any($event.target).value })">
+                    <option value="">{{ filters().state ? ('All districts' | t: 'public.incentivesGiven.filter.allDistricts') : ('Choose a state first' | t: 'public.incentivesGiven.filter.stateFirst') }}</option>
+                    @for (d of districts(); track d) { <option [value]="d" [selected]="d === filters().district">{{ d }}</option> }
+                  </select></label>
+              }
+              @if (shows('size')) {
+                <label class="f">{{ 'Size' | t: 'public.incentivesGiven.filter.size' }}
+                  <select data-f="size" (change)="set({ size: $any($event.target).value })">
+                    <option value="">{{ 'All sizes' | t: 'public.incentivesGiven.filter.allSizes' }}</option>
+                    @for (s of p.sizes; track s) { <option [value]="s" [selected]="s === filters().size">{{ s }}</option> }
+                  </select></label>
+              }
+              @if (shows('date')) {
+                <label class="f">{{ 'Year given' | t: 'public.incentivesGiven.filter.year' }}
+                  <select data-f="year" (change)="set({ year: $any($event.target).value })">
+                    <option value="">{{ 'All years' | t: 'public.incentivesGiven.filter.allYears' }}</option>
+                    @for (y of p.years; track y) { <option [value]="y" [selected]="y === filters().year">{{ y }}</option> }
+                  </select></label>
+              }
+              @if (shows('gender')) {
+                <label class="f">{{ 'Gender of the owner' | t: 'public.incentivesGiven.filter.gender' }}
+                  <select data-f="gender" (change)="set({ gender: $any($event.target).value })">
+                    <option value="">{{ 'All' | t: 'public.incentivesGiven.filter.allGenders' }}</option>
+                    @for (g of p.genders; track g) { <option [value]="g" [selected]="g === filters().gender">{{ g }}</option> }
+                  </select></label>
+              }
+            </div>
+            <div class="go" [style.--go]="goSpan()">
+              <button type="submit" class="b" data-search>{{ 'Search' | t: 'public.incentivesGiven.searchButton' }}</button>
+              <button type="button" class="b" data-clear [disabled]="!filtered() && !text() && !checked()" (click)="clear()">{{ 'Clear' | t: 'public.incentivesGiven.clearButton' }}</button>
+            </div>
+          </form>
+          @if (shows('byU') || shows('byC')) { <zed-check-unit [api]="api()" [udyam]="shows('byU')" [certificate]="shows('byC')" (answered)="answer($event)" /> }
+        </div>
+      }
+    } @else { <div class="gap"></div> }
+
+    @if (!failed() && !checked() && result(); as r) {
+      @if (r.boxes.length && (r.units.length || r.boxes[0].units)) {
+        <div class="tiles" role="group" [class.all]="r.boxes.length === 1" [attr.aria-label]="'Totals of each certification level' | t: 'public.incentivesGiven.totals.aria'">
+          @for (x of r.boxes; track x.code) {
+            <button type="button" class="tl" [attr.data-level]="x.code" [attr.aria-pressed]="r.boxes.length === 1 ? null : filters().level === x.code" [disabled]="r.boxes.length === 1" (click)="set({ level: x.code })">
+              <span>{{ x.name || (r.boxes.length === 1 ? ('Total' | t: 'public.incentivesGiven.totals.total') : ('All levels' | t: 'public.incentivesGiven.totals.all')) }}</span>
+              @if (x.amount !== null) { <b>{{ rupees(x.amount) }}</b> }
+              @if (x.units !== null) { <small>{{ units(x.units) }}, {{ given(x.incentives!) }}</small> }
+            </button>
+          }
+        </div>
+      }
+    }
+
+    <section class="box list" [attr.aria-busy]="busy()">
+      @if (checked()) {
+        @if (found(); as u) {
+          <div class="found" role="status"><div><b>{{ u.name }}@if (u.place) {, {{ u.place }}}</b>{{ 'The number you typed belongs to this unit.' | t: 'public.incentivesGiven.check.found' }}</div>
+            <button type="button" class="b" data-back (click)="toList()">{{ 'Back to the full list' | t: 'public.incentivesGiven.check.backButton' }}</button></div>
+          <div class="one"><zed-unit-incentives [unit]="u" [show]="info()?.show ?? []" /></div>
+        } @else {
+          <div class="msg" role="status">
+            @switch (checked()) {
+              @case ('none') { <h2>{{ 'No incentive found for this number' | t: 'public.incentivesGiven.check.none.title' }}</h2><p>{{ 'Check that the full number is typed correctly. If it is correct, no incentive is reported for this unit.' | t: 'public.incentivesGiven.check.none.text' }}</p> }
+              @case ('many') { <h2>{{ 'Too many numbers were tried' | t: 'public.incentivesGiven.check.many.title' }}</h2><p>{{ 'Please wait one minute and try again.' | t: 'public.incentivesGiven.check.many.text' }}</p> }
+              @default { <h2>{{ 'The number could not be checked' | t: 'public.incentivesGiven.check.failed.title' }}</h2><p>{{ 'Please check your internet connection and try again.' | t: 'public.incentivesGiven.failed.text' }}</p> }
+            }
+            <button type="button" class="b" data-back (click)="toList()">{{ 'Back to the full list' | t: 'public.incentivesGiven.check.backButton' }}</button></div>
+        }
+      } @else if (failed()) {
+        <div class="msg"><h2>{{ 'The list could not be opened' | t: 'public.incentivesGiven.failed.title' }}</h2><p>{{ 'Please check your internet connection and try again.' | t: 'public.incentivesGiven.failed.text' }}</p>
+          <button type="button" class="b" data-again (click)="load()">{{ 'Try again' | t: 'public.incentivesGiven.failed.button' }}</button></div>
+      } @else if (closed()) {
+        <div class="msg"><h2>{{ 'This page is not open yet' | t: 'public.incentivesGiven.closed.title' }}</h2><p>{{ 'The list of incentives will be available here later.' | t: 'public.incentivesGiven.closed.text' }}</p></div>
+      } @else if (result(); as r) {
+        @if (!r.any) {
+          <div class="msg"><h2>{{ 'No incentives yet' | t: 'public.incentivesGiven.empty.title' }}</h2><p>{{ 'Incentives will be listed here when they are reported.' | t: 'public.incentivesGiven.empty.text' }}</p></div>
+        } @else if (!r.units.length) {
+          <div class="msg"><h2>{{ 'No unit matches your search' | t: 'public.incentivesGiven.noMatch.title' }}</h2><p>{{ 'Check the spelling, or remove one of the filters.' | t: 'public.incentivesGiven.noMatch.text' }}</p>
+            <button type="button" class="b" (click)="clear()">{{ 'Clear the search' | t: 'public.incentivesGiven.noMatch.button' }}</button></div>
+        } @else {
+          <div class="bar">
+            <p class="count" role="status">{{ count(r.total) }}</p>
+            <label class="in">{{ 'Sort by' | t: 'public.incentivesGiven.sort.label' }}
+              <select data-sort (change)="setSort($any($event.target).value)">
+                <option value="name" [selected]="sort() === 'name'">{{ 'Unit name' | t: 'public.incentivesGiven.sort.name' }}</option>
+                @if (shows('amount')) { <option value="amount" [selected]="sort() === 'amount'">{{ 'Highest amount' | t: 'public.incentivesGiven.sort.amount' }}</option> }
+                @if (shows('date')) { <option value="date" [selected]="sort() === 'date'">{{ 'Latest incentive' | t: 'public.incentivesGiven.sort.date' }}</option> }
+              </select></label>
+          </div>
+          @if (r.partly) { <p class="part">{{ shows('amount') ? ('These amounts are only of the incentives that match your search. Click View to see everything the unit got.' | t: 'public.incentivesGiven.partlyAmounts')
+            : ('Only the incentives that match your search are counted. Click View to see everything the unit got.' | t: 'public.incentivesGiven.partlyCounts') }}</p> }
+          <table class="units" [class.old]="busy()">
+            <thead><tr>
+              <th class="no">{{ 'S. No.' | t: 'public.incentivesGiven.column.no' }}</th><th class="u">{{ nameHead() }}</th>
+              @if (shows('size')) { <th class="sz">{{ 'Size' | t: 'public.incentivesGiven.column.size' }}</th> }
+              <th class="ct">{{ 'Incentives' | t: 'public.incentivesGiven.column.incentives' }}</th>
+              @if (shows('amount')) { <th class="tt">{{ 'Total reimbursed amount' | t: 'public.incentivesGiven.column.amount' }}</th> }
+              <th class="act">{{ 'Details' | t: 'public.incentivesGiven.column.details' }}</th>
+            </tr></thead>
+            <tbody>
+              @for (u of r.units; track u.id; let i = $index) {
+                <tr>
+                  <td class="no">{{ number(first(r) + i) }}</td>
+                  <td class="u">{{ u.name }}@if (u.place) { <span class="under">{{ u.place }}</span> }</td>
+                  @if (shows('size')) { <td class="sz" [attr.data-t]="'Size' | t: 'public.incentivesGiven.column.size'"><span>{{ u.size ?? '-' }}</span></td> }
+                  <td class="ct" [attr.data-t]="'Incentives' | t: 'public.incentivesGiven.column.incentives'"><span>{{ number(u.incentives) }}</span></td>
+                  @if (shows('amount')) { <td class="tt" [attr.data-t]="'Total reimbursed amount' | t: 'public.incentivesGiven.column.amount'"><span>{{ rupees(u.amount) }}</span></td> }
+                  <td class="act"><button type="button" class="b sm" [attr.data-view]="u.id" (click)="open.set(u)">{{ 'View' | t: 'public.incentivesGiven.viewButton' }}<span class="visually-hidden"> {{ u.name }}</span></button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      } @else {
+        <div class="bar"><p class="count" role="status">{{ 'Loading the list…' | t: 'public.incentivesGiven.loading' }}</p></div>
+        <div class="sks">@for (w of [88, 72, 80, 64, 84]; track w) { <div class="sk" [style.width.%]="w"></div> }</div>
+      }
+    </section>
+
+    @if (!failed() && !checked() && result(); as r) {
+      @if (r.units.length) {
+        <div class="pager">
+          <label class="in">{{ 'On a page' | t: 'public.incentivesGiven.perPage' }}
+            <select data-per (change)="setPer($any($event.target).value)">@for (n of [10, 25, 50]; track n) { <option [value]="n" [selected]="n === r.per">{{ n }}</option> }</select>
+            <span class="text-nowrap">{{ '{from} to {to} of {total}' | t: 'public.incentivesGiven.range' : { from: number(first(r)), to: number(first(r) + r.units.length - 1), total: units(r.total) } }}</span></label>
+          <nav class="pages" [attr.aria-label]="'Pages' | t: 'public.incentivesGiven.pages.aria'">
+            <button type="button" class="b sm" data-prev [disabled]="r.page === 1 || busy()" (click)="go(r.page - 1)">{{ 'Previous' | t: 'public.incentivesGiven.previousButton' }}</button>
+            @for (x of pages(); track $index) {
+              @if (x) { <button type="button" class="pg" [attr.data-page]="x" [attr.aria-current]="x === r.page ? 'page' : null" [attr.aria-label]="'Page {n}' | t: 'public.incentivesGiven.page.aria' : { n: x }" (click)="go(x)">{{ number(x) }}</button> }
+              @else { <span aria-hidden="true">…</span> }
+            }
+            <button type="button" class="b sm" data-next [disabled]="r.page === last() || busy()" (click)="go(r.page + 1)">{{ 'Next' | t: 'public.incentivesGiven.nextButton' }}</button>
+          </nav>
+        </div>
+      }
+    }
+  </div>
+  @if (open(); as u) { <zed-unit-incentives-dialog [unit]="u" [api]="api()" [show]="info()?.show ?? []" (closed)="open.set(null)" /> }
+</zed-public-layout>

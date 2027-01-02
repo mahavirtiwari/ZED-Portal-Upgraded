@@ -93,7 +93,23 @@ public sealed partial class PublicCounterCounting(IServiceProvider services, IPo
     }
 
     /// <summary>The unit of a record: "ZED1", "ZED1_R_44" and "ZED1_D_75" are ZED1.</summary>
-    private static string UnitOf(string column) => $"LEFT(LTRIM(RTRIM({column})), CHARINDEX('_', LTRIM(RTRIM({column})) + '_') - 1)";
+    internal static string UnitOf(string column) => $"LEFT(LTRIM(RTRIM({column})), CHARINDEX('_', LTRIM(RTRIM({column})) + '_') - 1)";
+
+    /// <summary>The old counters' three test units.</summary>
+    internal static readonly IReadOnlyList<string> TestUdyam = ["UDYAM-GJ-01-0013310", "UDYAM-MH-23-0006117", "UDYAM-UP-29-0003915"];
+
+    /// <summary>A claim paid on the main portal (dbo.FinancialAssistance F) and its amount; also what the public page of the incentives lists (rule 101).</summary>
+    internal const string ClaimPaid = "ISNULL(F.ZedId, '') <> '' AND (F.SchemeCode IS NOT NULL OR F.CertificationType IN ('Bronze', 'Silver', 'Gold')) " +
+        "AND (F.VerificationStatus = 6 OR F.SchemeStatus = 'Paid') AND ISNULL(F.SchemeStatus, '') <> 'Rejected'";
+
+    internal const string ClaimAmount =
+        "CAST(CASE WHEN F.ApproverAmount > 0 THEN F.ApproverAmount ELSE COALESCE(F.ApprovedAmount, TRY_CAST(REPLACE(F.EligibleAmount, ',', '') AS decimal(18, 2)), 0) END AS decimal(18, 2))";
+
+    /// <summary>A Technology Upgradation the consultant recommended, paid (ZED_CONSULTANT.dbo.FinancialAssistance F), and its amount.</summary>
+    internal const string TuPaid = "ISNULL(F.ZedId, '') <> '' AND F.VerificationStatus = 6";
+
+    internal const string TuAmount = "CAST(CASE WHEN F.ApproverAmount > 0 THEN F.ApproverAmount " +
+        "ELSE COALESCE(TRY_CAST(REPLACE(F.EligibleAmount, ',', '') AS decimal(18, 2)), F.TotalPaidAfterQc, 0) END AS decimal(18, 2))";
 
     private const string Columns = "U.PlantCode, U.PlantName, U.OwnCode, U.OwnName, U.Kind";
 
@@ -101,7 +117,7 @@ public sealed partial class PublicCounterCounting(IServiceProvider services, IPo
     private static readonly string UnitsSql =
         "SET NOCOUNT ON; " +
         $"SELECT DISTINCT {UnitOf("B.ZedId")} AS Unit INTO #Test FROM dbo.MsmeBasicInformation B WITH (NOLOCK) WHERE B.ZedId IS NOT NULL " +
-        "AND B.UdyogAadharNo IN ('UDYAM-GJ-01-0013310', 'UDYAM-MH-23-0006117', 'UDYAM-UP-29-0003915'); " +
+        $"AND B.UdyogAadharNo IN ('{string.Join("', '", TestUdyam)}'); " +
         "SELECT X.Unit, MAX(X.PlantCode) AS PlantCode, MAX(X.PlantName) AS PlantName, MAX(X.OwnCode) AS OwnCode, MAX(X.OwnName) AS OwnName, MAX(X.Kind) AS Kind INTO #U FROM (" +
         $"SELECT {UnitOf("M.ZedId")} AS Unit, NULLIF(M.PStateId, 0) AS PlantCode, NULLIF(UPPER(LTRIM(RTRIM(M.PStateName))), '') AS PlantName, " +
         "NULLIF(M.StateId, 0) AS OwnCode, NULLIF(UPPER(LTRIM(RTRIM(M.StateName))), '') AS OwnName, " +
@@ -146,14 +162,10 @@ public sealed partial class PublicCounterCounting(IServiceProvider services, IPo
             "(NULLIF(LTRIM(RTRIM(C.DaCertificateNo)), '') IS NOT NULL OR ISNULL(C.CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED'))))") + " UNION ALL " +
         FeesSql(FeeCertification, true) + " UNION ALL " +
         Grouped("R.Scheme", $"SELECT {UnitOf("F.ZedId")} AS Unit, 'claim:' + UPPER(LTRIM(RTRIM(ISNULL(F.SchemeCode, '')))) AS Scheme, " +
-            "CAST(CASE WHEN F.ApproverAmount > 0 THEN F.ApproverAmount ELSE COALESCE(F.ApprovedAmount, TRY_CAST(REPLACE(F.EligibleAmount, ',', '') AS decimal(18, 2)), 0) END AS decimal(18, 2)) AS Amount " +
-            "FROM dbo.FinancialAssistance F WITH (NOLOCK) WHERE ISNULL(F.ZedId, '') <> '' AND (F.SchemeCode IS NOT NULL OR F.CertificationType IN ('Bronze', 'Silver', 'Gold')) " +
-            "AND (F.VerificationStatus = 6 OR F.SchemeStatus = 'Paid') AND ISNULL(F.SchemeStatus, '') <> 'Rejected'") + ";";
+            $"{ClaimAmount} AS Amount FROM dbo.FinancialAssistance F WITH (NOLOCK) WHERE {ClaimPaid}") + ";";
 
     public static readonly string ConsultancySql = UnitsSql + FeesSql(FeeHandholding, true) + " UNION ALL " +
-        Grouped($"'{Tu}'", $"SELECT {UnitOf("F.ZedId")} AS Unit, CAST(CASE WHEN F.ApproverAmount > 0 THEN F.ApproverAmount " +
-            "ELSE COALESCE(TRY_CAST(REPLACE(F.EligibleAmount, ',', '') AS decimal(18, 2)), F.TotalPaidAfterQc, 0) END AS decimal(18, 2)) AS Amount " +
-            "FROM dbo.FinancialAssistance F WITH (NOLOCK) WHERE ISNULL(F.ZedId, '') <> '' AND F.VerificationStatus = 6") + ";";
+        Grouped($"'{Tu}'", $"SELECT {UnitOf("F.ZedId")} AS Unit, {TuAmount} AS Amount FROM dbo.FinancialAssistance F WITH (NOLOCK) WHERE {TuPaid}") + ";";
 
     /// <summary>ZED_SURVEILLANCE has no state share.</summary>
     public static readonly string SurveillanceSql = UnitsSql + FeesSql(FeeSurveillance, false) + ";";

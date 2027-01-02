@@ -25,8 +25,8 @@ export const PUBLIC_INCENTIVE_ROUTES: Routes = [
   },
   {
     path: 'incentives/submissions',
-    title: 'ZED | Incentives Submitted',
-    loadComponent: () => import('./incentive-submissions').then((m) => m.PublicIncentiveSubmissionsPage),
+    title: 'ZED | Incentives given',
+    loadComponent: () => import('../../public/incentives-given/incentives-given').then((m) => m.IncentivesGivenPage),
   },
 ];
 

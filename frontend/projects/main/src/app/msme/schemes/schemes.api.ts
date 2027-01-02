@@ -140,15 +140,6 @@ export interface IncentiveDetails {
   financialDepartments: string[];
 }
 
-export interface IncentiveSubmission {
-  PUnitName: string | null;
-  PStateName: string | null;
-  Certification: string | null;
-  ServiceName: string | null;
-  IncentiveName: string | null;
-  DataFrom: string | null;
-}
-
 /** Client for api/msme/schemes/* (MsmeFinancialAssistanceController, MsmeTechnologyUpgradationController) and api/public/incentives. */
 @Injectable({ providedIn: 'root' })
 export class SchemesApi {
@@ -187,14 +178,6 @@ export class SchemesApi {
     if (state) params = params.set('id', state);
     if (act) params = params.set('act', act);
     return this.http.get<IncentiveDetails>('/api/public/incentives', { params });
-  }
-
-  incentiveSubmissions(state: string, ct: string, msmeSize: string): Observable<IncentiveSubmission[]> {
-    let params = new HttpParams();
-    if (state) params = params.set('id', state);
-    if (ct) params = params.set('ct', ct);
-    if (msmeSize) params = params.set('msmeSize', msmeSize);
-    return this.http.get<IncentiveSubmission[]>('/api/public/incentives/submissions', { params });
   }
 }
 

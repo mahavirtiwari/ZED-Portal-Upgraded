@@ -1,7 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using Zed.Core.Data;
@@ -13,15 +12,12 @@ namespace Zed.Portal.Features.Msme.Schemes;
 
 /// <summary>
 /// The public incentive pages: the incentives a ZED-certified unit can avail (Ministry of MSME, states,
-/// financial institutions, others) and the public list of incentives disbursed to certified units.
-/// Port of IncentiveController.Details / DetailsMobile (SP_GET_INCENTIVES) and SubmissionsPublic
-/// (SP_GET_API_INCENTIVES). No sign-in, as before: the MSME dashboard, the certification pages and the
+/// financial institutions, others). Port of IncentiveController.Details / DetailsMobile (SP_GET_INCENTIVES). The
+/// incentives given (SubmissionsPublic) are in Features/PublicWebsite (rule 101). No sign-in, as before: the MSME dashboard, the certification pages and the
 /// mobile app (SP_APP_MSME_CHECK_LOGIN / SP_APP_MSME_STATUS build <c>{site}/Incentive/Details/{StateId}?ct=</c>) link here.
 /// <para>
 /// Changes: links are passed on only when they are http(s) (the catalogue's WebLink/VideoLink went into
-/// <c>href</c> as stored); the documents are served from here only for incentives listed for the level;
-/// the public submissions list no longer shows Udyam numbers, scheme application ids, gender or amounts,
-/// and cannot be filtered by gender (decision pending, SECURITY-FINDINGS #46).
+/// <c>href</c> as stored); the documents are served from here only for incentives listed for the level.
 /// </para>
 /// </summary>
 [ApiController]
@@ -33,8 +29,6 @@ public sealed class PublicIncentivesController(
     IOptions<PortalOptions> portal,
     ILogger<PublicIncentivesController> log) : ControllerBase
 {
-    private static readonly string[] Sizes = ["Micro", "Small", "Medium"];
-
     public sealed record IncentiveDto(
         long Id, string? MinistryOrDepartment, string? Incentive, string? Details, string? ContactPerson, string? Email,
         string? MobileNo, string? WebLink, string? VideoLink, string? Document1, string? Document2);
@@ -128,28 +122,6 @@ public sealed class PublicIncentivesController(
         Response.Headers.XContentTypeOptions = "nosniff";
         Response.Headers.ContentDisposition = new ContentDispositionHeaderValue("inline") { FileNameStar = Path.GetFileName(path) }.ToString();
         return PhysicalFile(path, "application/pdf");
-    }
-
-    /// <summary>Only non-personal columns: no Udyam number, application id, certificate number, gender, amounts or token.</summary>
-    public static readonly string[] SubmissionColumns = ["PUnitName", "PStateName", "Certification", "ServiceName", "IncentiveName", "DataFrom"];
-
-    /// <summary>GET api/public/incentives/submissions?id=&amp;ct=&amp;msmeSize= — SP_GET_API_INCENTIVES without Udyam, certificate or gender filters.</summary>
-    [HttpGet("submissions")]
-    [EnableRateLimiting(RateLimitPolicies.Sensitive)]
-    public async Task<ActionResult<IReadOnlyList<Dictionary<string, object?>>>> Submissions(
-        [FromQuery] int? id, [FromQuery] string? ct, [FromQuery] string? msmeSize, CancellationToken cancel)
-    {
-        if (id is < 1 or > 99) return this.Problem400("Invalid state.");
-        string? level = null, size = null;
-        if (!string.IsNullOrEmpty(ct) && (level = FaApplications.Canonical(ct)) is null) return this.Problem400("Invalid certification level.");
-        if (!string.IsNullOrEmpty(msmeSize) && (size = Sizes.FirstOrDefault(s => s.Equals(msmeSize, StringComparison.OrdinalIgnoreCase))) is null)
-            return this.Problem400("Invalid MSME size.");
-        var sets = await db.QueryProcMultipleAsync("SP_GET_API_INCENTIVES", new
-        {
-            UdyamNo = (string?)null, CertificateNo = (string?)null, State = id?.ToString(CultureInfo.InvariantCulture),
-            CertificationType = level, MsmeSize = size, Sector = (string?)null, Gender = (string?)null,
-        }, cancel);
-        return sets[0].Select(r => SchemeRows.Pick(r, SubmissionColumns)).ToList();
     }
 
     private IncentiveDto ToDto(IDictionary<string, object?> r, string? level)

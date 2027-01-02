@@ -1,6 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, Type, signal } from '@angular/core';
 import { TextPipe, t } from '../../content/page-text';
+import { IncentivesGivenSettings } from './incentives-given-settings';
 import { PublicCountersSettings } from './public-counters-settings';
 
 /** One public page's settings: a component with its own On/Off, switches and Save. */
@@ -9,6 +10,7 @@ export interface PublicWebsiteTab { key: string; label: () => string; component:
 /** The tabs, in order. The public list of certified units (rule 107) adds its line here. */
 export const PUBLIC_WEBSITE_TABS: PublicWebsiteTab[] = [
   { key: 'counters', label: () => t('staff.publicWebsite.tab.counters', 'Counters'), component: PublicCountersSettings },
+  { key: 'incentives', label: () => t('staff.publicWebsite.tab.incentives', 'Incentives given'), component: IncentivesGivenSettings },
 ];
 
 /**

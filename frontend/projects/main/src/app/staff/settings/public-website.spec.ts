@@ -9,6 +9,11 @@ import { PUBLIC_WEBSITE_TABS, PublicWebsitePage } from './public-website';
 class OtherTab {}
 
 describe('PublicWebsitePage', () => {
+  // Only the counters here; each other tab has its own spec.
+  const others = PUBLIC_WEBSITE_TABS.slice(1);
+  beforeAll(() => void PUBLIC_WEBSITE_TABS.splice(1));
+  afterAll(() => void PUBLIC_WEBSITE_TABS.push(...others));
+
   let fixture: ComponentFixture<PublicWebsitePage>;
   let http: HttpTestingController;
   let el: HTMLElement;

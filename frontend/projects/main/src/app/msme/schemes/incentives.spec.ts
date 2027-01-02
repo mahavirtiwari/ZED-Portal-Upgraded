@@ -4,7 +4,6 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { PublicIncentiveSubmissionsPage } from './incentive-submissions';
 import { PublicIncentivesPage } from './incentives';
 import { IncentiveDetails } from './schemes.api';
 import { PUBLIC_INCENTIVE_ROUTES, SCHEME_LEGACY_REDIRECTS } from './schemes.routes';
@@ -41,7 +40,7 @@ describe('Public incentive pages', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          ...PUBLIC_INCENTIVE_ROUTES.map((r) => ({ ...r, loadComponent: undefined, component: r.path === 'incentives/submissions' ? PublicIncentiveSubmissionsPage : PublicIncentivesPage })),
+          ...PUBLIC_INCENTIVE_ROUTES.map((r) => ({ ...r, loadComponent: undefined, component: r.path === 'incentives/submissions' ? Blank : PublicIncentivesPage })),
           ...SCHEME_LEGACY_REDIRECTS,
           { path: 'msme/financial-assistance', component: Blank },
           { path: 'msme/technology-upgradation', component: Blank },
@@ -108,25 +107,12 @@ describe('Public incentive pages', () => {
     expect(router.url).toBe('/incentives?ct=Gold&id=9&it=States');
     http.expectOne((r) => r.url === '/api/public/incentives').flush(details);
 
+    await harness.navigateByUrl('/Incentive/SubmissionsPublic/24?ct=Gold&msmeSize=Small');
+    expect(router.url).toBe('/incentives/submissions?ct=Gold&id=24&msmeSize=Small');
+
     await harness.navigateByUrl('/FinancialAssistance');
     expect(router.url).toBe('/msme/financial-assistance');
     await harness.navigateByUrl('/TechnologyUpgradation/Index');
     expect(router.url).toBe('/msme/technology-upgradation');
-  });
-
-  it('lists public submissions without personal columns and pages them', async () => {
-    const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/incentives/submissions?id=9&ct=Bronze&gender=female');
-    const req = http.expectOne((r) => r.url === '/api/public/incentives/submissions');
-    expect(req.request.params.get('id')).toBe('9');
-    expect(req.request.params.has('gender')).toBe(false);
-    req.flush(Array.from({ length: 12 }, (_, i) => ({
-      PUnitName: `Unit ${i + 1}`, PStateName: 'UTTAR PRADESH', Certification: 'Bronze', ServiceName: 'Svc', IncentiveName: 'Inc', DataFrom: 'API',
-    })));
-    await settle(harness);
-    const el = harness.routeNativeElement!;
-    expect(el.querySelectorAll('#incSubmissions tbody tr').length).toBe(10);
-    expect([...el.querySelectorAll('#incSubmissions th')].map((t) => t.textContent!.trim())).toEqual(['S.No', 'Unit NameState Name', 'Certification', 'Service NameIncentive Name']);
-    expect(el.textContent).toContain('Page 1 of 2');
   });
 });

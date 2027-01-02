@@ -48,6 +48,12 @@ public static class RateLimitPolicies
     /// <summary>2027-01-02 (rule 108): the public counters page, 60 a minute per client address (RateLimits:PublicCounters).</summary>
     public const string PublicCounters = "public-counters";
 
+    /// <summary>2027-01-02 (rule 101): the public page of the incentives given, 120 a minute per client address (RateLimits:PublicIncentives).</summary>
+    public const string PublicIncentives = "public-incentives";
+
+    /// <summary>Its "Check one unit": 10 numbers a minute per client address, so that nobody tries numbers one after another (RateLimits:PublicIncentiveCheck).</summary>
+    public const string PublicIncentiveCheck = "public-incentive-check";
+
     /// <summary>The mobile policies, answered with the apps' legacy failure text when refused (mobile Program.cs).</summary>
     public static readonly IReadOnlySet<string> Mobile = new HashSet<string>(StringComparer.Ordinal) { MobileFaceCheck, MobileSiteTour, MobileOwnerVideo };
 }
@@ -207,6 +213,12 @@ public static class ZedHostingExtensions
             o.AddPolicy(RateLimitPolicies.PublicCounters, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 "ip:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = MobileLimit(config, "PublicCounters", 60), Window = TimeSpan.FromMinutes(1) }));
+            o.AddPolicy(RateLimitPolicies.PublicIncentives, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                "ip:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = MobileLimit(config, "PublicIncentives", 120), Window = TimeSpan.FromMinutes(1) }));
+            o.AddPolicy(RateLimitPolicies.PublicIncentiveCheck, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                "ip:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = MobileLimit(config, "PublicIncentiveCheck", 10), Window = TimeSpan.FromMinutes(1) }));
             // 2026-12-04 (security review): the consultant app's face checks and uploads, per app user (MobileUserPartition).
             o.AddPolicy(RateLimitPolicies.MobileFaceCheck, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 MobileUserPartition(ctx),
