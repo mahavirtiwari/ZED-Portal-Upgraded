@@ -1,8 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CounterSettings } from './public-counters-settings';
-import { PublicWebsitePage } from './public-website';
+import { PUBLIC_WEBSITE_TABS, PublicWebsitePage } from './public-website';
+
+@Component({ selector: 'zed-other-tab', template: 'The other page' })
+class OtherTab {}
 
 describe('PublicWebsitePage', () => {
   let fixture: ComponentFixture<PublicWebsitePage>;
@@ -87,5 +91,29 @@ describe('PublicWebsitePage', () => {
     expect(el.querySelector('.alert-danger')!.textContent).toContain('could not be saved');
     expect(box('gold').checked).toBe(false);
     expect(save().disabled).toBe(false);
+  });
+
+  it('shows the tabs from the second one on, and keeps the changes of a tab that is not open', async () => {
+    expect(el.querySelector('[role=tab]')).toBeNull();
+    PUBLIC_WEBSITE_TABS.push({ key: 'other', label: () => 'Other', component: OtherTab });
+    try {
+      fixture = TestBed.createComponent(PublicWebsitePage);
+      el = fixture.nativeElement;
+      await settle();
+      http.expectOne(api).flush(settings());
+      await settle();
+      await flip('gold');
+      const [counters, other] = [...el.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+      other.click();
+      await settle();
+      expect([el.querySelector<HTMLElement>('#pw-counters')!.hidden, el.querySelector<HTMLElement>('#pw-other')!.hidden]).toEqual([true, false]);
+      expect(el.querySelector('#pw-other')!.textContent).toContain('The other page');
+      counters.click();
+      await settle();
+      expect(box('gold').checked).toBe(false);
+      expect(status()).toBe('1 change is not saved yet.');
+    } finally {
+      PUBLIC_WEBSITE_TABS.pop();
+    }
   });
 });
