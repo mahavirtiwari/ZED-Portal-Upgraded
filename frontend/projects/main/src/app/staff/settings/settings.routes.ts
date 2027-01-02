@@ -11,6 +11,8 @@ export const SETTINGS_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'levels' },
   // New in V4: where "Contact ZED" goes.
   { path: 'links', title: 'ZED | Links', canActivate: [admin], loadComponent: () => import('./links').then((m) => m.LinksPage) },
+  // 2027-01-02 (rule 108): what people see without login (main portal; the API refuses the others).
+  { path: 'public-website', title: 'ZED | Public website', canActivate: [admin], loadComponent: () => import('./public-website').then((m) => m.PublicWebsitePage) },
   // New in V4: the certification levels' boxes (ZED-X included) and their certificate settings.
   { path: 'levels', title: 'ZED | Certification Levels', canActivate: [admin], loadComponent: () => import('./certification-levels').then((m) => m.CertificationLevelsPage) },
   {

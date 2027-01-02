@@ -45,6 +45,9 @@ public static class RateLimitPolicies
     /// </summary>
     public const string PaymentCallback = "payment-callback";
 
+    /// <summary>2027-01-02 (rule 108): the public counters page, 60 a minute per client address (RateLimits:PublicCounters).</summary>
+    public const string PublicCounters = "public-counters";
+
     /// <summary>The mobile policies, answered with the apps' legacy failure text when refused (mobile Program.cs).</summary>
     public static readonly IReadOnlySet<string> Mobile = new HashSet<string>(StringComparer.Ordinal) { MobileFaceCheck, MobileSiteTour, MobileOwnerVideo };
 }
@@ -201,6 +204,9 @@ public static class ZedHostingExtensions
             o.AddPolicy(RateLimitPolicies.PaymentCallback, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 "ip:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = MobileLimit(config, "PaymentCallback", 30), Window = TimeSpan.FromMinutes(1) }));
+            o.AddPolicy(RateLimitPolicies.PublicCounters, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                "ip:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = MobileLimit(config, "PublicCounters", 60), Window = TimeSpan.FromMinutes(1) }));
             // 2026-12-04 (security review): the consultant app's face checks and uploads, per app user (MobileUserPartition).
             o.AddPolicy(RateLimitPolicies.MobileFaceCheck, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 MobileUserPartition(ctx),

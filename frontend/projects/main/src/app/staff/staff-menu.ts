@@ -414,6 +414,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Documents/Videos', legacyPath: '/MyDocuments/Index', route: '/staff/masters/documents', roles: [R.Admin], menu: 'Content & Messages' },
   // New in V4: where "Contact ZED" goes (the ZED website's contact page).
   { label: 'Links', route: '/staff/settings/links', roles: [R.Admin], menu: 'Content & Messages' },
+  // 2027-01-02 (rule 108): what people see without login: the public counters (main portal only).
+  { label: 'Public website', route: '/staff/settings/public-website', roles: [R.Admin], menu: 'Content & Messages' },
   // Users & System. New in V4: the Admin's logins (Master Admin, Ministry, MSME DFO, dashboard).
   { label: 'User Management', route: '/staff/user-management', roles: [R.Admin], menu: 'Users & System', group: 'Users' },
   // 2026-11-13: how agencies' certified professionals are verified (per portal).
@@ -764,6 +766,7 @@ const MENU_TEXTS: Readonly<Record<string, () => string>> = {
   'Incentive TAT': () => t('staff.menu.item.incentiveTatLabel', 'Incentive TAT'),
   'API Integrations': () => t('staff.menu.item.apiIntegrationsLabel', 'API Integrations'),
   'Links': () => t('staff.menu.item.linksLabel', 'Links'),
+  'Public website': () => t('staff.menu.item.publicWebsiteLabel', 'Public website'),
   'Certification Levels': () => t('staff.menu.item.certificationLevelsLabel', 'Certification Levels'),
   'Expenditure': () => t('staff.menu.item.expenditureLabel', 'Expenditure'),
   'Documents': () => t('staff.menu.item.documentsLabel', 'Documents'),

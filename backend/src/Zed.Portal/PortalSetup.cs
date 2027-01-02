@@ -127,6 +127,9 @@ public static class PortalSetup
         // 2026-12-03 (Ratings, migration 0130): the monthly ratings, worked out on main (the current month every 6 hours).
         services.AddScoped<Features.Ratings.RatingEngine>();
         if (system == PortalSystem.Main) services.AddHostedService<Features.Ratings.RatingsSweepService>();
+        // 2027-01-02 (rule 108): the numbers of the public counters page, counted every hour from 6 AM to 10 PM (main only).
+        services.AddScoped<Features.PublicWebsite.PublicCounterCounting>();
+        if (system == PortalSystem.Main) services.AddHostedService<Features.PublicWebsite.PublicCountersService>();
         // States of the LG Directory masters for every drop-down and check (2026-11-08).
         services.AddHostedService<Features.Staff.Masters.StateMasterRefresher>();
         if (system == PortalSystem.Main) services.AddHostedService<Features.Staff.Schemes.FaAutoAllotmentSweep>();

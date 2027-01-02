@@ -319,6 +319,15 @@ const MAIN_ROUTES: Routes = [
   },
   ...PUBLIC_INCENTIVE_ROUTES,
   { path: 'privacy-policy', title: 'ZED | Privacy Policy', loadComponent: () => import('./public/privacy-policy').then((m) => m.PrivacyPolicyPage) },
+  // 2027-01-02 (rule 108): the public counters (closed until the Admin opens them) and the Admin's preview of them.
+  { path: 'zed-in-numbers', title: 'ZED | ZED in numbers', loadComponent: () => import('./public/counters/zed-in-numbers').then((m) => m.ZedInNumbersPage) },
+  {
+    path: 'staff/public-website/counters-preview',
+    title: 'ZED | ZED in numbers',
+    canActivate: [authGuard('/staff', [R.Admin])],
+    loadComponent: () => import('./public/counters/zed-in-numbers').then((m) => m.ZedInNumbersPage),
+    data: { preview: true },
+  },
   // 2026-12-03 (Feedback module): the page of a feedback request mail's signed link (no sign-in).
   { path: 'feedback/answer', title: 'ZED | Your feedback', loadComponent: () => import('./public/feedback-answer').then((m) => m.FeedbackAnswerPage) },
   // 2026-12-05 (MIS owner e-mail links, 0141): the page of an owner's monthly signed link (no sign-in, no PIN).

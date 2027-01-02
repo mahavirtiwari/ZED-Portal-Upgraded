@@ -1,0 +1,101 @@
+<zed-public-layout [title]="'ZED in numbers' | t: 'public.counters.title'" [head]="false">
+  <div class="container zn">
+    @if (preview()) { <p class="pv" role="status">{{ 'Preview for the Admin. This is how the page looks with the choices saved now.' | t: 'public.counters.previewNote' }}</p> }
+    <div class="head">
+      <div>
+        <h1>{{ 'ZED in numbers' | t: 'public.counters.title' }}</h1>
+        @if (!closed()) {
+          <p class="lead">{{ withStates() ? ('Select a counter. The map and the table show its numbers for each state.' | t: 'public.counters.leadStates') : ('What the ZED Certification scheme has reached so far, in all of India.' | t: 'public.counters.lead') }}</p>
+        }
+      </div>
+      @if (updated() && !closed()) { <p class="upd">{{ 'Updated on {time}' | t: 'public.counters.updated' : { time: updated() } }}</p> }
+    </div>
+
+    @if (failed()) {
+      <div class="card-box msg" role="alert">
+        <h2>{{ 'The numbers could not be opened' | t: 'public.counters.error.title' }}</h2>
+        <p>{{ 'Please check your internet connection and try again.' | t: 'public.counters.error.text' }}</p>
+        <button type="button" class="btn btn-primary" (click)="load()">{{ 'Try again' | t: 'public.counters.error.retryButton' }}</button>
+      </div>
+    } @else if (!data()) {
+      <div class="stage" role="status" [attr.aria-label]="'The numbers are loading' | t: 'public.counters.loading'">
+        <div class="cs" data-n="4"><span class="sk w"></span><span class="sk w"></span><span class="sk l"></span><span class="sk l"></span><span class="sk l"></span><span class="sk l"></span></div>
+        <span class="sk m"></span>
+      </div>
+    } @else if (closed()) {
+      <div class="card-box msg">
+        <h2>{{ 'This page is not open yet' | t: 'public.counters.closed.title' }}</h2>
+        <p>{{ 'The ZED numbers will be available here later.' | t: 'public.counters.closed.text' }}</p>
+      </div>
+    } @else {
+      <div class="stage" [class.nomap]="!withStates()">
+        <div class="cs" [attr.data-n]="levels().length" [style.--s]="12 / (levels().length || 1)">
+          @if (registered(); as c) { <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ c, cls: 'reg w' + (money() ? '' : ' solo') }" /> }
+          @if (money(); as c) { <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ c, cls: 'w' + (registered() ? '' : ' solo') }" /> }
+          @for (c of levels(); track c.key) { <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ c, cls: 'lvl' }" /> }
+        </div>
+        @if (withStates()) { <zed-counter-map [view]="current()" [state]="state()" (picked)="chooseState($event)" /> }
+      </div>
+
+      @if (withStates() || money()) {
+        <div class="low" [class.one]="!withStates() || !money()">
+          @if (withStates()) { <zed-counter-states [view]="current()" [state]="state()" (picked)="chooseState($event)" /> }
+          @if (money()) {
+            <section class="card-box ben">
+              <h2>{{ 'What the subsidy and benefits are for' | t: 'public.counters.benefits.title' }}</h2>
+              <p>{{ withStates() ? ('Select one to see its states.' | t: 'public.counters.benefits.select') : ('The total is the sum of these.' | t: 'public.counters.benefits.sum') }}</p>
+              <ul>
+                @for (b of benefits(); track b.key) {
+                  <li>
+                    @if (withStates()) {
+                      <button type="button" class="bl" [attr.data-c]="b.key" [attr.aria-pressed]="current().key === b.key" (click)="choose(b.key)"><ng-container [ngTemplateOutlet]="line" [ngTemplateOutletContext]="{ b }" /></button>
+                    } @else {
+                      <div class="bl"><ng-container [ngTemplateOutlet]="line" [ngTemplateOutletContext]="{ b }" /></div>
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+      }
+      @if (levels().length > 1) { <p class="note">{{ 'A unit is counted at every level it has reached. A Gold unit that first got Bronze is in both numbers.' | t: 'public.counters.levelsNote' }}</p> }
+      @if (untyped()) { <p class="note">{{ 'For a few units it is not on record whether they are in manufacturing or services. They are only in the total.' | t: 'public.counters.untypedNote' }}</p> }
+    }
+  </div>
+</zed-public-layout>
+
+<ng-template #card let-c="c" let-cls="cls">
+  @if (withStates()) {
+    <button type="button" class="c pick {{ cls }}" [attr.data-c]="c.key" [attr.aria-pressed]="current().key === c.key" (click)="choose(c.key)">
+      <ng-container [ngTemplateOutlet]="body" [ngTemplateOutletContext]="{ c }" />
+      <span class="pin" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M8 14.5s4.8-4.4 4.8-8A4.8 4.8 0 0 0 3.2 6.5c0 3.6 4.8 8 4.8 8z" /><circle cx="8" cy="6.5" r="1.6" /></svg></span>
+    </button>
+  } @else {
+    <div class="c {{ cls }}" [attr.data-c]="c.key"><ng-container [ngTemplateOutlet]="body" [ngTemplateOutletContext]="{ c }" /></div>
+  }
+</ng-template>
+
+<ng-template #body let-c="c">
+  @if (medals[c.key]; as m) {
+    <span class="row">
+      <svg class="md" viewBox="0 0 64 64" aria-hidden="true">
+        <polygon [attr.points]="edge" [attr.fill]="m.mid" [attr.stroke]="m.mid" stroke-width="1.5" stroke-linejoin="round" />
+        <circle cx="32" cy="32" r="22.5" [attr.fill]="m.light" [attr.stroke]="m.dark" stroke-width="1.5" />
+        <text x="32" y="39.5" text-anchor="middle" [attr.font-size]="c.key === 'zedx' ? 17 : 21" font-weight="700" [attr.fill]="m.dark">{{ m.letter }}</text>
+      </svg>
+      <span><span class="nm full">{{ c.name }}</span><span class="nm short">{{ levelName(c.key) }}</span><span class="big">{{ text(c, c.total) }}</span></span>
+    </span>
+  } @else {
+    <span class="nm">{{ c.name }}</span><span class="big">{{ text(c, c.total) }}</span>
+    @if (c.key === 'registered') { <span class="why">{{ 'Every unit takes the ZED pledge when it registers.' | t: 'public.counters.registeredNote' }}</span> }
+  }
+  @if (c.manufacturing !== null) {
+    <span class="sp">
+      <i aria-hidden="true"><b [style.flex]="c.manufacturing || 0.0001"></b><b [style.flex]="c.services || 0.0001"></b></i>
+      <span><span><em>{{ 'Manufacturing' | t: 'public.counters.manufacturing' }}</em><strong>{{ text(c, c.manufacturing) }}</strong></span><span><em>{{ 'Services' | t: 'public.counters.services' }}</em><strong>{{ text(c, c.services) }}</strong></span></span>
+    </span>
+  }
+</ng-template>
+
+<ng-template #line let-b="b"><span>{{ b.name }}</span><b>{{ text(b, b.total) }}</b><i aria-hidden="true"><u [style.width.%]="width(b)"></u></i></ng-template>

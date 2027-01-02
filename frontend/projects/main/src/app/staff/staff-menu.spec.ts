@@ -206,7 +206,7 @@ describe('staff menu', () => {
       expect(menuFor(StaffRole.Agency, ['SiteVerification'], 'main').some((i) => i.label === 'Quality Observations' && !i.menu)).toBe(true);
       // 2026-12-08 (approved Admin menu regroup): six drop-downs; "All settings" is the bar's search box.
       expect(bar(StaffRole.Admin, 'main')).toEqual([
-        'Dashboards (11)', 'Admin Assessment (15)', 'Fees & Finance (6)', 'Incentives & TU (8)', 'Content & Messages (5)', 'Users & System (8)',
+        'Dashboards (11)', 'Admin Assessment (15)', 'Fees & Finance (6)', 'Incentives & TU (8)', 'Content & Messages (6)', 'Users & System (8)',
       ]);
       const sections = (menu: string) => {
         const e = menuEntries(menuFor(StaffRole.Admin, [], 'main')).find((x) => 'group' in x && x.group === menu);
@@ -226,7 +226,7 @@ describe('staff menu', () => {
         'Incentives: Incentive Schemes, Ministry of MSME, State Government, Financial Institution, Others, Main Dashboard Cards',
         'Technology Upgradation: Categories, Technologies',
       ]);
-      expect(sections('Content & Messages')).toEqual(['-: Texts, Email Templates, Branding, Documents/Videos, Links']);
+      expect(sections('Content & Messages')).toEqual(['-: Texts, Email Templates, Branding, Documents/Videos, Links, Public website']);
       expect(sections('Users & System')).toEqual([
         'Users: User Management, Professional Verification',
         'System: Email Settings, Captcha Settings, API Integrations, LG Directory, Maintenance mode, Server Logs',

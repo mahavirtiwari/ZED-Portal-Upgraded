@@ -21,6 +21,14 @@ V4 replaces both with the **Zed.Jobs** service (`backend/src/Zed.Jobs`):
 | Job worker | Runs each enabled job of `Jobs:Schedules` at its times (`DailyAt` "HH:mm" in `Jobs:TimeZone`, default Asia/Kolkata, or `EveryMinutes` within an optional `WindowStart`/`WindowEnd`), on every day or only on `DaysOfWeek` / `DaysOfMonth`. A job is one `Procedure` (with optional fixed `Parameters`) or several `Steps` run in order, stopping at the first failure unless the step has `ContinueOnFailure`; a step (or a single-procedure job) can be retried `RetryAttempts` times, `RetryIntervalMinutes` apart, as Agent's step retries. At start each enabled job is checked against its databases (procedure exists, every parameter without a default is set, values fit the declared types); a job that fails the check is logged and not scheduled, a job whose database is unreachable is checked again before it runs. An application lock per job stops two instances running it at once. After a restart, a job whose time passed while the service was down runs once; a job that has never run waits for its next time. |
 | Folder rename worker | `Jobs:FolderRename`: renames the folders of rejected units to their archived ZED ID, without `xp_cmdshell` (replaces `SP_JOB_TO_CREATE_RENAMING_BATCH_FILES`, see [below](#renaming-the-folders-of-rejected-units-jobsfolderrename)). Same schedule fields, lock and `dbo.V4JobRuns` history as the other jobs. |
 
+## Public counters (rule 108)
+
+The main portal itself (not Zed.Jobs) counts the numbers of the public page `/zed-in-numbers`: at every full hour from 6:00 to 22:00, and two
+minutes after a start when nothing is stored yet. The page and `GET api/public/counters` only read the stored numbers (`dbo.V4Settings`,
+`PublicCounters.Numbers`); a visitor never starts a count. Both are closed until the Admin opens them (Admin > Content & Messages >
+Public website). Server settings: `PublicCounters:Enabled` = `false` stops the counting; `RateLimits:PublicCounters` (60 a minute per
+address).
+
 ## Before go-live
 
 The production export of **2026-10-21** is already converted into `appsettings.json` (all entries off; see
