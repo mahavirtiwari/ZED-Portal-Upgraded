@@ -336,6 +336,15 @@ const MAIN_ROUTES: Routes = [
     loadComponent: () => import('./public/incentives-given/incentives-given').then((m) => m.IncentivesGivenPage),
     data: { preview: true },
   },
+  // 2027-01-02 (rule 107): the public list of certified units (closed until the Admin opens it) and the Admin's preview of it.
+  { path: 'certified-units', title: 'ZED | Certified units', loadComponent: () => import('./public/certified-list/certified-list').then((m) => m.CertifiedListPage) },
+  {
+    path: 'staff/public-website/certified-units-preview',
+    title: 'ZED | Certified units',
+    canActivate: [authGuard('/staff', [R.Admin])],
+    loadComponent: () => import('./public/certified-list/certified-list').then((m) => m.CertifiedListPage),
+    data: { preview: true },
+  },
   // 2026-12-03 (Feedback module): the page of a feedback request mail's signed link (no sign-in).
   { path: 'feedback/answer', title: 'ZED | Your feedback', loadComponent: () => import('./public/feedback-answer').then((m) => m.FeedbackAnswerPage) },
   // 2026-12-05 (MIS owner e-mail links, 0141): the page of an owner's monthly signed link (no sign-in, no PIN).

@@ -54,6 +54,9 @@ public static class RateLimitPolicies
     /// <summary>Its "Check one unit": 10 numbers a minute per client address, so that nobody tries numbers one after another (RateLimits:PublicIncentiveCheck).</summary>
     public const string PublicIncentiveCheck = "public-incentive-check";
 
+    /// <summary>2027-01-02 (rule 107): the public list of certified units, 120 a minute per client address (RateLimits:PublicCertifiedList).</summary>
+    public const string PublicCertifiedList = "public-certified-list";
+
     /// <summary>The mobile policies, answered with the apps' legacy failure text when refused (mobile Program.cs).</summary>
     public static readonly IReadOnlySet<string> Mobile = new HashSet<string>(StringComparer.Ordinal) { MobileFaceCheck, MobileSiteTour, MobileOwnerVideo };
 }
@@ -229,6 +232,9 @@ public static class ZedHostingExtensions
             o.AddPolicy(RateLimitPolicies.MobileOwnerVideo, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 MobileUserPartition(ctx),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = MobileLimit(config, "MobileOwnerVideo", 5), Window = TimeSpan.FromMinutes(1) }));
+            o.AddPolicy(RateLimitPolicies.PublicCertifiedList, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                "ip:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = MobileLimit(config, "PublicCertifiedList", 120), Window = TimeSpan.FromMinutes(1) }));
         });
 
         services.Configure<ForwardedHeadersOptions>(o =>

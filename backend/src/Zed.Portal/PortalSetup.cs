@@ -135,6 +135,10 @@ public static class PortalSetup
         // States of the LG Directory masters for every drop-down and check (2026-11-08).
         services.AddHostedService<Features.Staff.Masters.StateMasterRefresher>();
         if (system == PortalSystem.Main) services.AddHostedService<Features.Staff.Schemes.FaAutoAllotmentSweep>();
+        // 2027-01-02 (rule 107): the public list of certified units (main only).
+        services.AddScoped<Features.PublicWebsite.CertifiedList>();
+        services.AddScoped<Features.PublicWebsite.CertifiedListUnit>();
+        if (system == PortalSystem.Main) services.AddHostedService<Features.PublicWebsite.CertifiedListService>();
         services.AddScoped<Features.Staff.Users.ScopedUnits>();
         services.AddScoped<Features.Staff.Dashboard.DeactivatedUnits>();
         builder.Services.AddScoped<Features.Staff.Dashboard.UnitBlocks>();

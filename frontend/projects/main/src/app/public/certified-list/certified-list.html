@@ -1,0 +1,130 @@
+<zed-public-layout [title]="'ZED certified units' | t: 'public.certifiedList.title'" [head]="false">
+  <div class="hero"><div class="container">
+    <h1>{{ 'ZED certified units' | t: 'public.certifiedList.title' }}</h1>
+    @if (!closed()) { <p>{{ 'Search the units certified under ZED. Click View for the details of a unit.' | t: 'public.certifiedList.lead' }}</p> }
+  </div></div>
+  <div class="container">
+    @if (info(); as p) {
+      @if (p.open) {
+        <form class="box find" (submit)="$event.preventDefault(); search()">
+          <label class="f q">{{ shows('prod') ? ('Search by unit name or product' | t: 'public.certifiedList.filter.nameOrProduct') : ('Search by unit name' | t: 'public.certifiedList.filter.name') }}
+            <input type="search" data-f="q" maxlength="50" autocomplete="off" [value]="text()" (input)="text.set($any($event.target).value)" /></label>
+          <button type="button" class="b toggle" [attr.aria-expanded]="more()" aria-controls="cl-more" (click)="more.set(!more())">{{ chosen() ? ('Filters ({n})' | t: 'public.certifiedList.filter.toggleCount' : { n: chosen() }) : ('Filters' | t: 'public.certifiedList.filter.toggle') }}</button>
+          <div class="more" id="cl-more" [class.open]="more()">
+            @if (shows('state')) {
+              <label class="f">{{ 'State' | t: 'public.certifiedList.filter.state' }}
+                <select data-f="state" (change)="set({ state: $any($event.target).value, district: '' })">
+                  <option value="">{{ 'All states' | t: 'public.certifiedList.filter.allStates' }}</option>
+                  @for (s of p.states; track s.code) { <option [value]="s.code" [selected]="s.code === filters().state">{{ s.name }}</option> }
+                </select></label>
+            }
+            @if (shows('district')) {
+              <label class="f">{{ 'District' | t: 'public.certifiedList.filter.district' }}
+                <select data-f="district" [disabled]="!filters().state" (change)="set({ district: $any($event.target).value })">
+                  <option value="">{{ filters().state ? ('All districts' | t: 'public.certifiedList.filter.allDistricts') : ('Choose a state first' | t: 'public.certifiedList.filter.stateFirst') }}</option>
+                  @for (d of districts(); track d) { <option [value]="d" [selected]="d === filters().district">{{ d }}</option> }
+                </select></label>
+            }
+            @if (shows('sector')) {
+              <label class="f">{{ 'NIC sector' | t: 'public.certifiedList.filter.sector' }}
+                <span class="long"><span aria-hidden="true">{{ sectorName() }}</span>
+                  <select data-f="sector" (change)="set({ sector: $any($event.target).value })">
+                    <option value="">{{ 'All sectors' | t: 'public.certifiedList.filter.allSectors' }}</option>
+                    @for (s of p.sectors; track s.code) { <option [value]="s.code" [selected]="s.code === filters().sector">{{ s.name }}</option> }
+                  </select></span></label>
+            }
+            @if (shows('size')) {
+              <label class="f">{{ 'Size' | t: 'public.certifiedList.filter.size' }}
+                <select data-f="size" (change)="set({ size: $any($event.target).value })">
+                  <option value="">{{ 'All sizes' | t: 'public.certifiedList.filter.allSizes' }}</option>
+                  @for (s of p.sizes; track s) { <option [value]="s" [selected]="s === filters().size">{{ s }}</option> }
+                </select></label>
+            }
+            @if ((p.statuses?.length ?? 0) > 1) {
+              <label class="f">{{ 'Certificate status' | t: 'public.certifiedList.filter.status' }}
+                <select data-f="status" (change)="set({ status: $any($event.target).value })">
+                  <option value="">{{ 'All' | t: 'public.certifiedList.filter.allStatuses' }}</option>
+                  @for (s of p.statuses; track s) { <option [value]="s" [selected]="s === filters().status">{{ status(s) }}</option> }
+                </select></label>
+            }
+          </div>
+          <div class="go">
+            <button type="submit" class="b" data-search>{{ 'Search' | t: 'public.certifiedList.searchButton' }}</button>
+            <button type="button" class="b" data-clear [disabled]="!filtered() && !text()" (click)="clear()">{{ 'Clear' | t: 'public.certifiedList.clearButton' }}</button>
+          </div>
+        </form>
+      }
+    } @else { <div class="gap"></div> }
+
+    <section class="box list" [attr.aria-busy]="busy()">
+      @if (failed()) {
+        <div class="msg"><h2>{{ 'The list could not be opened' | t: 'public.certifiedList.failed.title' }}</h2><p>{{ 'Please check your internet connection and try again.' | t: 'public.certifiedList.failed.text' }}</p>
+          <button type="button" class="b" data-again (click)="load()">{{ 'Try again' | t: 'public.certifiedList.failed.button' }}</button></div>
+      } @else if (closed()) {
+        <div class="msg"><h2>{{ 'This page is not open yet' | t: 'public.certifiedList.closed.title' }}</h2><p>{{ 'The list of certified units will be available here later.' | t: 'public.certifiedList.closed.text' }}</p></div>
+      } @else if (result(); as r) {
+        @if (!r.all && !filtered()) {
+          <div class="msg"><h2>{{ 'No certified units yet' | t: 'public.certifiedList.empty.title' }}</h2><p>{{ 'Units will be listed here when their ZED certificate is given.' | t: 'public.certifiedList.empty.text' }}</p></div>
+        } @else {
+          <div class="bar">
+            <p class="count" role="status">{{ count(r.total) }}</p>
+            <div class="lv" role="group" [attr.aria-label]="'Certification level' | t: 'public.certifiedList.level.aria'">
+              <button type="button" data-level="" [attr.aria-pressed]="!filters().level" (click)="set({ level: '' })">{{ 'All levels' | t: 'public.certifiedList.level.all' }} <i>({{ number(r.all) }})</i></button>
+              @for (l of r.levels; track l.code) {
+                <button type="button" [attr.data-level]="l.code" [attr.aria-pressed]="filters().level === l.code" (click)="set({ level: l.code })">{{ l.name }} <i>({{ number(l.units) }})</i></button>
+              }
+            </div>
+          </div>
+          @if (!r.units.length) {
+            <div class="msg"><h2>{{ 'No unit matches your search' | t: 'public.certifiedList.noMatch.title' }}</h2><p>{{ 'Check the spelling, or remove one of the filters.' | t: 'public.certifiedList.noMatch.text' }}</p>
+              <button type="button" class="b" (click)="clear()">{{ 'Clear the search' | t: 'public.certifiedList.noMatch.button' }}</button></div>
+          } @else {
+            <table class="units" [class.old]="busy()">
+              <thead><tr>
+                <th class="no">{{ 'S. No.' | t: 'public.certifiedList.column.no' }}</th><th class="u">{{ nameHead() }}</th>
+                @if (shows('sector')) { <th class="sec">{{ 'NIC sector' | t: 'public.certifiedList.column.sector' }}</th> }
+                @if (shows('size')) { <th class="sz">{{ 'Size' | t: 'public.certifiedList.column.size' }}</th> }
+                <th class="lvc">{{ 'Level' | t: 'public.certifiedList.column.level' }}</th><th class="s">{{ 'Certificate status' | t: 'public.certifiedList.column.status' }}</th><th class="act">{{ 'Details' | t: 'public.certifiedList.column.details' }}</th>
+              </tr></thead>
+              <tbody>
+                @for (u of r.units; track u.id; let i = $index) {
+                  <tr>
+                    <td class="no">{{ number(first(r) + i) }}</td>
+                    <td class="u">{{ u.name }}@if (place(u); as a) { <span class="under">{{ a }}</span> }</td>
+                    @if (shows('sector')) { <td class="sec" [attr.data-t]="'NIC sector' | t: 'public.certifiedList.column.sector'"><span>{{ u.sector ?? '-' }}</span></td> }
+                    @if (shows('size')) { <td class="sz" [attr.data-t]="'Size' | t: 'public.certifiedList.column.size'"><span>{{ u.size ?? '-' }}</span></td> }
+                    <td class="lvc" [attr.data-t]="'Level' | t: 'public.certifiedList.column.level'"><span>{{ u.level }}</span></td>
+                    <td class="s" [attr.data-t]="'Status' | t: 'public.certifiedList.column.statusShort'"><span><span class="st" [attr.data-s]="u.status">{{ status(u.status) }}</span>@if (reason(u.reason); as w) { <span class="why">{{ w }}</span> }</span></td>
+                    <td class="act"><button type="button" class="b sm" [attr.data-view]="u.id" (click)="open.set(u)">{{ 'View' | t: 'public.certifiedList.viewButton' }}<span class="visually-hidden"> {{ u.name }}</span></button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+      } @else {
+        <div class="bar"><p class="count" role="status">{{ 'Loading the list…' | t: 'public.certifiedList.loading' }}</p></div>
+        <div class="sks">@for (w of [88, 72, 80, 64, 84]; track w) { <div class="sk" [style.width.%]="w"></div> }</div>
+      }
+    </section>
+
+    @if (!failed() && result(); as r) {
+      @if (r.units.length) {
+        <div class="pager">
+          <label class="per">{{ 'Units on a page' | t: 'public.certifiedList.perPage' }}
+            <select data-per (change)="setPer($any($event.target).value)">@for (n of [10, 25, 50]; track n) { <option [value]="n" [selected]="n === r.per">{{ n }}</option> }</select>
+            <span class="text-nowrap">{{ '{from} to {to} of {total}' | t: 'public.certifiedList.range' : { from: number(first(r)), to: number(first(r) + r.units.length - 1), total: number(r.total) } }}</span></label>
+          <nav class="pages" [attr.aria-label]="'Pages' | t: 'public.certifiedList.pages.aria'">
+            <button type="button" class="b sm" data-prev [disabled]="r.page === 1 || busy()" (click)="go(r.page - 1)">{{ 'Previous' | t: 'public.certifiedList.previousButton' }}</button>
+            @for (x of pages(); track $index) {
+              @if (x) { <button type="button" class="pg" [attr.data-page]="x" [attr.aria-current]="x === r.page ? 'page' : null" [attr.aria-label]="'Page {n}' | t: 'public.certifiedList.page.aria' : { n: x }" (click)="go(x)">{{ number(x) }}</button> }
+              @else { <span aria-hidden="true">…</span> }
+            }
+            <button type="button" class="b sm" data-next [disabled]="r.page === last() || busy()" (click)="go(r.page + 1)">{{ 'Next' | t: 'public.certifiedList.nextButton' }}</button>
+          </nav>
+        </div>
+      }
+    }
+  </div>
+  @if (open(); as u) { <zed-certified-unit [unit]="u" [api]="api()" [show]="info()?.show ?? []" (closed)="open.set(null)" /> }
+</zed-public-layout>
