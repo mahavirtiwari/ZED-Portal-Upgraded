@@ -336,7 +336,14 @@ export interface AssessorDetails {
   panNo?: string | null;
   /** Main (2026-11-14): the levels and modes the assessor may do. */
   assessments?: AssessorAssessment[] | null;
+  /** 2027-01-02 (rule 90): fetched details the edit may not change now (the Admin's check is on). */
+  locked?: FetchedDetail[] | null;
+  /** An incentive agency's verification officer: no certificate, PAN or levels. */
+  officer?: boolean;
 }
+
+/** FetchedDetails.cs */
+export type FetchedDetail = 'certificateNo' | 'pan' | 'name' | 'email' | 'mobile';
 
 export interface Professional {
   name: string;
@@ -385,6 +392,11 @@ export interface AssessorUpdateRequest {
   areasOfKnowledge: string[];
   reasonForRejection: string;
   sectorActivity?: SectorActivity | '';
+  /** 2027-01-02 (rule 90): only those the page lets change; left out = kept. */
+  userName?: string;
+  emailId?: string;
+  certificateNo?: string;
+  pan?: string;
 }
 
 export type ManagedKind = 'agencies' | 'assessors';

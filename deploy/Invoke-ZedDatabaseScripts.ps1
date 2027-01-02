@@ -660,6 +660,8 @@ $Migrations = @(
     # 0319 (2027-01-02, the user on rule 77): the Admin sets the photos an evidence takes; room for the ids of up to 10.
     @{ File = '0319_evidence_photo_limits.sql'; Dbs = @($Main, $Surv); Markers = @('EP:dbo.MsmeEvidences:V4_0319_PhotoLimits') }
     @{ File = '0320_bronze_units_per_day.sql'; Dbs = @($Main); Markers = @('COL:dbo.SectionTypes.DesktopUnitsPerDay', 'DEF:dbo.SP_ASSESSMENT_ALLOT_LIST:V4 0320') }
+    # 0321 (2027-01-02, the user on rule 90): which details of an assessor / consultant were fetched, not typed (locked while a check is on).
+    @{ File = '0321_users_fetched_details.sql'; Dbs = @($Main, $Cons); Markers = @('COL:dbo.Users.FetchedDetails') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

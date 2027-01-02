@@ -345,7 +345,7 @@ describe('AssessorFormPage', () => {
     expect(el.querySelector('.ph-title')!.textContent).toContain('Update Assessor details');
     expect(el.querySelector('.af-avatar')!.textContent!.trim()).toBe('AR');
     // 2026-11-21 (audit item 5): no Block reason section for an active assessor.
-    expect([...el.querySelectorAll('.af-head')].map((h) => h.textContent!.trim())).toEqual(['1Contact details', '2ID proof', '3What the assessor assesses']);
+    expect([...el.querySelectorAll('.af-head')].map((h) => h.textContent!.trim())).toEqual(['1Certificate and contact details', '2ID proof', '3What the assessor assesses']);
     expect(el.querySelector('#reasonForRejection')).toBeNull();
     expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
     expect(saveNote()).toBe('No unsaved changes.');
@@ -377,6 +377,8 @@ describe('AssessorFormPage', () => {
     const req = http.expectOne('/api/staff/users/assessors/ZEDAS0001');
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toMatchObject({ address: 'New Street', idProofType: 'Aadhaar Card', idProofNumber: '', sectorActivity: 'Manufacturing', mobileNo: '9123456780' });
+    // Rule 90: with the check off the other details go along too.
+    expect(req.request.body).toMatchObject({ userName: 'Asha Rao', emailId: 'a@z.test', certificateNo: 'AS1' });
     req.flush({ message: 'Updated.' });
     await settle(fixture);
     // 2026-11-17: a toast instead of the green alert (assessor-form.spec.ts).

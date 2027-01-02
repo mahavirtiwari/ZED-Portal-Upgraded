@@ -134,6 +134,11 @@ checkpoint are now looked up within the unit's requirement (id and text first). 
   Later edits (2027-01-02): a new mobile number must be the register's own ("Get current number" on the edit form); a Bronze
   certificate (BA) cannot be ticked for other levels (training portal only, the API does not say the level); a PAN card number must
   be the saved PAN. People already added, and edits that change none of these, are not checked again; nor is Unblock.
+- **Editing** (2027-01-02, rule 90), by the agency (Consultant Organisation) or the Master Admin: with the setting **Off** every
+  detail may be changed, also name, e-mail, mobile, certificate number and PAN; only the user id stays. With a check **on**, the
+  details fetched when the person was added cannot be changed or emptied; those the agency typed can. `Users.FetchedDetails`
+  (migration 0321) says which were fetched: a list, empty = all typed, NULL = added before and not known (all locked while a check
+  is on). Every change is in the History, old and new value.
 - The setting is read fresh on every one of these requests, so a switch counts at once. A form still open on the old choice is
   told so (409) and shows the new one. A setting that cannot be read adds nobody (it used to count as Off).
 - **One person, several agencies** (2027-01-02, rule 81; in every mode, main only): a Silver/Gold assessor may be active with any

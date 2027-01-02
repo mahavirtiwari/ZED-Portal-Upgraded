@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14355,
+  "count": 14364,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -44160,6 +44160,18 @@
       ]
     },
     {
+      "key": "staff.assessorForm.contact.editTitle",
+      "standard": "Certificate and contact details",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [],
+      "files": [
+        "staff/users/assessor-form.html"
+      ]
+    },
+    {
       "key": "staff.assessorForm.contact.emailLabel",
       "standard": "{noun} e-mail ID",
       "kind": "label",
@@ -44288,6 +44300,20 @@
       ]
     },
     {
+      "key": "staff.assessorForm.cover.theAgencySectorNote",
+      "standard": "The agency assesses {sectorType} only.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [
+        "sectorType"
+      ],
+      "files": [
+        "staff/users/assessor-form.html"
+      ]
+    },
+    {
       "key": "staff.assessorForm.cover.title",
       "standard": "What the {noun} assesses",
       "kind": "heading",
@@ -44338,6 +44364,18 @@
       ]
     },
     {
+      "key": "staff.assessorForm.editAllSubtitle",
+      "standard": "Every change is kept in the history.",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [],
+      "files": [
+        "staff/users/assessor-form.ts"
+      ]
+    },
+    {
       "key": "staff.assessorForm.editSubtitle",
       "standard": "Address, ID proof, states, sectors and areas of the {noun}.",
       "kind": "heading",
@@ -44361,6 +44399,18 @@
       "placeholders": [
         "noun"
       ],
+      "files": [
+        "staff/users/assessor-form.ts"
+      ]
+    },
+    {
+      "key": "staff.assessorForm.error.certificate",
+      "standard": "Please enter the certificate number.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [],
       "files": [
         "staff/users/assessor-form.ts"
       ]
@@ -44416,6 +44466,18 @@
     {
       "key": "staff.assessorForm.error.mobile",
       "standard": "Please enter a valid 10 digit mobile number.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [],
+      "files": [
+        "staff/users/assessor-form.ts"
+      ]
+    },
+    {
+      "key": "staff.assessorForm.error.name",
+      "standard": "Please enter the name.",
       "kind": "message",
       "portal": "staff",
       "page": "assessorForm",
@@ -44728,6 +44790,30 @@
       ]
     },
     {
+      "key": "staff.assessorForm.locked.api",
+      "standard": "The details in grey cannot be changed or removed while certificates are checked with the other portal.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [],
+      "files": [
+        "staff/users/assessor-form.html"
+      ]
+    },
+    {
+      "key": "staff.assessorForm.locked.training",
+      "standard": "The details in grey cannot be changed or removed while certificates are checked with the training portal.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [],
+      "files": [
+        "staff/users/assessor-form.html"
+      ]
+    },
+    {
       "key": "staff.assessorForm.lookup.emailHint",
       "standard": "Enter the certificate number and the e-mail registered with it, then Search.",
       "kind": "note",
@@ -45019,6 +45105,18 @@
       "placeholders": [
         "number"
       ],
+      "files": [
+        "staff/users/assessor-form.html"
+      ]
+    },
+    {
+      "key": "staff.assessorForm.profile.editButton",
+      "standard": "Edit",
+      "kind": "button",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [],
       "files": [
         "staff/users/assessor-form.html"
       ]
@@ -45376,6 +45474,18 @@
       "placeholders": [],
       "files": [
         "staff/users/assessor-form.ts"
+      ]
+    },
+    {
+      "key": "staff.assessorForm.save.cancelButton",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [],
+      "files": [
+        "staff/users/assessor-form.html"
       ]
     },
     {

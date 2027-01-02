@@ -897,6 +897,36 @@ public sealed class ConsultancyStaffTests : IDisposable
         finally { host.Dispose(); }
     }
 
+    /// <summary>2027-01-02 (rule 90): a consultant's details follow the same setting, for the Consultant Organisation and the Master Admin.</summary>
+    [Theory]
+    [InlineData("CO1")]
+    [InlineData("MASTER1")]
+    public async Task A_consultants_details_are_edited_while_the_check_is_off_and_the_fetched_ones_stay_while_it_is_on(string user)
+    {
+        const string url = "/api/staff/users/assessors/ZEDCC0001";
+        object Edit(string name, string certificate) => new
+        {
+            userName = name, emailId = "new@zed.test", certificateNo = certificate, pan = "FGHIJ5678K", mobileNo = "9888888888",
+            address = "Street", pinCode = "560001", idProofType = "PAN Card", idProofNumber = "", states = new[] { "DELHI" }, nicSectors = new[] { "24" },
+        };
+        var client = await ConsultancyLogin.SignInAsync(_host, user);
+        var r = await client.PutAsJsonAsync(url, Edit("New Name", "CO7777"));
+        Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
+        var update = Call("SP_UPDATE_USER").Args;
+        Assert.Equal(("ZEDCC0001", "New Name", "new@zed.test", "9888888888", "FGHIJ5678K"), (FakeSql.Arg(update, "UserId"), FakeSql.Arg(update, "UserName"),
+            FakeSql.Arg(update, "Email"), FakeSql.Arg(update, "MobileNo"), FakeSql.Arg(update, "IdProofNumber")));
+        Assert.Equal("CO7777", FakeSql.Arg(Call(Zed.Portal.Features.Staff.Users.StaffAssessorsController.SaveCertificateSql).Args, "CertificateNo"));
+
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ =>
+            [new { SettingKey = Zed.Portal.Features.Staff.Users.ProfessionalVerification.ModeKey, SettingValue = "TrainingPortal" }];
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.FetchedDetails.ReadSql] = _ => ["certificateNo,name,email,mobile"];
+        Assert.Equal(["certificateNo", "name", "email", "mobile"], (await client.GetFromJsonAsync<JsonElement>(url)).GetProperty("locked").EnumerateArray().Select(x => x.GetString()));
+        var updates = _host.Sql.Calls.Count(c => c.Name == "SP_UPDATE_USER");
+        r = await client.PutAsJsonAsync(url, Edit("New Name", "CO1234"));
+        Assert.Equal("The name comes from the training portal and cannot be changed or removed here.", await r.ProblemTitle());
+        Assert.Equal(updates, _host.Sql.Calls.Count(c => c.Name == "SP_UPDATE_USER"));
+    }
+
     // ---- staff MSME profile ---------------------------------------------------------------
 
     [Fact]

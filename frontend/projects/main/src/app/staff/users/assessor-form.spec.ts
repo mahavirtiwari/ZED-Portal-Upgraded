@@ -30,7 +30,7 @@ const assessor = {
   userId: 'ZEDAS0001', userName: 'Asha Rao', emailId: 'asha@zed.test', mobileNo: '9000000001', address: 'Street', pinCode: '560001',
   assessorType: 'Assessor', certificateNo: 'AS1', idProofType: 'Aadhaar Card', idProofNumberMasked: 'XXXXXXXX9012', states: ['DELHI'],
   nicSectors: ['10', '24'], areasOfKnowledge: ['Quality'], reasonForRejection: null, isActive: true, agencyUserId: 'AGENCY1', canEdit: false,
-  sectorActivity: 'Manufacturing', panNo: null as string | null,
+  sectorActivity: 'Manufacturing', panNo: null as string | null, locked: [] as string[], officer: false,
 };
 
 describe('AssessorFormPage (staff-05 redesign)', () => {
@@ -345,7 +345,7 @@ describe('AssessorFormPage (staff-05 redesign)', () => {
 
   it('with a check on, the mobile number of a saved assessor is not typed: it is read from the register, then saved', async () => {
     extraOptions = { verification: { mode: 'TrainingPortal', needsPan: false } };
-    await open(StaffRole.Agency, 'ZEDAS0001');
+    await open(StaffRole.Agency, 'ZEDAS0001', { locked: ['certificateNo', 'name', 'email', 'mobile'] });
     expect(field('mobileNo')!.readOnly).toBe(true);
     (el.querySelector('[data-act="fetch-mobile"]') as HTMLButtonElement).click();
     await settle(fixture);
@@ -359,6 +359,101 @@ describe('AssessorFormPage (staff-05 redesign)', () => {
     await open(StaffRole.Agency, 'ZEDAS0001');
     expect(field('mobileNo')!.readOnly).toBe(false);
     expect(el.querySelector('[data-act="fetch-mobile"]')).toBeNull();
+  });
+
+  // ---- 2027-01-02 (rule 90): editing follows the same setting ----
+
+  const IDENTITY = ['certificateNo', 'pan', 'userName', 'emailId', 'mobileNo'];
+  const save = async () => {
+    (el.querySelector('form.af-form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle(fixture);
+  };
+  const put = () => http.expectOne((r) => r.method === 'PUT' && r.url === `${BASE}/ZEDAS0001`);
+
+  it('check off: every detail of a saved assessor is typed, none may be emptied', async () => {
+    await open(StaffRole.Agency, 'ZEDAS0001', { panNo: 'ABCDE1234F' });
+    expect(IDENTITY.map((id) => field(id)!.readOnly)).toEqual([false, false, false, false, false]);
+    expect(el.querySelector('[data-locked-note]')).toBeNull();
+    for (const [id, message] of [['userName', 'name'], ['emailId', 'Email ID'], ['certificateNo', 'certificate number'], ['pan', 'valid PAN']]) {
+      const was = field(id)!.value;
+      await fill(id, '');
+      await save();
+      expect(el.querySelector('.alert-danger')!.textContent).toContain(message);
+      await fill(id, was);
+    }
+    await fill('userName', 'Asha R. Rao');
+    await fill('emailId', 'new@zed.test');
+    await fill('pan', 'fghij5678k');
+    await save();
+    const req = put();
+    expect(req.request.body).toMatchObject({ userName: 'Asha R. Rao', emailId: 'new@zed.test', certificateNo: 'AS1', pan: 'FGHIJ5678K', mobileNo: '9000000001' });
+    req.flush({ message: 'User updated successfully.' });
+    await settle(fixture);
+  });
+
+  it('check on: the fetched details are locked and not sent; those the agency typed stay open', async () => {
+    extraOptions = { verification: { mode: 'TrainingPortal', needsPan: false } };
+    await open(StaffRole.Agency, 'ZEDAS0001', { locked: ['certificateNo', 'name', 'email', 'mobile'] });
+    expect(IDENTITY.map((id) => field(id)!.readOnly)).toEqual([true, false, true, true, true]);
+    expect(el.querySelector('[data-locked-note]')!.textContent).toContain('training portal');
+    await fill('address', 'New Street');
+    await save();
+    const req = put();
+    expect(Object.keys(req.request.body).filter((k) => ['userName', 'emailId', 'certificateNo'].includes(k))).toEqual([]);
+    expect(req.request.body).toMatchObject({ address: 'New Street', mobileNo: '9000000001' });
+    req.flush({ message: 'User updated successfully.' });
+    await settle(fixture);
+  });
+
+  it('a check switched on while the page was open: the refused save locks the details and brings the saved ones back', async () => {
+    await open(StaffRole.Agency, 'ZEDAS0001');
+    await fill('userName', 'Somebody Else');
+    await fill('address', 'New Street');
+    await save();
+    put().flush({ title: 'The name comes from the other portal and cannot be changed or removed here.' }, { status: 400, statusText: 'Bad Request' });
+    await settle(fixture);
+    http.expectOne(`${BASE}/ZEDAS0001`).flush({ ...assessor, canEdit: true, locked: IDENTITY_KEYS });
+    await settle(fixture);
+    http.expectOne(`${BASE}/options`).flush({ ...options, verification: { mode: 'Api', needsPan: true } });
+    await settle(fixture);
+    expect(el.querySelector('.alert-danger')!.textContent).toContain('comes from the other portal');
+    expect([field('userName')!.value, field('userName')!.readOnly]).toEqual(['Asha Rao', true]);
+    expect(field('address')!.value).toBe('New Street');
+  });
+  const IDENTITY_KEYS = ['certificateNo', 'pan', 'name', 'email', 'mobile'];
+
+  it('the Master Admin edits after pressing Edit, and is back on the view after Cancel or Update', async () => {
+    const reload = async (name: string) => {
+      http.expectOne(`${BASE}/options`).flush(options);
+      await settle(fixture);
+      http.expectOne(`${BASE}/ZEDAS0001`).flush({ ...assessor, canEdit: true, userName: name });
+      await settle(fixture);
+      http.match(() => true).forEach((r) => r.flush(r.request.url.endsWith('/agencies') ? [] : { count: 0 }));
+      await settle(fixture);
+    };
+    await open(StaffRole.MasterAdmin, 'ZEDAS0001', { canEdit: true });
+    expect(field('userName')).toBeNull();
+    act('edit')!.click();
+    await settle(fixture);
+    expect(head().querySelector('.ph-title')!.textContent).toContain('Update Assessor details');
+    await fill('userName', 'Not kept');
+    act('cancel-edit')!.click();
+    await settle(fixture);
+    await reload('Asha Rao');
+    expect(field('userName')).toBeNull();
+    expect(el.querySelector('.af-name')!.textContent!.trim()).toBe('Asha Rao');
+
+    act('edit')!.click();
+    await settle(fixture);
+    await fill('userName', 'Asha R. Rao');
+    await save();
+    const req = put();
+    expect(req.request.body).toMatchObject({ userName: 'Asha R. Rao' });
+    req.flush({ message: 'User updated successfully.' });
+    await settle(fixture);
+    await reload('Asha R. Rao');
+    expect(toast.success).toHaveBeenCalledWith('Assessor updated', 'User updated successfully.');
+    expect(field('userName')).toBeNull();
   });
 });
 

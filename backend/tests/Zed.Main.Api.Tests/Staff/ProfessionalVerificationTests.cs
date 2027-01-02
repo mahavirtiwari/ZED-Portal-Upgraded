@@ -305,7 +305,6 @@ public sealed class ProfessionalVerificationTests : IDisposable
 
     private static object Edit(string? mobile = null, string idProofType = "PAN Card", string idProofNumber = "", object? assessments = null) => new
     {
-        userName = "Other Name", emailId = "other@zed.test", certificateNo = "BA0000", pan = "ZZZZZ9999Z",
         address = "New address", pinCode = "560002", idProofType, idProofNumber, states = new[] { "KERALA" }, sectorActivity = "Both", mobileNo = mobile, assessments,
     };
 
@@ -338,10 +337,8 @@ public sealed class ProfessionalVerificationTests : IDisposable
         r = await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit("9123456780"));
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var update = Call("SP_UPDATE_USER");
-        // Name, e-mail and certificate number of the request are never taken.
         Assert.Equal(("Saved Pro", "saved@zed.test", "9123456780"), (FakeSql.Arg(update.Args, "UserName"), FakeSql.Arg(update.Args, "Email"), FakeSql.Arg(update.Args, "MobileNo")));
         Assert.Null(FakeSql.Arg(update.Args, "CertificateNo"));
-        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == ProfessionalVerification.SavePanSql);
 
         _host.Sql.Queries[ProfessionalVerification.RegisterSql("BA1234", false)!] = _ => throw new Unreachable();
         r = await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit("9777777777"));
@@ -415,6 +412,149 @@ public sealed class ProfessionalVerificationTests : IDisposable
         var r = await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit(idProofNumber: "ZZZZZ9999Z"));
         Assert.Equal("The PAN Card number must be the PAN saved for this login.", await r.ProblemTitle());
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(Add + "/ZEDAS0001", Edit(idProofNumber: "abcde1234f"))).StatusCode);
+    }
+
+    // ---- rule 90: every detail may be edited while the check is off; what was fetched stays while it is on ----
+
+    /// <summary>An edit of a saved person with some details sent.</summary>
+    private static Dictionary<string, object?> Change(params (string Key, object? Value)[] fields)
+    {
+        var body = new Dictionary<string, object?>
+        {
+            ["address"] = "Street", ["pinCode"] = "560001", ["idProofType"] = "PAN Card", ["idProofNumber"] = "", ["states"] = new[] { "KERALA" }, ["sectorActivity"] = "Both",
+        };
+        foreach (var (k, v) in fields) body[k] = v;
+        return body;
+    }
+
+    private void Fetched(string? stored) => _host.Sql.Queries[FetchedDetails.ReadSql] = _ => stored is null ? new string?[] { null } : [stored];
+    private string? KeptFetched => FakeSql.Arg(_host.Sql.Calls.LastOrDefault(c => c.Name == FetchedDetails.SaveSql).Args, "Fetched");
+
+    private string HistoryDetails => _host.Sql.Calls.Where(c => c.Name.Contains("UserBlockHistory", StringComparison.Ordinal))
+        .Select(c => FakeSql.Arg(c.Args, "Details")).LastOrDefault(d => !string.IsNullOrEmpty(d)) ?? "";
+
+    [Theory]
+    [InlineData("Off", "")]
+    [InlineData("TrainingPortal", "certificateNo,name,email,mobile")]
+    [InlineData("Api", "certificateNo,pan,name,email,mobile")]
+    public async Task Adding_a_person_keeps_which_details_were_fetched(string mode, string kept)
+    {
+        if (mode == "Api") UseApi(); else UseMode(_host, mode);
+        _host.ProfessionalApi.Respond = _ => Json(new { status = true, data = new { fullName = "Api Pro", email = "api@zed.test", phone = "9123456780" } });
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var r = await client.PostAsJsonAsync(Add, Body(new() { ["professionalEmail"] = "pro@zed.test" }));
+        Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
+        Assert.Equal(kept, KeptFetched);
+    }
+
+    [Theory]
+    [InlineData("AGENCY1")]
+    [InlineData("MASTER1")]
+    public async Task With_the_check_off_every_detail_is_edited_and_kept_in_the_history(string user)
+    {
+        Person();
+        Fetched("certificateNo,pan,name,email,mobile");
+        var client = await UsersMastersLogin.SignInAsync(_host, user);
+        var details = await client.GetFromJsonAsync<JsonElement>(Add + "/ZEDAS0001");
+        Assert.True(details.GetProperty("canEdit").GetBoolean());
+        Assert.Equal(0, details.GetProperty("locked").GetArrayLength());
+
+        var r = await client.PutAsJsonAsync(Add + "/ZEDAS0001", Change(("userName", "New Name"), ("emailId", "new@zed.test"), ("mobileNo", "9888888888"),
+            ("certificateNo", "BA7777"), ("pan", "fghij5678k"), ("address", "Other Street")));
+        Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
+        var update = Call("SP_UPDATE_USER").Args;
+        Assert.Equal(("ZEDAS0001", "New Name", "new@zed.test", "9888888888"),
+            (FakeSql.Arg(update, "UserId"), FakeSql.Arg(update, "UserName"), FakeSql.Arg(update, "Email"), FakeSql.Arg(update, "MobileNo")));
+        // The PAN card's number is the PAN.
+        Assert.Equal("FGHIJ5678K", FakeSql.Arg(update, "IdProofNumber"));
+        Assert.Equal("BA7777", FakeSql.Arg(Call(StaffAssessorsController.SaveCertificateSql).Args, "CertificateNo"));
+        Assert.Equal("FGHIJ5678K", FakeSql.Arg(Call(ProfessionalVerification.SavePanSql).Args, "Pan"));
+        Assert.Equal("FGHIJ5678K", FakeSql.Arg(Call(ProfessionalVerification.SaveSurveillancePanSql).Args, "Pan"));
+        foreach (var value in new[] { "Saved Pro", "New Name", "saved@zed.test", "new@zed.test", "9000000001", "9888888888", "BA1234", "BA7777", "ABCDE1234F", "FGHIJ5678K", "Other Street" })
+            Assert.Contains(value, HistoryDetails);
+        // Typed now: none of them is locked when the check comes back.
+        Assert.Equal("", KeptFetched);
+    }
+
+    [Theory]
+    [InlineData("userName", "", "Please enter the name (up to 100 characters).")]
+    [InlineData("emailId", "", "Please enter a valid Email ID.")]
+    [InlineData("emailId", "not-an-address", "Please enter a valid Email ID.")]
+    [InlineData("mobileNo", "5888888888", "Please enter a valid 10 digit mobile number.")]
+    [InlineData("certificateNo", "", "Please enter a valid Certificate Number.")]
+    [InlineData("pan", "", "Please enter a valid PAN (e.g. ABCDE1234F).")]
+    [InlineData("idProofNumber", "ZZZZZ9999Z", "The PAN Card number must be the PAN entered above.")]
+    public async Task With_the_check_off_the_usual_checks_stay(string field, string value, string message)
+    {
+        Person();
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var body = Change((field, value));
+        if (field == "idProofNumber") body["pan"] = "FGHIJ5678K";
+        Assert.Equal(message, await (await client.PutAsJsonAsync(Add + "/ZEDAS0001", body)).ProblemTitle());
+        Assert.False(Updated);
+    }
+
+    [Fact]
+    public async Task A_changed_address_or_certificate_of_somebody_else_is_refused()
+    {
+        Person();
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        _host.Sql.Queries[StaffContacts.Sql] = args => FakeSql.Arg(args, "Email") is null && FakeSql.Arg(args, "MobileNo") is null ? []
+            : [new { UserId = "ZEDAS0777", CreatedBy = "AGENCY2", SameEmail = true }];
+        Assert.Equal(StaffContacts.EmailTaken, await (await client.PutAsJsonAsync(Add + "/ZEDAS0001", Change(("emailId", "taken@zed.test")))).ProblemTitle());
+        _host.Sql.Queries[AssessorPeople.OthersSql] = _ =>
+            [new { UserId = "ZEDAS0777", CreatedBy = "AGENCY2", Cert = "BA7777", Pan = "QQQQQ1111Q", Bronze = false, SameCertificate = true }];
+        Assert.Equal(ProfessionalVerification.AlreadyMapped, await (await client.PutAsJsonAsync(Add + "/ZEDAS0001", Change(("certificateNo", "BA7777")))).ProblemTitle());
+        Assert.False(Updated);
+    }
+
+    [Theory]
+    [InlineData("TrainingPortal", "the training portal")]
+    [InlineData("Api", "the other portal")]
+    public async Task With_a_check_on_a_fetched_detail_is_neither_changed_nor_emptied(string mode, string portal)
+    {
+        if (mode == "Api") UseApi(); else UseMode(_host, mode);
+        Person();
+        var own = string.Join(',', FetchedDetails.Of(Enum.Parse<ProfessionalVerificationMode>(mode)));
+        Fetched(own);
+        foreach (var user in new[] { "AGENCY1", "MASTER1" })
+        {
+            var client = await UsersMastersLogin.SignInAsync(_host, user);
+            var details = await client.GetFromJsonAsync<JsonElement>(Add + "/ZEDAS0001");
+            Assert.Equal(own, string.Join(',', details.GetProperty("locked").EnumerateArray().Select(x => x.GetString())));
+            foreach (var (key, what) in new[] { ("userName", "name"), ("emailId", "e-mail ID"), ("certificateNo", "certificate number") })
+                foreach (var value in new[] { "", "other@zed.test" })
+                    Assert.Equal($"The {what} comes from {portal} and cannot be changed or removed here.",
+                        await (await client.PutAsJsonAsync(Add + "/ZEDAS0001", Change((key, value)))).ProblemTitle());
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(Add + "/ZEDAS0001", Change(("mobileNo", "9888888888")))).StatusCode);
+        }
+        Assert.False(Updated);
+        // What the agency typed itself stays open, and the values as they are saved are no change.
+        var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var r = await agency.PutAsJsonAsync(Add + "/ZEDAS0001", Change(("address", "Other Street"), ("userName", "Saved Pro"), ("emailId", "saved@zed.test"), ("certificateNo", "BA1234"), ("pan", "ABCDE1234F")));
+        Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
+        Assert.Contains("Other Street", HistoryDetails);
+        // The training portal knows no PAN: it was typed.
+        var pan = await agency.PutAsJsonAsync(Add + "/ZEDAS0001", Change(("pan", "FGHIJ5678K")));
+        Assert.Equal(mode == "Api" ? HttpStatusCode.BadRequest : HttpStatusCode.OK, pan.StatusCode);
+    }
+
+    /// <summary>Added while the check was off: nothing was fetched, so nothing is locked. Not known (added before): all stays locked, as it was.</summary>
+    [Fact]
+    public async Task With_a_check_on_a_typed_person_is_edited_and_a_person_of_unknown_source_stays_locked()
+    {
+        UseApi();
+        Person();
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        Fetched(null);
+        Assert.Equal("The name cannot be changed or removed while certificates are checked with the other portal.",
+            await (await client.PutAsJsonAsync(Add + "/ZEDAS0001", Change(("userName", "New Name")))).ProblemTitle());
+        Assert.False(Updated);
+        Fetched("");
+        var r = await client.PutAsJsonAsync(Add + "/ZEDAS0001", Change(("userName", "New Name"), ("mobileNo", "9888888888")));
+        Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
+        Assert.Equal(("New Name", "9888888888"), (FakeSql.Arg(Call("SP_UPDATE_USER").Args, "UserName"), FakeSql.Arg(Call("SP_UPDATE_USER").Args, "MobileNo")));
+        Assert.Empty(_host.ProfessionalApi.Requests);
     }
 
     /// <summary>Re-enabling brings back a person already added: no register is asked.</summary>

@@ -34,4 +34,15 @@
 .af-cover small { display: block; margin-top: 4px; color: #6f8487; font-size: 12.5px; font-weight: 500; }
 .af-open { margin: 0; padding: 16px 24px; font-size: 13.5px; color: #3d5559; }
 .af-open strong { color: var(--zt-ink); }
-
+/* Last, so that nothing above overrides them on a narrow screen (2027-01-02). */
+@media (max-width: 991.98px) {
+  .af-layout.has-rail { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767.98px) {
+  .af-section { padding: 0 14px 14px; }
+  .af-head { margin: 0 -14px 14px; padding: 12px 14px; }
+  .af-facts { grid-template-columns: minmax(0, 1fr); }
+  .form-grid .form-control.af-short, .form-grid .form-control.af-mid { max-width: none; }
+  .lookup .filter-bar > .filter { max-width: none; flex-basis: 100%; }
+  .af-scope { overflow-x: auto; }
+}

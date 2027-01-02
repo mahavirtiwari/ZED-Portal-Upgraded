@@ -675,7 +675,7 @@ public sealed class UsersTests : IDisposable
     }
 
     [Fact]
-    public async Task Agency_blocks_its_own_assessor_and_master_admin_views_any_read_only()
+    public async Task Agency_blocks_its_own_assessor_and_master_admin_views_any()
     {
         var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
         Assert.Equal(HttpStatusCode.OK, (await agency.PostAsJsonAsync("/api/staff/users/assessors/ZEDAS0001/block", new { reason = "Absent" })).StatusCode);
@@ -683,10 +683,11 @@ public sealed class UsersTests : IDisposable
 
         var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
         var details = await master.GetFromJsonAsync<JsonElement>("/api/staff/users/assessors/ZEDAS0002");
-        Assert.False(details.GetProperty("canEdit").GetBoolean());
+        // 2027-01-02 (rule 90): the Master Admin may edit too (ProfessionalVerificationTests).
+        Assert.True(details.GetProperty("canEdit").GetBoolean());
         Assert.Equal("XXXXXXXX9012", details.GetProperty("idProofNumberMasked").GetString());
         Assert.DoesNotContain("assessorpw", details.GetRawText());
-        Assert.Equal(HttpStatusCode.Forbidden, (await master.PutAsJsonAsync("/api/staff/users/assessors/ZEDAS0002", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.PutAsJsonAsync("/api/staff/users/assessors/ZEDAS0002", new { })).StatusCode);
     }
 
     /// <summary>2026-11-18 (the user: PAN never masked): a PAN ID proof in full; Aadhaar keeps only its last four.</summary>
@@ -888,7 +889,7 @@ public sealed class UsersTests : IDisposable
     }
 
     [Fact]
-    public async Task Updating_an_assessor_keeps_identity_and_stored_id_number()
+    public async Task Updating_an_assessor_keeps_the_user_id_the_stored_id_number_and_what_is_not_sent()
     {
         var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
         var r = await client.PutAsJsonAsync("/api/staff/users/assessors/ZEDAS0001", new
@@ -906,7 +907,9 @@ public sealed class UsersTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Equal(("ZEDAS0001", "Manufacturing"), (UsersMastersLogin.Arg(Call(UserSectorActivity.UpdateSql).Args, "UserId"), UsersMastersLogin.Arg(Call(UserSectorActivity.UpdateSql).Args, "SectorActivity")));
         var update = Call("SP_UPDATE_USER");
-        Assert.Equal("ZEDAS0001 name", UsersMastersLogin.Arg(update.Args, "UserName"));
+        // 2027-01-02 (rule 90): with the verification off the name is changed too; the e-mail was not sent and stays.
+        Assert.Equal(("ZEDAS0001", "Changed", _users["ZEDAS0001"]["Email"]?.ToString()),
+            (UsersMastersLogin.Arg(update.Args, "UserId"), UsersMastersLogin.Arg(update.Args, "UserName"), UsersMastersLogin.Arg(update.Args, "Email")));
         Assert.Equal("123456789012", UsersMastersLogin.Arg(update.Args, "IdProofNumber"));
         Assert.Equal("3", UsersMastersLogin.Arg(update.Args, "RoleId"));
         Assert.Equal(_users["ZEDAS0001"]["MobileNo"]?.ToString(), UsersMastersLogin.Arg(update.Args, "MobileNo"));

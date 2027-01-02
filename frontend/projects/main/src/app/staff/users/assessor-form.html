@@ -28,6 +28,10 @@
     </div>
     @if (actions) {
       <div class="af-acts">
+        @if (offersEdit() && !canEdit()) {
+          <!-- 2027-01-02 (rule 90): the Master Admin edits on the agency's form. -->
+          <button type="button" class="btn btn-primary" data-act="edit" (click)="startEdit()"><svg class="af-ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.edit" /></svg>{{ 'Edit' | t: 'staff.assessorForm.profile.editButton' }}</button>
+        }
         @if (isActive()) {
           <button type="button" class="btn af-btn-danger" data-act="block" (click)="ask('block')"><svg class="af-ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.lock" /></svg>{{ 'Block' | t: 'staff.assessorForm.profile.blockButton' }}</button>
         } @else {
@@ -160,10 +164,26 @@
       </section>
     } @else {
       <section class="zed-card af-section">
-        <h4 class="af-head"><span class="af-no">{{ first + 1 }}</span>{{ 'Contact details' | t: 'staff.assessorForm.contact.title' }}</h4>
+        <h4 class="af-head"><span class="af-no">{{ first + 1 }}</span>{{ showsCertificate ? ('Certificate and contact details' | t: 'staff.assessorForm.contact.editTitle') : ('Contact details' | t: 'staff.assessorForm.contact.title') }}</h4>
+        @if (!isNew && locked().length) {
+          <p class="af-hint" data-locked-note>{{ byApi ? ('The details in grey cannot be changed or removed while certificates are checked with the other portal.' | t: 'staff.assessorForm.locked.api') : ('The details in grey cannot be changed or removed while certificates are checked with the training portal.' | t: 'staff.assessorForm.locked.training') }}</p>
+        }
         <div class="form-grid">
-          <label for="userName">{{ '{noun} name' | t: 'staff.assessorForm.contact.nameLabel' : { noun: noun } }}@if (typesIdentity) {<span class="req">*</span>}</label>
-          @if (typesIdentity) {
+          @if (showsCertificate) {
+            <!-- 2027-01-02 (rule 90): typed while the Admin's check is off, or when they were typed on the Add form. -->
+            <label for="certificateNo">{{ 'Certificate Number' | t: 'staff.assessorForm.certificateLabel' }}@if (edits('certificateNo') && storedCertificate()) {<span class="req">*</span>}</label>
+            <div>
+              <input id="certificateNo" name="certificateNo" class="form-control af-mid" maxlength="50" autocomplete="off" [class.readonly]="!edits('certificateNo')" [readonly]="!edits('certificateNo')" [(ngModel)]="model.certificateNo" />
+              @if (storedCertificate() && missing(model.certificateNo)) { <span class="help-block">{{ 'This is required.' | t: 'staff.assessorForm.requiredError' }}</span> }
+            </div>
+            <label for="pan">{{ 'PAN Number' | t: 'staff.assessorForm.panLabel' }}@if (edits('pan') && panNo()) {<span class="req">*</span>}</label>
+            <div>
+              <input id="pan" name="pan" class="form-control af-mid" maxlength="10" autocomplete="off" [class.readonly]="!edits('pan')" [readonly]="!edits('pan')" [ngModel]="model.pan" (ngModelChange)="panChanged($event)" />
+              @if (submitted() && edits('pan') && (panNo() || model.pan) && !panValid) { <span class="help-block">{{ 'Enter a valid PAN (e.g. ABCDE1234F).' | t: 'staff.assessorForm.panError' }}</span> }
+            </div>
+          }
+          <label for="userName">{{ '{noun} name' | t: 'staff.assessorForm.contact.nameLabel' : { noun: noun } }}@if (typesIdentity || edits('name')) {<span class="req">*</span>}</label>
+          @if (typesIdentity || edits('name')) {
             <div>
               <input id="userName" name="userName" class="form-control" maxlength="100" [(ngModel)]="model.userName" />
               @if (missing(model.userName)) { <span class="help-block">{{ 'This is required.' | t: 'staff.assessorForm.requiredError' }}</span> }
@@ -171,8 +191,8 @@
           } @else {
             <input id="userName" name="userName" class="form-control readonly" readonly [ngModel]="model.userName" />
           }
-          <label for="emailId">{{ '{noun} e-mail ID' | t: 'staff.assessorForm.contact.emailLabel' : { noun: noun } }}@if (typesIdentity) {<span class="req">*</span>}</label>
-          @if (typesIdentity) {
+          <label for="emailId">{{ '{noun} e-mail ID' | t: 'staff.assessorForm.contact.emailLabel' : { noun: noun } }}@if (typesIdentity || edits('email')) {<span class="req">*</span>}</label>
+          @if (typesIdentity || edits('email')) {
             <div>
               <input id="emailId" name="emailId" type="email" class="form-control" maxlength="100" [(ngModel)]="model.emailId" />
               @if (missing(model.emailId)) { <span class="help-block">{{ 'This is required.' | t: 'staff.assessorForm.requiredError' }}</span> }
@@ -228,7 +248,7 @@
             <span class="af-label">{{ 'PAN Card Number' | t: 'staff.assessorForm.idProof.panNumberLabel' }}</span>
             <div>
               <span class="af-pan-proof" data-pan-proof>{{ pan }}</span>
-              <small class="muted d-block mt-1">{{ isNew ? ('The PAN entered above is used.' | t: 'staff.assessorForm.idProof.panFromAbove') : ('The saved PAN is used.' | t: 'staff.assessorForm.idProof.panFromProfile') }}</small>
+              <small class="muted d-block mt-1">{{ isNew || edits('pan') ? ('The PAN entered above is used.' | t: 'staff.assessorForm.idProof.panFromAbove') : ('The saved PAN is used.' | t: 'staff.assessorForm.idProof.panFromProfile') }}</small>
             </div>
           } @else if (model.idProofType) {
             <label for="idProofNumber">{{ model.idProofType === 'Aadhaar Card' ? ('Aadhaar Card Number' | t: 'staff.assessorForm.idProof.aadhaarNumberLabel') : ('PAN Card Number' | t: 'staff.assessorForm.idProof.panNumberLabel') }}</label>
@@ -260,7 +280,7 @@
                          [attr.disabled]="!canEdit() || !allowed(a.value) ? '' : null" [(ngModel)]="model.sectorActivity" /> {{ a.label }}</label>
                 }
               </div>
-              @if (agencyActivity() && agencyActivity() !== 'Both') { <small class="text-muted d-block mt-1">{{ 'Your agency assesses {sectorType} only.' | t: 'staff.assessorForm.cover.agencySectorNote' : { sectorType: agencyActivity() } }}</small> }
+              @if (agencyActivity() && agencyActivity() !== 'Both') { <small class="text-muted d-block mt-1">{{ isAgency ? ('Your agency assesses {sectorType} only.' | t: 'staff.assessorForm.cover.agencySectorNote' : { sectorType: agencyActivity() }) : ('The agency assesses {sectorType} only.' | t: 'staff.assessorForm.cover.theAgencySectorNote' : { sectorType: agencyActivity() }) }}</small> }
               @if (submitted() && !model.sectorActivity) { <span class="help-block">{{ 'This is required.' | t: 'staff.assessorForm.requiredError' }}</span> }
             </div>
           }
@@ -288,6 +308,7 @@
   @if (canEdit()) {
     <div class="save-bar" [class.is-dirty]="dirty()">
       <span class="me-auto" [class.unsaved]="dirty()" [class.muted]="!dirty()">{{ saveNote }}</span>
+      @if (!isAgency) { <button type="button" class="btn btn-default" data-act="cancel-edit" [disabled]="saving()" (click)="cancelEdit()">{{ 'Cancel' | t: 'staff.assessorForm.save.cancelButton' }}</button> }
       <button type="submit" class="btn btn-primary" [disabled]="saving() || loading() || (isNew && searches && !lookupDone) || (isNew && verifyOff && !offDetailsValid)">{{ isNew ? ('Create' | t: 'staff.assessorForm.save.createButton') : ('Update' | t: 'staff.assessorForm.save.updateButton') }}</button>
     </div>
   }

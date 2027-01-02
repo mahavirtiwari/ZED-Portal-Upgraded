@@ -240,9 +240,13 @@ public sealed class StaffAssessorsController(
         string? CertificateNo, string? IdProofType, string? IdProofNumberMasked, IReadOnlyList<string> States,
         IReadOnlyList<string> NicSectors, IReadOnlyList<string> AreasOfKnowledge, string? ReasonForRejection, bool IsActive,
         string? AgencyUserId, bool CanEdit, string? UserType = null, string? SectorActivity = null, string? AgencySectorActivity = null,
-        string? PanNo = null, IReadOnlyList<AssessorScope.Item>? Assessments = null, DateTime? BlockedUntil = null);
+        string? PanNo = null, IReadOnlyList<AssessorScope.Item>? Assessments = null, DateTime? BlockedUntil = null,
+        IReadOnlyList<string>? Locked = null, bool Officer = false);
 
-    /// <summary>One assessor (SP_GET_USER_DETAILS_BY_USER_ID). An agency only gets its own; the MasterAdmin any (read-only).</summary>
+    /// <summary>
+    /// One assessor (SP_GET_USER_DETAILS_BY_USER_ID). An agency only gets its own; the MasterAdmin any. 2027-01-02 (rule 90): Locked
+    /// are the details the edit page may not change now (<see cref="FetchedDetails"/>); Officer: an incentive agency's officer.
+    /// </summary>
     [HttpGet("{userId}")]
     [StaffRoles(UserRole.Agency, UserRole.MasterAdmin)]
     public async Task<ActionResult<AssessorDetails>> Get(string userId, CancellationToken ct)
@@ -254,10 +258,17 @@ public sealed class StaffAssessorsController(
         var details = new AssessorDetails(a.UserId, r.Text("UserName"), T("Email"), T("MobileNo"), T("Address"), T("Pincode"),
             host.IsConsultancy() ? null : T("AssessorType"),
             T("CertificateNo"), T("IdProofType"), StaffUserRules.ShowIdProof(T("IdProofType"), T("IdProofNumber")), a.States, a.NicSectors, a.AreasOfKnowledge,
-            T("ReasonForRejection"), a.IsActive, T("CreatedBy"), CanEdit: IsRole(UserRole.Agency),
+            T("ReasonForRejection"), a.IsActive, T("CreatedBy"), CanEdit: true,
             UserType: host.IsConsultancy() ? (ConsultancyUsers.IsTechnicalExpert(r) ? ConsultancyUsers.TechnicalExpert : ConsultancyUsers.Consultant) : null,
             PanNo: T("PanNo") ?? await ProfessionalVerification.PanOfAsync(db, a.UserId, log, ct));
         if (!a.IsActive) details = details with { BlockedUntil = StaffBlockStore.Of(await StaffBlockStore.UntilAsync(db, log, ct), a.UserId) };
+        var typedPerson = await IsTypedPersonAsync(a, ct);
+        var mode = (await ProfessionalVerification.ReadAsync(db, ct)).Mode;
+        details = details with
+        {
+            Officer = typedPerson && !host.IsConsultancy(),
+            Locked = FetchedDetails.Locked(mode, typedPerson, await FetchedDetails.OfUserAsync(db, a.UserId, log, ct)),
+        };
         if (host.IsConsultancy()) return details;
         return details with
         {
@@ -274,15 +285,16 @@ public sealed class StaffAssessorsController(
         new MessageResponse(host.IsConsultancy() ? "" : await UserSectorActivity.OfUserAsync(db, UserId, log, ct) ?? "");
 
     /// <summary>Main: Manufacturing, Services or Both is required (V4) and may not cover more than the agency's.</summary>
-    private async Task<(string? Activity, string? Error)> ActivityAsync(string? value, CancellationToken ct)
+    /// <param name="of">The assessor's agency when the Master Admin edits it; null = the signed-in agency.</param>
+    private async Task<(string? Activity, string? Error)> ActivityAsync(string? value, CancellationToken ct, string? of = null)
     {
         if (host.IsConsultancy()) return (null, null);
         if (UserSectorActivity.Canonical(value) is not { } activity)
             return (null, "Please select whether the assessor assesses Manufacturing, Services or Both.");
-        var agency = await UserSectorActivity.OfUserAsync(db, UserId, log, ct);
+        var agency = await UserSectorActivity.OfUserAsync(db, of ?? UserId, log, ct);
         return UserSectorActivity.Covers(agency, activity)
             ? (activity, null)
-            : (null, $"Your agency assesses {agency} only, so its assessors cannot be set to {activity}.");
+            : (null, $"{(of is null ? "Your" : "The")} agency assesses {agency} only, so its assessors cannot be set to {activity}.");
     }
 
     /// <param name="Verification">The mode the page was opened with (<see cref="Changed"/>); none = not checked.</param>
@@ -349,6 +361,7 @@ public sealed class StaffAssessorsController(
     /// 2027-01-02 (rule 81): an edit that ticks Bronze, or that gives a login its first PAN, must not make somebody a Bronze assessor
     /// of two agencies. Nothing else of the edit is checked: people already added stay as they are.
     /// </summary>
+    /// <remarks>2027-01-02 (rule 90): a changed certificate number or PAN is checked as on the Add form (<see cref="ChangedPersonAsync"/>).</remarks>
     private async Task<string?> BronzeErrorAsync(ManagedUser a, string? scope, string? idProofType, string? idProofNumber, CancellationToken ct)
     {
         if (host.IsConsultancy() || IncentiveAgency || await AssessorPeople.OfLoginAsync(db, a.UserId, ct) is not { } was) return null;
@@ -364,6 +377,59 @@ public sealed class StaffAssessorsController(
         }
         return AssessorPeople.ElsewhereRefusal(person, others);
     }
+
+    /// <summary>
+    /// 2027-01-02 (rule 90): an edit that changes the certificate number or the PAN: the one-person rules of the Add form
+    /// (<see cref="AssessorPeople"/>; a consultant's certificate in use is refused), and the person's logins with other agencies.
+    /// </summary>
+    private async Task<(string? Error, IReadOnlySet<string>? SamePerson)> ChangedPersonAsync(ManagedUser a, Identity now, string? scope, string idProofType,
+        string idProofNumber, CancellationToken ct)
+    {
+        if (host.IsConsultancy())
+            return (now.Certificate.Length > 0 && StaffContacts.Changed(a.Row.Text("CertificateNo"), now.Certificate) is not null
+                && await ProfessionalVerification.CertificateInUseAsync(db, now.Certificate, ct) ? ProfessionalVerification.AlreadyMapped : null, null);
+        var was = await AssessorPeople.OfLoginAsync(db, a.UserId, ct);
+        var person = new AssessorPeople.Person(now.Certificate.Length > 0 ? now.Certificate : null,
+            now.Pan ?? (idProofType == StaffUserRules.IdProofPan ? ProfessionalVerification.NormalizePan(idProofNumber) : null),
+            scope is null ? was?.Bronze == true : AssessorScope.Parse(scope).ContainsKey("Bronze"), a.Row.Text("CreatedBy").Trim());
+        var others = await AssessorPeople.OthersAsync(db, person, a.UserId, log, ct);
+        return (AssessorPeople.AddRefusal(person, others), AssessorPeople.Ids(AssessorPeople.Elsewhere(person, others)));
+    }
+
+    /// <summary>The details that say who the person is, as an edit leaves them. Pan: as stored, or the new one in capitals; null = none.</summary>
+    private sealed record Identity(string Name, string Email, string Certificate, string? Pan, IReadOnlyList<string> Changed)
+    {
+        public bool Has(string detail) => Changed.Contains(detail);
+    }
+
+    /// <summary>
+    /// 2027-01-02 (rule 90): the name, e-mail, certificate number and PAN of an edit. What the request leaves out, or sends as it is
+    /// saved, stays without a check (people already added stay as they are). A locked one that differs, or is emptied, is refused.
+    /// </summary>
+    private static (Identity? Values, string? Error) IdentityOf(ManagedUser a, string? savedPan, UpdateRequest req, IReadOnlyList<string> locked,
+        ProfessionalVerificationMode mode, bool known)
+    {
+        var changed = new List<string>();
+        string? error = null;
+        string Take(string detail, string? sent, string was, Func<string, string?> check)
+        {
+            var now = sent?.Trim();
+            if (error is not null || now is null || now == was) return was;
+            error = locked.Contains(detail) ? FetchedDetails.LockedMessage(detail, mode, known) : check(now);
+            changed.Add(detail);
+            return now;
+        }
+        var cert = Take(FetchedDetails.Certificate, req.CertificateNo, a.Row.Text("CertificateNo").Trim(),
+            v => StaffUserRules.CertificateNoPattern().IsMatch(v) ? null : "Please enter a valid Certificate Number.");
+        var pan = Take(FetchedDetails.Pan, req.Pan?.ToUpperInvariant(), savedPan?.Trim().ToUpperInvariant() ?? "",
+            v => ProfessionalVerification.NormalizePan(v) is null ? PanError : null);
+        var name = Take(FetchedDetails.Name, req.UserName, a.Row.Text("UserName").Trim(),
+            v => StaffUserRules.TryName(v, 100, true, out _) ? Zed.Core.Data.LegacyText.Problem(v, "name") : "Please enter the name (up to 100 characters).");
+        var mail = Take(FetchedDetails.Email, req.EmailId, a.Row.Text("Email").Trim(), v => StaffUserRules.IsEmail(v) ? null : "Please enter a valid Email ID.");
+        return error is null ? (new Identity(name, mail, cert, pan.Length > 0 ? pan : null, changed), null) : (null, error);
+    }
+
+    internal const string SaveCertificateSql = "UPDATE dbo.Users SET CertificateNo = @CertificateNo WHERE UserId = @UserId;";
 
     /// <summary>Api mode: the other portal's answer (name, e-mail, mobile).</summary>
     private async Task<(StaffUserRules.Professional? Found, string? Error)> ApiProfessionalAsync(ProfessionalApiConfig config, string cert, string pan, CancellationToken ct)
@@ -481,7 +547,7 @@ public sealed class StaffAssessorsController(
         var history = Profile(professional.Name, professional.Email, professional.MobileNo, values!, sectors, cert, host.IsConsultancy() ? ConsultancyUsers.Consultant : type,
             mail, pan, activity, scope is null ? null : AssessorScope.Parse(scope.Value.Stored));
         return await InsertAsync(parameters, professional.Name, professional.Email, professional.MobileNo, password,
-            type == StaffUserRules.AssessorTypeBronze, type!, ct, activity, pan, scope?.Stored, history);
+            type == StaffUserRules.AssessorTypeBronze, type!, ct, activity, pan, scope?.Stored, history, fetched: FetchedDetails.Of(mode));
     }
 
     /// <summary>
@@ -516,7 +582,8 @@ public sealed class StaffAssessorsController(
     /// <summary>SP_INSERT_USER, then the new id (selected first by main's procedure, looked up by name otherwise) and the welcome mail.</summary>
     private async Task<ActionResult<StaffAgenciesController.CreatedUserResponse>> InsertAsync(
         object parameters, string name, string email, string mobile, string password, bool bronze, string type, CancellationToken ct,
-        string? activity = null, string? pan = null, string? scope = null, AccountProfile? history = null, bool officer = false)
+        string? activity = null, string? pan = null, string? scope = null, AccountProfile? history = null, bool officer = false,
+        IReadOnlyList<string>? fetched = null)
     {
         var result = await db.QueryProcMultipleAsync("SP_INSERT_USER", parameters, ct);
         var newId = result.Scalar(0);
@@ -551,6 +618,8 @@ public sealed class StaffAssessorsController(
         var panSaved = pan is null || await AfterInsert("saving the PAN", () => ProfessionalVerification.SavePanAsync(db, newId!, pan, log, ct));
         if (panSaved && pan is not null && host.System == PortalSystem.Main)
             await AfterInsert("copying the PAN to surveillance", async () => { await ProfessionalVerification.CopyPanToSurveillanceAsync(db, newId!, pan, log, ct); return true; });
+        // 2027-01-02 (rule 90): what the edit page may not change while a check is on.
+        await AfterInsert("keeping which details were fetched", () => FetchedDetails.SaveAsync(db, newId!, fetched ?? [], log, ct));
         var scopeSaved = scope is null || await AfterInsert("saving the levels and modes", () => AssessorScope.SaveAsync(db, newId!, scope, type, log, ct));
         if (history is not null)
             await AfterInsert("recording the History", async () =>
@@ -591,85 +660,111 @@ public sealed class StaffAssessorsController(
     public sealed record UpdateRequest(
         string? Address, string? PinCode, string? IdProofType, string? IdProofNumber, List<string>? States, List<string>? NicSectors,
         List<string>? AreasOfKnowledge, string? ReasonForRejection, string? SectorActivity = null, string? MobileNo = null,
-        List<AssessorScope.Item>? Assessments = null);
+        List<AssessorScope.Item>? Assessments = null, string? UserName = null, string? EmailId = null, string? CertificateNo = null, string? Pan = null);
 
     /// <summary>
-    /// Updates one of the agency's assessors (SP_UPDATE_USER RoleId 3). Name and e-mail stay as they are (read-only on the
-    /// old form too); the mobile number may be changed here since 2026-11-13 (the list's Mobile No button left; on main the
-    /// procedure also writes it on the ZED_SURVEILLANCE copy), none keeps it; an empty ID proof number keeps the stored one.
+    /// Updates an assessor (SP_UPDATE_USER RoleId 3; on main the procedure also writes the ZED_SURVEILLANCE copy). An empty ID proof
+    /// number keeps the stored one. 2027-01-02 (rule 90, the user: "If button is off, anything can be changed with history"): also the
+    /// name, e-mail, certificate number and PAN, by the agency or the Master Admin; with a check on, what was fetched for the person
+    /// stays (<see cref="FetchedDetails"/>). The user id never changes, so neither does the sign-in.
     /// 2027-01-02 (rule 80): with a check on (<see cref="ProfessionalVerification"/>) the edit does not get round it: a new mobile
     /// number must be the register's, levels beyond Bronze need a certificate the training portal has for them, and a PAN card
     /// must be the PAN saved.
     /// </summary>
     [HttpPut("{userId}")]
-    [StaffRoles(UserRole.Agency)]
+    [StaffRoles(UserRole.Agency, UserRole.MasterAdmin)]
     public async Task<ActionResult<MessageResponse>> Update(string userId, UpdateRequest req, CancellationToken ct)
     {
         var a = await FindAsync(userId, ct);
         if (a is null) return NotFound();
         var (sectors, areas) = await LoadOptionsAsync(ct);
-        // A PAN card without a number: the assessor's saved PAN (Users.PanNo), as the form shows it.
-        var savedPan = string.Equals(req.IdProofType?.Trim(), StaffUserRules.IdProofPan, StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(req.IdProofNumber)
-            ? ProfessionalVerification.NormalizePan(a.Row.Text("PanNo") is { Length: > 0 } p ? p : await ProfessionalVerification.PanOfAsync(db, a.UserId, log, ct))
-            : null;
+        var verification = await ProfessionalVerification.ReadAsync(db, ct);
+        var typedPerson = await IsTypedPersonAsync(a, ct);
+        var fetched = await FetchedDetails.OfUserAsync(db, a.UserId, log, ct);
+        var locked = FetchedDetails.Locked(verification.Mode, typedPerson, fetched);
+        var storedPan = a.Row.Text("PanNo") is { Length: > 0 } p ? p : await ProfessionalVerification.PanOfAsync(db, a.UserId, log, ct);
+        var (identity, identityError) = IdentityOf(a, storedPan, req, locked, verification.Mode, fetched is not null);
+        if (identityError is not null) return this.Problem400(identityError);
+        // A PAN card without a number: the assessor's PAN (Users.PanNo), as the form shows it. A new PAN is the card's number too.
+        var panCard = string.Equals(req.IdProofType?.Trim(), StaffUserRules.IdProofPan, StringComparison.OrdinalIgnoreCase);
+        var newPan = panCard && identity!.Has(FetchedDetails.Pan) ? identity.Pan : null;
+        if (newPan is not null && string.IsNullOrWhiteSpace(req.IdProofNumber)) req = req with { IdProofNumber = newPan };
+        var savedPan = newPan ?? (panCard && string.IsNullOrWhiteSpace(req.IdProofNumber) ? ProfessionalVerification.NormalizePan(storedPan) : null);
         var (values, error) = ValidateCommon(req.Address, req.PinCode, req.IdProofType, req.IdProofNumber, req.ReasonForRejection,
-            req.States, req.NicSectors, req.AreasOfKnowledge, sectors, areas, existing: a, pan: savedPan);
+            req.States, req.NicSectors, req.AreasOfKnowledge, sectors, areas, existing: a, pan: savedPan, panMustMatch: newPan is not null);
         if (error is not null) return this.Problem400(error);
-        var (activity, activityError) = await ActivityAsync(req.SectorActivity, ct);
+        var (activity, activityError) = await ActivityAsync(req.SectorActivity, ct, IsRole(UserRole.MasterAdmin) ? a.Row.Text("CreatedBy").Trim() : null);
         if (activityError is not null) return this.Problem400(activityError);
         (string Stored, string Type)? scope = null;
-        if (!host.IsConsultancy() && req.Assessments is not null && !IncentiveAgency)
+        if (!host.IsConsultancy() && req.Assessments is not null && !typedPerson)
         {
             var (scopeText, map, scopeError) = AssessorScope.Validate(req.Assessments, await AssessorScope.FlowsAsync(db, log, ct));
             if (scopeError is not null) return this.Problem400(scopeError);
             scope = (scopeText!, AssessorScope.TypeOf(map!));
         }
-        var verification = await ProfessionalVerification.ReadAsync(db, ct);
-        var verified = verification.Mode != ProfessionalVerificationMode.Off && !await IsTypedPersonAsync(a, ct);
-        if (verified && await PanCardErrorAsync(a, req.IdProofType, req.IdProofNumber, ct) is { } panError) return this.Problem400(panError);
+        var verified = verification.Mode != ProfessionalVerificationMode.Off && !typedPerson;
+        if (verified && newPan is null && await PanCardErrorAsync(a, req.IdProofType, req.IdProofNumber, ct) is { } panError) return this.Problem400(panError);
         // Bronze only so far (a Bronze assessor's certificate is enough), now other levels too.
         if (verified && verification.Mode == ProfessionalVerificationMode.TrainingPortal && scope?.Type == StaffUserRules.AssessorTypeAssessor
             && a.Row.Text("AssessorType") == StaffUserRules.AssessorTypeBronze && await OtherLevelsErrorAsync(a, ct) is { } levelsError)
             return this.Problem400(levelsError);
-        if (await BronzeErrorAsync(a, scope?.Stored, values!.IdProofType, values.IdProofNumber, ct) is { } bronzeError) return this.Problem400(bronzeError);
+        IReadOnlySet<string>? samePerson = null;
+        if (!typedPerson && (identity!.Has(FetchedDetails.Certificate) || identity.Has(FetchedDetails.Pan)))
+        {
+            (var personError, samePerson) = await ChangedPersonAsync(a, identity, scope?.Stored, values!.IdProofType, values.IdProofNumber, ct);
+            if (personError is not null) return this.Problem400(personError);
+        }
+        else if (await BronzeErrorAsync(a, scope?.Stored, values!.IdProofType, values.IdProofNumber, ct) is { } bronzeError) return this.Problem400(bronzeError);
         // 2026-12-05 (the product owner, after Data health): the assessor type is mandatory. An assessor saved before without one
         // (Data health lists them) gets it on this save: its levels and modes must be ticked (they decide the type).
-        if (!host.IsConsultancy() && !IncentiveAgency && scope is null && string.IsNullOrWhiteSpace(a.Row.Text("AssessorType")))
+        if (!host.IsConsultancy() && !typedPerson && scope is null && string.IsNullOrWhiteSpace(a.Row.Text("AssessorType")))
             return this.Problem400(TypeRequiredMessage);
 
         var r = a.Row;
         var mobile = r.Text("MobileNo");
-        if (StaffContacts.Changed(mobile, req.MobileNo ?? mobile) is not null)
+        var newMobile = StaffContacts.Changed(mobile, req.MobileNo ?? mobile) is not null;
+        if (newMobile)
         {
             mobile = req.MobileNo!.Trim();
-            if (verified)
+            if (locked.Contains(FetchedDetails.Mobile))
             {
+                // Not typed, but the number the register has now may be taken over (rule 80).
                 if (await MobileErrorAsync(verification, a, mobile, ct) is { } mobileError) return this.Problem400(mobileError);
             }
             else if (!StaffUserRules.MobilePattern().IsMatch(mobile)) return this.Problem400("Please enter a valid 10 digit mobile number.");
-            if (await StaffContacts.TakenAsync(db, UserRole.DesktopAssessor, null, StaffContacts.Changed(r.Text("MobileNo"), mobile), a.UserId, log, ct, await SamePersonAsync(a, ct)) is { } taken)
-                return this.Problem400(taken);
         }
+        var (name, mail) = (identity!.Has(FetchedDetails.Name) ? identity.Name : r.Text("UserName"), identity.Has(FetchedDetails.Email) ? identity.Email : r.Text("Email"));
+        if (await StaffContacts.TakenAsync(db, UserRole.DesktopAssessor, StaffContacts.Changed(r.Text("Email"), mail), StaffContacts.Changed(r.Text("MobileNo"), mobile),
+            a.UserId, log, ct, newMobile || identity.Has(FetchedDetails.Email) ? samePerson ?? await SamePersonAsync(a, ct) : null) is { } taken)
+            return this.Problem400(taken);
         // 2026-11-21 (the product owner: profile edits in the History): the profile before the save, for the change list.
         var before = await StaffUserActions.HistoryProfileAsync(async () => Profile(r.Text("UserName"), r.Text("Email"), r.Text("MobileNo"),
             new AssessorValues(r.Text("Address"), r.Text("Pincode"), r.Text("IdProofType"), r.Text("IdProofNumber"), null, a.States, a.NicSectors, a.AreasOfKnowledge),
-            sectors, null, null, null, null,
+            sectors, r.Text("CertificateNo"), null, null, storedPan ?? "",
             host.IsConsultancy() ? null : r.Text("SectorActivity") is { Length: > 0 } sa ? sa : await UserSectorActivity.OfUserAsync(db, a.UserId, log, ct),
             scope is null ? null : await AssessorScope.OfUserAsync(db, a.UserId, log, ct)), a.UserId, log);
         await db.ExecuteProcAsync("SP_UPDATE_USER", host.IsConsultancy()
-            ? ConsultancyParameters(values!, a.UserId, int.Parse(r.Text("RoleId")), r.Text("UserName"), r.Text("Email"), mobile, null, null, null)
-            : Parameters(values!, a.UserId, r.Text("UserName"), r.Text("Email"), mobile, null, null, null, null), ct);
+            ? ConsultancyParameters(values!, a.UserId, int.Parse(r.Text("RoleId")), name, mail, mobile, null, null, null)
+            : Parameters(values!, a.UserId, name, mail, mobile, null, null, null, null), ct);
+        // The procedure writes neither the certificate number nor the PAN.
+        if (identity.Has(FetchedDetails.Certificate)) await db.ExecuteSqlAsync(SaveCertificateSql, new { a.UserId, CertificateNo = identity.Certificate }, ct);
+        var panSaved = !identity.Has(FetchedDetails.Pan) || await ProfessionalVerification.SavePanAsync(db, a.UserId, identity.Pan!, log, ct);
+        if (panSaved && identity.Has(FetchedDetails.Pan) && host.System == PortalSystem.Main)
+            await ProfessionalVerification.CopyPanToSurveillanceAsync(db, a.UserId, identity.Pan!, log, ct);
+        // A fetched detail changed by hand (the setting is off) is a typed one from now on.
+        var typedNow = identity.Changed.Concat(newMobile && !locked.Contains(FetchedDetails.Mobile) ? [FetchedDetails.Mobile] : []).ToList();
+        if (fetched is not null && fetched.Intersect(typedNow).Any()) await FetchedDetails.SaveAsync(db, a.UserId, fetched.Except(typedNow), log, ct);
         if (mobile != r.Text("MobileNo")) log.LogInformation("Mobile number of {UserId} changed by {Actor}", a.UserId, UserId);
         var activitySaved = activity is null || await UserSectorActivity.SaveAsync(db, a.UserId, activity, log, ct);
         var scopeSaved = scope is null || await AssessorScope.SaveAsync(db, a.UserId, scope.Value.Stored, scope.Value.Type, log, ct);
         log.LogInformation("Assessor {UserId} updated by {Actor}", a.UserId, UserId);
         if (before is not null)
             await StaffUserActions.RecordChangesAsync(this, db, a.UserId, int.TryParse(r.Text("RoleId"), out var roleId) ? roleId : (int)UserRole.DesktopAssessor,
-                UserBlockHistory.Edited, before, Profile(r.Text("UserName"), r.Text("Email"), mobile, values!, sectors, null, null, null, null,
+                UserBlockHistory.Edited, before, Profile(name, mail, mobile, values!, sectors, identity.Certificate, null, null, identity.Pan ?? "",
                     host.IsConsultancy() ? null : activity, scope is null ? null : AssessorScope.Parse(scope.Value.Stored)), log, ct);
         // M12: a staff user's edit ends its sessions; the next sign-in reads the account as it is now.
         await SessionStamps.EndSessionsAsync(db, host.System, a.UserId, log, ct);
-        return new MessageResponse("User updated successfully." + (activitySaved ? "" : UserSectorActivity.NotSaved) + (scopeSaved ? "" : AssessorScope.NotSaved));
+        return new MessageResponse("User updated successfully." + (activitySaved ? "" : UserSectorActivity.NotSaved) + (panSaved ? "" : ProfessionalVerification.PanNotSaved) + (scopeSaved ? "" : AssessorScope.NotSaved));
     }
 
     /// <summary>An edit of an assessor without an assessor type that does not tick its levels and modes (the form's own wording: staff.assessorForm.error.noScope).</summary>
@@ -730,7 +825,7 @@ public sealed class StaffAssessorsController(
         // 2027-01-02 (rule 80): with a check on, a new number must be the register's here too.
         var verification = await ProfessionalVerification.ReadAsync(db, ct);
         if (verification.Mode != ProfessionalVerificationMode.Off && StaffContacts.Changed(a.Row.Text("MobileNo"), req.MobileNo) is { } mobile
-            && !await IsTypedPersonAsync(a, ct) && await MobileErrorAsync(verification, a, mobile.Trim(), ct) is { } error) return this.Problem400(error);
+            && await MobileLockedAsync(verification.Mode, a, ct) && await MobileErrorAsync(verification, a, mobile.Trim(), ct) is { } error) return this.Problem400(error);
         return await StaffUserActions.ResetMobileAsync(this, db, a, role, req.MobileNo, UserId, log, ct, await SamePersonAsync(a, ct));
     }
 
@@ -748,10 +843,15 @@ public sealed class StaffAssessorsController(
         var a = await FindAsync(userId, ct);
         if (a is null) return NotFound();
         var verification = await ProfessionalVerification.ReadAsync(db, ct);
-        if (verification.Mode == ProfessionalVerificationMode.Off || await IsTypedPersonAsync(a, ct)) return this.Problem400(ProfessionalVerification.OffLookupMessage);
+        if (!await MobileLockedAsync(verification.Mode, a, ct)) return this.Problem400(ProfessionalVerification.OffLookupMessage);
         var r = await RegisterAsync(verification, a, ct);
         return r.Ok ? new RegisteredMobile(r.MobileNo!) : this.Problem400(r.Error!);
     }
+
+    /// <summary>2027-01-02 (rule 90): the mobile number was fetched (or that is not known) and a check is on: only the register's number is taken.</summary>
+    private async Task<bool> MobileLockedAsync(ProfessionalVerificationMode mode, ManagedUser a, CancellationToken ct) =>
+        mode != ProfessionalVerificationMode.Off
+        && FetchedDetails.Locked(mode, await IsTypedPersonAsync(a, ct), await FetchedDetails.OfUserAsync(db, a.UserId, log, ct)).Contains(FetchedDetails.Mobile);
 
     /// <summary>A person who is no certified professional and is always typed: an incentive agency's verification officer, an old technical expert.</summary>
     private async Task<bool> IsTypedPersonAsync(ManagedUser a, CancellationToken ct) =>

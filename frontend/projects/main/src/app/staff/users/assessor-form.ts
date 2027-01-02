@@ -23,7 +23,7 @@ import { MultiSelect, MultiSelectOption } from './multi-select';
 import { ReasonAsk, ReasonDialog } from './reason-dialog';
 import { resetLinkAsk, sentTo } from './user-display';
 import { BlockPeriodRequest, blockUntilOf, blockedLabel } from './block-duration';
-import { AssessmentModeName, AssessorAssessment, LevelModes, Professional, SECTOR_ACTIVITIES, SectorActivity, UsersApi, VerificationMode } from './users.api';
+import { AssessmentModeName, AssessorAssessment, FetchedDetail, LevelModes, Professional, SECTOR_ACTIVITIES, SectorActivity, UsersApi, VerificationMode } from './users.api';
 
 interface AssessorModel {
   assessorType: string;
@@ -69,6 +69,7 @@ const ICON = {
   person: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   building: 'M3 21h18 M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16 M9 7h2 M13 7h2 M9 11h2 M13 11h2 M9 15h2 M13 15h2',
   pin: 'M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  edit: 'M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z',
   info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 16v-4 M12 8h.01',
 } as const;
 
@@ -118,8 +119,14 @@ export class AssessorFormPage implements HasUnsavedChanges {
   protected readonly incentiveMode: 'desktop' | 'onsite' | null = !this.incentiveAgency ? null
     : agencyKindOf(this.auth.currentUser()?.subRoles ?? []) === 'onsite' ? 'onsite' : 'desktop';
   protected readonly isNew = !this.userId;
-  /** Agencies create and edit their assessors; the MasterAdmin only views them. */
+  /** Agencies create and edit their assessors; the MasterAdmin sees them and edits after pressing Edit (2027-01-02, rule 90). */
   protected readonly canEdit = signal(this.isNew && this.isAgency);
+  /** The MasterAdmin's Edit button. */
+  protected readonly offersEdit = signal(false);
+  /** 2027-01-02 (rule 90): fetched details that stay as they are while the Admin's check is on. */
+  protected readonly locked = signal<readonly FetchedDetail[]>([]);
+  /** The saved login is an incentive agency's officer (no certificate number or PAN). */
+  protected readonly officer = signal(false);
   /**
    * V4: the saved assessor's / consultant's registered mobile (one phone per user in the site assessor app, and on
    * Consultancy the consultant app; 2026-11-18 on every portal), for the Admin and the MasterAdmin only (never agencies),
@@ -445,6 +452,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
   /** The PAN card number when the ID proof is the PAN: the PAN entered above (a new assessor) or the saved PAN, so it is not asked twice. */
   protected get panForIdProof(): string | null {
     if (this.model.idProofType !== 'PAN Card') return null;
+    if (this.edits('pan') && this.model.pan.trim()) return this.model.pan.trim().toUpperCase();
     if (this.isNew) return (this.verifyOff || this.byApi) && this.panValid ? this.model.pan.trim().toUpperCase() : null;
     return this.panNo()?.trim().toUpperCase() || null;
   }
@@ -480,7 +488,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
 
   /** Consultancy: the Applicable States only with SiteVerification, as on the old form; elsewhere always. */
   protected get showStates(): boolean {
-    return !this.consultancy || this.siteVerification;
+    return !this.consultancy || this.siteVerification || (!this.isAgency && this.canEdit());
   }
 
   /** No lookup, the details are typed. */
@@ -515,11 +523,58 @@ export class AssessorFormPage implements HasUnsavedChanges {
    * 2027-01-02 (rule 80): typed only while the Admin's check is off; with a check on it is read from the same place (fetchesMobile).
    */
   protected get editsMobile(): boolean {
-    return !this.isNew && this.canEdit() && !this.fetchesMobile;
+    return this.edits('mobile');
   }
 
+  /** "Get current number" (the agency's; the Master Admin sees the number locked). */
   protected get fetchesMobile(): boolean {
-    return !this.isNew && this.canEdit() && !this.incentiveAgency && this.searches && this.model.assessorType !== 'TechnicalExpert';
+    return !this.isNew && this.isAgency && this.canEdit() && this.locked().includes('mobile');
+  }
+
+  /** 2027-01-02 (rule 90): a saved person's detail that may be typed: everything while the check is off, else what was not fetched. */
+  protected edits(detail: FetchedDetail): boolean {
+    return !this.isNew && this.canEdit() && !this.locked().includes(detail);
+  }
+
+  /** The certificate number and PAN of a saved certified professional, on the edit form. */
+  protected get showsCertificate(): boolean {
+    return !this.isNew && !this.officer() && !this.incentiveAgency;
+  }
+
+  /** A saved one may not be emptied; one never saved may stay empty. */
+  protected readonly storedCertificate = signal('');
+
+  /** The Master Admin's Edit and Cancel (Cancel reads the saved details again). */
+  protected startEdit(): void {
+    this.submitted.set(false);
+    this.canEdit.set(true);
+  }
+
+  protected async cancelEdit(): Promise<void> {
+    this.canEdit.set(false);
+    this.dirty.set(false);
+    this.error.set('');
+    this.loading.set(true);
+    await this.load();
+  }
+
+  /** A refused save: the Admin may have switched the check on or off meanwhile, so the locks are read again. */
+  private async refreshLocks(): Promise<void> {
+    try {
+      const a = await firstValueFrom(this.api.assessor(this.userId!));
+      const now = a.locked ?? [];
+      const was = this.locked();
+      const m = this.model;
+      const saved: Record<FetchedDetail, () => void> = {
+        certificateNo: () => (m.certificateNo = a.certificateNo ?? ''), pan: () => (m.pan = a.panNo ?? ''), name: () => (m.userName = a.userName),
+        email: () => (m.emailId = a.emailId ?? ''), mobile: () => (m.mobileNo = a.mobileNo ?? ''),
+      };
+      now.filter((d) => !was.includes(d)).forEach((d) => saved[d]());
+      this.locked.set(now);
+      this.setVerification((await firstValueFrom(this.api.assessorOptions())).verification?.mode);
+    } catch {
+      /* the message of the refused save stays */
+    }
   }
 
   /** What "Get current number" answered. */
@@ -583,13 +638,14 @@ export class AssessorFormPage implements HasUnsavedChanges {
   // 2026-11-18 (staff-05): "Assessor details" in sentence case; the view has no subtitle (the "View only" pill says it).
   protected get title(): string {
     const noun = this.noun;
-    if (!this.isAgency) return t('staff.assessorForm.viewTitle', '{noun} details', { noun });
+    if (!this.isAgency && !this.canEdit()) return t('staff.assessorForm.viewTitle', '{noun} details', { noun });
     return this.isNew ? t('staff.assessorForm.addTitle', 'Add {noun}', { noun }) : t('staff.assessorForm.editTitle', 'Update {noun} details', { noun });
   }
 
   protected get subtitle(): string | null {
     const noun = this.noun.toLowerCase();
-    if (!this.isAgency) return null;
+    if (!this.isAgency && !this.canEdit()) return null;
+    if (!this.isNew && !this.locked().length) return t('staff.assessorForm.editAllSubtitle', 'Every change is kept in the history.');
     if (!this.isNew) return t('staff.assessorForm.editSubtitle', 'Address, ID proof, states, sectors and areas of the {noun}.', { noun });
     if (this.typed) return t('staff.assessorForm.officerSubtitle', 'Enter the name, e-mail and mobile number of the verification officer.');
     if (this.verifyOff) return t('staff.assessorForm.verifyOffSubtitle', 'Enter the certificate number, PAN, name, e-mail and mobile number of the {noun} as on the certificate.', { noun });
@@ -628,7 +684,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
         this.model = {
           ...emptyAssessor(),
           assessorType: (this.consultancy ? a.userType : a.assessorType) ?? '', certificateNo: a.certificateNo ?? '', userName: a.userName, emailId: a.emailId ?? '',
-          mobileNo: a.mobileNo ?? '', address: a.address ?? '', pinCode: a.pinCode ?? '', idProofType: a.idProofType ?? '',
+          mobileNo: a.mobileNo ?? '', pan: a.panNo ?? '', address: a.address ?? '', pinCode: a.pinCode ?? '', idProofType: a.idProofType ?? '',
           states: a.states, nicSectors: a.nicSectors, areasOfKnowledge: a.areasOfKnowledge, reasonForRejection: a.reasonForRejection ?? '',
           sectorActivity: a.sectorActivity ?? '',
           assessments: Object.fromEntries((a.assessments ?? []).map((x) => [x.level, x.modes])),
@@ -641,7 +697,12 @@ export class AssessorFormPage implements HasUnsavedChanges {
         this.blockedUntil.set(a.blockedUntil ?? null);
         this.agencyUserId.set(a.agencyUserId ?? null);
         if (a.agencyUserId && this.auth.currentUser()?.roleId === StaffRole.MasterAdmin) void this.loadAgencyName(a.agencyUserId);
+        this.storedCertificate.set(a.certificateNo ?? '');
+        this.locked.set(a.locked ?? []);
+        this.officer.set(!!a.officer);
+        if (a.officer) this.levels.set([]);
         this.canEdit.set(a.canEdit && this.isAgency);
+        this.offersEdit.set(a.canEdit && this.auth.currentUser()?.roleId === StaffRole.MasterAdmin);
         void this.loadOpenCount();
       }
     } catch (err) {
@@ -690,6 +751,17 @@ export class AssessorFormPage implements HasUnsavedChanges {
     return this.submitted() && !value.trim();
   }
 
+  /** The name, e-mail, certificate number and PAN of an edit: what is wrong with them, or ''. */
+  private identityError(): string {
+    const m = this.model;
+    if (this.edits('name') && !m.userName.trim()) return t('staff.assessorForm.error.name', 'Please enter the name.');
+    if (this.edits('email') && !EMAIL_PATTERN.test(m.emailId.trim())) return t('staff.assessorForm.error.email', 'Please enter a valid Email ID.');
+    if (!this.showsCertificate) return '';
+    if (this.edits('certificateNo') && this.storedCertificate() && !m.certificateNo.trim()) return t('staff.assessorForm.error.certificate', 'Please enter the certificate number.');
+    if (this.edits('pan') && (this.panNo() || m.pan.trim()) && !this.panValid) return t('staff.assessorForm.error.pan', 'Please enter a valid PAN (e.g. ABCDE1234F).');
+    return '';
+  }
+
   protected get idProofPlaceholder(): string {
     const masked = this.maskedIdProof();
     if (!masked || this.model.idProofType !== this.storedIdProofType()) return '';
@@ -725,6 +797,11 @@ export class AssessorFormPage implements HasUnsavedChanges {
     }
     if (!this.consultancy && this.levels().length && !this.ticks().length) {
       this.error.set(t('staff.assessorForm.error.noScope', 'Please tick at least one certification level and mode the assessor may assess.'));
+      return;
+    }
+    const identityError = this.identityError();
+    if (identityError) {
+      this.error.set(identityError);
       return;
     }
     if (this.editsMobile && !MOBILE_PATTERN.test(m.mobileNo.trim())) {
@@ -772,16 +849,25 @@ export class AssessorFormPage implements HasUnsavedChanges {
             address: m.address, pinCode: m.pinCode, idProofType: m.idProofType, idProofNumber, states: m.states,
             nicSectors: m.nicSectors, areasOfKnowledge: m.areasOfKnowledge, reasonForRejection: m.reasonForRejection, sectorActivity: m.sectorActivity,
             mobileNo: m.mobileNo.trim(),
+            ...(this.edits('name') ? { userName: m.userName.trim() } : {}),
+            ...(this.edits('email') ? { emailId: m.emailId.trim() } : {}),
+            ...(this.showsCertificate && this.edits('certificateNo') ? { certificateNo: m.certificateNo.trim() } : {}),
+            ...(this.showsCertificate && this.edits('pan') ? { pan: m.pan.trim() } : {}),
             ...(this.consultancy || !this.levels().length ? {} : { assessments: this.ticks() }),
           }),
         );
         this.toast.success(t('staff.assessorForm.toast.updated', '{noun} updated', { noun: this.noun }), r.message);
         this.dirty.set(false);
         this.mobileNote.set('');
+        this.panNo.set(m.pan.trim() || null);
+        this.storedCertificate.set(m.certificateNo.trim());
+        // The Master Admin is back on the view, with the details as saved.
+        if (!this.isAgency) await this.cancelEdit();
       }
     } catch (err) {
       this.error.set(apiErrorMessage(err));
       if (this.isNew) await this.takeNewVerification(err);
+      else await this.refreshLocks();
     } finally {
       this.saving.set(false);
     }
