@@ -76,4 +76,56 @@ describe('Recaptcha', () => {
     await settle();
     expect(el.textContent).toContain('The captcha could not be loaded.');
   });
+
+  // 2027-01-02 (rule 102): the Admin changes the captcha while the page is open.
+  it('shows the captcha after a refused submit when the Admin switched it on since the page was opened', async () => {
+    await create({ captchaEnabled: false, captchaMode: 'off', captchaSiteKey: '' });
+    fixture.componentInstance.captcha().reset();
+    http.expectOne('/api/config').flush({ captchaEnabled: true, captchaMode: 'text', captchaSiteKey: '' });
+    await settle();
+    http.expectOne('/api/captcha').flush({ id: 'c3', image: 'data:image/png;base64,CCCC' });
+    await settle();
+    expect(el.querySelector('img')!.getAttribute('src')).toBe('data:image/png;base64,CCCC');
+    expect(fixture.componentInstance.tokens.at(-1)).toBe('');
+    type('AB2C3D');
+    expect(fixture.componentInstance.tokens.at(-1)).toBe('c3.AB2C3D');
+  });
+
+  it('keeps an open page without a captcha as it is while the setting is still off', async () => {
+    await create({ captchaEnabled: false, captchaMode: 'off', captchaSiteKey: '' });
+    fixture.componentInstance.captcha().reset();
+    http.expectOne('/api/config').flush({ captchaEnabled: false, captchaMode: 'off', captchaSiteKey: '' });
+    await settle();
+    expect(fixture.componentInstance.tokens).toEqual(['disabled']);
+  });
+
+  it('takes the picture away when the Admin switched the captcha off', async () => {
+    await create({ captchaEnabled: true, captchaMode: 'text', captchaSiteKey: '' });
+    http.expectOne('/api/captcha').flush({ id: 'a1', image: 'data:image/png;base64,AAAA' });
+    await settle();
+    (el.querySelector('button[aria-label="Show a new captcha"]') as HTMLButtonElement).click();
+    http.expectOne('/api/captcha').flush(null, { status: 404, statusText: 'Not Found' });
+    await settle();
+    http.expectOne('/api/config').flush({ captchaEnabled: false, captchaMode: 'off', captchaSiteKey: '' });
+    await settle();
+    expect(el.textContent!.trim()).toBe('');
+    expect(fixture.componentInstance.tokens.at(-1)).toBe('disabled');
+  });
+
+  it('asks for the setting again when a form opens later on the same page (after Logout)', async () => {
+    await create({ captchaEnabled: false, captchaMode: 'off', captchaSiteKey: '' });
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 6_000);
+    const again = TestBed.createComponent(Host);
+    again.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    http.expectOne('/api/config').flush({ captchaEnabled: true, captchaMode: 'text', captchaSiteKey: '' });
+    await new Promise((r) => setTimeout(r));
+    again.detectChanges();
+    http.expectOne('/api/captcha').flush({ id: 'd4', image: 'data:image/png;base64,DDDD' });
+    await new Promise((r) => setTimeout(r));
+    again.detectChanges();
+    expect((again.nativeElement as HTMLElement).querySelector('img')).not.toBeNull();
+    clock.mockRestore();
+  });
 });

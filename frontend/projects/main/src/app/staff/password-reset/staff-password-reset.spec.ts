@@ -35,7 +35,7 @@ describe('staff password reset', () => {
         imports: [StaffForgotPasswordPage],
         providers: [
           provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
-          { provide: ClientConfigService, useValue: { get: () => Promise.resolve({ captchaEnabled: false, captchaSiteKey: '' }) } },
+          { provide: ClientConfigService, useValue: { current: () => Promise.resolve({ captchaEnabled: false, captchaSiteKey: '' }) } },
         ],
       }).compileComponents();
       fixture = TestBed.createComponent(StaffForgotPasswordPage);

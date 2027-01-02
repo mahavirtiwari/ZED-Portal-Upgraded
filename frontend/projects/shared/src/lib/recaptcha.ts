@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
   afterNextRender,
   Component,
@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CaptchaMode, ClientConfigService } from './client-config';
+import { CaptchaMode, ClientConfig, ClientConfigService } from './client-config';
 // 2026-12-14 (the user): the wording through Administration → Texts (main/content/page-text, built into all three portals).
 import { TextPipe, t } from '../../../main/src/app/content/page-text';
 
@@ -35,7 +35,10 @@ function loadRecaptcha(): Promise<GRecaptcha> {
     script.src = 'https://www.google.com/recaptcha/api.js?render=explicit';
     script.async = true;
     script.onload = () => window.grecaptcha!.ready(() => resolve(window.grecaptcha!));
-    script.onerror = () => reject(new Error('Could not load reCAPTCHA'));
+    script.onerror = () => {
+      scriptLoading = null; // tried again the next time a captcha is shown
+      reject(new Error('Could not load reCAPTCHA'));
+    };
     document.head.appendChild(script);
   });
   return scriptLoading;
@@ -104,46 +107,60 @@ export class Recaptcha implements OnDestroy {
   protected readonly loadError = signal('');
 
   constructor() {
-    afterNextRender(async () => {
-      try {
-        const cfg = await this.config.get();
-        const mode: CaptchaMode = cfg.captchaMode ?? (cfg.captchaEnabled ? 'google' : 'off');
-        if (mode === 'off' || !cfg.captchaEnabled) {
-          this.token.emit('disabled');
-          return;
-        }
-        this.mode.set(mode);
-        if (mode === 'text') {
-          await this.refresh();
-          return;
-        }
-        this.api = await loadRecaptcha();
-        // Wait one tick for the @if block to render the host element.
-        setTimeout(() => {
-          const el = this.host()?.nativeElement;
-          if (!el || !this.api) return;
-          this.widgetId = this.api.render(el, {
-            sitekey: cfg.captchaSiteKey,
-            callback: (t) => this.token.emit(t),
-            'expired-callback': () => this.token.emit(''),
-          });
-        });
-      } catch {
-        this.loadError.set(t('common.captcha.widgetError', 'The verification widget could not be loaded. Please refresh the page.'));
-      }
-    });
+    // A page opened by a click (after Logout, Forgot password?) asks for the setting again, unless it was just loaded.
+    afterNextRender(() => void this.show(this.config.current(5_000)));
   }
 
-  /** A new picture (each one is checked once only, so the forms call reset() after every failed submit). */
-  async refresh(): Promise<void> {
+  /** Shows the captcha of `config`; the one already shown stays when the Admin's choice is the same. */
+  private async show(config: Promise<ClientConfig>, keep = false): Promise<void> {
+    let changed = !keep;
+    try {
+      const cfg = await config;
+      const mode: CaptchaMode = cfg.captchaEnabled ? (cfg.captchaMode ?? 'google') : 'off';
+      if (keep && mode === this.mode()) return;
+      changed = true;
+      this.widgetId = null;
+      this.loadError.set('');
+      this.mode.set(mode);
+      if (mode === 'off') {
+        this.token.emit('disabled');
+        return;
+      }
+      this.token.emit('');
+      if (mode === 'text') {
+        await this.refresh(false);
+        return;
+      }
+      this.api = await loadRecaptcha();
+      // Wait one tick for the @if block to render the host element.
+      setTimeout(() => {
+        const el = this.host()?.nativeElement;
+        if (!el || !this.api) return;
+        this.widgetId = this.api.render(el, {
+          sitekey: cfg.captchaSiteKey,
+          callback: (t) => this.token.emit(t),
+          'expired-callback': () => this.token.emit(''),
+        });
+      });
+    } catch {
+      if (changed) this.loadError.set(t('common.captcha.widgetError', 'The verification widget could not be loaded. Please refresh the page.'));
+    }
+  }
+
+  /**
+   * A new picture (each one is checked once only, so the forms call reset() after every failed submit). The server has no
+   * picture (404) once the Admin chose another captcha: that one is shown then (`follow`).
+   */
+  async refresh(follow = true): Promise<void> {
     this.answer.set('');
     this.token.emit('');
     try {
       this.challenge.set(await firstValueFrom(this.http.get<TextChallenge>('/api/captcha')));
       this.loadError.set('');
-    } catch {
+    } catch (err) {
       this.challenge.set(null);
       this.loadError.set(t('common.captcha.loadError', 'The captcha could not be loaded. Please click the refresh button or reload the page.'));
+      if (follow && err instanceof HttpErrorResponse && err.status === 404) await this.show(this.config.current(), true);
     }
   }
 
@@ -156,13 +173,20 @@ export class Recaptcha implements OnDestroy {
     this.token.emit(c && value.length === 6 ? `${c.id}.${value}` : '');
   }
 
+  /**
+   * After every failed submit. 2027-01-02 (rule 102): the Admin may have changed the captcha since the page was opened (the
+   * form then got "Invalid Captcha." each time, without a captcha to answer): the one in force now is shown.
+   */
   reset(): void {
     if (this.mode() === 'text') {
       void this.refresh();
-    } else if (this.api && this.widgetId !== null) {
+      return;
+    }
+    if (this.api && this.widgetId !== null) {
       this.api.reset(this.widgetId);
       this.token.emit('');
     }
+    void this.show(this.config.current(), true);
   }
 
   ngOnDestroy(): void {

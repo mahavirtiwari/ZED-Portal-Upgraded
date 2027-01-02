@@ -103,7 +103,7 @@ internal static class SiteVerify
             }
             return true;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
             log.LogWarning(ex, "Recaptcha verification call failed.");
             return false;

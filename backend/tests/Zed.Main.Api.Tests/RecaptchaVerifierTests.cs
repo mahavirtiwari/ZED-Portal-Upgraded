@@ -29,4 +29,11 @@ public sealed class RecaptchaVerifierTests
     [InlineData("""{"success":true,"hostname":"zedv3.qci.org.in","action":"signup"}""", "", "login", false)]
     public async Task Host_name_and_action_are_checked_only_when_set(string answer, string hosts, string action, bool passes) =>
         Assert.Equal(passes, await Verifier(answer, hosts, action).VerifyAsync("token", "10.0.0.1"));
+
+    /// <summary>2027-01-02 (rule 102): a firewall's or an error page instead of Google's answer refuses the token, without a server error.</summary>
+    [Theory]
+    [InlineData("<html>Service unavailable</html>")]
+    [InlineData("")]
+    public async Task An_answer_that_is_not_Googles_refuses_the_token(string answer) =>
+        Assert.False(await Verifier(answer).VerifyAsync("token", "10.0.0.1"));
 }

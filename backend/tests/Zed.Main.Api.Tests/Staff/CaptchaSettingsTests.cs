@@ -4,9 +4,11 @@ using System.Text;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Internal;
 using Microsoft.Extensions.Options;
 using Zed.Core.Http;
 using Zed.Core.Security;
+using Zed.Portal.Features.Staff;
 using Zed.Portal.Features.Staff.Settings;
 
 namespace Zed.Main.Api.Tests.Staff;
@@ -114,5 +116,70 @@ public sealed class CaptchaSettingsTests : IDisposable
         Assert.Equal([0x89, 0x50, 0x4E, 0x47], TextCaptcha.Render("AB23CD")[..4]);
         foreach (var token in new[] { null, "", "nodot", "XYZ.ABCDEF", new string('a', 32) + ".ABCDEF" })
             Assert.False(await text.VerifyAsync(token));
+    }
+
+    // ------------------------------------------------------------------ 2027-01-02 (rule 102: captcha on every staff sign-in)
+
+    private sealed class Clock : ISystemClock
+    {
+        public DateTimeOffset UtcNow { get; set; } = DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>A cache whose reads take a moment, as the SQL Server one: requests of the same moment all read before one removes.</summary>
+    private sealed class SlowReads(IDistributedCache inner) : IDistributedCache
+    {
+        public async Task<byte[]?> GetAsync(string key, CancellationToken token = default)
+        {
+            var value = await inner.GetAsync(key, token);
+            await Task.Delay(50, token);
+            return value;
+        }
+
+        public byte[]? Get(string key) => inner.Get(key);
+        public void Refresh(string key) => inner.Refresh(key);
+        public Task RefreshAsync(string key, CancellationToken token = default) => inner.RefreshAsync(key, token);
+        public void Remove(string key) => inner.Remove(key);
+        public Task RemoveAsync(string key, CancellationToken token = default) => inner.RemoveAsync(key, token);
+        public void Set(string key, byte[] value, DistributedCacheEntryOptions options) => inner.Set(key, value, options);
+        public Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token = default) => inner.SetAsync(key, value, options, token);
+    }
+
+    [Theory]
+    [InlineData(4.9, true)]
+    [InlineData(5.1, false)]
+    public async Task The_right_answer_is_taken_for_five_minutes(double minutes, bool passes)
+    {
+        var clock = new Clock();
+        var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions { Clock = clock }));
+        var text = new TextCaptcha(cache);
+        var c = await text.CreateAsync();
+        var answer = Encoding.ASCII.GetString((await cache.GetAsync("captcha:" + c.Id))!);
+        clock.UtcNow += TimeSpan.FromMinutes(minutes);
+        Assert.Equal(passes, await text.VerifyAsync(c.Id + "." + answer));
+    }
+
+    [Fact]
+    public async Task The_same_answer_sent_several_times_at_one_moment_passes_once()
+    {
+        var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+        var text = new TextCaptcha(new SlowReads(cache));
+        var c = await text.CreateAsync();
+        var answer = Encoding.ASCII.GetString((await cache.GetAsync("captcha:" + c.Id))!);
+        var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => text.VerifyAsync(c.Id + "." + answer)));
+        Assert.Single(results, r => r);
+    }
+
+    [Fact]
+    public async Task After_a_wrong_password_a_new_captcha_is_needed()
+    {
+        Stored("Text");
+        _host.Sql.Procs["SP_GET_USER_DETAILS"] = _ => FakeSql.Sets([], [new { ERRORMSG = "INVALID CREDENTIAILS" }]);
+        var client = await _host.CreateBrowserAsync();
+        var c = (await client.GetFromJsonAsync<Challenge>("/api/captcha"))!;
+        var token = c.Id + "." + await AnswerAsync(c.Id);
+        var r = await client.PostAsJsonAsync("/api/staff/auth/login", new { userId = "ADMIN1", password = "Wrong#Pass1", captchaToken = token });
+        Assert.Equal(StaffAuthController.InvalidCredentials, await r.ProblemTitle());
+        r = await client.PostAsJsonAsync("/api/staff/auth/login", new { userId = "ADMIN1", password = "Right#Pass1", captchaToken = token });
+        Assert.Equal("Invalid Captcha.", await r.ProblemTitle());
     }
 }

@@ -65,6 +65,9 @@ public sealed class TextCaptcha(IDistributedCache cache)
     private const string Alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     private static readonly DistributedCacheEntryOptions Lifetime = new() { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5) };
 
+    /// <summary>The captchas being checked at this moment on this server.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> checking = new();
+
     public sealed record Challenge(string Id, string Image);
 
     /// <summary>A new captcha: its id and the picture as a PNG data URL.</summary>
@@ -81,9 +84,20 @@ public sealed class TextCaptcha(IDistributedCache cache)
         var parts = (token ?? "").Split('.', 2);
         if (parts.Length != 2 || parts[0].Length != 32 || !parts[0].All(char.IsAsciiHexDigitLower)) return false;
         var key = CacheKey(parts[0]);
-        var stored = await cache.GetAsync(key, ct);
-        if (stored is null) return false;
-        await cache.RemoveAsync(key, ct);
+        // 2027-01-02 (rule 102): the cache reads and removes in two steps, so the same answer sent several times at one moment
+        // passed more than once. One request at a time takes a captcha; the others are refused.
+        if (!checking.TryAdd(key, 0)) return false;
+        byte[]? stored;
+        try
+        {
+            stored = await cache.GetAsync(key, ct);
+            if (stored is null) return false;
+            await cache.RemoveAsync(key, ct);
+        }
+        finally
+        {
+            checking.TryRemove(key, out _);
+        }
         var answer = Encoding.ASCII.GetBytes(parts[1].Trim().ToUpperInvariant());
         return CryptographicOperations.FixedTimeEquals(stored, answer);
     }

@@ -39,14 +39,27 @@ export type PortalLinkKey = keyof typeof PORTAL_LINK_DEFAULTS;
 export class ClientConfigService {
   private readonly http = inject(HttpClient);
   private config: Promise<ClientConfig> | null = null;
+  private loadedAt = 0;
 
   /** Loaded once; a failed load is tried again on the next call. */
   get(): Promise<ClientConfig> {
-    this.config ??= firstValueFrom(this.http.get<ClientConfig>('/api/config')).catch((err: unknown) => {
-      this.config = null;
-      throw err;
-    });
+    if (!this.config) {
+      this.loadedAt = Date.now();
+      this.config = firstValueFrom(this.http.get<ClientConfig>('/api/config')).catch((err: unknown) => {
+        this.config = null;
+        throw err;
+      });
+    }
     return this.config;
+  }
+
+  /**
+   * 2027-01-02 (rule 102): asked again when the answer is older than `maxAge` ms. The Admin may change the captcha while a
+   * page is open; the page would otherwise keep the captcha it was opened with until it is reloaded.
+   */
+  current(maxAge = 0): Promise<ClientConfig> {
+    if (Date.now() - this.loadedAt >= maxAge) this.config = null;
+    return this.get();
   }
 }
 

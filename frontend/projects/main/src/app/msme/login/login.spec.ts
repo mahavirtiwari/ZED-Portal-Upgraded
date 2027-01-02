@@ -41,7 +41,10 @@ describe('LoginPage', () => {
     await settle();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.match('/api/config'); // 2027-01-02: the captcha asks for the Admin's setting again after a refused submit
+    http.verify();
+  });
 
   it('shows the new-user eligibility from the Texts', () => {
     expect(el.querySelector('.ml-new [data-key="msme.login.newUserEligibility"]')).not.toBeNull();
