@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14425,
+  "count": 14846,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -28129,6 +28129,1187 @@
       ]
     },
     {
+      "key": "public.certifiedList.clearButton",
+      "standard": "Clear",
+      "kind": "button",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.closed.text",
+      "standard": "The list of certified units will be available here later.",
+      "kind": "note",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.closed.title",
+      "standard": "This page is not open yet",
+      "kind": "heading",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.column.details",
+      "standard": "Details",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.column.level",
+      "standard": "Level",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.column.name",
+      "standard": "Unit name",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.column.nameAddress",
+      "standard": "Unit name and address",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.column.nameDistrict",
+      "standard": "Unit name, district and state",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.column.nameState",
+      "standard": "Unit name and state",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.column.no",
+      "standard": "S. No.",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.column.sector",
+      "standard": "NIC sector",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.column.size",
+      "standard": "Size",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.column.status",
+      "standard": "Certificate status",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.column.statusShort",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.count.all",
+      "standard": "{n} units",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/certified-list/certified-list.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.count.found",
+      "standard": "{n} units found",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/certified-list/certified-list.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.count.one",
+      "standard": "1 unit",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.count.oneFound",
+      "standard": "1 unit found",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.empty.text",
+      "standard": "Units will be listed here when their ZED certificate is given.",
+      "kind": "note",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.empty.title",
+      "standard": "No certified units yet",
+      "kind": "heading",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.failed.button",
+      "standard": "Try again",
+      "kind": "button",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html",
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.failed.text",
+      "standard": "Please check your internet connection and try again.",
+      "kind": "note",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html",
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.failed.title",
+      "standard": "The list could not be opened",
+      "kind": "heading",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.allDistricts",
+      "standard": "All districts",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.allSectors",
+      "standard": "All sectors",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html",
+        "public/certified-list/certified-list.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.allSizes",
+      "standard": "All sizes",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.allStates",
+      "standard": "All states",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.allStatuses",
+      "standard": "All",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.district",
+      "standard": "District",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.name",
+      "standard": "Search by unit name",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.nameOrProduct",
+      "standard": "Search by unit name or product",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.sector",
+      "standard": "NIC sector",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.size",
+      "standard": "Size",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.state",
+      "standard": "State",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.stateFirst",
+      "standard": "Choose a state first",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.status",
+      "standard": "Certificate status",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.toggle",
+      "standard": "Filters",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.filter.toggleCount",
+      "standard": "Filters ({n})",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.lead",
+      "standard": "Search the units certified under ZED. Click View for the details of a unit.",
+      "kind": "note",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.level.all",
+      "standard": "All levels",
+      "kind": "button",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.level.aria",
+      "standard": "Certification level",
+      "kind": "tooltip",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.loading",
+      "standard": "Loading the list…",
+      "kind": "note",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.nextButton",
+      "standard": "Next",
+      "kind": "button",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.noMatch.button",
+      "standard": "Clear the search",
+      "kind": "button",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.noMatch.text",
+      "standard": "Check the spelling, or remove one of the filters.",
+      "kind": "note",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.noMatch.title",
+      "standard": "No unit matches your search",
+      "kind": "heading",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.page.aria",
+      "standard": "Page {n}",
+      "kind": "tooltip",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.pages.aria",
+      "standard": "Pages",
+      "kind": "tooltip",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.perPage",
+      "standard": "Units on a page",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.previousButton",
+      "standard": "Previous",
+      "kind": "button",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.range",
+      "standard": "{from} to {to} of {total}",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [
+        "from",
+        "to",
+        "total"
+      ],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.reason.cleared",
+      "standard": "(surveillance not cleared)",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.model.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.reason.completed",
+      "standard": "(surveillance not completed)",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.model.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.searchButton",
+      "standard": "Search",
+      "kind": "button",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.status.active",
+      "standard": "Active",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.model.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.status.expired",
+      "standard": "Expired",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.model.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.status.suspended",
+      "standard": "Suspended",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.model.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.status.withdrawn",
+      "standard": "Withdrawn",
+      "kind": "label",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.model.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.title",
+      "standard": "ZED certified units",
+      "kind": "heading",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.abroad",
+      "standard": "Customers in other countries",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.by.onsite",
+      "standard": "Recorded at the onsite visit.",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.by.onsiteOn",
+      "standard": "Recorded at the onsite visit on {date}.",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.by.own",
+      "standard": "Given by the unit in its application.",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.by.remote",
+      "standard": "Recorded at the remote assessment.",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.by.remoteOn",
+      "standard": "Recorded at the remote assessment on {date}.",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.capacity",
+      "standard": "Capacity in a month",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.certifiedOn",
+      "standard": "Certified on",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.click",
+      "standard": "Click a product name to see its details.",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.clickPicture",
+      "standard": "Click a product name to see its picture and details.",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.closeButton",
+      "standard": "Close",
+      "kind": "button",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.energy",
+      "standard": "Energy used",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.exported",
+      "standard": "Exported",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.failed.title",
+      "standard": "The details could not be opened",
+      "kind": "heading",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.india",
+      "standard": "Customers in India",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.level",
+      "standard": "Certification level",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.litres",
+      "standard": "{n} litres",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/certified-list/certified-list.model.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.loading",
+      "standard": "Loading the details…",
+      "kind": "note",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.metres",
+      "standard": "{n} metres",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/certified-list/certified-list.model.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.noProducts.text",
+      "standard": "They were not recorded when this unit was certified.",
+      "kind": "note",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.noProducts.title",
+      "standard": "Product details are not available",
+      "kind": "heading",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.noVisit.text",
+      "standard": "This certificate was given after checking documents online, so there are no visit details to show.",
+      "kind": "note",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.noVisit.title",
+      "standard": "No visit at this level",
+      "kind": "heading",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.none",
+      "standard": "None",
+      "kind": "note",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.numbers",
+      "standard": "{n} numbers",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/certified-list/certified-list.model.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.other",
+      "standard": "Other details",
+      "kind": "heading",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.outside",
+      "standard": "Work given outside",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.pictureAlt",
+      "standard": "Picture of {name}",
+      "kind": "tooltip",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.products",
+      "standard": "Products",
+      "kind": "heading",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.raw",
+      "standard": "Raw material imported",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.sector",
+      "standard": "NIC sector",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.size",
+      "standard": "Size",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.together",
+      "standard": "All products together",
+      "kind": "heading",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.tons",
+      "standard": "{n} metric tons",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/certified-list/certified-list.model.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.used",
+      "standard": "Used in a month",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.unit.validUpto",
+      "standard": "Valid up to",
+      "kind": "text",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-unit.ts"
+      ]
+    },
+    {
+      "key": "public.certifiedList.viewButton",
+      "standard": "View",
+      "kind": "button",
+      "portal": "public",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "public/certified-list/certified-list.html"
+      ]
+    },
+    {
       "key": "public.contact.pageTitle",
       "standard": "Contact ZED",
       "kind": "heading",
@@ -28138,6 +29319,781 @@
       "placeholders": [],
       "files": [
         "msme/public-layout/public-layout.ts"
+      ]
+    },
+    {
+      "key": "public.counters.amount.below",
+      "standard": "Below {amount}",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.amount.crore",
+      "standard": "₹{amount} Cr",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.amount.lakh",
+      "standard": "₹{amount} lakh",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.benefits.select",
+      "standard": "Select one to see its states.",
+      "kind": "note",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.benefits.sum",
+      "standard": "The total is the sum of these.",
+      "kind": "note",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.benefits.title",
+      "standard": "What the subsidy and benefits are for",
+      "kind": "heading",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.closed.text",
+      "standard": "The ZED numbers will be available here later.",
+      "kind": "note",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.closed.title",
+      "standard": "This page is not open yet",
+      "kind": "heading",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.error.retryButton",
+      "standard": "Try again",
+      "kind": "button",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.error.text",
+      "standard": "Please check your internet connection and try again.",
+      "kind": "note",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.error.title",
+      "standard": "The numbers could not be opened",
+      "kind": "heading",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.lead",
+      "standard": "What the ZED Certification scheme has reached so far, in all of India.",
+      "kind": "note",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.leadStates",
+      "standard": "Select a counter. The map and the table show its numbers for each state.",
+      "kind": "note",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.level.bronze",
+      "standard": "Bronze",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.ts"
+      ]
+    },
+    {
+      "key": "public.counters.level.gold",
+      "standard": "Gold",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.ts"
+      ]
+    },
+    {
+      "key": "public.counters.level.silver",
+      "standard": "Silver",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.ts"
+      ]
+    },
+    {
+      "key": "public.counters.level.zedx",
+      "standard": "ZED-X",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.ts"
+      ]
+    },
+    {
+      "key": "public.counters.levelsNote",
+      "standard": "A unit is counted at every level it has reached. A Gold unit that first got Bronze is in both numbers.",
+      "kind": "note",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.loading",
+      "standard": "The numbers are loading",
+      "kind": "tooltip",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.manufacturing",
+      "standard": "Manufacturing",
+      "kind": "label",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-map.ts",
+        "public/counters/counter-states.ts",
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.map.allIndia",
+      "standard": "in all of India",
+      "kind": "note",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-map.ts"
+      ]
+    },
+    {
+      "key": "public.counters.map.aria",
+      "standard": "Map of India. {counter}, state by state. The same numbers are in the table below.",
+      "kind": "tooltip",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [
+        "counter"
+      ],
+      "files": [
+        "public/counters/counter-map.ts"
+      ]
+    },
+    {
+      "key": "public.counters.map.highest",
+      "standard": "Highest states",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-map.ts"
+      ]
+    },
+    {
+      "key": "public.counters.map.keyAbove",
+      "standard": "{from} and above",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [
+        "from"
+      ],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.map.keyBelow",
+      "standard": "Below {to}",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [
+        "to"
+      ],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.map.keyNone",
+      "standard": "None yet",
+      "kind": "label",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-map.ts",
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.map.keyRange",
+      "standard": "{from} to {to}",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [
+        "from",
+        "to"
+      ],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.map.position",
+      "standard": "Position",
+      "kind": "label",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-map.ts"
+      ]
+    },
+    {
+      "key": "public.counters.map.positionValue",
+      "standard": "{n} of {all}",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [
+        "n",
+        "all"
+      ],
+      "files": [
+        "public/counters/counter-map.ts"
+      ]
+    },
+    {
+      "key": "public.counters.map.share",
+      "standard": "Share of India",
+      "kind": "label",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-map.ts"
+      ]
+    },
+    {
+      "key": "public.counters.name.benefits",
+      "standard": "Subsidy and benefits provided",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.name.bronze",
+      "standard": "Bronze certified",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.name.fa",
+      "standard": "Financial assistance for testing and certification",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.name.feeCertification",
+      "standard": "Certification fee subsidy",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.name.feeHandholding",
+      "standard": "Handholding fee subsidy",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.name.feeSurveillance",
+      "standard": "Surveillance fee subsidy",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.name.gold",
+      "standard": "Gold certified",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.name.joiningReward",
+      "standard": "Joining reward",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.name.registered",
+      "standard": "MSMEs registered and pledged",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.name.silver",
+      "standard": "Silver certified",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.name.tu",
+      "standard": "Technology upgradation",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.name.zedx",
+      "standard": "ZED-X certified",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.previewNote",
+      "standard": "Preview for the Admin. This is how the page looks with the choices saved now.",
+      "kind": "note",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.registeredNote",
+      "standard": "Every unit takes the ZED pledge when it registers.",
+      "kind": "note",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.services",
+      "standard": "Services",
+      "kind": "label",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-map.ts",
+        "public/counters/counter-states.ts",
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.states.allButton",
+      "standard": "Show all states",
+      "kind": "button",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-states.ts"
+      ]
+    },
+    {
+      "key": "public.counters.states.allIndia",
+      "standard": "All of India",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-states.ts"
+      ]
+    },
+    {
+      "key": "public.counters.states.aria",
+      "standard": "State-wise table",
+      "kind": "tooltip",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-states.ts"
+      ]
+    },
+    {
+      "key": "public.counters.states.fewerButton",
+      "standard": "Show fewer states",
+      "kind": "button",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-states.ts"
+      ]
+    },
+    {
+      "key": "public.counters.states.manufacturingLine",
+      "standard": "Manufacturing {n}",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/counters/counter-states.ts"
+      ]
+    },
+    {
+      "key": "public.counters.states.noState",
+      "standard": "State not recorded",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counters.model.ts"
+      ]
+    },
+    {
+      "key": "public.counters.states.servicesLine",
+      "standard": "Services {n}",
+      "kind": "text",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/counters/counter-states.ts"
+      ]
+    },
+    {
+      "key": "public.counters.states.share",
+      "standard": "Share",
+      "kind": "label",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-states.ts"
+      ]
+    },
+    {
+      "key": "public.counters.states.sort",
+      "standard": "Sort by",
+      "kind": "label",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-states.ts"
+      ]
+    },
+    {
+      "key": "public.counters.states.sortHighest",
+      "standard": "Highest first",
+      "kind": "label",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-states.ts"
+      ]
+    },
+    {
+      "key": "public.counters.states.sortName",
+      "standard": "State, A to Z",
+      "kind": "label",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-states.ts"
+      ]
+    },
+    {
+      "key": "public.counters.states.state",
+      "standard": "State or union territory",
+      "kind": "label",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-states.ts"
+      ]
+    },
+    {
+      "key": "public.counters.states.title",
+      "standard": "{counter}, state by state",
+      "kind": "heading",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [
+        "counter"
+      ],
+      "files": [
+        "public/counters/counter-states.ts"
+      ]
+    },
+    {
+      "key": "public.counters.states.total",
+      "standard": "Total",
+      "kind": "label",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/counter-states.ts"
+      ]
+    },
+    {
+      "key": "public.counters.title",
+      "standard": "ZED in numbers",
+      "kind": "heading",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.untypedNote",
+      "standard": "For a few units it is not on record whether they are in manufacturing or services. They are only in the total.",
+      "kind": "note",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [],
+      "files": [
+        "public/counters/zed-in-numbers.html"
+      ]
+    },
+    {
+      "key": "public.counters.updated",
+      "standard": "Updated on {time}",
+      "kind": "note",
+      "portal": "public",
+      "page": "counters",
+      "pageName": "Counters",
+      "placeholders": [
+        "time"
+      ],
+      "files": [
+        "public/counters/zed-in-numbers.html"
       ]
     },
     {
@@ -28198,261 +30154,6 @@
       "placeholders": [],
       "files": [
         "public/feedback-answer.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.allOption",
-      "standard": "All",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.column.certification",
-      "standard": "Certification",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.column.incentive",
-      "standard": "Incentive Name",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.column.number",
-      "standard": "S.No",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.column.service",
-      "standard": "Service Name",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.column.state",
-      "standard": "State Name",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.column.unit",
-      "standard": "Unit Name",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.empty",
-      "standard": "No incentives found for the selection.",
-      "kind": "note",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.level.bronze",
-      "standard": "Bronze",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.level.gold",
-      "standard": "Gold",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.level.silver",
-      "standard": "Silver",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.levelLabel",
-      "standard": "Certification Level",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.nextButton",
-      "standard": "Next",
-      "kind": "button",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.pageText",
-      "standard": "Page {page} of {pages}",
-      "kind": "text",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [
-        "page",
-        "pages"
-      ],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.previousButton",
-      "standard": "Previous",
-      "kind": "button",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.size.medium",
-      "standard": "Medium",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.size.micro",
-      "standard": "Micro",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.size.small",
-      "standard": "Small",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.sizeLabel",
-      "standard": "MSME Size",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.stateLabel",
-      "standard": "State",
-      "kind": "label",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "public.incentiveSubmissions.title",
-      "standard": "API Incentives Submitted",
-      "kind": "heading",
-      "portal": "public",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "msme/schemes/incentive-submissions.ts"
       ]
     },
     {
@@ -28729,6 +30430,1277 @@
       "placeholders": [],
       "files": [
         "msme/schemes/incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.backButton",
+      "standard": "Back to the full list",
+      "kind": "button",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.both",
+      "standard": "Udyam number or ZED certificate number",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/check-unit.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.button",
+      "standard": "Check",
+      "kind": "button",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/check-unit.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.certificate",
+      "standard": "ZED certificate number",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/check-unit.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.empty",
+      "standard": "Type a number.",
+      "kind": "note",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/check-unit.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.failed.title",
+      "standard": "The number could not be checked",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.found",
+      "standard": "The number you typed belongs to this unit.",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.many.text",
+      "standard": "Please wait one minute and try again.",
+      "kind": "note",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.many.title",
+      "standard": "Too many numbers were tried",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.none.text",
+      "standard": "Check that the full number is typed correctly. If it is correct, no incentive is reported for this unit.",
+      "kind": "note",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.none.title",
+      "standard": "No incentive found for this number",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.notFull",
+      "standard": "Type the full number.",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/check-unit.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.text",
+      "standard": "For banks and departments. Type the full number to see the incentives of that unit.",
+      "kind": "note",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/check-unit.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.title",
+      "standard": "Check one unit",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/check-unit.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.check.udyam",
+      "standard": "Udyam number",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/check-unit.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.clearButton",
+      "standard": "Clear",
+      "kind": "button",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.closed.text",
+      "standard": "The list of incentives will be available here later.",
+      "kind": "note",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.closed.title",
+      "standard": "This page is not open yet",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.column.amount",
+      "standard": "Total reimbursed amount",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.column.details",
+      "standard": "Details",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.column.incentives",
+      "standard": "Incentives",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.column.name",
+      "standard": "Unit name",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.column.namePlace",
+      "standard": "Unit name and place",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.column.nameState",
+      "standard": "Unit name and state",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.column.no",
+      "standard": "S. No.",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.column.size",
+      "standard": "Size",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.count.found",
+      "standard": "{n} units found",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/incentives-given/incentives-given.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.count.oneFound",
+      "standard": "1 unit found",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.empty.text",
+      "standard": "Incentives will be listed here when they are reported.",
+      "kind": "note",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.empty.title",
+      "standard": "No incentives yet",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.failed.button",
+      "standard": "Try again",
+      "kind": "button",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html",
+        "public/incentives-given/unit-dialog.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.failed.text",
+      "standard": "Please check your internet connection and try again.",
+      "kind": "note",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html",
+        "public/incentives-given/unit-dialog.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.failed.title",
+      "standard": "The list could not be opened",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.allDistricts",
+      "standard": "All districts",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.allGenders",
+      "standard": "All",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.allIncentives",
+      "standard": "All incentives",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html",
+        "public/incentives-given/incentives-given.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.allSizes",
+      "standard": "All sizes",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.allStates",
+      "standard": "All states",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.allYears",
+      "standard": "All years",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.district",
+      "standard": "District",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.gender",
+      "standard": "Gender of the owner",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.incentive",
+      "standard": "Incentive",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.name",
+      "standard": "Unit name",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.size",
+      "standard": "Size",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.state",
+      "standard": "State",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.stateFirst",
+      "standard": "Choose a state first",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.toggle",
+      "standard": "Filters",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.toggleCount",
+      "standard": "Filters ({n})",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.filter.year",
+      "standard": "Year given",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.incentive.fa",
+      "standard": "Financial assistance for testing and certification",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.model.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.incentive.reported",
+      "standard": "Incentive of a state, department or bank",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.model.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.incentive.scheme",
+      "standard": "Other incentive of the ZED scheme",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.model.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.incentive.tu",
+      "standard": "Technology upgradation",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.model.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.incentives.many",
+      "standard": "{n} incentives",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/incentives-given/incentives-given.model.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.incentives.one",
+      "standard": "1 incentive",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.model.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.lead",
+      "standard": "Benefits that units got for their ZED certificate, from the ZED scheme, states, departments and banks.",
+      "kind": "note",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.loading",
+      "standard": "Loading the list…",
+      "kind": "note",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.nextButton",
+      "standard": "Next",
+      "kind": "button",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.noMatch.button",
+      "standard": "Clear the search",
+      "kind": "button",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.noMatch.text",
+      "standard": "Check the spelling, or remove one of the filters.",
+      "kind": "note",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.noMatch.title",
+      "standard": "No unit matches your search",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.notRecorded",
+      "standard": "Not recorded",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.model.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.page.aria",
+      "standard": "Page {n}",
+      "kind": "tooltip",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.pages.aria",
+      "standard": "Pages",
+      "kind": "tooltip",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.partlyAmounts",
+      "standard": "These amounts are only of the incentives that match your search. Click View to see everything the unit got.",
+      "kind": "note",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.partlyCounts",
+      "standard": "Only the incentives that match your search are counted. Click View to see everything the unit got.",
+      "kind": "note",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.perPage",
+      "standard": "On a page",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.previousButton",
+      "standard": "Previous",
+      "kind": "button",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.range",
+      "standard": "{from} to {to} of {total}",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [
+        "from",
+        "to",
+        "total"
+      ],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.search.title",
+      "standard": "Search the list",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.searchButton",
+      "standard": "Search",
+      "kind": "button",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.sort.amount",
+      "standard": "Highest amount",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.sort.date",
+      "standard": "Latest incentive",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.sort.label",
+      "standard": "Sort by",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.sort.name",
+      "standard": "Unit name",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.title",
+      "standard": "Incentives given to ZED certified MSMEs",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.totals.all",
+      "standard": "All levels",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.totals.aria",
+      "standard": "Totals of each certification level",
+      "kind": "tooltip",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.totals.total",
+      "standard": "Total",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.amount",
+      "standard": "Total reimbursed amount",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.application",
+      "standard": "Application number: {no}",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.approval",
+      "standard": "Approval number: {no}",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.byDate",
+      "standard": "Date by date",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.byLevel",
+      "standard": "Amount at each level",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.byLevelCount",
+      "standard": "Number of incentives at each level",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.certificate",
+      "standard": "Certificate number: {no}",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.closeButton",
+      "standard": "Close",
+      "kind": "button",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-dialog.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.column.amount",
+      "standard": "Amount",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.column.date",
+      "standard": "Date given",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.column.incentive",
+      "standard": "Incentive",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.column.level",
+      "standard": "Level",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.column.total",
+      "standard": "Total",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.each",
+      "standard": "Each incentive",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.failed.title",
+      "standard": "The details could not be opened",
+      "kind": "heading",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-dialog.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.gender",
+      "standard": "Gender of the owner",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.incentives",
+      "standard": "Incentives given",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.loading",
+      "standard": "Loading the details…",
+      "kind": "note",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-dialog.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.noLevel",
+      "standard": "No level",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.size",
+      "standard": "Size",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.udyam",
+      "standard": "Udyam number",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.unit.zedScheme",
+      "standard": "Paid under the ZED scheme",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/unit-incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.units.many",
+      "standard": "{n} units",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "public/incentives-given/incentives-given.model.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.units.one",
+      "standard": "1 unit",
+      "kind": "text",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.model.ts"
+      ]
+    },
+    {
+      "key": "public.incentivesGiven.viewButton",
+      "standard": "View",
+      "kind": "button",
+      "portal": "public",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "public/incentives-given/incentives-given.html"
       ]
     },
     {
@@ -52029,6 +55001,802 @@
       "placeholders": [],
       "files": [
         "staff/settings/case-study-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.column.detail",
+      "standard": "Detail",
+      "kind": "label",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.column.example",
+      "standard": "Example",
+      "kind": "label",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.column.shown",
+      "standard": "On the public page",
+      "kind": "label",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.column.where",
+      "standard": "Where people see it",
+      "kind": "label",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.abroad",
+      "standard": "International customers (names)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.address",
+      "standard": "Full address",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.capacity",
+      "standard": "Manufacturing capacity in a month",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.district",
+      "standard": "District",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.energy",
+      "standard": "Energy used",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.expired",
+      "standard": "Expired certificates",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.exported",
+      "standard": "Exported or not",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.from",
+      "standard": "Certified on",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.india",
+      "standard": "Domestic customers (names)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.outside",
+      "standard": "Work given outside",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.own",
+      "standard": "Products of Bronze units that had no visit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.pictures",
+      "standard": "Product pictures",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.products",
+      "standard": "Product names",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.raw",
+      "standard": "Raw material imported",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.reason",
+      "standard": "Reason, in brackets",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.sector",
+      "standard": "NIC sector",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.size",
+      "standard": "Size of the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.state",
+      "standard": "State",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.suspended",
+      "standard": "Suspended certificates",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.to",
+      "standard": "Valid up to",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.used",
+      "standard": "Capacity used in a month",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.visit",
+      "standard": "Date of the visit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.detail.withdrawn",
+      "standard": "Withdrawn certificates",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.example.expired",
+      "standard": "Expired",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.example.picture",
+      "standard": "Picture of the product",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.example.reason",
+      "standard": "(surveillance not completed)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.example.suspended",
+      "standard": "Suspended",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.example.withdrawn",
+      "standard": "Withdrawn",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.fixed.text",
+      "standard": "Always shown: unit name, certificate level. Never shown: e-mail, mobile number, PAN, GST number, contact person.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.fixed.title",
+      "standard": "Fixed, no switch",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.group.unit",
+      "standard": "Unit and certificate",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.group.unitNote",
+      "standard": "A hidden detail goes from the list, its filter and the pop-up.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.group.visit",
+      "standard": "Products, pictures and visit details",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.group.visitNote",
+      "standard": "As the assessor recorded them at the visit.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.group.which",
+      "standard": "Which units and status",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.group.whichNote",
+      "standard": "An active certificate is always in the list, with its status.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.hidden",
+      "standard": "Hidden",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.hiddenBy",
+      "standard": "Hidden because “{name}” is hidden",
+      "kind": "note",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.loading",
+      "standard": "Loading…",
+      "kind": "note",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.off",
+      "standard": "Off",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.offNote",
+      "standard": "Nobody outside can open the page. Only the Admin can preview it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.on",
+      "standard": "On",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.onNote",
+      "standard": "Everybody who has the address can open the page, without login.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.openButton",
+      "standard": "Open the public page",
+      "kind": "button",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.previewButton",
+      "standard": "Preview the page",
+      "kind": "button",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.saveButton",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.shown",
+      "standard": "Shown",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.status.many",
+      "standard": "{n} changes are not saved yet.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.status.one",
+      "standard": "1 change is not saved yet.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.status.savedOff",
+      "standard": "All changes are saved. The public page is off.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.status.savedOn",
+      "standard": "All changes are saved. They show on the public page within a minute.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.title",
+      "standard": "Certified units list",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.undoButton",
+      "standard": "Undo changes",
+      "kind": "button",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.where.filterAddress",
+      "standard": "Filter, address",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.where.list",
+      "standard": "List",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.where.listFilter",
+      "standard": "List, filter",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.where.listFilterPopup",
+      "standard": "List, filter, pop-up",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.where.listPopup",
+      "standard": "List, pop-up",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.where.popup",
+      "standard": "Pop-up",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.where.popupClick",
+      "standard": "Pop-up, on a click on the product name",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.where.popupOwn",
+      "standard": "Pop-up, marked \"Given by the unit\"",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.certifiedList.where.popupSearch",
+      "standard": "Pop-up, search",
+      "kind": "text",
+      "portal": "staff",
+      "page": "certifiedList",
+      "pageName": "Certified list",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certified-list-settings.ts"
       ]
     },
     {
@@ -95915,6 +99683,706 @@
       ]
     },
     {
+      "key": "staff.incentivesGiven.column.detail",
+      "standard": "Detail",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.column.example",
+      "standard": "Example",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.column.shown",
+      "standard": "On the public page",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.column.where",
+      "standard": "Where people see it",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.amount",
+      "standard": "Amount given",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.application",
+      "standard": "Application number",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.approval",
+      "standard": "Approval number",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.byCertificate",
+      "standard": "Check by ZED certificate number",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.byUdyam",
+      "standard": "Check by Udyam number",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.certificate",
+      "standard": "Certificate number",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.date",
+      "standard": "Date given",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.district",
+      "standard": "District",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.gender",
+      "standard": "Gender of the owner",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.level",
+      "standard": "Certification level",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.reported",
+      "standard": "Reported by states, departments and banks",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.schemes",
+      "standard": "Other incentive schemes of ZED",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.service",
+      "standard": "Service",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.size",
+      "standard": "Size of the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.state",
+      "standard": "State",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.totals",
+      "standard": "Totals above the list",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.detail.udyam",
+      "standard": "Udyam number",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.fixed.text",
+      "standard": "Always shown: unit name, incentive name. Never shown: address, e-mail, mobile number, PAN, bank account, contact person.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.fixed.title",
+      "standard": "Fixed, no switch",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.group.check",
+      "standard": "Check one unit by its number",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.group.checkNote",
+      "standard": "For banks and departments. They must type the full number. The list never shows it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.group.incentive",
+      "standard": "The incentive",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.group.incentiveNote",
+      "standard": "The list shows only the total amount of a unit. The split by level is in the pop-up.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.group.unit",
+      "standard": "The unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.group.unitNote",
+      "standard": "A hidden detail goes from the list, its filter and the pop-up.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.group.which",
+      "standard": "Which incentives are listed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.hidden",
+      "standard": "Hidden",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.hiddenBy",
+      "standard": "Hidden because “{name}” is hidden",
+      "kind": "note",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.loading",
+      "standard": "Loading…",
+      "kind": "note",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.off",
+      "standard": "Off",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.offNote",
+      "standard": "Nobody outside can open the page. Only the Admin can preview it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.on",
+      "standard": "On",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.onNote",
+      "standard": "Everybody who has the address can open the page, without login.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.openButton",
+      "standard": "Open the public page",
+      "kind": "button",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.previewButton",
+      "standard": "Preview the page",
+      "kind": "button",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.saveButton",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.shown",
+      "standard": "Shown",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.status.many",
+      "standard": "{n} changes are not saved yet.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.status.one",
+      "standard": "1 change is not saved yet.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.status.savedOff",
+      "standard": "All changes are saved. The public page is off.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.status.savedOn",
+      "standard": "All changes are saved. They show on the public page at once.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.tag.personal",
+      "standard": "Personal detail",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.tag.private",
+      "standard": "Private number",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.title",
+      "standard": "Incentives given",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.undoButton",
+      "standard": "Undo changes",
+      "kind": "button",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.where.check",
+      "standard": "Box \"Check one unit\"",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.where.filterPopup",
+      "standard": "Filter, pop-up",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.where.listFilterPopup",
+      "standard": "List, filter, pop-up",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.where.listPopup",
+      "standard": "List, pop-up",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.where.listTotalsPopup",
+      "standard": "List, totals, pop-up",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.where.popup",
+      "standard": "Pop-up",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.where.popupOnly",
+      "standard": "Pop-up only, never in the list",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.where.totals",
+      "standard": "Boxes above the list",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesGiven.where.yearPopup",
+      "standard": "Filter by year, pop-up",
+      "kind": "text",
+      "portal": "staff",
+      "page": "incentivesGiven",
+      "pageName": "Incentives given",
+      "placeholders": [],
+      "files": [
+        "staff/settings/incentives-given-settings.ts"
+      ]
+    },
+    {
       "key": "staff.layout.crumb.home",
       "standard": "Home",
       "kind": "label",
@@ -104678,6 +109146,18 @@
     {
       "key": "staff.menu.item.professionalVerificationLabel",
       "standard": "Professional Verification",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.item.publicWebsiteLabel",
+      "standard": "Public website",
       "kind": "label",
       "portal": "staff",
       "page": "menu",
@@ -130895,6 +135375,670 @@
       ],
       "files": [
         "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.benefits.allHidden",
+      "standard": "Hidden because the whole counter is hidden",
+      "kind": "note",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.benefits.note",
+      "standard": "The total adds only the benefits that are shown. A new incentive scheme gets its own line here, hidden until you show it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.benefits.title",
+      "standard": "Inside the subsidy and benefits counter",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.column.amount",
+      "standard": "Amount now",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.column.benefit",
+      "standard": "Benefit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.column.counter",
+      "standard": "Counter",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.column.detail",
+      "standard": "Detail",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.column.how",
+      "standard": "How it is counted",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.column.number",
+      "standard": "Number now",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.column.people",
+      "standard": "What people see",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.column.shown",
+      "standard": "On the public page",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.counters.note",
+      "standard": "A counter that is switched off is not sent out at all.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.counters.title",
+      "standard": "Counters",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.details.note",
+      "standard": "These apply to every counter that is switched on.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.details.split",
+      "standard": "Manufacturing and Services",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.details.splitHow",
+      "standard": "Each number is also shown separately for Manufacturing and for Services.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.details.states",
+      "standard": "State-wise numbers",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.details.statesHow",
+      "standard": "A click on a counter or a benefit shows its numbers on the map of India and in the table.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.details.title",
+      "standard": "Details of the counters",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.everyHour",
+      "standard": "The numbers are counted again every hour, from 6:00 AM to 10:00 PM.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.hidden",
+      "standard": "Hidden",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.how.benefits",
+      "standard": "All the benefits shown in the next table together.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.how.bronze",
+      "standard": "Units that got a Bronze certificate. Each unit is counted once, also while its renewal is running.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.how.feeCertification",
+      "standard": "The real fee of each payment, less what the unit paid. Central and state share together.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.how.feeHandholding",
+      "standard": "The real fee of each milestone payment, less what the unit paid. Central and state share together.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.how.feeSurveillance",
+      "standard": "The real fee of each payment, less what the unit paid.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.how.gold",
+      "standard": "Units that got a Gold certificate. Each unit is counted once, also while its renewal is running.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.how.joiningReward",
+      "standard": "The reward taken off a fee.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.how.paid",
+      "standard": "The amounts paid to the units.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.how.registered",
+      "standard": "Every unit registered on the portal, without the three test units. Each takes the ZED pledge when it registers.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.how.scheme",
+      "standard": "The amounts paid to the units. This is a scheme defined by the Admin.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.how.silver",
+      "standard": "Units that got a Silver certificate. Each unit is counted once, also while its renewal is running.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.how.zedx",
+      "standard": "Units that got a ZED-X (export) certificate. Each unit is counted once, also while its renewal is running.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.lastCounted",
+      "standard": "Last counted on {time}.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [
+        "time"
+      ],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.loading",
+      "standard": "Loading…",
+      "kind": "note",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.notCounted",
+      "standard": "Not counted yet.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.off",
+      "standard": "Off",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.offNote",
+      "standard": "Nobody outside can see the counters. Only the Admin can preview them. Keep this off until the ZED website is connected.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.on",
+      "standard": "On",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.onNote",
+      "standard": "Everybody can see the counters, without login.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.openButton",
+      "standard": "Open the public page",
+      "kind": "button",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.previewButton",
+      "standard": "Preview the page",
+      "kind": "button",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.saveButton",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.shown",
+      "standard": "Shown",
+      "kind": "text",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.status.many",
+      "standard": "{n} changes are not saved yet.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.status.one",
+      "standard": "1 change is not saved yet.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.status.savedOff",
+      "standard": "All changes are saved. The public counters are off.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.status.savedOn",
+      "standard": "All changes are saved. They show on the public page within a minute.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.title",
+      "standard": "Public counters",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicCounters.undoButton",
+      "standard": "Undo changes",
+      "kind": "button",
+      "portal": "staff",
+      "page": "publicCounters",
+      "pageName": "Public counters",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-counters-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.publicWebsite.sub",
+      "standard": "Choose what people can see without login. Nothing here changes the ZED website.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "publicWebsite",
+      "pageName": "Public website",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-website.ts"
+      ]
+    },
+    {
+      "key": "staff.publicWebsite.tab.certified",
+      "standard": "Certified units list",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicWebsite",
+      "pageName": "Public website",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-website.ts"
+      ]
+    },
+    {
+      "key": "staff.publicWebsite.tab.counters",
+      "standard": "Counters",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicWebsite",
+      "pageName": "Public website",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-website.ts"
+      ]
+    },
+    {
+      "key": "staff.publicWebsite.tab.incentives",
+      "standard": "Incentives given",
+      "kind": "label",
+      "portal": "staff",
+      "page": "publicWebsite",
+      "pageName": "Public website",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-website.ts"
+      ]
+    },
+    {
+      "key": "staff.publicWebsite.title",
+      "standard": "Public website",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "publicWebsite",
+      "pageName": "Public website",
+      "placeholders": [],
+      "files": [
+        "staff/settings/public-website.ts"
       ]
     },
     {
