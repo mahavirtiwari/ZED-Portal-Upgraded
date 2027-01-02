@@ -12,6 +12,7 @@
 --   PublicSize             Micro, Small, Medium
 --   PublicWords            its name and the names of its products in capitals, to search (one text: half the work of two)
 --   PublicOwnProducts      1 = the unit gave them itself (no visit at its level)
+-- A unit blocked because it has shifted (0326: BlockedOn, BlockReason) is not in the list; any other block leaves the certificate's own status.
 -- dbo.SP_V4_CERTIFIED_LIST_REFRESH keeps them up to date: the portal runs it in small steps (CertifiedListService).
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
@@ -54,7 +55,8 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.Survei
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.MsmeCertifications') AND name = 'IX_MsmeCertifications_StatusDate')
     CREATE INDEX IX_MsmeCertifications_StatusDate ON dbo.MsmeCertifications (CertificationStatusDate) INCLUDE (ZedId);
 GO
--- One step of the refresh: the next @Units units after @After (by ZED ID), or, with @Since, those whose certificate changed since then.
+-- One step of the refresh: the next @Units units after @After (by ZED ID), or, with @Since, those whose certificate changed
+-- or that were blocked as shifted since then.
 -- Only units whose line changed are written. Answers the last ZED ID done, the units looked at and the units changed.
 CREATE OR ALTER PROCEDURE dbo.SP_V4_CERTIFIED_LIST_REFRESH
     @After varchar(50) = '',
@@ -67,6 +69,13 @@ BEGIN
     SET NOCOUNT ON;
     DECLARE @Today date = GETDATE();
 
+    -- The columns of 0326 are read by SQL of their own: this script also runs where 0326 has not run yet.
+    DECLARE @Blocks bit = CASE WHEN COL_LENGTH('dbo.Msme', 'BlockedOn') IS NOT NULL AND COL_LENGTH('dbo.Msme', 'BlockReason') IS NOT NULL THEN 1 ELSE 0 END;
+    CREATE TABLE #B (ZedId varchar(50) NOT NULL);
+    IF @Since IS NOT NULL AND @Blocks = 1
+        EXEC sys.sp_executesql N'INSERT INTO #B (ZedId) SELECT M.ZedId FROM dbo.Msme M WHERE M.BlockedOn >= @Since AND M.BlockReason = ''SHIFTED'' AND M.ZedId IS NOT NULL;',
+            N'@Since datetime', @Since = @Since;
+
     -- A unit is one ZED ID (of two rows with the same one, the first).
     CREATE TABLE #U (ZedId varchar(50) NOT NULL PRIMARY KEY, MsmeId int NOT NULL);
     IF @Since IS NULL
@@ -78,7 +87,9 @@ BEGIN
         WHERE M.ZedId > @After AND M.ZedId IN (
             SELECT LEFT(C.ZedId, CHARINDEX('_', C.ZedId + '_') - 1) FROM dbo.MsmeCertifications C WHERE C.CertificationStatusDate >= @Since
             UNION ALL
-            SELECT LEFT(H.ZedId, CHARINDEX('_', H.ZedId + '_') - 1) FROM dbo.CertificationPhaseChangeHistory H WHERE H.ChangeDate >= @Since)
+            SELECT LEFT(H.ZedId, CHARINDEX('_', H.ZedId + '_') - 1) FROM dbo.CertificationPhaseChangeHistory H WHERE H.ChangeDate >= @Since
+            UNION ALL
+            SELECT B.ZedId FROM #B B)
         GROUP BY M.ZedId ORDER BY M.ZedId;
     DECLARE @Seen int = @@ROWCOUNT, @Last varchar(50) = (SELECT MAX(ZedId) FROM #U);
 
@@ -134,6 +145,11 @@ BEGIN
     -- The units the old counters left out as test units are not certified units either.
     UPDATE N SET Status = NULL FROM #N N INNER JOIN dbo.MsmeBasicInformation B ON B.ZedId = N.Unit
     WHERE B.UdyogAadharNo IN ('UDYAM-GJ-01-0013310', 'UDYAM-MH-23-0006117', 'UDYAM-UP-29-0003915');
+
+    -- A unit that has shifted: its certificate is not valid at the address on it.
+    IF @Blocks = 1
+        EXEC sys.sp_executesql N'UPDATE N SET Status = NULL FROM #N N INNER JOIN dbo.Msme M WITH (FORCESEEK) ON M.ZedId = N.Unit
+            WHERE M.BlockedOn IS NOT NULL AND M.BlockReason = ''SHIFTED'' OPTION (LOOP JOIN, FORCE ORDER);';
 
     UPDATE M SET PublicName = V.Name, PublicLevel = V.Level, PublicStatus = V.Status, PublicReason = V.Reason, PublicCertificationId = V.Id, PublicState = V.State,
         PublicDistrict = V.District, PublicSector = V.Sector, PublicSize = V.Size, PublicWords = V.Words, PublicOwnProducts = V.Own

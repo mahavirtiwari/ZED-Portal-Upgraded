@@ -34,7 +34,8 @@ address).
 The main portal itself (not Zed.Jobs) keeps the list of the public page `/certified-units` ready in the `Public...` columns of `dbo.Msme`
 (migration 0322, `SP_V4_CERTIFIED_LIST_REFRESH`), in steps of 2,000 units that write only what changed: every unit every 6 hours, and while the
 page is on the certificates changed since then every 5 minutes; once a day while the page is off, for the Admin's preview. So a new, suspended
-or withdrawn certificate shows within about 5 minutes. The page is closed until the Admin opens it (Admin > Content & Messages > Public
+or withdrawn certificate shows within about 5 minutes. A unit blocked as shifted leaves the list in the same time (unblocked, it is back with the next full round).
+The page is closed until the Admin opens it (Admin > Content & Messages > Public
 website > Certified units list); each detail has its own switch there, and a hidden detail is never sent. Small copies of the product pictures
 (no place or time in them) are made the first time they are asked for, in `{storage}/PublicPictures`; the folder can be emptied at any time.
 Server settings: `CertifiedList:Enabled` = `false` stops the refresh; `RateLimits:PublicCertifiedList` (120 a minute per address).

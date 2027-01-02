@@ -111,6 +111,26 @@ public sealed class CertifiedListDbTests
         Assert.True((await CertifiedListService.RefreshAsync(tx, DateTime.Now.AddMinutes(-10), NullLogger.Instance, default)).Changed >= 1);
         Assert.Equal("Withdrawn", (await LinesAsync(tx))[u + "A"].PublicStatus);
 
+        // Blocked as shifted: out of the list within the next short pass; blocked for another reason: the certificate's own status stays.
+        foreach (var column in new[] { "BlockedOn datetime", "BlockReason varchar(20)" })
+            await tx.ExecuteSqlAsync($"IF COL_LENGTH('dbo.Msme', '{column.Split(' ')[0]}') IS NULL ALTER TABLE dbo.Msme ADD {column} NULL;");
+        await UnitAsync(tx, u + "H", "Harvona Shifted Works");
+        await UnitAsync(tx, u + "I", "Ishvana Closed Works");
+        foreach (var unit in new[] { "H", "I" }) await CertificateAsync(tx, u + unit, "Bronze", 6, "ACTIVE");
+        await CertifiedListService.RefreshAsync(tx, null, NullLogger.Instance, default);
+        Assert.Equal("Active", (await LinesAsync(tx))[u + "H"].PublicStatus);
+        await tx.ExecuteSqlAsync("UPDATE dbo.Msme SET BlockedOn = GETDATE(), BlockReason = CASE ZedId WHEN 'ZEDTEST107H' THEN 'SHIFTED' ELSE 'CLOSED' END WHERE ZedId IN ('ZEDTEST107H', 'ZEDTEST107I');");
+        await CertifiedListService.RefreshAsync(tx, DateTime.Now.AddMinutes(-10), NullLogger.Instance, default);
+        l = await LinesAsync(tx);
+        Assert.Equal((null, null, null), (l[u + "H"].PublicName, l[u + "H"].PublicStatus, l[u + "H"].CertifiedOf));
+        Assert.Equal("Active", l[u + "I"].PublicStatus);
+        await CertifiedListService.RefreshAsync(tx, null, NullLogger.Instance, default);
+        Assert.Null((await LinesAsync(tx))[u + "H"].PublicName);
+        await tx.ExecuteSqlAsync("UPDATE dbo.Msme SET BlockedOn = NULL, BlockReason = NULL WHERE ZedId = 'ZEDTEST107H';");
+        await CertifiedListService.RefreshAsync(tx, null, NullLogger.Instance, default);
+        Assert.Equal("Active", (await LinesAsync(tx))[u + "H"].PublicStatus);
+        await tx.ExecuteSqlAsync("DELETE FROM dbo.Msme WHERE ZedId IN ('ZEDTEST107H', 'ZEDTEST107I');");
+
         // The page itself.
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var list = new CertifiedList(tx, cache);
