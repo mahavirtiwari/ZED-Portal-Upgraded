@@ -142,6 +142,10 @@ import { TextPipe } from '../../content/page-text';
       .nav-tools { flex-direction: row; flex-wrap: wrap; padding-bottom: 6px; }
       .nav-tools .user-menu { border-left: 0; }
     }
+    @media (max-width: 575.98px) { /* the container has no side space here: the logos were cut at the screen's edge */
+      .header-top { padding: 0 12px; }
+      .header-top > a:first-child > img, .header-top > img:first-child { margin-left: -6px; }
+    }
   `,
 })
 export class MsmeLayout {

@@ -80,7 +80,8 @@ import { closeTopPopup } from '../layout/msme-layout';
     .pf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 12px; }
     .pf small { font-size: 13px; font-weight: 600; color: #fff; }
     @media (max-width: 575.98px) {
-      .header-top > a:first-child > img, .header-top > img:first-child { height: 64px; }
+      .header-top { padding: 0 12px; } /* the container has no side space here: the logos were cut at the screen's edge */
+      .header-top > a:first-child > img, .header-top > img:first-child { height: 64px; margin-left: -6px; }
       .pub-portal { display: none; }
       .pub-links a { padding: 0 10px; }
     }
