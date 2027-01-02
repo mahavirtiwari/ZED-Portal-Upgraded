@@ -13,7 +13,7 @@ import { SchemeDetail, SchemeVerificationApi } from './scheme-verification.api';
 
 /** Phase 2: 'onsiteAllotment' / 'onsiteQc' are the onsite verification agency's. */
 type Mode = 'admin' | 'allotment' | 'qc' | 'onsiteAllotment' | 'onsiteQc';
-type DetailAction = 'allot' | 'resume' | 'rejectHold' | 'accept' | 'reject' | 'approve' | 'back' | 'onsiteAllot' | 'onsiteRename';
+type DetailAction = 'allot' | 'resume' | 'adminReject' | 'accept' | 'reject' | 'approve' | 'back' | 'onsiteAllot' | 'rename' | 'onsiteRename';
 
 /**
  * 2026-11-20 (incentive schemes, approved): one scheme application for the Master Admin (allot / re-allot, resume or reject one on
@@ -32,6 +32,9 @@ type DetailAction = 'allot' | 'resume' | 'rejectHold' | 'accept' | 'reject' | 'a
       <div class="sd-bar">
         <a routerLink=".." class="btn btn-default">{{ 'Back to the list' | t: 'staff.schemeVerification.detail.back' }}</a>
         <span class="me-auto"></span>
+        @if (d.actions.adminReject) {
+          <button type="button" class="btn btn-outline-danger" (click)="act('adminReject')">{{ 'Reject' | t: 'staff.schemeVerification.action.reject' }}</button>
+        }
         @if (d.actions.allot) {
           <button type="button" class="btn btn-primary" (click)="act('allot')">{{ d.application.agency ? ('Re-allot' | t: 'staff.schemeVerification.action.reallot') : ('Allot' | t: 'staff.schemeVerification.action.allot') }}</button>
         }
@@ -43,19 +46,21 @@ type DetailAction = 'allot' | 'resume' | 'rejectHold' | 'accept' | 'reject' | 'a
           <button type="button" class="btn btn-primary" (click)="act('accept')">{{ 'Accept' | t: 'staff.schemeVerification.action.accept' }}</button>
         }
         @if (d.actions.onsiteAssessor) {
-          <button type="button" class="btn btn-outline-primary" (click)="act('onsiteRename')">{{ 'Change verification officer' | t: 'staff.schemeVerification.action.rename' }}</button>
+          <button type="button" class="btn btn-outline-primary" (click)="act('onsiteRename')">{{ 'Re-allot' | t: 'staff.schemeVerification.action.reallot' }}</button>
         }
         @if (d.actions.onsiteQc) {
           <button type="button" class="btn btn-outline-primary" (click)="act('back')">{{ 'Back to verification officer' | t: 'staff.schemeVerification.action.back' }}</button>
           <button type="button" class="btn btn-primary" (click)="act('approve')">{{ 'Approve' | t: 'staff.schemeVerification.action.approve' }}</button>
         }
         @if (d.actions.hold) {
-          <button type="button" class="btn btn-outline-danger" (click)="act('rejectHold')">{{ 'Reject' | t: 'staff.schemeVerification.action.reject' }}</button>
           <button type="button" class="btn btn-primary" (click)="act('resume')">{{ 'Resume' | t: 'staff.schemeVerification.action.resume' }}</button>
         }
         @if (d.actions.respond) {
           <button type="button" class="btn btn-outline-danger" (click)="act('reject')">{{ 'Reject' | t: 'staff.schemeVerification.action.reject' }}</button>
           <button type="button" class="btn btn-primary" (click)="act('accept')">{{ 'Accept' | t: 'staff.schemeVerification.action.accept' }}</button>
+        }
+        @if (d.actions.desktopAssessor) {
+          <button type="button" class="btn btn-primary" (click)="act('rename')">{{ 'Re-allot' | t: 'staff.schemeVerification.action.reallot' }}</button>
         }
         @if (d.actions.qc) {
           <button type="button" class="btn btn-outline-primary" (click)="act('back')">{{ 'Back to verification officer' | t: 'staff.schemeVerification.action.back' }}</button>
@@ -134,14 +139,15 @@ export class SchemeDetailPage {
     // The onsite QC approves on the claim verified onsite.
     const eligible = o ? (d.onsite?.eligible ?? d.totals.eligible) : d.totals.eligible;
     const ref = { id: a.id, zedId: a.zedId, unitName: a.unitName, schemeName: a.schemeName, agency: a.agency?.userId ?? null, eligibleAmount: eligible,
-      onsiteAgency: d.onsite?.agency?.userId ?? null };
+      onsiteAgency: d.onsite?.agency?.userId ?? null, status: a.status };
     this.loading.set(true);
     try {
       const dlg = key === 'allot' ? await schemeAsks.allot(this.api, ref)
         : key === 'onsiteAllot' ? await schemeAsks.onsiteAllot(this.api, ref)
         : key === 'resume' ? schemeAsks.resume(this.api, ref)
-        : key === 'rejectHold' ? schemeAsks.rejectOnHold(this.api, ref)
+        : key === 'adminReject' ? schemeAsks.adminReject(this.api, ref)
         : key === 'accept' ? (o ? await schemeAsks.accept(this.api, ref, true) : await schemeAsks.accept(this.api, ref))
+        : key === 'rename' ? await schemeAsks.accept(this.api, ref, false, true)
         : key === 'onsiteRename' ? await schemeAsks.accept(this.api, ref, true, true)
         : key === 'reject' ? (o ? await schemeAsks.agencyReject(this.api, ref, true) : await schemeAsks.agencyReject(this.api, ref))
         : key === 'approve' ? await schemeAsks.approve(this.api, ref, o)

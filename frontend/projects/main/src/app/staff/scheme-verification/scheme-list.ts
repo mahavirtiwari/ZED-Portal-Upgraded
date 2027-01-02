@@ -12,13 +12,13 @@ import { UnitEmailMatch } from '../unit-email-search';
 import { RowMenu, RowMenuItem } from '../row-menu';
 import { staffCrumbs } from '../staff-crumbs';
 import { ToastService } from '../toast';
-import { SchemeDialogs, day, money, schemeAsks, statusLabel, statusTone } from './scheme-shared';
+import { SchemeDialogs, adminMayReject, day, money, schemeAsks, statusLabel, statusTone, withDesktopOfficer, withOnsiteOfficer } from './scheme-shared';
 import {
   NO_SCHEME_FILTER, SCHEME_STATUSES, SchemeFilter, SchemeList, SchemeListItem, SchemeOption, SchemeRole, SchemeStatus, SchemeVerificationApi,
 } from './scheme-verification.api';
 
-type Action = 'allot' | 'reallot' | 'resume' | 'rejectHold' | 'accept' | 'reject' | 'approve' | 'back' | 'assessorAccept' | 'return' | 'open'
-  | 'onsiteAllot' | 'onsiteReallot' | 'onsiteRename';
+type Action = 'allot' | 'reallot' | 'resume' | 'adminReject' | 'accept' | 'reject' | 'approve' | 'back' | 'assessorAccept' | 'return' | 'open'
+  | 'onsiteAllot' | 'onsiteReallot' | 'rename' | 'onsiteRename';
 
 /**
  * Which list the route opens (route data): the Master Admin's, the agency's allotment or QC, the assessor's; phase 2: the onsite
@@ -304,13 +304,10 @@ export class SchemeListPage {
     switch (this.mode()) {
       case 'admin':
         if (r.status === 'Submitted') add('allot', t('staff.schemeVerification.action.allot', 'Allot'), 'people');
-        if (r.status === 'WithAgency') add('reallot', t('staff.schemeVerification.action.reallot', 'Re-allot'), 'refresh');
+        if (r.status === 'WithAgency' || withDesktopOfficer(r.status)) add('reallot', t('staff.schemeVerification.action.reallot', 'Re-allot'), 'refresh');
         if (r.status === 'OnsiteAllot') add('onsiteAllot', t('staff.schemeVerification.action.onsiteAllot', 'Allot onsite'), 'people');
-        if (r.status === 'OnsiteWithAgency') add('onsiteReallot', t('staff.schemeVerification.action.onsiteReallot', 'Re-allot onsite'), 'refresh');
-        if (r.status === 'OnHold') {
-          add('resume', t('staff.schemeVerification.action.resume', 'Resume'), 'unlock');
-          add('rejectHold', t('staff.schemeVerification.action.reject', 'Reject'), 'trash', true);
-        }
+        if (r.status === 'OnsiteWithAgency' || withOnsiteOfficer(r.status)) add('onsiteReallot', t('staff.schemeVerification.action.onsiteReallot', 'Re-allot onsite'), 'refresh');
+        if (r.status === 'OnHold') add('resume', t('staff.schemeVerification.action.resume', 'Resume'), 'unlock');
         break;
       case 'onsiteAllotment':
       case 'onsiteQc':
@@ -318,7 +315,7 @@ export class SchemeListPage {
           add('accept', t('staff.schemeVerification.action.accept', 'Accept'), 'people');
           add('reject', t('staff.schemeVerification.action.reject', 'Reject'), 'trash', true);
         }
-        if (r.status === 'OnsiteWithAssessor' && !r.visitStartedOn) add('onsiteRename', t('staff.schemeVerification.action.rename', 'Change verification officer'), 'people');
+        if (withOnsiteOfficer(r.status)) add('onsiteRename', t('staff.schemeVerification.action.reallot', 'Re-allot'), 'refresh');
         if (r.status === 'Qc') {
           add('approve', t('staff.schemeVerification.action.approve', 'Approve'), 'award');
           add('back', t('staff.schemeVerification.action.back', 'Back to verification officer'), 'refresh');
@@ -326,6 +323,7 @@ export class SchemeListPage {
         break;
       case 'allotment':
       case 'qc':
+        if (withDesktopOfficer(r.status)) add('rename', t('staff.schemeVerification.action.reallot', 'Re-allot'), 'refresh');
         if (r.status === 'WithAgency') {
           add('accept', t('staff.schemeVerification.action.accept', 'Accept'), 'people');
           add('reject', t('staff.schemeVerification.action.reject', 'Reject'), 'trash', true);
@@ -344,11 +342,12 @@ export class SchemeListPage {
     }
     const verify = this.mode() === 'assessor' && r.status === 'Verifying';
     add('open', verify ? t('staff.schemeVerification.action.verify', 'Verify') : t('staff.schemeVerification.action.view', 'View details'), 'eye');
+    if (this.mode() === 'admin' && adminMayReject(r.status)) add('adminReject', t('staff.schemeVerification.action.reject', 'Reject'), 'trash', true);
     return list;
   }
 
   protected async act(r: SchemeListItem, key: string): Promise<void> {
-    const ref = { id: r.id, zedId: r.zedId, unitName: r.unitName, schemeName: r.schemeName, agency: r.agency, eligibleAmount: r.eligibleAmount, onsiteAgency: r.onsiteAgency ?? null };
+    const ref = { id: r.id, zedId: r.zedId, unitName: r.unitName, schemeName: r.schemeName, agency: r.agency, eligibleAmount: r.eligibleAmount, onsiteAgency: r.onsiteAgency ?? null, status: r.status };
     const onsite = this.onsite();
     try {
       let d;
@@ -356,8 +355,9 @@ export class SchemeListPage {
         case 'allot': case 'reallot': this.loading.set(true); d = await schemeAsks.allot(this.api, ref); break;
         case 'onsiteAllot': case 'onsiteReallot': this.loading.set(true); d = await schemeAsks.onsiteAllot(this.api, ref); break;
         case 'resume': d = schemeAsks.resume(this.api, ref); break;
-        case 'rejectHold': d = schemeAsks.rejectOnHold(this.api, ref); break;
+        case 'adminReject': d = schemeAsks.adminReject(this.api, ref); break;
         case 'accept': this.loading.set(true); d = onsite ? await schemeAsks.accept(this.api, ref, true) : await schemeAsks.accept(this.api, ref); break;
+        case 'rename': this.loading.set(true); d = await schemeAsks.accept(this.api, ref, false, true); break;
         case 'onsiteRename': this.loading.set(true); d = await schemeAsks.accept(this.api, ref, true, true); break;
         case 'reject': this.loading.set(true); d = onsite ? await schemeAsks.agencyReject(this.api, ref, true) : await schemeAsks.agencyReject(this.api, ref); break;
         case 'approve': this.loading.set(true); d = await schemeAsks.approve(this.api, ref, onsite); break;

@@ -29,6 +29,7 @@ import {
   SELFIE_SLOT,
   SITE_SLOT,
   summaryOf,
+  TO_VISIT,
   type DraftCheck,
   type DraftPhoto,
   type SchemeCheckInput,
@@ -189,8 +190,12 @@ export class SchemeVisits {
     await this.ensureLoaded();
     const key = `${DETAIL_KEY}${saId}.${id}`;
     if (online) {
+      const wasStarted = !!this.draftOf(id)?.startSent;
       const r = await this.deps.api().schemeVisit(saId, id);
       if (isSuccess(r) && r.visit) {
+        // 2027-01-02 (rule 78): given to another verifier and back to this one: the visit starts from the beginning, so what
+        // the phone holds of the earlier visit goes (the server had its start before this answer and has none now).
+        if (wasStarted && r.visit.status === TO_VISIT && !r.visit.visitStartedOn) await this.clearAll(id);
         await this.deps.cache.set(key, r.visit);
         await this.pruneRemoved(r.visit);
         return { detail: r.visit, fromServer: true };

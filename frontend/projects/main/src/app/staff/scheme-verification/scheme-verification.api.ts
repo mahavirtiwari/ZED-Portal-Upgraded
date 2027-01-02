@@ -183,6 +183,8 @@ export interface SchemeApplication {
 }
 
 export interface SchemeActions {
+  /** 2027-01-02 (rule 92): the Master Admin rejects it, until the agency approves it. */
+  adminReject?: boolean;
   allot: boolean;
   hold: boolean;
   respond: boolean;
@@ -202,6 +204,8 @@ export interface SchemeActions {
   onsiteAllot?: boolean;
   onsiteRespond?: boolean;
   onsiteAssessor?: boolean;
+  /** 2027-01-02 (rule 78): the desktop agency gives it to another of its officers, until the final submission or a correction. */
+  desktopAssessor?: boolean;
   onsiteQc?: boolean;
 }
 
@@ -381,7 +385,7 @@ export class SchemeVerificationApi {
     return this.http.post<MessageResponse>(`${SCHEME_API.admin}/${id}/resume`, {});
   }
 
-  rejectOnHold(id: number, reason: string): Observable<MessageResponse> {
+  adminReject(id: number, reason: string): Observable<MessageResponse> {
     return this.http.post<MessageResponse>(`${SCHEME_API.admin}/${id}/reject`, { reason });
   }
 
@@ -412,8 +416,8 @@ export class SchemeVerificationApi {
   }
 
   /** 2026-12-09: with the ids of the ticked items of the Admin's incentive agency quality check checklist. */
-  approve(id: number, amount: number, role: 'agency' | 'onsite' = 'agency', checklist: string[] = []): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${SCHEME_API[role]}/${id}/approve`, { amount, checklist });
+  approve(id: number, amount: number, role: 'agency' | 'onsite' = 'agency', checklist: string[] = [], remarks: string | null = null): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${SCHEME_API[role]}/${id}/approve`, { amount, checklist, ...(remarks ? { remarks } : {}) });
   }
 
   /**

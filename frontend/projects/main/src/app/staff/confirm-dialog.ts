@@ -42,6 +42,11 @@ export interface ConfirmAsk {
     /** A line under the field (e.g. "Kept in the history and e-mailed to the user."). */
     hint?: string;
   };
+  /**
+   * 2027-01-02 (rule 88, a lower approved amount): a second, required text shown under the reason only while <code>when</code> says so
+   * for what is typed there; its value comes with <code>decided</code> (<code>remark</code>).
+   */
+  remark?: { label: string; when: (reason: string) => boolean; requiredMessage: string; maxLength?: number };
   /** The grey line under the title ("ZEDAA0080 · 1 assessor"). */
   subtitle?: string | null;
   /** The tile's icon (default: 'warn' for a danger action, else 'info'). */
@@ -85,6 +90,8 @@ export interface ConfirmResult {
   choice: string;
   /** 2026-12-09: the ids of the ticked checklist items ([] without a checklist). */
   ticked?: string[];
+  /** 2027-01-02: the second text (<code>ConfirmAsk.remark</code>; absent while it is not asked). */
+  remark?: string;
   /** 2026-12-10: the block's period, for the block API (<code>ConfirmAsk.duration</code>; absent without one). */
   block?: BlockPeriodRequest;
 }
@@ -170,6 +177,11 @@ let nextId = 0;
                 <textarea [id]="inputId()" name="reason" class="form-control" rows="3" [attr.maxlength]="r.maxLength ?? 2000" [(ngModel)]="text"
                           [placeholder]="r.placeholder ?? ''" [attr.aria-invalid]="!!error()"></textarea>
                 @if (r.hint) { <small class="cd-hint">{{ r.hint }}</small> }
+              }
+              @if (asksRemark()) {
+                <label class="cd-label" [for]="inputId() + '-remark'">{{ a.remark!.label }}<span class="req">*</span></label>
+                <textarea [id]="inputId() + '-remark'" name="remark" class="form-control" rows="3" [attr.maxlength]="a.remark!.maxLength ?? 1000"
+                          [(ngModel)]="remarkText" [attr.aria-invalid]="!!error() && !remarkText.trim()"></textarea>
               }
               @if (a.checkbox; as c) {
                 <label class="cd-check"><input type="checkbox" name="checked" [ngModel]="checked()" (ngModelChange)="tick.set($event)" /> <span>{{ c.label }}</span></label>
@@ -267,10 +279,12 @@ export class ConfirmDialog {
 
   protected readonly id = `zed-confirm-${++nextId}`;
   protected text = '';
+  protected remarkText = '';
   /** The tick box as the user left it (null: as the ask says). */
   protected readonly tick = signal<boolean | null>(null);
   protected readonly checked = computed(() => this.tick() ?? this.ask().checkbox?.checked ?? false);
   private readonly typed = signal('');
+  protected readonly asksRemark = computed(() => !!this.ask().remark?.when(this.typed().trim()));
   /** The drop-down's value ("" until chosen). */
   protected readonly picked = signal('');
   protected readonly pickedNote = computed(() => this.ask().choice?.options.find((o) => o.value === this.picked())?.note ?? null);
@@ -306,7 +320,7 @@ export class ConfirmDialog {
 
   @HostListener('input', ['$event'])
   protected typing(event: Event): void {
-    if (event.target instanceof HTMLTextAreaElement) this.typed.set(event.target.value);
+    if (event.target instanceof HTMLTextAreaElement && event.target.id === this.inputId()) this.typed.set(event.target.value);
   }
 
   @HostListener('document:keydown.escape')
@@ -325,6 +339,11 @@ export class ConfirmDialog {
       this.error.set(this.ask().reason?.requiredMessage ?? t('common.confirm.reasonError', 'Please enter the reason.'));
       return;
     }
+    const remark = this.ask().remark?.when(reason) ? this.remarkText.trim() : null;
+    if (remark === '') {
+      this.error.set(this.ask().remark!.requiredMessage);
+      return;
+    }
     const durationError = this.ask().duration ? blockChoiceError(this.blockChoice()) : '';
     if (durationError) {
       this.error.set(durationError);
@@ -333,6 +352,7 @@ export class ConfirmDialog {
     this.error.set('');
     this.confirmed.emit(reason);
     this.decided.emit({ reason, checked: !!this.ask().checkbox && this.checked(), choice, ticked: this.ask().checklist?.length ? this.ticks() : [],
+      ...(remark !== null ? { remark } : {}),
       ...(this.ask().duration ? { block: blockRequest(this.blockChoice()) } : {}) });
   }
 }

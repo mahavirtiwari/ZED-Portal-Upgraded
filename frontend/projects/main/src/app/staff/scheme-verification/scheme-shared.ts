@@ -109,10 +109,23 @@ export interface SchemeRef {
   schemeName: string;
   agency?: string | null;
   eligibleAmount?: number | null;
+  status?: SchemeStatus | string;
 }
+
+/** 2027-01-02 (rule 78): with a verification officer who has not made the final submission (nor asked the unit for a correction). */
+export const withDesktopOfficer = (status: string | undefined): boolean => status === 'WithAssessor' || status === 'Verifying';
+export const withOnsiteOfficer = (status: string | undefined): boolean => status === 'OnsiteWithAssessor' || status === 'OnsiteVisit';
 
 function subtitle(a: SchemeRef): string {
   return [a.zedId, a.unitName, a.schemeName].filter((x) => !!x).join(' · ');
+}
+
+/** 2027-01-02 (rule 92): the Master Admin may reject a submitted application at any step until the agency approves it. */
+export const adminMayReject = (status: string | undefined): boolean => !!status && !['Draft', 'Approved', 'Paid', 'Rejected'].includes(status);
+
+/** An amount as typed ("45,000") as a number. */
+function amountOf(text: string): number {
+  return Number(text.replace(/,/g, '').trim());
 }
 
 /**
@@ -126,7 +139,8 @@ export const schemeAsks = {
       ask: {
         title: a.onsiteAgency ? t('staff.schemeVerification.dialog.onsiteReallotTitle', 'Re-allot to an onsite agency') : t('staff.schemeVerification.dialog.onsiteAllotTitle', 'Allot to an onsite agency'),
         subtitle: subtitle(a),
-        message: options.length ? null : t('staff.schemeVerification.dialog.noOnsiteAgency', 'No onsite verification agency serves this scheme in the unit’s state and district.'),
+        message: !options.length ? t('staff.schemeVerification.dialog.noOnsiteAgency', 'No onsite verification agency serves this scheme in the unit’s state and district.')
+          : withOnsiteOfficer(a.status) ? t('staff.schemeVerification.dialog.onsiteReallotMessage', 'It is taken from the verification officer who has it. The agency you select names an officer, who does the visit from the beginning.') : null,
         choice: {
           label: t('staff.schemeVerification.dialog.onsiteAgencyLabel', 'Onsite agency'),
           options: options.map((o) => ({
@@ -148,7 +162,8 @@ export const schemeAsks = {
       ask: {
         title: a.agency ? t('staff.schemeVerification.dialog.reallotTitle', 'Re-allot to an agency') : t('staff.schemeVerification.dialog.allotTitle', 'Allot to an agency'),
         subtitle: subtitle(a),
-        message: options.length ? null : t('staff.schemeVerification.dialog.noAgency', 'No agency is ticked for this scheme in the unit’s state and sector.'),
+        message: !options.length ? t('staff.schemeVerification.dialog.noAgency', 'No agency is ticked for this scheme in the unit’s state and sector.')
+          : withDesktopOfficer(a.status) ? t('staff.schemeVerification.dialog.reallotMessage', 'It is taken from the verification officer who has it. The agency you select names an officer, who goes on from there. What is already checked is kept.') : null,
         choice: {
           label: t('staff.schemeVerification.dialog.agencyLabel', 'Agency'),
           options: options.map((o) => ({
@@ -177,7 +192,8 @@ export const schemeAsks = {
     };
   },
 
-  rejectOnHold(api: SchemeVerificationApi, a: SchemeRef): { ask: ConfirmAsk; run: DialogRun } {
+  /** The Master Admin's Reject. */
+  adminReject(api: SchemeVerificationApi, a: SchemeRef): { ask: ConfirmAsk; run: DialogRun } {
     return {
       ask: {
         title: t('staff.schemeVerification.dialog.rejectHoldTitle', 'Reject the application'),
@@ -187,7 +203,7 @@ export const schemeAsks = {
         confirmLabel: t('staff.schemeVerification.dialog.rejectButton', 'Reject'),
         danger: true,
       },
-      run: async (r) => (await firstValueFrom(api.rejectOnHold(a.id, r.reason))).message,
+      run: async (r) => (await firstValueFrom(api.adminReject(a.id, r.reason))).message,
     };
   },
 
@@ -197,11 +213,15 @@ export const schemeAsks = {
     const options = await firstValueFrom(api.assessors(a.id, role));
     return {
       ask: {
-        title: rename ? t('staff.schemeVerification.dialog.renameTitle', 'Name another verification officer')
+        title: rename ? t('staff.schemeVerification.dialog.reallotOfficerTitle', 'Re-allot to another verification officer')
           : onsite ? t('staff.schemeVerification.dialog.onsiteAcceptTitle', 'Accept and name the onsite verification officer')
           : t('staff.schemeVerification.dialog.acceptTitle', 'Accept and name a verification officer'),
         subtitle: subtitle(a),
-        message: !options.length
+        message: rename
+          ? (!options.length ? t('staff.schemeVerification.dialog.noOtherAssessor', 'You have no other verification officer ticked for this scheme. Tick one on its page first.')
+            : onsite ? t('staff.schemeVerification.dialog.onsiteRenameMessage', 'The new verification officer does the visit from the beginning, also when it has already started.')
+            : t('staff.schemeVerification.dialog.renameMessage', 'The new verification officer accepts the application and goes on from there. What is already checked is kept.'))
+          : !options.length
           ? (onsite ? t('staff.schemeVerification.dialog.noOnsiteAssessor', 'None of your verification officers is ticked for onsite verification of this scheme. Tick one on its page first.')
             : t('staff.schemeVerification.dialog.noAssessor', 'None of your verification officers is ticked for this scheme. Tick one on its page first.'))
           : onsite ? t('staff.schemeVerification.dialog.onsiteAcceptMessage', 'No date is fixed: the day the verification officer starts the visit in the assessor app is saved as the date of verification.') : null,
@@ -210,7 +230,7 @@ export const schemeAsks = {
           options: options.map((o) => ({ value: o.userId, label: `${o.userName} (${o.userId})` })),
           requiredMessage: t('staff.schemeVerification.dialog.assessorRequired', 'Please select a verification officer.'),
         },
-        confirmLabel: rename ? t('staff.schemeVerification.dialog.renameButton', 'Save') : t('staff.schemeVerification.dialog.acceptButton', 'Accept'),
+        confirmLabel: rename ? t('staff.schemeVerification.dialog.reallotButton', 'Re-allot') : t('staff.schemeVerification.dialog.acceptButton', 'Accept'),
       },
       run: async (r) => (await firstValueFrom(onsite ? api.accept(a.id, r.choice, 'onsite') : api.accept(a.id, r.choice))).message,
     };
@@ -263,13 +283,20 @@ export const schemeAsks = {
           placeholder: a.eligibleAmount !== null && a.eligibleAmount !== undefined ? String(a.eligibleAmount) : '',
           requiredMessage: t('staff.schemeVerification.dialog.amountRequired', 'Please enter the approved amount.'),
         },
+        // 2027-01-02 (the user, rule 88): a remark only when the amount is lower than the eligible amount.
+        remark: {
+          label: t('staff.schemeVerification.dialog.lowerAmountLabel', 'Remarks for the lower amount'),
+          when: (typed) => typed !== '' && amountOf(typed) < (a.eligibleAmount ?? 0),
+          maxLength: 1000,
+          requiredMessage: t('staff.schemeVerification.dialog.lowerAmountRequired', 'Please write why the approved amount is lower than the eligible amount.'),
+        },
         confirmLabel: t('staff.schemeVerification.dialog.approveButton', 'Approve'),
         icon: 'check',
       },
       run: async (r) => {
-        const amount = Number(r.reason.replace(/,/g, '').trim());
+        const amount = amountOf(r.reason);
         if (!Number.isFinite(amount) || amount <= 0) throw new Error(t('staff.schemeVerification.dialog.amountInvalid', 'Please enter a valid amount.'));
-        return (await firstValueFrom(api.approve(a.id, amount, onsite ? 'onsite' : 'agency', r.ticked ?? []))).message;
+        return (await firstValueFrom(api.approve(a.id, amount, onsite ? 'onsite' : 'agency', r.ticked ?? [], r.remark ?? null))).message;
       },
     };
   },

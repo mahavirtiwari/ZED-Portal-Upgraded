@@ -47,7 +47,8 @@ public sealed class SchemeAgencyController(
     {
         if (await Mine(id, ct) is not { } c) return NotFound();
         // Phase 2: the onsite agency does the QC of a Desktop + Onsite application, not this (desktop) agency.
-        var actions = new SchemeReview.Actions(Respond: c.Status == WithAgency, Qc: c.Status == Qc && !c.OnsiteStage);
+        var actions = new SchemeReview.Actions(Respond: c.Status == WithAgency, Qc: c.Status == Qc && !c.OnsiteStage,
+            DesktopAssessor: c.WithDesktopOfficer);
         return await SchemeReview.DetailAsync(db, store, c, Base, actions, log, ct);
     }
 
@@ -67,7 +68,8 @@ public sealed class SchemeAgencyController(
     public async Task<ActionResult<IReadOnlyList<Option>>> Assessors(int id, CancellationToken ct)
     {
         if (await Mine(id, ct) is not { } c) return NotFound();
-        return (await AssessorOptions(c.Code, ct)).ToList();
+        // The officer who has it is not offered again.
+        return (await AssessorOptions(c.Code, ct)).Where(a => !c.WithDesktopOfficer || !string.Equals(a.UserId, c.Assessor, StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
     /// <summary>GET api/staff/scheme-verification/agency/rejection-reasons — the reasons in use (Admin → Rejection Reasons).</summary>
@@ -77,22 +79,34 @@ public sealed class SchemeAgencyController(
 
     public sealed record AcceptRequest(string? AssessorUserId);
 
+    public const string SameOfficer = "This verification officer already has the application. Please select another one.";
+
+    /// <summary>
+    /// POST …/{id}/accept — accepts the allotment naming an assessor; 2027-01-02 (rule 78, the user): also gives it to another of its
+    /// assessors until the one who has it makes the final submission or asks the unit for a correction. What is checked stays.
+    /// </summary>
+
     [HttpPost("{id:int}/accept")]
     public async Task<ActionResult<MessageResponse>> Accept(int id, AcceptRequest req, CancellationToken ct)
     {
         await using (await SchemeCaseLock.EnterAsync(db, ct))
         {
             if (await Mine(id, ct) is not { } c) return NotFound();
-            if (c.Status != WithAgency) return this.Problem400("This application has already been processed.");
+            var reallot = c.WithDesktopOfficer;
+            if (c.Status != WithAgency && !reallot) return this.Problem400("This application has already been processed.");
             var assessor = (await AssessorOptions(c.Code, ct)).FirstOrDefault(a => string.Equals(a.UserId, req.AssessorUserId?.Trim(), StringComparison.OrdinalIgnoreCase));
             if (assessor is null) return this.Problem400("Please select one of your verification officers ticked for this scheme.");
+            var before = c.Assessor;
+            if (reallot && string.Equals(before, assessor.UserId, StringComparison.OrdinalIgnoreCase)) return this.Problem400(SameOfficer);
             c.Assessor = assessor.UserId;
             c.AssessorAcceptedOn = null;
             c.Status = WithAssessor;
             if (!await SchemeCases.SaveAsync(db, c, ct)) return Changed();
-            await SchemeCases.HistoryAsync(db, log, c, $"Scheme application accepted by agency {UserId}; assessor {assessor.UserId}", ct);
+            await SchemeCases.HistoryAsync(db, log, c, reallot
+                ? $"Scheme application re-allotted from assessor {before} to {assessor.UserId} by agency {UserId}"
+                : $"Scheme application accepted by agency {UserId}; assessor {assessor.UserId}", ct);
             await Notifier.AllottedToAssessorAsync(c, ct);
-            return new MessageResponse("Application accepted.");
+            return new MessageResponse(reallot ? "Application re-allotted." : "Application accepted.");
         }
     }
 
@@ -132,7 +146,8 @@ public sealed class SchemeAgencyController(
     }
 
     /// <param name="Checklist">2026-12-09: the ids of the ticked items of the Admin's incentive agency quality check checklist (Desktop).</param>
-    public sealed record ApproveRequest(decimal? Amount, IReadOnlyList<string>? Checklist = null);
+    /// <param name="Remarks">2027-01-02 (rule 88): why the amount is lower than the eligible amount (required then, ignored otherwise).</param>
+    public sealed record ApproveRequest(decimal? Amount, IReadOnlyList<string>? Checklist = null, string? Remarks = null);
 
     /// <summary>POST api/staff/scheme-verification/agency/{id}/approve — QC: the amount (≤ the eligible amount of the verified claim).</summary>
     [HttpPost("{id:int}/approve")]
@@ -150,15 +165,20 @@ public sealed class SchemeAgencyController(
                 return this.Problem400("Please enter the approved amount (in rupees, up to 2 decimals).");
             if (amount > eligible)
                 return this.Problem400($"The approved amount cannot be more than the eligible amount (Rs. {SchemeCases.Money(eligible)}).");
+            // 2027-01-02 (the user, rule 88: "put one remark text box if it is being changed"): a lower amount needs the agency's remark.
+            var lowered = amount < eligible ? SchemeReview.Text(req.Remarks, SchemeReview.MaxRemarks) : null;
+            if (amount < eligible && lowered is null)
+                return this.Problem400($"Please enter the remarks: the approved amount is lower than the eligible amount of Rs. {SchemeCases.Money(eligible)} (up to {SchemeReview.MaxRemarks} characters).");
             // 2026-12-09: the quality check asks the Admin's checklist (Desktop); the ticks go to the case history.
             var (asked, unticked) = await SubmissionChecklists.CheckAsync(settings, SubmissionChecklists.IncentiveAgencyQcKind, SubmissionChecklists.Desktop, req.Checklist, ct);
             if (unticked is not null) return this.Problem400(unticked);
             c.EligibleAmount = SchemeCases.Money(eligible);
             c.ApprovedAmount = amount;
+            if (lowered is not null) c.ReasonForRejectionAgency = $"Approved Rs. {SchemeCases.Money(amount)} against the eligible Rs. {SchemeCases.Money(eligible)}: {lowered}";
             c.DecidedOn = DateTime.Now;
             c.Status = Approved;
             if (!await SchemeCases.SaveAsync(db, c, ct)) return Changed();
-            await SchemeCases.HistoryAsync(db, log, c, $"Scheme application approved in QC by agency {UserId}: Rs. {SchemeCases.Money(amount)} (eligible Rs. {SchemeCases.Money(eligible)})", ct);
+            await SchemeCases.HistoryAsync(db, log, c, $"Scheme application approved in QC by agency {UserId}: Rs. {SchemeCases.Money(amount)} (eligible Rs. {SchemeCases.Money(eligible)})" + (lowered is null ? "" : $": {lowered}"), ct);
             if (SubmissionChecklists.HistoryText(SubmissionChecklists.IncentiveAgencyQcKind, SubmissionChecklists.Desktop, asked, UserId) is { } ticks)
                 await SchemeCases.HistoryAsync(db, log, c, ticks, ct);
             await Notifier.ApprovedAsync(c, ct);

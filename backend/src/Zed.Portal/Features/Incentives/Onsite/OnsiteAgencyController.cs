@@ -14,7 +14,7 @@ namespace Zed.Portal.Features.Incentives.Onsite;
 /// 2026-11-20 (the user, phase 2): the onsite verification agency's scheme applications. "Scheme onsite allotment": accept an
 /// application allotted to it naming one of its assessors ticked "Onsite verification" for the scheme, without a date (the day the
 /// assessor starts the visit in the app is the date of verification) → <see cref="OnsiteWithAssessor"/>; name another of its assessors
-/// while the visit has not started; or reject it with a reason of Admin → Rejection Reasons (+ optional remarks): an "Auto" reason
+/// until the final submission from the app (2027-01-02, rule 78; a started visit starts again with the new one); or reject it with a reason of Admin → Rejection Reasons (+ optional remarks): an "Auto" reason
 /// re-allots it by the onsite round robin while the scheme's AutoAllot is on (the agency is never offered it again; AutoAllot off: it
 /// waits for the Master Admin), a "Master Admin" reason sends it back to
 /// <see cref="OnsiteAllot"/> for the Master Admin. "Scheme onsite QC" (the final QC; the desktop agency does none in this flow): the
@@ -52,7 +52,7 @@ public sealed class OnsiteAgencyController(
     {
         if (await Mine(id, ct) is not { } c) return NotFound();
         var actions = new SchemeReview.Actions(OnsiteRespond: c.Status == OnsiteWithAgency,
-            OnsiteAssessor: c.Status == OnsiteWithAssessor && c.Row.VisitStartedOn is null, OnsiteQc: c.Status == Qc);
+            OnsiteAssessor: c.WithOnsiteOfficer, OnsiteQc: c.Status == Qc);
         return await SchemeReview.DetailAsync(db, store, c, Base, actions, log, ct, withOnsite: true);
     }
 
@@ -76,7 +76,8 @@ public sealed class OnsiteAgencyController(
     public async Task<ActionResult<IReadOnlyList<Option>>> Assessors(int id, CancellationToken ct)
     {
         if (await Mine(id, ct) is not { } c) return NotFound();
-        return (await AssessorOptions(c.Code, ct)).ToList();
+        // The officer who has it is not offered again.
+        return (await AssessorOptions(c.Code, ct)).Where(a => !c.WithOnsiteOfficer || !string.Equals(a.UserId, c.OnsiteAssessor, StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
     /// <summary>GET …/rejection-reasons — the reasons in use (Admin → Rejection Reasons, as the desktop agencies).</summary>
@@ -89,26 +90,29 @@ public sealed class OnsiteAgencyController(
 
     public sealed record AcceptRequest(string? AssessorUserId);
 
-    /// <summary>POST …/{id}/accept — accepts the allotment naming an assessor (no date), or names another while the visit has not started.</summary>
+    /// <summary>POST …/{id}/accept — accepts the allotment naming an assessor (no date), or names another until the final submission from the app.</summary>
     [HttpPost("{id:int}/accept")]
     public async Task<ActionResult<MessageResponse>> Accept(int id, AcceptRequest req, CancellationToken ct)
     {
         await using (await SchemeCaseLock.EnterAsync(db, ct))
         {
             if (await Mine(id, ct) is not { } c) return NotFound();
-            var renaming = c.Status == OnsiteWithAssessor && c.Row.VisitStartedOn is null;
+            var renaming = c.WithOnsiteOfficer;
             if (c.Status != OnsiteWithAgency && !renaming) return this.Problem400("This application has already been processed.");
             var assessor = (await AssessorOptions(c.Code, ct)).FirstOrDefault(a => string.Equals(a.UserId, req.AssessorUserId?.Trim(), StringComparison.OrdinalIgnoreCase));
             if (assessor is null) return this.Problem400("Please select one of your verification officers ticked for onsite verification of this scheme.");
             var before = c.OnsiteAssessor;
+            if (renaming && string.Equals(before, assessor.UserId, StringComparison.OrdinalIgnoreCase)) return this.Problem400(SchemeAgencyController.SameOfficer);
+            // The new officer does the whole visit: nothing of the earlier officer's findings is taken over.
+            if (renaming) c.ForgetVisit();
             c.OnsiteAssessor = assessor.UserId;
             c.Status = OnsiteWithAssessor;
-            if (!await SchemeCases.SaveAsync(db, c, ct)) return Changed();
+            if (!await SchemeCases.SaveAsync(db, c, ct, newVisit: renaming)) return Changed();
             await SchemeCases.HistoryAsync(db, log, c, renaming
-                ? $"Onsite assessor changed from {before} to {assessor.UserId} by agency {UserId}"
+                ? $"Onsite assessor changed from {before} to {assessor.UserId} by agency {UserId}" + (c.Row.VisitStartedOn is null ? "" : "; the visit starts again")
                 : $"Scheme application accepted for onsite verification by agency {UserId}; assessor {assessor.UserId}", ct);
             await Notifier.OnsiteAllottedToAssessorAsync(c, ct);
-            return new MessageResponse(renaming ? "Verification officer changed." : "Application accepted. The verification officer verifies it at the unit in the assessor app.");
+            return new MessageResponse(renaming ? "Application re-allotted." : "Application accepted. The verification officer verifies it at the unit in the assessor app.");
         }
     }
 
@@ -150,7 +154,8 @@ public sealed class OnsiteAgencyController(
     }
 
     /// <param name="Checklist">2026-12-09: the ids of the ticked items of the Admin's incentive agency quality check checklist (Onsite).</param>
-    public sealed record ApproveRequest(decimal? Amount, IReadOnlyList<string>? Checklist = null);
+    /// <param name="Remarks">2027-01-02 (rule 88): why the amount is lower than the eligible amount (required then, ignored otherwise).</param>
+    public sealed record ApproveRequest(decimal? Amount, IReadOnlyList<string>? Checklist = null, string? Remarks = null);
 
     /// <summary>POST …/{id}/approve — the final QC: the amount (≤ the eligible amount of the onsite verified claim) → Approved (NEFT).</summary>
     [HttpPost("{id:int}/approve")]
@@ -166,16 +171,21 @@ public sealed class OnsiteAgencyController(
                 return this.Problem400("Please enter the approved amount (in rupees, up to 2 decimals).");
             if (amount > eligible)
                 return this.Problem400($"The approved amount cannot be more than the eligible amount (Rs. {SchemeCases.Money(eligible)}).");
+            // 2027-01-02 (the user, rule 88: "put one remark text box if it is being changed"): a lower amount needs the agency's remark.
+            var lowered = amount < eligible ? SchemeReview.Text(req.Remarks, SchemeReview.MaxRemarks) : null;
+            if (amount < eligible && lowered is null)
+                return this.Problem400($"Please enter the remarks: the approved amount is lower than the eligible amount of Rs. {SchemeCases.Money(eligible)} (up to {SchemeReview.MaxRemarks} characters).");
             // 2026-12-09: the quality check asks the Admin's checklist (Onsite); the ticks go to the case history.
             var (asked, unticked) = await SubmissionChecklists.CheckAsync(settings, SubmissionChecklists.IncentiveAgencyQcKind, SubmissionChecklists.Onsite, req.Checklist, ct);
             if (unticked is not null) return this.Problem400(unticked);
             c.EligibleAmount = SchemeCases.Money(eligible);
             c.ApprovedAmount = amount;
+            if (lowered is not null) c.ReasonForRejectionAgency = $"Approved Rs. {SchemeCases.Money(amount)} against the eligible Rs. {SchemeCases.Money(eligible)}: {lowered}";
             c.DecidedOn = DateTime.Now;
             c.Status = Approved;
             if (!await SchemeCases.SaveAsync(db, c, ct)) return Changed();
             await SchemeCases.HistoryAsync(db, log, c,
-                $"Scheme application approved in the onsite QC by agency {UserId}: Rs. {SchemeCases.Money(amount)} (eligible Rs. {SchemeCases.Money(eligible)})", ct);
+                $"Scheme application approved in the onsite QC by agency {UserId}: Rs. {SchemeCases.Money(amount)} (eligible Rs. {SchemeCases.Money(eligible)})" + (lowered is null ? "" : $": {lowered}"), ct);
             if (SubmissionChecklists.HistoryText(SubmissionChecklists.IncentiveAgencyQcKind, SubmissionChecklists.Onsite, asked, UserId) is { } ticks)
                 await SchemeCases.HistoryAsync(db, log, c, ticks, ct);
             await Notifier.ApprovedAsync(c, ct);

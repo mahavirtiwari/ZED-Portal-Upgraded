@@ -69,6 +69,38 @@ describe('SchemeDetailPage', () => {
     expect(button('Resume')).toBeUndefined();
   });
 
+  // 2027-01-02 (rule 92, the user).
+  it('lets the Master Admin reject an application during verification with a reason', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: 'applications/:id', data: { mode: 'admin' }, component: SchemeDetailPage }]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/applications/900', SchemeDetailPage);
+    el = harness.routeNativeElement!;
+    await settle();
+    http.expectOne('/api/staff/scheme-applications/900').flush(detail('Verifying', { adminReject: true }));
+    await settle();
+    button('Reject').click();
+    await settle();
+    (el.querySelector('zed-confirm-dialog .cd-ok') as HTMLButtonElement).click();
+    await settle();
+    http.expectNone('/api/staff/scheme-applications/900/reject');
+    const reason = el.querySelector('#sd-dialog-text') as HTMLTextAreaElement;
+    reason.value = 'The certificate is fake';
+    reason.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    (el.querySelector('zed-confirm-dialog .cd-ok') as HTMLButtonElement).click();
+    await settle();
+    const req = http.expectOne('/api/staff/scheme-applications/900/reject');
+    expect(req.request.body).toEqual({ reason: 'The certificate is fake' });
+    req.flush({ message: 'Application rejected.' });
+    await settle();
+    http.expectOne('/api/staff/scheme-applications/900').flush(detail('Rejected', {}));
+    await settle();
+    expect(button('Reject')).toBeUndefined();
+  });
+
   it('lets the agency approve an amount in QC', async () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([{ path: 'qc/:id', data: { mode: 'qc' }, component: SchemeDetailPage }]), provideHttpClient(), provideHttpClientTesting()],
@@ -92,8 +124,19 @@ describe('SchemeDetailPage', () => {
     expect(el.querySelector('zed-confirm-dialog')!.textContent).toContain('Rs. 50,000');
     const amount = el.querySelector('zed-confirm-dialog textarea') as HTMLTextAreaElement;
     amount.value = '45,000';
-    amount.dispatchEvent(new Event('input'));
+    amount.dispatchEvent(new Event('input', { bubbles: true }));
     const ok = el.querySelector('zed-confirm-dialog .cd-ok') as HTMLButtonElement;
+    await settle();
+    const remark = () => el.querySelector('#sd-dialog-text-remark') as HTMLTextAreaElement | null;
+    expect(remark()).not.toBeNull();
+    // 2027-01-02 (the user, rule 88): the remark box only while the amount is lower than the eligible amount.
+    amount.value = '50,000';
+    amount.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    expect(remark()).toBeNull();
+    amount.value = '45,000';
+    amount.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
     (el.querySelector('zed-confirm-dialog [data-check="checks"]') as HTMLInputElement).click();
     await settle();
     expect(ok.disabled).toBe(true);
@@ -102,8 +145,15 @@ describe('SchemeDetailPage', () => {
     expect(ok.disabled).toBe(false);
     ok.click();
     await settle();
+    expect(el.querySelector('zed-confirm-dialog')!.textContent).toContain('Please write why the approved amount is lower');
+    http.expectNone('/api/staff/scheme-verification/agency/900/approve');
+    remark()!.value = 'Transport is not covered';
+    remark()!.dispatchEvent(new Event('input'));
+    await settle();
+    ok.click();
+    await settle();
     const approve = http.expectOne('/api/staff/scheme-verification/agency/900/approve');
-    expect(approve.request.body).toEqual({ amount: 45000, checklist: ['checks', 'amount'] });
+    expect(approve.request.body).toEqual({ amount: 45000, checklist: ['checks', 'amount'], remarks: 'Transport is not covered' });
     approve.flush({ message: 'Application approved.' });
     await settle();
     http.expectOne('/api/staff/scheme-verification/agency/900').flush(detail('Approved', {}));

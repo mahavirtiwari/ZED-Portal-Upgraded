@@ -302,11 +302,17 @@ public sealed class SchemeVerificationTests : IDisposable
         (await admin.PostAsJsonAsync("/api/staff/scheme-applications/900/allot", new { agencyUserId = "AGENCY6" })).EnsureSuccessStatusCode();
         Assert.Equal(("WithAgency", "AGENCY6", "Manual"), (Status, _app["CertificationBodyUserId"], _app["AllotmentType"]));
 
-        // Re-allot while the agency has not named an assessor; not once it is with the assessor.
+        // Re-allot while it is with the agency, and (2027-01-02, rule 78) with its officer until the final submission or a correction.
         (await admin.PostAsJsonAsync("/api/staff/scheme-applications/900/allot", new { agencyUserId = "AGENCY2" })).EnsureSuccessStatusCode();
         Assert.Equal("AGENCY2", _app["CertificationBodyUserId"]);
-        At("WithAssessor", "AGENCY2", "DA1");
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/staff/scheme-applications/900/allot", new { agencyUserId = "AGENCY1" })).StatusCode);
+        foreach (var status in new[] { "WithAssessor", "Verifying" })
+        {
+            At(status, "AGENCY2", "DA1", accepted: status == "Verifying");
+            Assert.True((await admin.GetFromJsonAsync<JsonElement>("/api/staff/scheme-applications/900")).GetProperty("actions").GetProperty("allot").GetBoolean());
+            (await admin.PostAsJsonAsync("/api/staff/scheme-applications/900/allot", new { agencyUserId = "AGENCY1" })).EnsureSuccessStatusCode();
+            Assert.Equal(("WithAgency", "AGENCY1", null, null), (Status, _app["CertificationBodyUserId"], _app["FinancialAssessorId"], _app["AssessorAcceptedOn"]));
+        }
+        Assert.Contains(History, h => h.Contains("re-allotted from agency AGENCY2 (assessor DA1) to AGENCY1"));
     }
 
     [Fact]
@@ -496,8 +502,46 @@ public sealed class SchemeVerificationTests : IDisposable
         (await agency.PostAsJsonAsync("/api/staff/scheme-verification/agency/900/accept", new { assessorUserId = "DA1" })).EnsureSuccessStatusCode();
         Assert.Equal(("WithAssessor", "DA1", 2), (Status, _app["FinancialAssessorId"], (int)_app["VerificationStatus"]!));
         Assert.Contains(_host.Email.Sent, m => m.To == "da1@x.test");
-        // Twice: already processed.
+        // Twice, or to the officer who has it: refused.
         Assert.Equal(HttpStatusCode.BadRequest, (await agency.PostAsJsonAsync("/api/staff/scheme-verification/agency/900/accept", new { assessorUserId = "DA1" })).StatusCode);
+    }
+
+    /// <summary>2027-01-02 (rule 78, the user): "Agency can remove and allocate to any … till the final submission or clarification required."</summary>
+    [Fact]
+    public async Task Agency_gives_the_claim_to_another_officer_until_the_final_submission_or_a_correction()
+    {
+        _host.Sql.Queries[SchemeAgencyController.AssessorsSql] = _ => new[] { "DA1", "DA2" }.Select((id, i) => (object)new
+            { Id = (long)i, UserId = id, UserName = id + " name", SchemeVerification = $"{Code}:D", CreatedBy = "AGENCY1" });
+        const string Url = "/api/staff/scheme-verification/agency/900";
+        var marked = FieldCheck.Serialize(new Dictionary<string, FieldCheck> { ["items/0/amount"] = new("Yes", null, 0, "DA1", DateTime.Now) });
+        _app["FormChecks"] = marked;
+        var agency = await SignIn("AGENCY1");
+        foreach (var (status, accepted) in new[] { ("WithAssessor", false), ("Verifying", true) })
+        {
+            At(status, "AGENCY1", "DA1", accepted);
+            Assert.True((await agency.GetFromJsonAsync<JsonElement>(Url)).GetProperty("actions").GetProperty("desktopAssessor").GetBoolean());
+            Assert.Equal("DA2", Assert.Single((await agency.GetFromJsonAsync<JsonElement>(Url + "/assessors")).EnumerateArray()).GetProperty("userId").GetString());
+            Assert.Equal(HttpStatusCode.BadRequest, (await agency.PostAsJsonAsync(Url + "/accept", new { assessorUserId = "DA1" })).StatusCode);
+            (await agency.PostAsJsonAsync(Url + "/accept", new { assessorUserId = "DA2" })).EnsureSuccessStatusCode();
+            // The new officer accepts it first; what is checked stays.
+            Assert.Equal(("WithAssessor", "DA2", null, "AGENCY1"), (Status, _app["FinancialAssessorId"], _app["AssessorAcceptedOn"], _app["CertificationBodyUserId"]));
+            Assert.Equal("DA1", Checks["items/0/amount"].By);
+        }
+        Assert.Contains(_host.Email.Sent, m => m.To == "da2@x.test");
+        Assert.Contains(History, h => h == "Scheme application re-allotted from assessor DA1 to DA2 by agency AGENCY1");
+        // The officer before no longer opens it; the new one does.
+        Assert.Equal(HttpStatusCode.NotFound, (await (await SignIn("DA1")).GetAsync("/api/staff/scheme-verification/assessor/900")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await (await SignIn("DA2")).GetAsync("/api/staff/scheme-verification/assessor/900")).StatusCode);
+
+        var (admin, saves) = (await SignIn("MADMIN"), Saves);
+        foreach (var closed in new[] { "Correction", "Qc", "Approved", "Paid", "Rejected", "OnHold" })
+        {
+            At(closed, "AGENCY1", "DA1", true);
+            Assert.False((await agency.GetFromJsonAsync<JsonElement>(Url)).GetProperty("actions").GetProperty("desktopAssessor").GetBoolean());
+            Assert.Equal(HttpStatusCode.BadRequest, (await agency.PostAsJsonAsync(Url + "/accept", new { assessorUserId = "DA2" })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/staff/scheme-applications/900/allot", new { agencyUserId = "AGENCY2" })).StatusCode);
+        }
+        Assert.Equal(saves, Saves);
     }
 
     // ----- assessor -----
@@ -645,10 +689,16 @@ public sealed class SchemeVerificationTests : IDisposable
 
         At("Qc", "AGENCY1", "DA1", accepted: true);
         // 2026-12-09: the agency's quality check checklist (Desktop: the onsite item is not asked).
-        r = await agency.PostAsJsonAsync("/api/staff/scheme-verification/agency/900/approve", new { amount = 45000m });
+        r = await agency.PostAsJsonAsync("/api/staff/scheme-verification/agency/900/approve", new { amount = 45000m, checklist = QcTicks });
+        // 2027-01-02 (the user, rule 88): a lower amount needs the agency's remark.
+        Assert.StartsWith("Please enter the remarks: the approved amount is lower than the eligible amount of Rs. 50000.00", await r.ProblemTitle());
+        Assert.Equal("Qc", Status);
+        r = await agency.PostAsJsonAsync("/api/staff/scheme-verification/agency/900/approve", new { amount = 45000m, remarks = "Transport is not covered" });
         Assert.Equal("Please tick all 2 checklist items before you submit (2 not ticked).", await r.ProblemTitle());
         Assert.Equal("Qc", Status);
-        (await agency.PostAsJsonAsync("/api/staff/scheme-verification/agency/900/approve", new { amount = 45000m, checklist = QcTicks })).EnsureSuccessStatusCode();
+        (await agency.PostAsJsonAsync("/api/staff/scheme-verification/agency/900/approve", new { amount = 45000m, checklist = QcTicks, remarks = " Transport is not covered " })).EnsureSuccessStatusCode();
+        Assert.Equal("Approved Rs. 45000.00 against the eligible Rs. 50000.00: Transport is not covered", _app["ReasonForRejectionAgency"]);
+        Assert.Contains(History, h => h.EndsWith("Rs. 45000.00 (eligible Rs. 50000.00): Transport is not covered"));
         Assert.Contains(History, h => h.StartsWith("Incentive agency quality check checklist (Desktop) ticked by AGENCY1: 1. I have reviewed") && !h.Contains("onsite visit's photos"));
         Assert.Equal(("Approved", 4, 45000m, "50000.00"), (Status, (int)_app["VerificationStatus"]!, (decimal)_app["ApprovedAmount"]!, _app["EligibleAmount"]));
         Assert.Contains(_host.Email.Sent, m => m.To == "msme@acme.test" && m.HtmlBody.Contains("45000.00"));
@@ -743,6 +793,55 @@ public sealed class SchemeVerificationTests : IDisposable
         Assert.Equal(("Approved", 4, 45000m), (Status, (int)_app["VerificationStatus"]!, (decimal)_app["ApprovedAmount"]!));
         Assert.Contains(History, h => h.StartsWith("Scheme application resumed (Approved) by MADMIN"));
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/staff/scheme-applications/900/resume", new { })).StatusCode);
+    }
+
+    /// <summary>2027-01-02 (rule 92, the user): at any step until the agency approves it, with a reason; the unit is mailed once.</summary>
+    [Theory]
+    [InlineData("Submitted")]
+    [InlineData("WithAgency")]
+    [InlineData("WithAssessor")]
+    [InlineData("Verifying")]
+    [InlineData("Correction")]
+    [InlineData("OnsiteAllot")]
+    [InlineData("OnsiteWithAgency")]
+    [InlineData("OnsiteWithAssessor")]
+    [InlineData("OnsiteVisit")]
+    [InlineData("Qc")]
+    public async Task Master_admin_rejects_an_application_until_it_is_approved(string status)
+    {
+        At(status, "AGENCY1", "DA1", accepted: true);
+        var admin = await SignIn("MADMIN");
+        Assert.True((await admin.GetFromJsonAsync<JsonElement>("/api/staff/scheme-applications/900")).GetProperty("actions").GetProperty("adminReject").GetBoolean());
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/staff/scheme-applications/900/reject", new { reason = " " })).StatusCode);
+        Assert.Equal(status, Status);
+        var mails = _host.Email.Sent.Count;
+        (await admin.PostAsJsonAsync("/api/staff/scheme-applications/900/reject", new { reason = "The certificate is fake" })).EnsureSuccessStatusCode();
+        Assert.Equal(("Rejected", 5, "The certificate is fake"), (Status, (int)_app["VerificationStatus"]!, _app["ReasonForRejection"]));
+        Assert.Contains(History, h => h == $"Scheme application rejected by MADMIN (was {status}): The certificate is fake");
+        Assert.Equal(mails + 1, _host.Email.Sent.Count);
+        Assert.Contains(_host.Sql.Calls, c => c.Name == SchemeSweep.OnsiteNotifiedSql);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/staff/scheme-applications/900/reject", new { reason = "Again" })).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Approved")]
+    [InlineData("Paid")]
+    public async Task Master_admin_cannot_reject_an_approved_application(string status)
+    {
+        At(status, "AGENCY1", "DA1", accepted: true);
+        var admin = await SignIn("MADMIN");
+        Assert.False((await admin.GetFromJsonAsync<JsonElement>("/api/staff/scheme-applications/900")).GetProperty("actions").GetProperty("adminReject").GetBoolean());
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/staff/scheme-applications/900/reject", new { reason = "The certificate is fake" })).StatusCode);
+        Assert.Equal(status, Status);
+    }
+
+    [Fact]
+    public async Task An_agency_cannot_use_the_master_admins_reject()
+    {
+        At("Verifying", "AGENCY1", "DA1", accepted: true);
+        var agency = await SignIn("AGENCY1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await agency.PostAsJsonAsync("/api/staff/scheme-applications/900/reject", new { reason = "The certificate is fake" })).StatusCode);
+        Assert.Equal("Verifying", Status);
     }
 
     [Fact]

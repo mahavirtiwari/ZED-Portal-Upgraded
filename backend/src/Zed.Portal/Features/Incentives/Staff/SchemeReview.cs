@@ -221,7 +221,7 @@ public static class SchemeReview
         bool Allot = false, bool Hold = false, bool Respond = false, bool Qc = false, bool Accept = false, bool Check = false,
         bool Correction = false, bool Reject = false, bool Recommend = false, int RoundsLeft = 0, int Checked = 0, int Checkable = 0, int NotValid = 0,
         bool OnsiteAllot = false, bool OnsiteRespond = false, bool OnsiteAssessor = false, bool OnsiteQc = false,
-        bool CorrectionRejects = false);
+        bool CorrectionRejects = false, bool DesktopAssessor = false, bool AdminReject = false);
 
     public sealed record Detail(Application Application, IReadOnlyList<Section> Sections, Totals Totals, IReadOnlyList<HistoryItem> History, Actions Actions)
     {

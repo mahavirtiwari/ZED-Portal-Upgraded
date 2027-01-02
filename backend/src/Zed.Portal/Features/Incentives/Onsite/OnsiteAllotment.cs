@@ -127,12 +127,15 @@ public sealed class OnsiteAllotment(ISqlExecutor db, SchemeStore store, IService
     /// <summary>Saves the onsite agency (round robin or the Master Admin), writes the allotment history and mails the agency.</summary>
     internal async Task<bool> SaveAllotmentAsync(SchemeCase c, string agency, string type, CancellationToken ct, string? ratingNote = null)
     {
+        // 2027-01-02 (rule 78): taken from an officer: the next agency's officer does the whole visit.
+        var newVisit = c.WithOnsiteOfficer || c.Row.VisitStartedOn is not null;
+        if (newVisit) c.ForgetVisit();
         c.OnsiteAgency = agency;
         c.OnsiteAssessor = null;
         c.OnsiteAllotmentType = type;
         c.OnsiteAllotmentDate = DateTime.Now;
         c.Status = OnsiteWithAgency;
-        if (!await SchemeCases.SaveAsync(db, c, ct)) return false;
+        if (!await SchemeCases.SaveAsync(db, c, ct, newVisit)) return false;
         try
         {
             await db.ExecuteSqlAsync(HistorySql, new

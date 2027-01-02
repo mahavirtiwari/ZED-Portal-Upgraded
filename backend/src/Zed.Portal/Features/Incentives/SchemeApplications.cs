@@ -43,6 +43,13 @@ public static class SchemeApplications
     /// <summary>Finished: a new application may follow a rejected one; a paid one closes the claim.</summary>
     public static readonly IReadOnlySet<string> Final = new HashSet<string> { Rejected, Paid };
 
+    /// <summary>
+    /// 2027-01-02 (old-versus-new rule 92, the user: "This is okay, please go ahead"): the Master Admin may reject a submitted application at
+    /// any step until the agency approves it; not an approved one, whose payment may already be in process.
+    /// </summary>
+    public static bool MasterAdminMayReject(string status) => status is Submitted or WithAgency or WithAssessor or Verifying or Correction
+        or OnsiteAllot or OnsiteWithAgency or OnsiteWithAssessor or OnsiteVisit or Qc or OnHold;
+
     /// <summary>FinancialAssistance.VerificationStatus for each status (1 new, 2 in progress, 3 QC, 4 approved, 5 rejected, 6 reimbursed).</summary>
     public static int VerificationStatus(string status) => status switch
     {

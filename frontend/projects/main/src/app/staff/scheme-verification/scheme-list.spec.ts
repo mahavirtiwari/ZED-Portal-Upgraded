@@ -92,6 +92,54 @@ describe('SchemeListPage', () => {
     req.flush({ rows: [], counts: {}, schemes: [], states: [], agencies: [{ code: 'AG1', name: 'Agency One' }, { code: 'OA2', name: 'Onsite Two' }] });
   });
 
+  // 2027-01-02 (rule 78, the user): re-allotted until the final submission of the verification officer or a correction asked from the unit.
+  it('re-allots an application that is with its verification officer: the Master Admin', async () => {
+    await open('/applications');
+    http.expectOne('/api/staff/scheme-applications').flush({
+      rows: ['WithAssessor', 'Verifying', 'OnsiteWithAssessor', 'OnsiteVisit', 'Correction', 'Qc'].map((s, i) => row(20 + i, s)), counts: {}, schemes: [], states: [] });
+    await settle();
+    expect([...el.querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('button, a')].some((b) => text(b).startsWith('Re-allot')))).toEqual([true, true, true, true, false, false]);
+    button('Re-allot')[0].click();
+    await settle();
+    http.expectOne('/api/staff/scheme-applications/20/agencies').flush([{ userId: 'AG1', userName: 'Agency One', rejectedBefore: false }]);
+    await settle();
+    expect(el.querySelector('zed-confirm-dialog')!.textContent).toContain('What is already checked is kept.');
+  });
+
+  it('re-allots an application that is with its verification officer: the agency', async () => {
+    await open('/allotment');
+    http.expectOne((r) => r.url === '/api/staff/scheme-verification/agency').flush({
+      rows: [row(21, 'Verifying'), row(22, 'Correction'), row(23, 'Qc')], counts: {}, schemes: [], states: [] });
+    await settle();
+    expect(button('Re-allot').length).toBe(1);
+    button('Re-allot')[0].click();
+    await settle();
+    http.expectOne('/api/staff/scheme-verification/agency/21/assessors').flush([{ userId: 'DA2', userName: 'Officer Two' }]);
+    await settle();
+    expect(el.querySelector('zed-confirm-dialog')!.textContent).toContain('Re-allot to another verification officer');
+    const select = el.querySelector('zed-confirm-dialog select') as HTMLSelectElement;
+    select.value = 'DA2';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    (el.querySelector('zed-confirm-dialog .cd-ok') as HTMLButtonElement).click();
+    await settle();
+    const accept = http.expectOne('/api/staff/scheme-verification/agency/21/accept');
+    expect(accept.request.body).toEqual({ assessorUserId: 'DA2' });
+    accept.flush({ message: 'Application re-allotted.' });
+    await settle();
+    http.expectOne((r) => r.url === '/api/staff/scheme-verification/agency').flush({ rows: [], counts: {}, schemes: [], states: [] });
+  });
+
+  // 2027-01-02 (rule 92, the user): the Master Admin rejects an application until the agency approves it.
+  it('offers the Master Admin Reject until the application is approved', async () => {
+    await open('/applications');
+    const all = ['Submitted', 'WithAgency', 'WithAssessor', 'Verifying', 'Correction', 'OnsiteAllot', 'OnsiteVisit', 'Qc', 'OnHold', 'Approved', 'Paid', 'Rejected'];
+    http.expectOne('/api/staff/scheme-applications').flush({ rows: [], counts: {}, schemes: [], states: [] });
+    const page = harness.routeDebugElement!.componentInstance as unknown as { actions(r: unknown): { key: string }[] };
+    expect(all.filter((s) => page.actions(row(1, s)).some((a) => a.key === 'adminReject'))).toEqual(all.slice(0, 9));
+    expect(all.every((s) => page.actions(row(1, s))[0].key !== 'adminReject')).toBe(true);
+  });
+
   it('allots a submitted application to an agency', async () => {
     await open('/applications');
     http.expectOne('/api/staff/scheme-applications').flush({ rows: [row(11, 'Submitted')], counts: { Submitted: 1 }, schemes: [], states: [] });

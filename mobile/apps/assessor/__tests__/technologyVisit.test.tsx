@@ -61,15 +61,17 @@ const name = (r: SentRequest) => r.url.split('/SchemeVisits/')[1]?.split('?')[0]
 
 function server(over: (r: SentRequest) => unknown = () => undefined) {
   let n = 0;
+  // As the real server: the visit is under way once punched in.
+  let punched = false;
   return new FakeServer(r => {
     const custom = over(r);
     if (custom !== undefined) return custom;
     if (r.url.endsWith('/SA/SignIn')) return { status: '1', appToken: 'tok-a', profile: { assessorId: SA_ID, name: 'Anil Verma' }, assessments: [] };
     switch (name(r)) {
       case 'List': return { status: '1', visits: [] };
-      case 'Detail': return { status: '1', visit: detail() };
+      case 'Detail': return { status: '1', visit: detail(punched ? started : {}) };
       case 'CheckFace': return { status: '1', faceStatus: 'Match', attempt: 1, attemptsAllowed: 3, retake: false };
-      case 'PunchIn': return { status: '1', visitStatus: 'OnsiteVisit', visitStartedOn: '2026-12-30T10:12:00' };
+      case 'PunchIn': punched = true; return { status: '1', visitStatus: 'OnsiteVisit', visitStartedOn: '2026-12-30T10:12:00' };
       case 'PunchOut': return { status: '1', visitEndedOn: '2026-12-30T12:40:00' };
       case 'SavePhoto': return { status: '1', name: `2026123011070000${++n}0abcdef1.jpg` };
       default: return { status: '1', message: 'Your recommendation is submitted.' };
@@ -244,6 +246,24 @@ describe('technology visit offline', () => {
     // One entry with everything written on the technology.
     expect(sent[4]!.entries).toEqual([expect.objectContaining({ section: 'technologies', index: 0, amount: 400000, reason: 'Used', serial: 'VX45-0917' })]);
     expect(app.schemes.hasUnsent(ID)).toBe(false);
+  });
+
+  it('a visit given to another verifier and back starts from the beginning (2027-01-02, rule 78)', async () => {
+    let visit = detail();
+    const s = server(r => (name(r) === 'Detail' ? { status: '1', visit } : undefined));
+    const { app } = await signedIn(s);
+    await app.schemes.punchIn(visit, shot('S'), shot('T'));
+    await app.schemes.setEntry(visit, 'technologies', 0, { serial: 'VX45-0917' });
+    // Sent, and still this officer's visit: what the phone holds stays.
+    s.online = true;
+    await syncSchemeVisits(app, true);
+    visit = detail(started);
+    expect(techVisitView((await app.schemes.detail(ID, true)).detail!, app.schemes.draftOf(ID)).started).toBe(true);
+    expect(app.schemes.draftOf(ID)?.startSent).toBe(true);
+    visit = detail();
+    const fresh = (await app.schemes.detail(ID, true)).detail!;
+    expect(app.schemes.draftOf(ID)).toBeNull();
+    expect(techVisitView(fresh, null).started).toBe(false);
   });
 });
 

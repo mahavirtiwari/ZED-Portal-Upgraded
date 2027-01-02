@@ -72,7 +72,8 @@ describe('scheme onsite verification pages', () => {
     await open('/onsite/allotment');
     const list = http.expectOne((r) => r.url === '/api/staff/scheme-onsite/agency');
     expect(list.request.params.get('status')).toBe('OnsiteWithAgency');
-    list.flush({ rows: [row(31, 'OnsiteWithAgency', { onsiteAgency: 'OS1' }), row(32, 'OnsiteWithAssessor', { onsiteAgency: 'OS1', onsiteAssessor: 'OSA1', onsiteAssessorName: 'Onsite Assessor' })],
+    list.flush({ rows: [row(31, 'OnsiteWithAgency', { onsiteAgency: 'OS1' }), row(32, 'OnsiteWithAssessor', { onsiteAgency: 'OS1', onsiteAssessor: 'OSA1', onsiteAssessorName: 'Onsite Assessor' }),
+      row(33, 'OnsiteVisit', { onsiteAgency: 'OS1', onsiteAssessor: 'OSA1', onsiteAssessorName: 'Onsite Assessor', visitStartedOn: '2027-01-02T10:00:00' }), row(34, 'Qc', { onsiteAgency: 'OS1' })],
       counts: { OnsiteWithAgency: 1, OnsiteWithAssessor: 1 }, schemes: [], states: [] });
     await settle();
     expect(el.textContent).toContain('Scheme Onsite Allotment');
@@ -81,7 +82,8 @@ describe('scheme onsite verification pages', () => {
     // The onsite assessor is shown, not the desktop one.
     expect(el.textContent).toContain('Onsite Assessor');
     expect(el.textContent).not.toContain('Desk Assessor');
-    expect(button('Change verification officer').length).toBe(1);
+    // 2027-01-02 (rule 78): until the final submission from the app, also once the visit has started.
+    expect(button('Re-allot').length).toBe(2);
 
     button('Accept')[0].click();
     await settle();

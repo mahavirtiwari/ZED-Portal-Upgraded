@@ -10,8 +10,8 @@ namespace Zed.Portal.Features.Incentives.Staff;
 /// <summary>
 /// The Master Admin's "Scheme Applications" (2026-11-20, approved): every submitted scheme application with filters (scheme, status,
 /// state, submitted from / to) and the counts per status; the detail; allot / re-allot to an eligible agency (ticked for the
-/// scheme and the unit's state and district: the desktop verification agencies); resume or reject an application on hold (an
-/// approved, unpaid one resumes as Approved). 2026-12-29: a suspended or withdrawn certificate no longer puts one on hold.
+/// scheme and the unit's state and district: the desktop verification agencies); reject an application until it is approved
+/// (2027-01-02, rule 92); resume an application on hold (an approved, unpaid one resumes as Approved). 2026-12-29: a suspended or withdrawn certificate no longer puts one on hold.
 /// </summary>
 [Route("api/staff/scheme-applications")]
 [StaffRoles(UserRole.MasterAdmin)]
@@ -41,8 +41,8 @@ public sealed class SchemeApplicationsController(
     public async Task<ActionResult<SchemeReview.Detail>> Detail(int id, CancellationToken ct)
     {
         if (await Find(id, ct) is not { } c) return NotFound();
-        var actions = new SchemeReview.Actions(Allot: c.Status is Submitted or WithAgency, Hold: c.Status == OnHold,
-            OnsiteAllot: c.Status is OnsiteAllot or OnsiteWithAgency);
+        var actions = new SchemeReview.Actions(Allot: c.Status is Submitted or WithAgency || c.WithDesktopOfficer, Hold: c.Status == OnHold,
+            OnsiteAllot: c.Status is OnsiteAllot or OnsiteWithAgency || c.WithOnsiteOfficer, AdminReject: MasterAdminMayReject(c.Status));
         return await SchemeReview.DetailAsync(db, store, c, Base, actions, log, ct, withOnsite: true);
     }
 
@@ -68,8 +68,8 @@ public sealed class SchemeApplicationsController(
     }
 
     /// <summary>
-    /// POST api/staff/scheme-applications/{id}/onsite-allot — phase 2: allot (OnsiteAllot) or re-allot (with an onsite agency, not yet
-    /// with an assessor) to an onsite agency of the unit's state and district.
+    /// POST api/staff/scheme-applications/{id}/onsite-allot — phase 2: allot (OnsiteAllot) or re-allot (with an onsite agency or its
+    /// assessor, until the final submission from the app: 2027-01-02, rule 78) to an onsite agency of the unit's state and district.
     /// </summary>
     [HttpPost("{id:int}/onsite-allot")]
     public async Task<ActionResult<MessageResponse>> AllotOnsite(int id, AllotRequest req, CancellationToken ct)
@@ -77,15 +77,15 @@ public sealed class SchemeApplicationsController(
         await using (await SchemeCaseLock.EnterAsync(db, ct))
         {
             if (await Find(id, ct) is not { } c) return NotFound();
-            if (c.Status is not (SchemeApplications.OnsiteAllot or OnsiteWithAgency)) return this.Problem400("This application can no longer be allotted for onsite verification.");
+            if (c.Status is not (SchemeApplications.OnsiteAllot or OnsiteWithAgency) && !c.WithOnsiteOfficer) return this.Problem400("This application can no longer be allotted for onsite verification.");
             var agency = (await OnsiteAllotment.EligibleAsync(c.ZedId, c.Code, c.OnsiteRejected, ct))
                 .FirstOrDefault(a => string.Equals(a.UserId, req.AgencyUserId?.Trim(), StringComparison.OrdinalIgnoreCase));
             if (agency is null) return this.Problem400("Please select an onsite agency serving this scheme in the unit's state and district.");
-            var before = c.OnsiteAgency;
+            var (before, officer) = (c.OnsiteAgency, c.WithOnsiteOfficer ? $" (assessor {c.OnsiteAssessor})" : "");
             if (!await OnsiteAllotment.SaveAllotmentAsync(c, agency.UserId, Onsite.OnsiteAllotment.Manual, ct)) return Changed();
             await SchemeCases.HistoryAsync(db, log, c, before is null
                 ? $"Scheme application allotted for onsite verification to agency {agency.UserId} by {ActorId}"
-                : $"Scheme application re-allotted for onsite verification from agency {before} to {agency.UserId} by {ActorId}", ct);
+                : $"Scheme application re-allotted for onsite verification from agency {before}{officer} to {agency.UserId} by {ActorId}", ct);
             return new MessageResponse(before is null ? "Application allotted." : "Application re-allotted.");
         }
     }
@@ -100,17 +100,18 @@ public sealed class SchemeApplicationsController(
 
     public sealed record AllotRequest(string? AgencyUserId);
 
-    /// <summary>POST api/staff/scheme-applications/{id}/allot — allot (Submitted) or re-allot (with an agency, not yet with an assessor).</summary>
+    /// <summary>POST api/staff/scheme-applications/{id}/allot — allot (Submitted) or re-allot: with an agency, or with its
+    /// assessor until the final submission or a correction asked from the unit (2027-01-02, rule 78). What is checked stays.</summary>
     [HttpPost("{id:int}/allot")]
     public async Task<ActionResult<MessageResponse>> Allot(int id, AllotRequest req, CancellationToken ct)
     {
         await using (await SchemeCaseLock.EnterAsync(db, ct))
         {
             if (await Find(id, ct) is not { } c) return NotFound();
-            if (c.Status is not (Submitted or WithAgency)) return this.Problem400("This application can no longer be allotted.");
+            if (c.Status is not (Submitted or WithAgency) && !c.WithDesktopOfficer) return this.Problem400("This application can no longer be allotted.");
             var agency = (await Allotment.EligibleAsync(c.ZedId, c.Code, c.Rejected, ct)).FirstOrDefault(a => string.Equals(a.UserId, req.AgencyUserId?.Trim(), StringComparison.OrdinalIgnoreCase));
             if (agency is null) return this.Problem400("Please select a desktop verification agency serving this scheme in the unit's state and district.");
-            var before = c.Agency;
+            var (before, officer) = (c.Agency, c.WithDesktopOfficer ? $" (assessor {c.Assessor})" : "");
             c.Agency = agency.UserId;
             c.Assessor = null;
             c.AssessorAcceptedOn = null;
@@ -120,7 +121,7 @@ public sealed class SchemeApplicationsController(
             if (!await SchemeCases.SaveAsync(db, c, ct)) return Changed();
             await SchemeCases.HistoryAsync(db, log, c, before is null
                 ? $"Scheme application allotted to agency {agency.UserId} by {ActorId}"
-                : $"Scheme application re-allotted from agency {before} to {agency.UserId} by {ActorId}", ct);
+                : $"Scheme application re-allotted from agency {before}{officer} to {agency.UserId} by {ActorId}", ct);
             await Notifier.AllottedToAgencyAsync(c, ct);
             return new MessageResponse(before is null ? "Application allotted." : "Application re-allotted.");
         }
@@ -141,21 +142,27 @@ public sealed class SchemeApplicationsController(
 
     public sealed record ReasonRequest(string? Reason);
 
-    /// <summary>POST api/staff/scheme-applications/{id}/reject — an application on hold is rejected (the unit may apply again when it can).</summary>
+    /// <summary>POST api/staff/scheme-applications/{id}/reject — rejected at any step until the agency approves it (2027-01-02, rule 92:
+    /// <see cref="MasterAdminMayReject"/>), with a reason; the unit is mailed and may apply again when it can.</summary>
     [HttpPost("{id:int}/reject")]
     public async Task<ActionResult<MessageResponse>> Reject(int id, ReasonRequest req, CancellationToken ct)
     {
         if (SchemeReview.Text(req.Reason, SchemeReview.MaxRemarks) is not { } reason)
             return this.Problem400($"Please enter the reason for rejection (up to {SchemeReview.MaxRemarks} characters).");
+        if (Zed.Core.Data.LegacyText.Problem(reason, "reason") is { } unsaved) return this.Problem400(unsaved);
         await using (await SchemeCaseLock.EnterAsync(db, ct))
         {
             if (await Find(id, ct) is not { } c) return NotFound();
-            if (c.Status != OnHold) return this.Problem400("Only an application on hold can be rejected here.");
+            if (c.Status is Approved or Paid) return this.Problem400("This application is already approved and can no longer be rejected.");
+            if (!MasterAdminMayReject(c.Status)) return this.Problem400("This application is already rejected.");
+            var step = c.Status == OnHold ? $"on hold: {c.HoldReason}" : $"was {c.Status}";
             c.Status = Rejected;
             c.ReasonForRejection = reason;
             c.DecidedOn = DateTime.Now;
             if (!await SchemeCases.SaveAsync(db, c, ct)) return Changed();
-            await SchemeCases.HistoryAsync(db, log, c, $"Scheme application rejected by {ActorId} (on hold: {c.HoldReason}): {reason}", ct);
+            await SchemeCases.HistoryAsync(db, log, c, $"Scheme application rejected by {ActorId} ({step}): {reason}", ct);
+            // An onsite visit just submitted: its later notice (SchemeSweep.OnsiteDecidedSql) would mail the unit a second time.
+            await db.ExecuteSqlAsync(SchemeSweep.OnsiteNotifiedSql, new { c.Id }, ct);
             await Notifier.RejectedAsync(c, reason, ct);
             return new MessageResponse("Application rejected.");
         }

@@ -111,6 +111,26 @@ internal sealed class SchemeCase
     /// <summary>In the onsite stage of the Desktop + Onsite flow (waiting for or with the onsite agency, its assessor or its QC).</summary>
     public bool OnsiteStage => Status is OnsiteAllot or OnsiteWithAgency or OnsiteWithAssessor or OnsiteVisit || (Status == Qc && OnsiteAgency is not null);
 
+    /// <summary>
+    /// 2027-01-02 (rule 78, the user): the claim is with a verification officer who has not finished: the officer may still be changed.
+    /// Not while the unit corrects it, and not once the officer made the final submission.
+    /// </summary>
+    public bool WithDesktopOfficer => Status is WithAssessor or Verifying && Assessor is not null;
+
+    /// <summary>As <see cref="WithDesktopOfficer"/> for the onsite verification: until the final submission from the app.</summary>
+    public bool WithOnsiteOfficer => Status is OnsiteWithAssessor or OnsiteVisit && OnsiteAssessor is not null;
+
+    /// <summary>
+    /// Another person does the visit: what the earlier officer marked at the unit is left out (the desktop checks stay). Saved with
+    /// <see cref="SchemeCases.SaveNewVisitSql"/>, which also empties the visit's own columns.
+    /// </summary>
+    public void ForgetVisit()
+    {
+        var checks = Checks;
+        foreach (var key in checks.Keys.Where(k => k.StartsWith(OnsiteCheckPrefix, StringComparison.Ordinal)).ToList()) checks.Remove(key);
+        FormChecks = checks.Count == 0 && FormChecks is null ? null : FieldCheck.Serialize(checks);
+    }
+
     public static string? Blank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 }
 
@@ -126,6 +146,24 @@ internal static class SchemeCases
             OnsiteAgencyId = @OnsiteAgencyId, OnsiteAssessorId = @OnsiteAssessorId, OnsiteAllotmentType = @OnsiteAllotmentType,
             OnsiteAllotmentDate = @OnsiteAllotmentDate, OnsiteRejectedAgencies = @OnsiteRejectedAgencies
         WHERE Id = @Id AND SchemeCode IS NOT NULL AND ISNULL(SchemeStatus, 'Draft') = @Expected AND ISNULL(VerificationStatus, 0) <> 6;
+        """;
+
+    /// <summary>
+    /// <see cref="SaveSql"/>, and the visit starts again with another officer: the earlier visit's photos stay as evidence (marked as
+    /// the app marks them when a visit is started again), its times, meeting, findings and remarks go.
+    /// </summary>
+    public const string SaveNewVisitSql = "SET XACT_ABORT ON;\nBEGIN TRAN;\n" + SaveSql + "\n" + """
+        IF @@ROWCOUNT = 1
+        BEGIN
+            UPDATE dbo.FinancialAssistance SET VisitStartedOn = NULL, VisitSubmittedOn = NULL, VisitLatitude = NULL, VisitLongitude = NULL, VisitFaceIn = NULL,
+                VisitEndedOn = NULL, VisitEndLatitude = NULL, VisitEndLongitude = NULL, VisitFaceOut = NULL, VisitMeetingOn = NULL, VisitMeetingRemarks = NULL,
+                VisitParticipants = NULL, VisitChecklist = NULL, VisitItems = NULL, RepresentativeName = NULL, RepresentativeMobile = NULL,
+                OnsiteRemarks = NULL, OnsiteVerifiedClaim = NULL
+            WHERE Id = @Id;
+            UPDATE dbo.FinancialAssistancePhotos SET PhotoType = 'OnsiteEarlier' WHERE FinancialAssistanceId = @Id AND Name LIKE 'onsite/%'
+                AND ISNULL(PhotoType, 'Onsite') <> 'OnsiteEarlier';
+        END
+        COMMIT;
         """;
 
     public const string UnitSql = "SELECT TOP 1 EnterpriseName, EmailId, PUnitName, PAddress, PCity, PStateName, (SELECT MIN(R.CreatedDate) FROM dbo.Msme R WHERE R.ZedId = @ZedId) AS RegisteredOn FROM dbo.Msme WHERE ZedId = @ZedId;";
@@ -178,9 +216,10 @@ internal static class SchemeCases
         (await db.QuerySqlAsync<Row>(ByIdWithOnsiteSql, new { Id = id }, ct)).FirstOrDefault() is { } r ? SchemeCase.From(r) : null;
 
     /// <summary>Writes the case; false when the row changed meanwhile (another status) or is gone.</summary>
-    public static async Task<bool> SaveAsync(ISqlExecutor db, SchemeCase c, CancellationToken ct)
+    /// <param name="newVisit">Another officer does the onsite visit: see <see cref="SaveNewVisitSql"/>.</param>
+    public static async Task<bool> SaveAsync(ISqlExecutor db, SchemeCase c, CancellationToken ct, bool newVisit = false)
     {
-        var n = await db.ExecuteSqlAsync(SaveSql, new
+        var n = await db.ExecuteSqlAsync(newVisit ? SaveNewVisitSql : SaveSql, new
         {
             c.Id,
             SchemeStatus = c.Status,

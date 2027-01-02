@@ -112,6 +112,12 @@ public sealed class SchemeOnsiteTests : IDisposable
         var q = _host.Sql.Queries;
         q[SchemeApplications.ByIdWithOnsiteSql] = args => FakeSql.Arg(args, "Id") == "900" ? [new Dictionary<string, object?>(_app)] : [];
         q[SchemeStore.AllSql] = _ => [new { Id = 1L, SchemeCode = Code, SchemeJson = SchemeRules.Serialize(Definition(_flow, _autoAllot)), Active = true, OrderNo = (int?)1 }];
+        _host.Sql.Procs[SchemeCases.SaveNewVisitSql] = args =>
+        {
+            _newVisits++;
+            _app["VisitStartedOn"] = null;
+            return _host.Sql.Procs[SchemeCases.SaveSql](args);
+        };
         _host.Sql.Procs[SchemeCases.SaveSql] = args =>
         {
             if (FakeSql.Arg(args, "Expected") != (_app["SchemeStatus"]?.ToString() ?? "Draft")) return FakeSql.Sets();
@@ -154,6 +160,9 @@ public sealed class SchemeOnsiteTests : IDisposable
             new { Id = 2L, UserId = "OSA9", UserName = "Desktop only", SchemeVerification = $"{Code}:D", CreatedBy = "ONSITE1" },
         ];
     }
+
+    /// <summary>How often a case was saved with the visit starting again.</summary>
+    private int _newVisits;
 
     public void Dispose() => _host.Dispose();
 
@@ -367,10 +376,88 @@ public sealed class SchemeOnsiteTests : IDisposable
         // The desktop assessor and agency stay as they were.
         Assert.Equal(("DESK1", "DSA1"), (_app["CertificationBodyUserId"], _app["FinancialAssessorId"]));
 
-        // Another assessor may be named while the visit has not started; not once it has.
-        (await onsite.PostAsJsonAsync("/api/staff/scheme-onsite/agency/900/accept", new { assessorUserId = "OSA1" })).EnsureSuccessStatusCode();
-        _app["VisitStartedOn"] = DateTime.Now;
+        // The officer who has it is not named again.
         Assert.Equal(HttpStatusCode.BadRequest, (await onsite.PostAsJsonAsync("/api/staff/scheme-onsite/agency/900/accept", new { assessorUserId = "OSA1" })).StatusCode);
+    }
+
+    /// <summary>2027-01-02 (rule 78, the user): "Agency can allocate to any verifier till the final submission from mobile app", the Master Admin too.</summary>
+    [Fact]
+    public async Task The_onsite_officer_is_changed_until_the_final_submission_from_the_app_and_the_visit_starts_again()
+    {
+        _host.Sql.Queries[OnsiteAgencyController.AssessorsSql] = _ => new[] { "OSA1", "OSA2" }.Select((id, i) => (object)new
+            { Id = (long)i, UserId = id, UserName = id + " name", SchemeVerification = $"{Code}:O", CreatedBy = "ONSITE1" });
+        const string Url = "/api/staff/scheme-onsite/agency/900", Admin = "/api/staff/scheme-applications/900";
+        var (onsite, admin) = (await SignIn("ONSITE1"), await SignIn("MADMIN"));
+        void Visit(string status, bool started)
+        {
+            At(status, "ONSITE1", "OSA1");
+            _app["VisitStartedOn"] = started ? DateTime.Now : null;
+            _app["FormChecks"] = FieldCheck.Serialize(new Dictionary<string, FieldCheck>
+            {
+                ["items/0/amount"] = new("Yes", null, 0, "DSA1", DateTime.Now),
+                [SchemeApplications.OnsiteKey("items/0/amount")] = new("No", "not there", 0, "OSA1", DateTime.Now),
+            });
+        }
+        // Not started, started, and sent back by the quality check after a visit.
+        foreach (var (status, started) in new[] { ("OnsiteWithAssessor", false), ("OnsiteVisit", true), ("OnsiteWithAssessor", true) })
+        {
+            Visit(status, started);
+            Assert.True((await onsite.GetFromJsonAsync<JsonElement>(Url)).GetProperty("actions").GetProperty("onsiteAssessor").GetBoolean());
+            Assert.Equal("OSA2", Assert.Single((await onsite.GetFromJsonAsync<JsonElement>(Url + "/assessors")).EnumerateArray()).GetProperty("userId").GetString());
+            (await onsite.PostAsJsonAsync(Url + "/accept", new { assessorUserId = "OSA2" })).EnsureSuccessStatusCode();
+            Assert.Equal(("OnsiteWithAssessor", "OSA2", null), (Status, _app["OnsiteAssessorId"], _app["VisitStartedOn"]));
+            // The desktop check stays; what the earlier officer marked at the unit does not.
+            Assert.Equal(["items/0/amount"], FieldCheck.Parse(_app["FormChecks"] as string).Keys);
+
+            Visit(status, started);
+            Assert.True((await admin.GetFromJsonAsync<JsonElement>(Admin)).GetProperty("actions").GetProperty("onsiteAllot").GetBoolean());
+            (await admin.PostAsJsonAsync(Admin + "/onsite-allot", new { agencyUserId = "ONSITE2" })).EnsureSuccessStatusCode();
+            Assert.Equal(("OnsiteWithAgency", "ONSITE2", null, null), (Status, _app["OnsiteAgencyId"], _app["OnsiteAssessorId"], _app["VisitStartedOn"]));
+            Assert.Equal(["items/0/amount"], FieldCheck.Parse(_app["FormChecks"] as string).Keys);
+        }
+        Assert.Equal(6, _newVisits);
+        Assert.Contains(History, h => h == "Onsite assessor changed from OSA1 to OSA2 by agency ONSITE1; the visit starts again");
+        Assert.Contains(History, h => h.Contains("re-allotted for onsite verification from agency ONSITE1 (assessor OSA1) to ONSITE2"));
+
+        // Submitted from the app: with the agency's quality check, or decided.
+        foreach (var closed in new[] { "Qc", "Approved", "Rejected" })
+        {
+            Visit(closed, true);
+            Assert.Equal(HttpStatusCode.BadRequest, (await onsite.PostAsJsonAsync(Url + "/accept", new { assessorUserId = "OSA2" })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync(Admin + "/onsite-allot", new { agencyUserId = "ONSITE2" })).StatusCode);
+        }
+        Assert.Equal(6, _newVisits);
+    }
+
+    /// <summary>The statement itself on the real table: the visit's columns are empty again, its photos kept as the earlier visit's.</summary>
+    [Fact]
+    public async Task The_visit_is_emptied_on_a_real_database()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var db = new Zed.Core.Data.SqlExecutor(cs);
+        const string Unit = "ZEDMSME992578", Clean = "DELETE FROM dbo.FinancialAssistancePhotos WHERE ZedId = @Unit; DELETE FROM dbo.FinancialAssistance WHERE ZedId = @Unit;";
+        await db.ExecuteSqlAsync(Clean, new { Unit });
+        try
+        {
+            var id = (await db.QuerySqlAsync<int>("INSERT INTO dbo.FinancialAssistance (ZedId, SchemeCode, SchemeStatus, VerificationStatus, OnsiteAgencyId, OnsiteAssessorId, VisitStartedOn, VisitItems, OnsiteRemarks) " +
+                "VALUES (@Unit, 'TU', 'OnsiteVisit', 2, 'ONSITE1', 'OSA1', GETDATE(), '{}', 'x'); SELECT CAST(SCOPE_IDENTITY() AS int);", new { Unit })).Single();
+            await db.ExecuteSqlAsync("INSERT INTO dbo.FinancialAssistancePhotos (ZedId, PhotoId, Name, TimeStamp, Latitude, Longitude, PhotoType, CreatedDate, CertificationType, FinancialAssistanceId) " +
+                "VALUES (@Unit, 'p1.jpg', 'onsite/selfie', 't', '1', '1', 'Onsite', GETDATE(), 'TU', @id);", new { Unit, id });
+            var c = (await SchemeCases.LoadAsync(db, id, default))!;
+            Assert.True(c.WithOnsiteOfficer);
+            c.ForgetVisit();
+            (c.OnsiteAssessor, c.Status) = ("OSA2", "OnsiteWithAssessor");
+            Assert.True(await SchemeCases.SaveAsync(db, c, default, newVisit: true));
+            const string Read = "SELECT CONCAT(SchemeStatus, '/', OnsiteAssessorId, '/', VisitStartedOn, VisitItems, OnsiteRemarks, '/', " +
+                "(SELECT MAX(PhotoType) FROM dbo.FinancialAssistancePhotos WHERE FinancialAssistanceId = F.Id)) FROM dbo.FinancialAssistance F WHERE Id = @id;";
+            Assert.Equal("OnsiteWithAssessor/OSA2//OnsiteEarlier", (await db.QuerySqlAsync<string>(Read, new { id })).Single());
+            // Submitted from the app meanwhile: nothing is changed.
+            Assert.False(await SchemeCases.SaveAsync(db, c, default, newVisit: true));
+        }
+        finally
+        {
+            await db.ExecuteSqlAsync(Clean, new { Unit });
+        }
     }
 
     [Fact]
@@ -424,6 +511,8 @@ public sealed class SchemeOnsiteTests : IDisposable
         Assert.Equal(4, report.GetProperty("checks").GetArrayLength());
 
         Assert.Equal(HttpStatusCode.BadRequest, (await onsite.PostAsJsonAsync("/api/staff/scheme-onsite/agency/900/approve", new { amount = 45001 })).StatusCode);
+        // 2027-01-02 (the user, rule 88): the remark is asked only for a lower amount.
+        Assert.StartsWith("Please enter the remarks", await (await onsite.PostAsJsonAsync("/api/staff/scheme-onsite/agency/900/approve", new { amount = 44000, checklist = QcTicks })).ProblemTitle());
         (await onsite.PostAsJsonAsync("/api/staff/scheme-onsite/agency/900/approve", new { amount = 45000, checklist = QcTicks })).EnsureSuccessStatusCode();
         Assert.Equal(("Approved", 45000m, 4), (Status, (decimal)_app["ApprovedAmount"]!, (int)_app["VerificationStatus"]!));
 
