@@ -241,6 +241,8 @@ export class ReportPageView implements OnInit, OnDestroy {
         : t('common.report.v3.rej.notReviewed', 'The assessment agency did not review the partial rejection in time, so the application was rejected.'));
     } else if (x.decision === 'agency') {
       out.push(t('common.report.v3.rej.agency', 'The assessment agency confirmed the rejection.'));
+    } else if (x.decision === 'masterAdmin') {
+      out.push(t('common.report.v3.rej.masterAdmin', 'The ZED team confirmed the rejection.'));
     }
     return out;
   }

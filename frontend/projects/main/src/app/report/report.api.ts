@@ -67,7 +67,7 @@ export interface ReportJourneyStep { kind: string; date: string; who: string; ro
 /**
  * 2026-12-17 (e2e): why a rejected case was rejected (its history). cause: 'notAnswered' (NC round `round` not answered by
  * `answerBy`) or 'stillOpen' (open after the last round `round`); decision: 'system' (not reviewed within `reviewDays`) or
- * 'agency'; '' when not known.
+ * 'agency' or 'masterAdmin' (who confirmed it); '' when not known.
  */
 export interface ReportRejection {
   cause: string; round: number; answerBy: string; partialOn: string; decision: string; reviewDays: number; rejectedOn: string;

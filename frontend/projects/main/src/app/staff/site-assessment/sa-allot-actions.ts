@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AllotRequest, Assessor, ONSITE, REMOTE, Row, SITE_SYSTEM, isWebLink, todayIso } from './site-assessment.api';
+import { AllotRequest, Assessor, ONSITE, REMOTE, Row, SITE_SYSTEM, isWebLink, lastVisitDayIso, todayIso, visitDateTooFar } from './site-assessment.api';
 import { coversUnit, mayAssess } from '../users/assessor-scope';
 import { ConfirmAsk } from '../confirm-dialog';
 import type { RejectionReason } from '../assessment/assessment.api';
@@ -91,7 +91,7 @@ export interface SiteAllotChoice {
           <div class="modal-body">
             <div class="mb-3">
               <label class="form-label" for="FinalSaDate">{{ surveillance ? ('Surveillance Assessment Date' | t: 'staff.saAllotment.actions.surveillanceDate.label') : ('Assessment Date' | t: 'staff.saAllotment.actions.date.label') }}<span class="req">*</span></label>
-              <input type="date" id="FinalSaDate" name="FinalSaDate" class="form-control" [min]="minDate" [(ngModel)]="assessmentDate" />
+              <input type="date" id="FinalSaDate" name="FinalSaDate" class="form-control" [min]="minDate" [max]="maxDate" [(ngModel)]="assessmentDate" />
             </div>
             <div class="mb-3">
               <label class="form-label" for="ModeOfAssessment">{{ 'Mode of Assessment' | t: 'staff.saAllotment.actions.mode.label' }}<span class="req">*</span></label>
@@ -170,6 +170,7 @@ export class SaAllotDialog implements OnInit {
   protected readonly onsite = ONSITE;
   protected readonly remote = REMOTE;
   protected readonly minDate = todayIso();
+  protected readonly maxDate = lastVisitDayIso();
   protected readonly missing = signal('');
   protected readonly remoteUnit = computed(() => siteRemoteUnit(this.unit(), this.surveillance));
   protected readonly onsiteVisit = computed(() => siteOnsiteVisit(this.unit(), this.surveillance));
@@ -193,6 +194,10 @@ export class SaAllotDialog implements OnInit {
   protected submit(): void {
     if (!this.siteAssessorId || !this.modeOfAssessment || !this.assessmentDate) {
       this.missing.set(t('staff.saAllotment.actions.selectError', 'Please select valid data.'));
+      return;
+    }
+    if (this.assessmentDate > this.maxDate) {
+      this.missing.set(visitDateTooFar());
       return;
     }
     if (this.needsLink() && !isWebLink(this.meetingLink)) {
@@ -248,7 +253,7 @@ export const VISIT_REASON_MAX = 500;
             <p class="vd-now">{{ 'Current visit date' | t: 'staff.saAllotment.visitDate.current.label' }}: <b>{{ current() || '—' }}</b></p>
             <div class="mb-3">
               <label class="form-label" for="NewVisitDate">{{ 'New visit date' | t: 'staff.saAllotment.visitDate.date.label' }}<span class="req">*</span></label>
-              <input type="date" id="NewVisitDate" name="NewVisitDate" class="form-control" [min]="minDate" [(ngModel)]="assessmentDate" />
+              <input type="date" id="NewVisitDate" name="NewVisitDate" class="form-control" [min]="minDate" [max]="maxDate" [(ngModel)]="assessmentDate" />
             </div>
             <div class="mb-3">
               <label class="form-label" for="VisitDateReason">{{ 'Reason (optional)' | t: 'staff.saAllotment.visitDate.reason.label' }}</label>
@@ -283,6 +288,7 @@ export class VisitDateDialog {
   readonly cancel = output<void>();
 
   protected readonly minDate = todayIso();
+  protected readonly maxDate = lastVisitDayIso();
   protected readonly reasonMax = VISIT_REASON_MAX;
   protected readonly missing = signal('');
   protected readonly current = computed(() => visitDateText(this.unit()['AssessmentDate']));
@@ -292,6 +298,10 @@ export class VisitDateDialog {
   protected submit(): void {
     if (!this.assessmentDate || this.assessmentDate < this.minDate) {
       this.missing.set(t('staff.saAllotment.visitDate.dateError', 'Please select a valid assessment date.'));
+      return;
+    }
+    if (this.assessmentDate > this.maxDate) {
+      this.missing.set(visitDateTooFar());
       return;
     }
     if (this.assessmentDate === str(this.unit()['AssessmentDate'])) {

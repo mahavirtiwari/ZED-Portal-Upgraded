@@ -274,15 +274,15 @@ public sealed class AttentionTests : IDisposable
         Assert.Equal(JsonValueKind.Null, item.GetProperty("reviewBy").ValueKind);
     }
 
-    /// <summary>2026-12-17: the Master Admin may send back only an automatic partial rejection; shown only when there are some.</summary>
+    /// <summary>2027-01-02 (rule 84): the Master Admin may reject every partial rejection, so each counts; shown only when there are some.</summary>
     [Fact]
-    public async Task Master_admin_sees_the_automatic_partial_rejections_it_may_send_back()
+    public async Task Master_admin_sees_the_partial_rejections_it_may_decide()
     {
         _host.Sql.Queries[Zed.Portal.Features.Staff.Monitoring.PartialRejection.ReviewSql] = args => FakeSql.Arg(args, "AgencyId") is null
             ? [Partial("ZEDP1", "Silver", 17, 6, DateTime.Today, auto: true), Partial("ZEDP2", "Silver", 17, 3, DateTime.Today)]
             : [];
         var item = Items(await Attention("MASTER1"))["partial-review"];
-        Assert.Equal(1, item.GetProperty("count").GetInt32());
+        Assert.Equal(2, item.GetProperty("count").GetInt32());
         Assert.Equal($"Partial rejections to review (first by {DateTime.Today.AddDays(15).ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)})",
             item.GetProperty("label").GetString());
         Assert.Equal("7", item.GetProperty("query").GetProperty("status").GetString());

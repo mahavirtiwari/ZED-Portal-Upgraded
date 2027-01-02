@@ -24,6 +24,8 @@ public static class CaseHistory
 {
     public const string AgencySendBack = "Agency Send back to Assessor";
     public const string MasterAdminSendBack = "MasterAdmin Send back to Assessor from Rejection";
+    /// <summary>The Master Admin's name in the lines (<see cref="Who"/>).</summary>
+    public const string MasterAdminName = "Master Admin";
     public const string CoSendBack = "CO Send back to Consultant";
     public const string Rejected = "Unit Rejected due to NCs";
     public const string SentBackToAgency = "MasterAdmin Send back to Agency for Reallocation";

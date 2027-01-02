@@ -305,16 +305,18 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
         return list;
     }
 
-    /// <summary>BDS from/to always; HAP from/to for milestone 1 only (the old pop-up hid them for 2 and 3). From today up to a year ahead.</summary>
+    /// <summary>BDS from/to always; HAP from/to for milestone 1 only (the old pop-up hid them for 2 and 3). From today up to 2 months ahead (<see cref="VisitDates"/>).</summary>
     private static (DateValues? Dates, string? Error) Dates(AllotRequest req, int milestone)
     {
         var today = DateOnly.FromDateTime(DateTime.Now);
-        bool InRange(DateOnly d) => d >= today && d <= today.AddYears(1);
+        bool InRange(DateOnly d) => VisitDates.InRange(d, today);
 
         var bdsFrom = IsoDate(req.BdsFromDate);
         var bdsTo = IsoDate(req.BdsToDate);
         if (bdsFrom is null || bdsTo is null)
             return (null, "Please select the Baseline Diagnostic Study dates.");
+        if (new[] { bdsFrom, bdsTo, milestone == 1 ? IsoDate(req.HapFromDate) : null, milestone == 1 ? IsoDate(req.HapToDate) : null }.Any(d => d > VisitDates.LastDay(today)))
+            return (null, $"Please select dates within {VisitDates.MonthsAhead} months from today.");
         if (!InRange(bdsFrom.Value) || !InRange(bdsTo.Value) || bdsTo < bdsFrom)
             return (null, "Please select valid Baseline Diagnostic Study dates.");
         if (milestone != 1)

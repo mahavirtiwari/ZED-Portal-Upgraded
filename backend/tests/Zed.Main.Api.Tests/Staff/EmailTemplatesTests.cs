@@ -57,7 +57,7 @@ public sealed class EmailTemplatesTests : IDisposable
         Assert.Contains(items, i => i.Key == "DesktopAssessment.NcRaised" && i.Placeholders.Contains("Certification"));
         Assert.Contains(items, i => i.Key == "MsmeResetPasswordEmail" && i.Group == "MSME app");
         // 2026-12-15 (the user): the system's rejection (partial rejection not reviewed in time) next to the agency's, apart.
-        Assert.Contains(items, i => i.Key == "StaffMonitoringRejectionEmail" && i.Name == "Rejection confirmed by the agency (to the unit)");
+        Assert.Contains(items, i => i.Key == "StaffMonitoringRejectionEmail" && i.Name == "Rejection confirmed by the agency or the Master Admin (to the unit)");
         Assert.Contains(items, i => i.Key == "StaffMonitoringRejectionEmail.System" && i.Name.StartsWith("Rejection by the system") && i.Placeholders.Contains("ReportUrl"));
         Assert.DoesNotContain(items, i => i.Key == "db:SP_SEND_MAIL_AUTO_REJECT_NC_FROM_PARTIAL_REJECTION");
 

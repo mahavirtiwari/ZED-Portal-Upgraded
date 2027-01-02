@@ -334,8 +334,8 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
         if (!IsId(zedId) || certification is null || !IsId(lead) || (co is not null && !IsId(co)) ||
             date is null || req.ModeOfAssessment?.Trim() != mode)
             return this.Problem400("Please select valid data.");
-        if (date < today || date > today.AddYears(1))
-            return this.Problem400("Please select a valid assessment date.");
+        if (VisitDates.Problem(date.Value, today) is { } badDate)
+            return this.Problem400(badDate);
         if (co is not null && string.Equals(co, lead, StringComparison.OrdinalIgnoreCase))
             return this.Problem400("Lead Assessor and Co Assessor must be different.");
         // Surveillance's procedure takes @MeetingLink; a main remote assessment keeps it in MsmeCertifications.MeetingLink
@@ -494,7 +494,7 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
         var date = IsoDate(req.AssessmentDate);
         if (!IsId(zedId) || certification is null || date is null) return this.Problem400("Please select valid data.");
         var today = DateOnly.FromDateTime(DateTime.Now);
-        if (date < today || date > today.AddYears(1)) return this.Problem400("Please select a valid assessment date.");
+        if (VisitDates.Problem(date.Value, today) is { } badDate) return this.Problem400(badDate);
         var reason = string.IsNullOrWhiteSpace(req.Reason) ? null : req.Reason.Trim();
         if (reason is { Length: > MaxVisitDateReason }) return this.Problem400($"The reason must be at most {MaxVisitDateReason} characters.");
         if (Zed.Core.Data.LegacyText.Problem(reason, "reason") is { } unsaved) return this.Problem400(unsaved);

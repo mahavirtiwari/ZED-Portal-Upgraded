@@ -544,17 +544,52 @@ public sealed class MonitoringReviewTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await master.PostAsJsonAsync(Bronze + "/send-back", new { remarks = "x" })).StatusCode);
         var agency = await As("AGENCY1");
         Assert.Equal(HttpStatusCode.OK, (await agency.PostAsJsonAsync(Bronze + "/send-back", new { remarks = "x" })).StatusCode);
-        // Rejected by the NC closure job: master admin, not the agency.
+        // Rejected by the NC closure job: both (2027-01-02, rule 84: "Agency can send that. Also, master admin can also").
         _records["Bronze"] = Record("Bronze", 7, 6, "AGENCY1", auto: true);
-        Assert.Equal(HttpStatusCode.Forbidden, (await agency.PostAsJsonAsync(Bronze + "/send-back", new { remarks = "x" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await agency.PostAsJsonAsync(Bronze + "/send-back", new { remarks = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await master.PostAsJsonAsync(Bronze + "/send-back", new { remarks = "Extend" })).StatusCode);
-        Assert.Equal(2, CallsTo("SP_MONITORING_SEND_BACK_TO_ASSESSOR").Count());
+        Assert.Equal(3, CallsTo("SP_MONITORING_SEND_BACK_TO_ASSESSOR").Count());
         Assert.Equal("7", FakeSql.Arg(CallsTo("SP_MONITORING_SEND_BACK_TO_ASSESSOR").Last(), "RoleId"));
         // 2026-12-01: each one in the history as who sent it back (the procedure chose the wording by the last round's status).
         var lines = CallsTo(CaseHistory.RecordSql).ToList();
-        Assert.Equal([CaseHistory.AgencySendBack, CaseHistory.MasterAdminSendBack], lines.Select(l => FakeSql.Arg(l, "StatusType")));
-        Assert.StartsWith("Sent back from the rejection to the desktop assessor, into the last non-conformance round, by Master Admin ", FakeSql.Arg(lines[1], "Descrip"));
-        Assert.EndsWith(" Remarks: Extend", FakeSql.Arg(lines[1], "Descrip"));
+        Assert.Equal([CaseHistory.AgencySendBack, CaseHistory.AgencySendBack, CaseHistory.MasterAdminSendBack], lines.Select(l => FakeSql.Arg(l, "StatusType")));
+        Assert.StartsWith("Sent back from the rejection to the desktop assessor, into the last non-conformance round, by Master Admin ", FakeSql.Arg(lines[2], "Descrip"));
+        Assert.EndsWith(" Remarks: Extend", FakeSql.Arg(lines[2], "Descrip"));
+    }
+
+    /// <summary>
+    /// 2027-01-02 (rule 84, the user: "please also put reject option similar to the agency in master admin too"): the Master Admin
+    /// confirms a partial rejection as the agency does, at the desktop and at the site, automatic or not; the history and the report
+    /// say who; never a case still in quality check, and never while the ZED team's observation holds it.
+    /// </summary>
+    [Theory]
+    [InlineData("Bronze", 7, "desktop", true)]
+    [InlineData("Bronze", 7, "desktop", false)]
+    [InlineData("Silver", 17, "site", true)]
+    [InlineData("Silver", 17, "site", false)]
+    public async Task Master_admin_rejects_as_the_agency_does(string level, int status, string stage, bool auto)
+    {
+        var url = $"/api/staff/monitoring/review/{Zed}/{level}/reject";
+        var master = await As("MADMIN");
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.PostAsJsonAsync(url, new { confirmed = true })).StatusCode);   // quality check
+        _records[level] = Record(level, status, 6, level == "Bronze" ? "AGENCY1" : "AGENCYSV", auto: auto);
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Quality.QualityObservations.BlockingSql] = _ => [1];
+        Assert.Equal(global::Zed.Portal.Features.Staff.Quality.QualityObservations.RejectionHeldMessage(1),
+            await (await master.PostAsJsonAsync(url, new { confirmed = true })).ProblemTitle());
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Quality.QualityObservations.BlockingSql] = _ => [0];
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.PostAsJsonAsync(url, new { confirmed = false })).StatusCode);
+        Assert.Empty(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT"));
+
+        Assert.Equal(HttpStatusCode.OK, (await master.PostAsJsonAsync(url, new { confirmed = true })).StatusCode);
+        Assert.Single(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT"));
+        Assert.Single(CallsTo("SP_MONITORING_REJECT_CERTIFICATION"));
+        var line = FakeSql.Arg(Assert.Single(CallsTo(CaseHistory.RecordSql)), "Descrip")!;
+        Assert.StartsWith("Rejection confirmed by Master Admin", line);
+        Assert.Contains($"at the {stage} assessment", line);
+        Assert.Equal("unit@x.test", Assert.Single(_host.Email.Sent).To);
+        var why = global::Zed.Portal.Features.Documents.ReportPageRejection.From([new(1, CaseHistory.Rejected, line, new DateTime(2027, 1, 2))], null);
+        Assert.Equal("masterAdmin", why.Decision);
+        Assert.Equal("The ZED team confirmed the rejection.", why.Sentence());
     }
 
     [Fact]
@@ -870,7 +905,7 @@ public sealed class MonitoringReviewTests : IDisposable
         _records["Silver"] = Record("Silver", 17, 6, "AGENCYSV", auto: true);
         var agency = await As("AGENCYSV");
         var master = await As("MADMIN");
-        // The SA page offered the agency send back at 17 whatever the cause; the master admin only for automatic rejections.
+        // The SA page offered the agency send back at 17 whatever the cause; the master admin sends back only automatic rejections.
         Assert.Equal(HttpStatusCode.OK, (await agency.PostAsJsonAsync(Silver + "/send-back", new { remarks = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await master.PostAsJsonAsync(Silver + "/send-back", new { remarks = "x" })).StatusCode);
         Assert.All(CallsTo(CaseHistory.RecordSql), l => Assert.Contains("to the site assessor", FakeSql.Arg(l, "Descrip")));

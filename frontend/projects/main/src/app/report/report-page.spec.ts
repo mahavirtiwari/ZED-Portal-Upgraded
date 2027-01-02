@@ -236,6 +236,18 @@ describe('Report page', () => {
     http.verify();
   });
 
+  it('says the ZED team confirmed a rejection the Master Admin decided', async () => {
+    const { fixture, http, el } = await open({ kind: 'assessment', level: 'Bronze', record: 'ZEDMSME998371_D_48' });
+    http.expectOne('/api/msme/certification-documents/Bronze/report/page?record=ZEDMSME998371_D_48').flush({
+      ...base, level: 'Bronze', levelName: 'Bronze', rejected: true, badge: '/Images/bronze.png', verify: null,
+      result: { tone: 'rej', heading: 'Rejected: ZED Bronze', detail: 'Rejected on January 2, 2027' }, steps: [], ncRounds: [], ncClosed: false,
+      rejection: { cause: 'stillOpen', round: 5, answerBy: '', partialOn: 'January 1, 2027', decision: 'masterAdmin', reviewDays: 0, rejectedOn: 'January 2, 2027' },
+    });
+    await settle(fixture);
+    expect(el.querySelector('.rv-hero-why')!.textContent).toContain('The ZED team confirmed the rejection.');
+    http.verify();
+  });
+
   it('shows a desktop-only case with one answer column, no assessor comparison and no site assessors', async () => {
     const { fixture, http, el } = await open({ kind: 'assessment', level: 'Bronze' });
     http.expectOne('/api/msme/certification-documents/Bronze/report/page').flush({

@@ -3,6 +3,7 @@ import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { MessageResponse } from '@zed/shared';
 import { PORTAL_SYSTEM, PortalSystem } from '../../portal-system';
+import { t } from '../../content/page-text';
 import type { AgencyRejection, RejectResponse } from '../assessment/assessment.api';
 
 /** The system this build serves (a token so the specs can render the Consultancy and Surveillance variants). */
@@ -157,6 +158,21 @@ export class SiteAssessmentApi {
 export function todayIso(now = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+/** 2027-01-02 (rule 89, the user: "Restrict it to 2 months only"): how many months ahead a visit's date may be chosen. */
+export const VISIT_MONTHS_AHEAD = 2;
+
+/** The calendars' last day, yyyy-MM-dd (the same day as the server's VisitDates.LastDay: 31 December gives the last day of February). */
+export function lastVisitDayIso(now = new Date()): string {
+  const d = new Date(now.getFullYear(), now.getMonth() + VISIT_MONTHS_AHEAD, 1);
+  d.setDate(Math.min(now.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  return todayIso(d);
+}
+
+/** What a page says about a visit's date after the last day. */
+export function visitDateTooFar(): string {
+  return t('staff.saAllotment.visitDate.tooFarError', 'Please select a date within {months} months from today.', { months: VISIT_MONTHS_AHEAD });
 }
 
 /** http/https address check done before sending (the API checks again). */

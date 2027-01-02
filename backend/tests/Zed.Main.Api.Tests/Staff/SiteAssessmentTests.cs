@@ -317,6 +317,8 @@ public sealed class SiteAssessmentTests : IDisposable
             NewDate(_visitDate!.Value.ToString("yyyy-MM-dd")))).ProblemTitle());
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/staff/site-assessment/visit-date",
             NewDate(DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd")))).StatusCode);
+        Assert.Equal("Please select a date within 2 months from today.", await (await client.PostAsJsonAsync("/api/staff/site-assessment/visit-date",
+            NewDate(DateTime.Today.AddMonths(2).AddDays(1).ToString("yyyy-MM-dd")))).ProblemTitle());
         // Desktop-only sub-role.
         var desk = await SignIn("AGENCYDA");
         Assert.Equal(HttpStatusCode.Forbidden, (await desk.PostAsJsonAsync("/api/staff/site-assessment/visit-date", NewDate(date))).StatusCode);
@@ -434,6 +436,23 @@ public sealed class SiteAssessmentTests : IDisposable
         var r = await client.PostAsJsonAsync("/api/staff/site-assessment/allotments", Allotment(lead: lead, co: co));
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Empty(CallsTo("SP_ASSESSMENT_ACCEPT_UNIT_FOR_SA"));
+    }
+
+    [Fact]
+    public async Task A_visit_is_at_most_two_months_ahead()
+    {
+        // 2027-01-02 (the user, rule 89: "Restrict it to 2 months only").
+        var day = new DateOnly(2026, 12, 31);
+        Assert.Equal(new DateOnly(2027, 2, 28), Zed.Portal.Features.Staff.SiteAssessment.VisitDates.LastDay(day));
+        Assert.Null(Zed.Portal.Features.Staff.SiteAssessment.VisitDates.Problem(new DateOnly(2027, 2, 28), day));
+        Assert.Equal("Please select a date within 2 months from today.", Zed.Portal.Features.Staff.SiteAssessment.VisitDates.Problem(new DateOnly(2027, 3, 1), day));
+        Assert.Equal("Please select a valid assessment date.", Zed.Portal.Features.Staff.SiteAssessment.VisitDates.Problem(new DateOnly(2026, 12, 30), day));
+        var client = await SignIn("AGENCY1");
+        var r = await client.PostAsJsonAsync("/api/staff/site-assessment/allotments", Allotment(date: DateTime.Today.AddMonths(2).AddDays(1).ToString("yyyy-MM-dd")));
+        Assert.Equal("Please select a date within 2 months from today.", await r.ProblemTitle());
+        Assert.Empty(CallsTo("SP_ASSESSMENT_ACCEPT_UNIT_FOR_SA"));
+        r = await client.PostAsJsonAsync("/api/staff/site-assessment/allotments", Allotment(date: DateTime.Today.AddMonths(2).ToString("yyyy-MM-dd")));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
     }
 
     public static TheoryData<object> InvalidAllotments => new()

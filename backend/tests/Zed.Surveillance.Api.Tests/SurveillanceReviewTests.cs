@@ -286,4 +286,19 @@ public sealed class SurveillanceReviewTests : IDisposable
         Assert.Null(mail.Attachments);
         Assert.Empty(_docs.Calls);
     }
+
+    /// <summary>2027-01-02 (rule 84, the user: "Please implement the same in surveillance assessment also"): the Master Admin rejects too.</summary>
+    [Theory]
+    [InlineData("Silver", 17)]
+    [InlineData("Bronze", 7)]
+    public async Task The_master_admin_rejects_a_partial_rejection_as_the_agency_does(string level, int status)
+    {
+        var master = await ReviewTestHost.SignInAsync(App(), "MADMIN", UserRole.MasterAdmin);
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.PostAsJsonAsync($"{Monitoring}/{level}/reject", new { confirmed = true })).StatusCode);
+        _records[level] = Record(level, status, 6);
+        Assert.Equal(HttpStatusCode.OK, (await master.PostAsJsonAsync($"{Monitoring}/{level}/reject", new { confirmed = true })).StatusCode);
+        Assert.Single(_host.Sql.Calls, c => c.Name == "SP_MONITORING_REJECT_FINAL_SUBMIT");
+        Assert.Single(_host.Sql.Calls, c => c.Name == "SP_MONITORING_REJECT_CERTIFICATION");
+        Assert.Single(_host.Email.Sent);
+    }
 }

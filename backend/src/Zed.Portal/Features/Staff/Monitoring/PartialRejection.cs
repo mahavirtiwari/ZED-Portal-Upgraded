@@ -166,7 +166,7 @@ public static class PartialRejection
     /// <summary>
     /// 2026-12-17 (end-to-end test: a partial rejection sat unseen in the agency's list until the sweep rejected it): the partial
     /// rejections the user may still act on now (Send back or Reject, <see cref="ReviewRules.For"/>), each with its review window.
-    /// An agency reads its own cases; the Master Admin every agency's (it may send back only the automatic ones).
+    /// An agency reads its own cases; the Master Admin every agency's (2027-01-02, rule 84: it may reject each of them).
     /// </summary>
     public static async Task<List<(ReviewRow Row, Window Window)>> ToReviewAsync(ISqlExecutor db, ZedUser user, ILogger log, CancellationToken ct)
     {

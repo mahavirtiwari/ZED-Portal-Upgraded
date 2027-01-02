@@ -26,6 +26,23 @@ public sealed class WorkflowReviewTests
         Assert.True(actions.SendBack);
     }
 
+    /// <summary>2027-01-02 (rule 84): the Master Admin rejects as the agency does; an automatic partial rejection both may send back.</summary>
+    [Theory]
+    [InlineData(ReviewStage.Desktop, ReviewRules.DesktopRejected, false)]
+    [InlineData(ReviewStage.Desktop, ReviewRules.DesktopRejected, true)]
+    [InlineData(ReviewStage.Site, ReviewRules.SiteRejected, false)]
+    [InlineData(ReviewStage.Site, ReviewRules.SiteRejected, true)]
+    public void A_partial_rejection_is_decided_by_the_agency_or_the_master_admin(ReviewStage stage, int status, bool auto)
+    {
+        var master = new ZedUser("MA1", "Master One", (int)UserRole.MasterAdmin, null, null, null, null);
+        var record = Record(stage == ReviewStage.Desktop ? "Bronze" : "Gold", status, 6, auto);
+        Assert.Equal(new ReviewActions(false, false, true, true),
+            ReviewRules.For(Agency(stage == ReviewStage.Desktop ? SubRoles.DesktopVerification : SubRoles.SiteVerification), record, stage));
+        Assert.Equal(new ReviewActions(false, false, auto, true), ReviewRules.For(master, record, stage));
+        var other = new ZedUser("AG2", "Agency Two", (int)UserRole.Agency, null, null, null, null, SubRoles: [SubRoles.DesktopVerification, SubRoles.SiteVerification]);
+        Assert.False(ReviewRules.For(other, record, stage).Any);
+    }
+
     [Theory]
     [InlineData(0)]
     public void A_status_17_that_is_not_a_failed_nc_round_offers_nothing(int nc) =>

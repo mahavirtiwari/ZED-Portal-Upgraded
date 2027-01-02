@@ -219,7 +219,7 @@ public sealed class ConsultancyAllotmentTests : IDisposable
         { "BDS reversed", Allot(bdsFrom: InAWeek, bdsTo: Tomorrow) },
         { "HAP reversed", Allot(hapFrom: InAWeek, hapTo: Tomorrow) },
         { "past", Allot(bdsFrom: DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd")) },
-        { "too far", Allot(bdsTo: DateTime.Today.AddYears(2).ToString("yyyy-MM-dd")) },
+        { "too far", Allot(bdsTo: DateTime.Today.AddMonths(2).AddDays(1).ToString("yyyy-MM-dd")) },
         { "not ISO", Allot(bdsFrom: "10/22/2026") },
     };
 

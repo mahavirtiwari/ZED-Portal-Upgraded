@@ -14,7 +14,7 @@ namespace Zed.Portal.Features.Documents;
 /// <see cref="AnswerBy"/>, SP_ASSESSMENT_DA_AUTO_REJECT's line) or <c>stillOpen</c> (NCs still open after the last round
 /// <see cref="Round"/>, the final submits' "Assessor Rejected in NC 5" line, written whatever the Admin's round count); '' unknown.</item>
 /// <item><see cref="Decision"/>: who made it final: <c>system</c> (not reviewed within <see cref="ReviewDays"/> days,
-/// <see cref="Staff.Monitoring.PartialRejection"/>) or <c>agency</c> (the agency's Reject); '' unknown.</item>
+/// <see cref="Staff.Monitoring.PartialRejection"/>) <c>agency</c> (the agency's Reject) or <c>masterAdmin</c> (the Master Admin's, 2027-01-02); '' unknown.</item>
 /// </list>
 /// The report words these (Admin → Texts); the rejection mail gets <see cref="Sentence"/>.
 /// </summary>
@@ -106,6 +106,7 @@ public sealed record ReportPageRejection(string Cause, int Round, string AnswerB
                     decision = "system";
                     days = WithinDays.Match(text) is { Success: true } d && int.TryParse(d.Groups[1].Value, CultureInfo.InvariantCulture, out var v) ? v : 0;
                 }
+                else if (text.StartsWith("Rejection confirmed by " + Staff.Monitoring.CaseHistory.MasterAdminName, StringComparison.OrdinalIgnoreCase)) decision = "masterAdmin";
                 else if (text.StartsWith("Rejection confirmed by", StringComparison.OrdinalIgnoreCase)) decision = "agency";
             }
         }
@@ -135,6 +136,7 @@ public sealed record ReportPageRejection(string Cause, int Round, string AnswerB
                 ? $"The assessment agency did not review the partial rejection within {ReviewDays} days, so the application was rejected."
                 : "The assessment agency did not review the partial rejection in time, so the application was rejected.",
             "agency" => "The assessment agency confirmed the rejection.",
+            "masterAdmin" => "The ZED team confirmed the rejection.",
             _ => "",
         };
         return string.Join(" ", new[] { why, final }.Where(s => s.Length > 0));

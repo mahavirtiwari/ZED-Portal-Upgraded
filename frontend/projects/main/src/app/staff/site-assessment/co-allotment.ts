@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { RouterLink } from '@angular/router';
-import { Assessor, Row, SiteAssessmentApi, milestoneReviewLink, todayIso } from './site-assessment.api';
+import { Assessor, Row, SiteAssessmentApi, lastVisitDayIso, milestoneReviewLink, todayIso, visitDateTooFar } from './site-assessment.api';
 import { PagedView, PagerComponent } from '../pager';
 import { UnitEmailMatch } from '../unit-email-search';
 import { PageHead } from '../../msme/shared/page-head';
@@ -157,11 +157,11 @@ interface CoForm {
                 <div class="co-grid">
                   <div>
                     <label class="form-label" for="BdsFromDate">{{ 'From' | t: 'staff.coAllotment.dialog.from.label' }}<span class="req">*</span></label>
-                    <input type="date" id="BdsFromDate" name="BdsFromDate" class="form-control" [min]="minDate" [(ngModel)]="f.bdsFromDate" />
+                    <input type="date" id="BdsFromDate" name="BdsFromDate" class="form-control" [min]="minDate" [max]="maxDate" [(ngModel)]="f.bdsFromDate" />
                   </div>
                   <div>
                     <label class="form-label" for="BdsToDate">{{ 'To' | t: 'staff.coAllotment.dialog.to.label' }}<span class="req">*</span></label>
-                    <input type="date" id="BdsToDate" name="BdsToDate" class="form-control" [min]="f.bdsFromDate || minDate" [(ngModel)]="f.bdsToDate" />
+                    <input type="date" id="BdsToDate" name="BdsToDate" class="form-control" [min]="f.bdsFromDate || minDate" [max]="maxDate" [(ngModel)]="f.bdsToDate" />
                   </div>
                 </div>
               </section>
@@ -319,6 +319,7 @@ export class CoAllotmentPage {
   protected readonly form = signal<CoForm | null>(null);
   protected readonly rejectFor = signal<Row | null>(null);
   protected readonly minDate = todayIso();
+  protected readonly maxDate = lastVisitDayIso();
   protected readonly coCandidates = (leadId: string) => this.consultants().filter((a) => a.userId !== leadId);
   /** 2026-12-16: the searchable drop-downs' options, "Name (ID)". */
   protected readonly leadOptions = computed(() => this.consultants().map(personOption));
@@ -419,6 +420,10 @@ export class CoAllotmentPage {
     const hap = f.milestone === 1;
     if (!f.leadConsultantId || !f.bdsFromDate || !f.bdsToDate) {
       this.formError.set(t('staff.coAllotment.dialog.required.error', 'Please select required data.'));
+      return;
+    }
+    if (f.bdsFromDate > this.maxDate || f.bdsToDate > this.maxDate) {
+      this.formError.set(visitDateTooFar());
       return;
     }
     if (f.bdsToDate < f.bdsFromDate) {

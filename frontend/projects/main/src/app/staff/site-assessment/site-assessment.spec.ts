@@ -5,7 +5,8 @@ import { Router, provideRouter } from '@angular/router';
 import { ToastService } from '../toast';
 import { RemoteAssessmentsPage } from './remote-assessments';
 import { SaAllotmentPage } from './sa-allotment';
-import { todayIso } from './site-assessment.api';
+import { lastVisitDayIso, todayIso } from './site-assessment.api';
+import { visitDateText } from './sa-allot-actions';
 
 async function settle(fixture: ComponentFixture<unknown>) {
   fixture.detectChanges();
@@ -96,8 +97,12 @@ describe('SaAllotmentPage', () => {
     button(el, 'Accept')!.click();
     await settle(fixture);
     expect((el.querySelector('#FinalSaDate') as HTMLInputElement).min).toBe(todayIso());
+    // 2027-01-02 (the user, rule 89): the calendar ends 2 months from today.
+    expect((el.querySelector('#FinalSaDate') as HTMLInputElement).max).toBe(lastVisitDayIso());
+    expect(lastVisitDayIso(new Date(2026, 11, 31))).toBe('2027-02-28');
+    expect(lastVisitDayIso(new Date(2027, 0, 2))).toBe('2027-03-02');
 
-    choose(el, '#FinalSaDate', '2099-01-15');
+    choose(el, '#FinalSaDate', lastVisitDayIso());
     choose(el, '#ModeOfAssessment', 'Onsite Assessment');
     await settle(fixture);
     choose(el, '#SiteAssessorId', 'ASR1');
@@ -112,7 +117,7 @@ describe('SaAllotmentPage', () => {
     const req = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/site-assessment/allotments');
     expect(req.request.body).toEqual({
       zedId: 'ZEDMSME000001', certification: 'Silver', siteAssessorId: 'ASR1', coAssessorId: 'ASR2',
-      assessmentDate: '2099-01-15', modeOfAssessment: 'Onsite Assessment',
+      assessmentDate: lastVisitDayIso(), modeOfAssessment: 'Onsite Assessment',
     });
     req.flush({ message: 'Unit allotted.' });
     await settle(fixture);
@@ -188,7 +193,7 @@ describe('SaAllotmentPage', () => {
   it('shows the API message when the allotment is refused', async () => {
     button(el, 'Accept')!.click();
     await settle(fixture);
-    choose(el, '#FinalSaDate', '2099-01-15');
+    choose(el, '#FinalSaDate', lastVisitDayIso());
     choose(el, '#ModeOfAssessment', 'Onsite Assessment');
     choose(el, '#SiteAssessorId', 'ASR1');
     await settle(fixture);
@@ -207,7 +212,7 @@ describe('SaAllotmentPage visit date', () => {
   let el: HTMLElement;
 
   const units = [
-    { ZedId: 'ZEDMSME000002', Certification: 'Gold', PUnitName: 'Beta', SiteAssessorId: 'ASR1', CertificationStatus: 8, AssessmentDate: '2099-01-10', CanChangeDate: true },
+    { ZedId: 'ZEDMSME000002', Certification: 'Gold', PUnitName: 'Beta', SiteAssessorId: 'ASR1', CertificationStatus: 8, AssessmentDate: todayIso(), CanChangeDate: true },
     { ZedId: 'ZEDMSME000004', Certification: 'Silver', PUnitName: 'Delta', SiteAssessorId: 'ASR1', CertificationStatus: 9, AssessmentDate: '2099-01-12', CanChangeDate: true },
     { ZedId: 'ZEDMSME000005', Certification: 'Silver', PUnitName: 'Eps', SiteAssessorId: 'ASR1', CertificationStatus: 8, AssessmentDate: '2099-01-14', CanChangeDate: false },
   ];
@@ -230,7 +235,7 @@ describe('SaAllotmentPage visit date', () => {
 
   it('shows the visit date; Change date while it may move; no Re-allot or Accept once the parameters are allocated', () => {
     const rows = [...el.querySelectorAll('tbody tr')];
-    expect(rows[0].textContent).toContain('Visit on 10 Jan 2099');
+    expect(rows[0].textContent).toContain(`Visit on ${visitDateText(todayIso())}`);
     expect(rows[0].querySelector('.sa-date-btn')).not.toBeNull();
     expect(rows[0].textContent).toContain('Re-allot');
     expect(rows[1].textContent).toContain('Parameters allocated');
@@ -244,9 +249,9 @@ describe('SaAllotmentPage visit date', () => {
     const toast = vi.spyOn(TestBed.inject(ToastService), 'success');
     (el.querySelectorAll('tbody tr')[0].querySelector('.sa-date-btn') as HTMLButtonElement).click();
     await settle(fixture);
-    expect(el.querySelector('.modal')!.textContent).toContain('10 Jan 2099');
+    expect(el.querySelector('.modal')!.textContent).toContain(visitDateText(todayIso()));
     // The same date is refused on the page.
-    choose(el, '#NewVisitDate', '2099-01-10');
+    choose(el, '#NewVisitDate', todayIso());
     await settle(fixture);
     (el.querySelector('.modal .vd-ok') as HTMLButtonElement).click();
     await settle(fixture);
@@ -254,11 +259,17 @@ describe('SaAllotmentPage visit date', () => {
     http.expectNone('/api/staff/site-assessment/visit-date');
 
     choose(el, '#NewVisitDate', '2099-01-20');
+    await settle(fixture);
+    (el.querySelector('.modal .vd-ok') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(el.querySelector('.modal')!.textContent).toContain('Please select a date within 2 months from today.');
+    http.expectNone('/api/staff/site-assessment/visit-date');
+    choose(el, '#NewVisitDate', lastVisitDayIso());
     choose(el, '#VisitDateReason', 'Unit closed');
     await settle(fixture);
     (el.querySelector('.modal .vd-ok') as HTMLButtonElement).click();
     let req = http.expectOne('/api/staff/site-assessment/visit-date');
-    expect(req.request.body).toEqual({ zedId: 'ZEDMSME000002', certification: 'Gold', assessmentDate: '2099-01-20', reason: 'Unit closed' });
+    expect(req.request.body).toEqual({ zedId: 'ZEDMSME000002', certification: 'Gold', assessmentDate: lastVisitDayIso(), reason: 'Unit closed' });
     req.flush({ title: 'ASR1 already has the onsite assessment of ZEDMSME000777.' }, { status: 400, statusText: 'Bad Request' });
     await settle(fixture);
     expect(el.querySelector('.modal')!.textContent).toContain('ASR1 already has the onsite assessment of ZEDMSME000777.');

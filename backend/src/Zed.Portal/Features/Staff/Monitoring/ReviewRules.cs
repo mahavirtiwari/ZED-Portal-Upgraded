@@ -11,7 +11,7 @@ public sealed record ReviewActions(
     bool EditRemarks,   // agency remarks on the assessor's findings (and OFI comments / meeting remarks on the SA page)
     bool FinalSubmit,   // agency final submit: completes the desktop verification (and certifies Bronze) or certifies Silver/Gold
     bool SendBack,      // back to the assessor (quality check) or, from a rejection, back into the last NC round
-    bool Reject)        // agency confirms the rejection of a unit that failed its NCs
+    bool Reject)        // the agency or the Master Admin confirms the rejection of a unit that failed its NCs
 {
     public static readonly ReviewActions None = new(false, false, false, false);
 
@@ -36,12 +36,15 @@ public sealed record ReviewActions(
 /// for which the page showed its button:
 /// <list type="bullet">
 /// <item>Desktop (DaDetails): the allotted agency (DesktopVerification) at status 5 (quality check):
-/// edit remarks, final submit, send back. At status 7 (failed NCs, NcCount rounds + 1, Bronze): reject, and send
-/// back when the rejection was not automatic. The master admin: send back at status 7 when the NC closure
-/// job rejected the unit (IsAutoReject).</item>
+/// edit remarks, final submit, send back. At status 7 (failed NCs, a desktop-only case): reject and send
+/// back.</item>
 /// <item>Site (SaDetails, Silver/Gold): the allotted agency (SiteVerification) at status 15: edit remarks
-/// and OFI comments, final submit, send back. At status 17 (NcCount rounds + 1): send back and reject. The master
-/// admin: send back at status 17 when the rejection was automatic.</item>
+/// and OFI comments, final submit, send back. At status 17 (NcCount rounds + 1): send back and reject.</item>
+/// <item>The Master Admin at status 7 / 17: reject as the agency does, and send back when the rejection was automatic
+/// (IsAutoReject: the NC's date passed). 2027-01-02 (rule 84, the user: "Agency can send that. Also, master admin can also.
+/// However, please also put reject option similar to the agency in master admin too. Please implement the same in surveillance
+/// assessment also"): an automatic partial rejection can be sent back by both at every stage and level (the desktop's only the
+/// Master Admin could before), and the Master Admin rejects too.</item>
 /// </list>
 /// ZED_SURVEILLANCE uses the same status numbers (its send-back procedure accepts 5/15 and 7/17 with NcCount 6, the
 /// final submits set 6/16, the rejection 99), so these rules serve the Surveillance host unchanged. Handholding
@@ -84,7 +87,7 @@ public static class ReviewRules
             // 2026-12-18 (the user: "whatever admin login said"): by the case's flow only, Bronze included (a Bronze case with a
             // visit is rejected at the visit, 17; old Bronze cases had their flow stored as Desktop by migration 0117).
             if (r.Status == DesktopRejected && desktopOnly && IsRejectedRound(r.Nc))
-                return new ReviewActions(false, false, (agency && !auto) || (master && auto), agency);
+                return new ReviewActions(false, false, agency || (master && auto), agency || master);
             return ReviewActions.None;
         }
 
@@ -92,7 +95,7 @@ public static class ReviewRules
         if (r.Status == SiteQualityCheck)
             return agency ? new ReviewActions(true, true, true, false) : ReviewActions.None;
         if (r.Status == SiteRejected && IsRejectedRound(r.Nc))
-            return new ReviewActions(false, false, agency || (master && auto), agency);
+            return new ReviewActions(false, false, agency || (master && auto), agency || master);
         return ReviewActions.None;
     }
 

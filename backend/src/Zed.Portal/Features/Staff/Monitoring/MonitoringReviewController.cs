@@ -312,11 +312,11 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
     }
 
     /// <summary>
-    /// Agency confirms the rejection of a unit that failed its NCs (status 7 / 17): the level becomes unpaid,
+    /// The agency, or the Master Admin (2027-01-02, rule 84), confirms the rejection of a unit that failed its NCs (status 7 / 17): the level becomes unpaid,
     /// the MSME is told, and the records are archived under the rejected ZED ID (ZedId_D_{Id}).
     /// </summary>
     [HttpPost("reject")]
-    [StaffRoles(UserRole.Agency)]
+    [StaffRoles(UserRole.Agency, UserRole.MasterAdmin)]
     public async Task<ActionResult<MessageResponse>> Reject(string zedId, string certification, RejectRequest req, CancellationToken ct)
     {
         var (level, _, stage, error) = await ForAction(zedId, certification, a => a.Reject, ct);
@@ -332,10 +332,10 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
             // 2026-12-22 (the user): no rejection while the ZED team's observation waits (QualityObservations.RejectionHeldMessage);
             // inside the lock, so an observation raised while this request waited holds it as well.
             if (await Quality.QualityObservations.RejectionHoldAsync(db, zedId, level!, log, ct) is { } held) return this.Problem400(held);
-            log.LogInformation("Agency {UserId} rejected {ZedId} {Certification}", UserId, zedId, level);
+            log.LogInformation("{UserId} rejected {ZedId} {Certification}", UserId, zedId, level);
             // 2026-12-15: the same steps as the system's rejection of a partial rejection not reviewed in time (PartialRejection).
             (archived, details) = await PartialRejection.RejectAsync(db, log, completion, UserId, zedId, level!,
-                $"Rejection confirmed by {CaseHistory.Who("Agency", ActorName, ActorId)} at the {(stage == ReviewStage.Desktop ? "desktop" : "site")} assessment: the non-conformances were not closed.",
+                $"Rejection confirmed by {CaseHistory.Who(IsRole(UserRole.MasterAdmin) ? CaseHistory.MasterAdminName : "Agency", ActorName, ActorId)} at the {(stage == ReviewStage.Desktop ? "desktop" : "site")} assessment: the non-conformances were not closed.",
                 ct);
         }
         var mailed = await completion.SendRejectionAsync(zedId, level!, details, ct);

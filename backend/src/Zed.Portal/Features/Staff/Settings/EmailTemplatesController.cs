@@ -204,7 +204,7 @@ public sealed partial class EmailTemplatesController(
         ["StaffBronzeAssessmentEmail"] = "Agency level allocation (a level enabled or disabled)",
         // 2026-12-21 (option B): a single-sector Master Admin stops (or resumes) new cases of its sector for an agency.
         ["StaffSectorStopEmail"] = "Agency sector stop (new cases of one sector stopped or resumed)",
-        ["StaffMonitoringRejectionEmail"] = "Rejection confirmed by the agency (to the unit)",
+        ["StaffMonitoringRejectionEmail"] = "Rejection confirmed by the agency or the Master Admin (to the unit)",
         ["StaffAssessmentSubmittedEmail"] = "Assessment submitted, waiting for the agency's check (to the assessment agency)",
         ["ConsultancyMilestoneSubmittedEmail"] = "Handholding milestone submitted, waiting for the organisation's check (to the Consultant Organisation)",
         ["StaffDesktopSentBackEmail"] = "Desktop verification sent back (to the desktop assessor)",

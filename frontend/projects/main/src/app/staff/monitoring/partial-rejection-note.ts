@@ -42,7 +42,7 @@ export class PartialRejectionNote {
       body: over
         ? t('staff.partialRejection.over', 'It was not reviewed by {date}, so the system rejects the case and mails the assessment report to the unit.',
             { date: shortDay(w.reviewBy) })
-        : t('staff.partialRejection.body', 'The agency confirms the rejection or sends the case back by {date}. If neither is done, the system rejects the case on {rejects} and mails the assessment report to the unit.',
+        : t('staff.partialRejection.body', 'The agency or the Master Admin confirms the rejection or sends the case back by {date}. If neither is done, the system rejects the case on {rejects} and mails the assessment report to the unit.',
             { date: shortDay(w.reviewBy), rejects: shortDay(w.rejectsOn) }),
     };
   });

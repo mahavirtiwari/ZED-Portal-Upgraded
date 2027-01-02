@@ -144,7 +144,7 @@ public sealed class AttentionController(ISqlExecutor db, PortalHost host, IMemor
                 items.Add(new Item("acceptance-overdue", "Not accepted by the agency in time", overdue.Count,
                     Monitoring, Query("acceptance", "1"), "bad", "clock"));
             }
-            // 2026-12-17: the automatic partial rejections it may send back (shown only when there are some).
+            // 2026-12-17: the partial rejections it may reject or send back (shown only when there are some).
             await PartialReviewAsync(items, onlyWhenAny: true, ct);
         }
         await QualityOpenAsync(items, ct);
