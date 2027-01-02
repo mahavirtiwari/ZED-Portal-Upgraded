@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14846,
+  "count": 14848,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -53574,6 +53574,30 @@
       "key": "staff.captcha.googleNote",
       "standard": "Google reCAPTCHA (\"I'm not a robot\") is offered here once its keys are set in the server's settings file.",
       "kind": "note",
+      "portal": "staff",
+      "page": "captcha",
+      "pageName": "Captcha",
+      "placeholders": [],
+      "files": [
+        "staff/settings/captcha-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.captcha.googleTest.help",
+      "standard": "Tick the box below, then press Save. If the box shows an error or does not open, the keys are wrong: Google cannot be saved, and the present setting stays.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "captcha",
+      "pageName": "Captcha",
+      "placeholders": [],
+      "files": [
+        "staff/settings/captcha-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.captcha.googleTest.title",
+      "standard": "Test the Google keys",
+      "kind": "heading",
       "portal": "staff",
       "page": "captcha",
       "pageName": "Captcha",

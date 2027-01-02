@@ -101,6 +101,8 @@ export class Recaptcha implements OnDestroy {
   readonly token = output<string>();
   /** Heading above the captcha (e.g. "Verification"), shown only with it. */
   readonly label = input('');
+  /** Google's box with this key, whatever captcha is in force: the Admin tests the keys with it before choosing Google. */
+  readonly testSiteKey = input('');
   protected readonly mode = signal<CaptchaMode>('off');
   protected readonly challenge = signal<TextChallenge | null>(null);
   protected readonly answer = signal('');
@@ -108,7 +110,12 @@ export class Recaptcha implements OnDestroy {
 
   constructor() {
     // A page opened by a click (after Logout, Forgot password?) asks for the setting again, unless it was just loaded.
-    afterNextRender(() => void this.show(this.config.current(5_000)));
+    afterNextRender(() => void this.show(this.inForce(5_000)));
+  }
+
+  private inForce(maxAge = 0): Promise<ClientConfig> {
+    const key = this.testSiteKey();
+    return key ? Promise.resolve({ captchaEnabled: true, captchaMode: 'google', captchaSiteKey: key, legacyPortalUrl: '' }) : this.config.current(maxAge);
   }
 
   /** Shows the captcha of `config`; the one already shown stays when the Admin's choice is the same. */
@@ -160,7 +167,7 @@ export class Recaptcha implements OnDestroy {
     } catch (err) {
       this.challenge.set(null);
       this.loadError.set(t('common.captcha.loadError', 'The captcha could not be loaded. Please click the refresh button or reload the page.'));
-      if (follow && err instanceof HttpErrorResponse && err.status === 404) await this.show(this.config.current(), true);
+      if (follow && err instanceof HttpErrorResponse && err.status === 404) await this.show(this.inForce(), true);
     }
   }
 
@@ -186,7 +193,7 @@ export class Recaptcha implements OnDestroy {
       this.api.reset(this.widgetId);
       this.token.emit('');
     }
-    void this.show(this.config.current(), true);
+    void this.show(this.inForce(), true);
   }
 
   ngOnDestroy(): void {

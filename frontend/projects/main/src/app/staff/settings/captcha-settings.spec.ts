@@ -72,4 +72,60 @@ describe('CaptchaSettingsPage', () => {
     await settle();
     expect(el.querySelector('.alert-danger')!.textContent).toContain('Please select a captcha option.');
   });
+
+  it('saves Google only after its box is ticked, and asks for a new tick when refused', async () => {
+    let tick: (token: string) => void = () => undefined;
+    let sitekey = '';
+    let resets = 0;
+    window.grecaptcha = {
+      ready: (cb) => cb(),
+      render: (_el, opts) => {
+        sitekey = opts.sitekey;
+        tick = opts.callback;
+        return 1;
+      },
+      reset: () => void resets++,
+    };
+    const append = document.head.appendChild.bind(document.head);
+    const spy = vi.spyOn(document.head, 'appendChild').mockImplementation((node) => {
+      if (!(node instanceof HTMLScriptElement)) return append(node);
+      setTimeout(() => node.onload?.(new Event('load')));
+      return node;
+    });
+    try {
+      await create({ mode: 'text', googleAvailable: true, googleSiteKey: 'public-key' });
+      const saveButton = () => el.querySelector('button[type=submit]') as HTMLButtonElement;
+      expect(el.querySelector('.google-test')).toBeNull();
+      radio('captcha-google').click();
+      await settle();
+      await settle();
+      await settle();
+      // The box of the server's own key, though another captcha is in force; no Save before it is ticked.
+      expect(sitekey).toBe('public-key');
+      expect(saveButton().disabled).toBe(true);
+      tick('ticked');
+      await settle();
+      expect(saveButton().disabled).toBe(false);
+
+      (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+      await settle();
+      const put = http.expectOne((r) => r.method === 'PUT');
+      expect(put.request.body).toEqual({ mode: 'google', googleToken: 'ticked' });
+      put.flush({ title: 'Not saved. Google did not accept the test.' }, { status: 400, statusText: 'Bad Request' });
+      await settle();
+      expect(el.querySelector('.alert-danger')!.textContent).toContain('Not saved.');
+      expect(el.querySelector('.cap-status')!.textContent).toContain("the portal's own captcha");
+      expect(resets).toBe(1);
+      expect(saveButton().disabled).toBe(true);
+
+      // Off and the own captcha are saved without Google.
+      radio('captcha-off').click();
+      await settle();
+      expect(el.querySelector('.google-test')).toBeNull();
+      expect(saveButton().disabled).toBe(false);
+    } finally {
+      spy.mockRestore();
+      delete window.grecaptcha;
+    }
+  });
 });

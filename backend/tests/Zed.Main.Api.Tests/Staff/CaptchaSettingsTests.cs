@@ -182,4 +182,55 @@ public sealed class CaptchaSettingsTests : IDisposable
         r = await client.PostAsJsonAsync("/api/staff/auth/login", new { userId = "ADMIN1", password = "Right#Pass1", captchaToken = token });
         Assert.Equal("Invalid Captcha.", await r.ProblemTitle());
     }
+
+    // ------------------------------------------------------------------ 2027-01-02 (the user): the keys are tested before Google is saved
+
+    private const string GoogleSays = """{"success":true,"hostname":"localhost"}""";
+
+    /// <summary>Saves Google as the Admin, with Google (a fake) answering as <paramref name="respond"/> does.</summary>
+    private async Task<(HttpResponseMessage Response, FakeHttp Google)> SaveGoogleAsync(string? token, Func<HttpResponseMessage> respond)
+    {
+        var google = new FakeHttp { Respond = _ => respond() };
+        _host.Settings["Recaptcha:SiteKey"] = "site-key";
+        _host.Settings["Recaptcha:SecretKey"] = "secret-key";
+        _host.ExtraServices = s => s.AddHttpClient<RecaptchaVerifier>().ConfigurePrimaryHttpMessageHandler(() => new FakeHttp.Handler(google));
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        Assert.Equal(new CaptchaSettingsController.CaptchaSettingsResponse("off", true, "site-key"),
+            await admin.GetFromJsonAsync<CaptchaSettingsController.CaptchaSettingsResponse>("/api/staff/settings/captcha"));
+        return (await admin.PutAsJsonAsync("/api/staff/settings/captcha", new { mode = "google", googleToken = token }), google);
+    }
+
+    private static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+
+    private int Saved() => _host.Sql.Calls.Count(c => c.Name.StartsWith("MERGE dbo.V4Settings") && Equals(FakeSql.Arg(c.Args, "SettingKey"), "CaptchaMode"));
+
+    [Fact]
+    public async Task Google_is_saved_after_its_box_passed_with_the_servers_keys()
+    {
+        var (r, google) = await SaveGoogleAsync("ticked", () => Json(GoogleSays));
+        r.EnsureSuccessStatusCode();
+        var asked = Assert.Single(google.Requests);
+        Assert.Contains("secret=secret-key", asked.Body);
+        Assert.Contains("response=ticked", asked.Body);
+        Assert.Equal(1, Saved());
+    }
+
+    [Theory]
+    [InlineData(null, "Please tick the Google box first.")]
+    [InlineData("wrong-keys", "Google did not accept the test.")]
+    [InlineData("firewall", "could not reach Google")]
+    [InlineData("offline", "could not reach Google")]
+    public async Task Google_is_not_saved_when_its_keys_do_not_work(string? token, string says)
+    {
+        var (r, google) = await SaveGoogleAsync(token, () => token switch
+        {
+            "wrong-keys" => Json("""{"success":false,"error-codes":["invalid-input-response"]}"""),
+            "firewall" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>Blocked</html>", Encoding.UTF8, "text/html") },
+            _ => throw new HttpRequestException("No route to host"),
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains(says, await r.ProblemTitle());
+        Assert.Equal(token is null ? 0 : 1, google.Requests.Count);
+        Assert.Equal(0, Saved());
+    }
 }

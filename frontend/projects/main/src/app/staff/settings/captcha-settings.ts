@@ -1,14 +1,16 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { PortalSwitchComponent } from '../admin-portal';
 import { FormsModule } from '@angular/forms';
-import { CaptchaMode, MessageResponse, apiErrorMessage } from '@zed/shared';
+import { CaptchaMode, MessageResponse, Recaptcha, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 
 interface CaptchaSettings {
   mode: CaptchaMode;
   googleAvailable: boolean;
+  /** The public key, for the box that tests the keys. */
+  googleSiteKey?: string;
 }
 
 /**
@@ -17,10 +19,11 @@ interface CaptchaSettings {
  * are configured on the server. Takes effect within half a minute; the MSME mobile app is not affected. V4 layout: the
  * current protection on top, the forms it applies to, the options as cards with what each does and a small login form
  * showing where the captcha sits, the current one marked, Save only after a change (saying what changes).
+ * 2027-01-02 (the user, rule 102): Google is saved only after its box is ticked here, so wrong keys lock nobody out.
  */
 @Component({
   selector: 'zed-staff-captcha-settings',
-  imports: [FormsModule, PortalSwitchComponent, TextPipe],
+  imports: [FormsModule, PortalSwitchComponent, Recaptcha, TextPipe],
   template: `
     <div class="page-head">
       <div>
@@ -90,9 +93,16 @@ interface CaptchaSettings {
           <small class="text-muted d-block mt-3">{{ googleNote() }}</small>
         }
         <small class="text-muted d-block mt-1">{{ 'Applies to new page loads within half a minute. The MSME mobile app keeps its own captcha.' | t: 'staff.captcha.applyNote' }}</small>
+        @if (testGoogle()) {
+          <div class="google-test">
+            <strong>{{ 'Test the Google keys' | t: 'staff.captcha.googleTest.title' }}</strong>
+            <span class="captcha-help">{{ 'Tick the box below, then press Save. If the box shows an error or does not open, the keys are wrong: Google cannot be saved, and the present setting stays.' | t: 'staff.captcha.googleTest.help' }}</span>
+            <zed-recaptcha [testSiteKey]="googleSiteKey()" (token)="googleToken.set($event)" />
+          </div>
+        }
         <div class="form-actions save-row" [class.is-dirty]="mode() !== saved()">
           @if (mode() !== saved()) { <span class="unsaved me-auto">{{ 'Not saved yet. {from} → {to}' | t: 'staff.captcha.unsaved' : { from: titleOf(saved()), to: titleOf(mode()) } }}</span> }
-          <button type="submit" class="btn btn-primary" [disabled]="busy() || mode() === saved()">{{ 'Save' | t: 'staff.captcha.saveButton' }}</button>
+          <button type="submit" class="btn btn-primary" [disabled]="busy() || mode() === saved() || (testGoogle() && !googleToken())">{{ 'Save' | t: 'staff.captcha.saveButton' }}</button>
         </div>
       </form>
     }
@@ -140,6 +150,8 @@ interface CaptchaSettings {
     .mock-recaptcha b { margin-left: auto; font-size: 11px; color: #555; font-weight: 600; }
     .mock-button { align-self: flex-start; font-size: 11px; font-weight: 700; color: #fff; background: var(--zt-mid); border-radius: 5px; padding: 3px 14px; }
 
+    .google-test { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px; padding: 14px 16px; border: 1px solid #f0d79a; border-radius: 12px; background: #fff8e6; }
+
     .save-row { align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid #eef3f3; }
     .save-row.is-dirty { border-top-color: #e9c46a; }
     .unsaved { color: #8a6100; font-size: 13px; font-weight: 600; }
@@ -165,6 +177,12 @@ export class CaptchaSettingsPage {
   protected readonly googleNote = computed(() =>
     t('staff.captcha.googleNote', 'Google reCAPTCHA ("I\'m not a robot") is offered here once its keys are set in the server\'s settings file.'));
   protected readonly googleAvailable = signal(false);
+  protected readonly googleSiteKey = signal('');
+  /** Google is picked but not in force: its keys are tested first. */
+  protected readonly testGoogle = computed(() => this.mode() === 'google' && this.saved() !== 'google' && this.googleAvailable());
+  /** Of the ticked Google box. */
+  protected readonly googleToken = signal('');
+  private readonly googleBox = viewChild(Recaptcha);
   protected readonly loaded = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -183,11 +201,12 @@ export class CaptchaSettingsPage {
     this.error.set('');
     this.success.set('');
     try {
-      const r = await firstValueFrom(this.http.put<MessageResponse>(CaptchaSettingsPage.url, { mode: this.mode() }));
+      const r = await firstValueFrom(this.http.put<MessageResponse>(CaptchaSettingsPage.url, this.testGoogle() ? { mode: this.mode(), googleToken: this.googleToken() } : { mode: this.mode() }));
       this.saved.set(this.mode());
       this.success.set(r.message);
     } catch (err) {
       this.error.set(apiErrorMessage(err));
+      this.googleBox()?.reset(); // Google checks each tick once only
     } finally {
       this.busy.set(false);
     }
@@ -200,6 +219,7 @@ export class CaptchaSettingsPage {
       this.mode.set(s.mode);
       this.saved.set(s.mode);
       this.googleAvailable.set(s.googleAvailable);
+      this.googleSiteKey.set(s.googleSiteKey ?? '');
       this.loaded.set(true);
     } catch (err) {
       this.error.set(apiErrorMessage(err));
