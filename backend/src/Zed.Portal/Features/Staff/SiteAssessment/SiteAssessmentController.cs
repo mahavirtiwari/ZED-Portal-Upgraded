@@ -80,8 +80,34 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
     /// <param name="Assessments">2026-11-14: the levels and modes the assessor may do (<see cref="Users.AssessorScope"/>).</param>
     /// <param name="States">2026-11-30: the assessor's applicable states (none = every one, <see cref="Users.AssessorAreas"/>).</param>
     /// <param name="NicSectors">2026-11-30: the assessor's NIC sectors, 2-digit codes (none = every one).</param>
+    /// <param name="Busy">2027-01-02 (rule 81): the days an onsite assessment already takes, this agency's or another's.</param>
     public sealed record Assessor(string UserId, string UserName, string? SectorActivity = null, IReadOnlyList<Users.AssessorScope.Item>? Assessments = null,
-        IReadOnlyList<string>? States = null, IReadOnlyList<string>? NicSectors = null);
+        IReadOnlyList<string>? States = null, IReadOnlyList<string>? NicSectors = null, IReadOnlyList<BusyDays>? Busy = null);
+
+    /// <summary>Days an assessor is taken (yyyy-MM-dd, inclusive). The unit only for this portal's case of this agency (a re-allotment does not clash with itself); another agency's is never named.</summary>
+    public sealed record BusyDays(string From, string To, string? ZedId = null, string? Certification = null);
+
+    /// <summary>
+    /// 2027-01-02 (rule 81): each assessor's busy days from today on, and on each onsite unit the days its visit takes (VisitDays), so
+    /// the page shows who is taken on the chosen date. The allotment checks it again. Nothing is read when no unit is onsite.
+    /// </summary>
+    private async Task<List<Assessor>> WithBusyAsync(IReadOnlyList<Dictionary<string, object?>> units, List<Assessor> assessors, CancellationToken ct)
+    {
+        var onsite = units.Where(u => u.Text("AssessmentMode") == "Onsite").ToList();
+        if (onsite.Count == 0 || assessors.Count == 0) return assessors;
+        foreach (var level in onsite.GroupBy(u => u.Text("Certification").Trim(), StringComparer.OrdinalIgnoreCase))
+        {
+            var days = await Zed.Core.Assessment.AssessorBusyDays.DaysAsync(db, level.Key, Surveillance, log, ct);
+            foreach (var u in level) u["VisitDays"] = days;
+        }
+        static string Iso(DateTime d) => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var source = Surveillance ? Zed.Core.Assessment.AssessorBusyDays.SurveillanceSource : Zed.Core.Assessment.AssessorBusyDays.MainSource;
+        // A visit may be allotted up to a year ahead, and its days may run past that.
+        var busy = await Zed.Core.Assessment.AssessorBusyDays.ForManyAsync(db, assessors.Select(a => a.UserId).ToList(), DateTime.Today, DateTime.Today.AddYears(1).AddDays(30), null, null, null, log, ct);
+        return assessors.Select(a => busy.TryGetValue(a.UserId, out var taken)
+            ? a with { Busy = taken.Select(b => b.OtherLogin is null && b.Source == source ? new BusyDays(Iso(b.From), Iso(b.To), b.ZedId, b.Certification) : new BusyDays(Iso(b.From), Iso(b.To))).ToList() }
+            : a).ToList();
+    }
 
     public sealed record AllotmentsResponse(IReadOnlyList<Dictionary<string, object?>> Units, IReadOnlyList<Assessor> Assessors);
 
@@ -141,13 +167,13 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
             // Assessor and Bronze Assessor lists together (only Bronze ticked makes a Bronze Assessor); the ticks decide.
             var all = AllAssessors(sets);
             var areas = await Users.AssessorAreas.OfAsync(db, all.Select(a => a.UserId), log, ct);
-            return new AllotmentsResponse(rows, all.Select(a => a with
+            return new AllotmentsResponse(rows, await WithBusyAsync(rows, all.Select(a => a with
             {
                 SectorActivity = activities.GetValueOrDefault(a.UserId),
                 Assessments = scopes.TryGetValue(a.UserId, out var s) ? Users.AssessorScope.Items(s) : [],
                 States = areas.GetValueOrDefault(a.UserId)?.States ?? [],
                 NicSectors = areas.GetValueOrDefault(a.UserId)?.NicSectors ?? [],
-            }).ToList());
+            }).ToList(), ct));
         }
 
         var units = Pick(scoped, SurveillanceAllotmentFields);
@@ -174,10 +200,10 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
         foreach (var u in units)
             u["AssessmentMode"] = visitOf(u.Text("ZedId"), u.Text("Certification")) == CertLevels.LevelFlows.Onsite ? "Onsite" : "Remote";
         var surveillanceScopes = await Users.AssessorScope.ByRoleAsync(db, log, ct);
-        return new AllotmentsResponse(units, Assessors(sets).Select(a => a with
+        return new AllotmentsResponse(units, await WithBusyAsync(units, Assessors(sets).Select(a => a with
         {
             Assessments = surveillanceScopes.TryGetValue(a.UserId, out var sc) ? Users.AssessorScope.Items(sc) : null,
-        }).ToList());
+        }).ToList(), ct));
     }
 
     private sealed record LinkRow(string? ZedId, string? Certification, string? MeetingLink);

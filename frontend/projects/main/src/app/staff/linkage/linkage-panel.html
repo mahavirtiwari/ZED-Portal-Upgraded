@@ -156,7 +156,7 @@
             <ul class="lk-list" data-busy>
               @for (b of u.busy; track b.source + b.zedId + b.from) {
                 <li><div class="lk-line"><b>{{ b.from | date: 'dd MMM yyyy' }}@if (b.to !== b.from) { – {{ b.to | date: 'dd MMM yyyy' }} }</b></div>
-                  <small>{{ b.source === 'Surveillance' ? ('{zedId}: {level} onsite surveillance visit' | t: 'staff.linkage.busy.surveillance' : { zedId: b.zedId, level: b.level }) : ('{zedId}: {level} onsite assessment' | t: 'staff.linkage.busy.assessment' : { zedId: b.zedId, level: b.level }) }}</small></li>
+                  <small>{{ !b.zedId ? ('{level} onsite visit for another agency (same person, other login)' | t: 'staff.linkage.busy.otherAgency' : { level: b.level }) : b.source === 'Surveillance' ? ('{zedId}: {level} onsite surveillance visit' | t: 'staff.linkage.busy.surveillance' : { zedId: b.zedId, level: b.level }) : ('{zedId}: {level} onsite assessment' | t: 'staff.linkage.busy.assessment' : { zedId: b.zedId, level: b.level }) }}</small></li>
               }
             </ul>
           } @else { <p class="lk-none">{{ 'No onsite assessment booked in the next 90 days.' | t: 'staff.linkage.busy.none' }}</p> }

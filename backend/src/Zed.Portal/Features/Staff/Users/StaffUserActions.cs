@@ -169,12 +169,13 @@ internal static class StaffUserActions
     /// also reset the password to the (known) mobile number. Only the mobile number is changed now.
     /// </summary>
     public static async Task<ActionResult<MessageResponse>> ResetMobileAsync(
-        ControllerBase c, ISqlExecutor db, ManagedUser user, UserRole role, string? mobileNo, string actor, ILogger log, CancellationToken ct)
+        ControllerBase c, ISqlExecutor db, ManagedUser user, UserRole role, string? mobileNo, string actor, ILogger log, CancellationToken ct,
+        IReadOnlySet<string>? samePerson = null)
     {
         var mobile = mobileNo?.Trim();
         if (mobile is null || !StaffUserRules.MobilePattern().IsMatch(mobile)) return c.Problem400("Invalid Mobile No");
         if (!string.Equals(user.Row.Text("MobileNo").Trim(), mobile, StringComparison.Ordinal)
-            && await StaffContacts.TakenAsync(db, role, null, mobile, user.UserId, log, ct) is { } taken) return c.Problem400(taken);
+            && await StaffContacts.TakenAsync(db, role, null, mobile, user.UserId, log, ct, samePerson) is { } taken) return c.Problem400(taken);
         await db.ExecuteSqlAsync("UPDATE Users SET MobileNo = @MobileNo WHERE UserId = @UserId AND RoleId = @RoleId",
             new { MobileNo = mobile, user.UserId, RoleId = (int)role }, ct);
         log.LogInformation("Mobile number of {UserId} changed by {Actor}", user.UserId, actor);

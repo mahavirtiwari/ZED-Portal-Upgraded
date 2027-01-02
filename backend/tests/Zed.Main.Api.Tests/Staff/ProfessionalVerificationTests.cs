@@ -102,7 +102,7 @@ public sealed class ProfessionalVerificationTests : IDisposable
         Assert.Equal("BA1234", FakeSql.Arg(insert.Args, "CertificateNo"));
         Assert.Equal("typed@zed.test", FakeSql.Arg(insert.Args, "ProfessionalEmail"));
         Assert.Equal("AGENCY1", FakeSql.Arg(insert.Args, "CreatedBy"));
-        Assert.Equal("BA1234", FakeSql.Arg(Call(ProfessionalVerification.CertificateInUseSql).Args, "CertificateNo"));
+        Assert.Equal("BA1234", FakeSql.Arg(Call(AssessorPeople.OthersSql).Args, "CertificateNo"));
         var pan = Call(ProfessionalVerification.SavePanSql);
         Assert.Equal(("ZEDBA0099", "ABCDE1234F"), (FakeSql.Arg(pan.Args, "UserId"), FakeSql.Arg(pan.Args, "Pan")));
         // Main: the same PAN on the assessor's copy in ZED_SURVEILLANCE (SP_INSERT_USER writes that row too).
@@ -163,9 +163,10 @@ public sealed class ProfessionalVerificationTests : IDisposable
     }
 
     [Fact]
-    public async Task A_certificate_used_by_an_active_assessor_is_refused()
+    public async Task A_certificate_used_by_another_person_is_refused()
     {
-        _host.Sql.Queries[ProfessionalVerification.CertificateInUseSql] = args => FakeSql.Arg(args, "CertificateNo") == "BA1234" ? [1] : [0];
+        _host.Sql.Queries[AssessorPeople.OthersSql] = args => FakeSql.Arg(args, "CertificateNo") == "BA1234"
+            ? [new { UserId = "ZEDAS0777", CreatedBy = "AGENCY2", Cert = "BA1234", Pan = "ZZZZZ9999Z", Bronze = false, SameCertificate = true }] : [];
         var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
         var r = await client.PostAsJsonAsync("/api/staff/users/assessors", Body());
         Assert.Equal(ProfessionalVerification.AlreadyMapped, await r.ProblemTitle());
@@ -190,7 +191,6 @@ public sealed class ProfessionalVerificationTests : IDisposable
         Assert.Equal("Training Pro", FakeSql.Arg(Call("SP_INSERT_USER").Args, "UserName"));
         Assert.Equal("BA1234", FakeSql.Arg(Call(StaffUserRules.ProfessionalProcedure).Args, "CertificationNo"));
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == ProfessionalVerification.SavePanSql);
-        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == ProfessionalVerification.CertificateInUseSql);
 
         r = await client.PostAsJsonAsync("/api/staff/users/assessors", Body(new() { ["professionalEmail"] = "pro@zed.test" }));
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
@@ -487,7 +487,8 @@ public sealed class ProfessionalVerificationTests : IDisposable
         r = await client.PostAsJsonAsync("/api/staff/users/assessors", Body());
         Assert.StartsWith("The other portal answered with an error (HTTP 500)", await r.ProblemTitle());
 
-        _host.Sql.Queries[ProfessionalVerification.CertificateInUseSql] = _ => [1];
+        _host.Sql.Queries[AssessorPeople.OthersSql] = _ =>
+            [new { UserId = "ZEDAS0777", CreatedBy = "AGENCY2", Cert = "BA1234", Pan = "ZZZZZ9999Z", Bronze = false, SameCertificate = true }];
         var calls = _host.ProfessionalApi.Requests.Count;
         r = await client.PostAsJsonAsync("/api/staff/users/assessors", Body());
         Assert.Equal(ProfessionalVerification.AlreadyMapped, await r.ProblemTitle());

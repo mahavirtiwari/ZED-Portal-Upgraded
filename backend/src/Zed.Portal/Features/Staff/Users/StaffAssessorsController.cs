@@ -315,21 +315,59 @@ public sealed class StaffAssessorsController(
         if (mode == ProfessionalVerificationMode.Api)
         {
             if (ProfessionalVerification.NormalizePan(req.Pan) is not { } pan) return this.Problem400(PanError);
+            if ((await PersonAsync(cert!, pan, type == StaffUserRules.AssessorTypeBronze, ct)).Error is { } inUse) return this.Problem400(inUse);
             var (p, apiError) = await ApiProfessionalAsync(verification.Api, cert!, pan, ct);
             return p is null ? this.Problem400(apiError!) : p;
         }
         var mail = req.Email?.Trim();
         if (!StaffUserRules.IsEmail(mail)) return this.Problem400("Please enter the registered Email Id.");
+        if (!host.IsConsultancy() && (await PersonAsync(cert!, null, type == StaffUserRules.AssessorTypeBronze, ct)).Error is { } used) return this.Problem400(used);
         var (found, message) = await StaffUserRules.LookupProfessionalAsync(db, CurrentUser, LookupType(type!), cert!, mail!, ct);
         return found is null ? this.Problem400(message!) : found;
     }
 
     private const string PanError = "Please enter a valid PAN (e.g. ABCDE1234F).";
 
-    /// <summary>Api mode: the certificate must not be in use, then the other portal's answer (name, e-mail, mobile).</summary>
+    /// <summary>
+    /// 2027-01-02 (rule 81): why the person may not be added to this agency, else the person's logins with other agencies (their
+    /// e-mail address and mobile number are the person's own). Consultants: a certificate in use is refused, as before.
+    /// </summary>
+    private async Task<(string? Error, IReadOnlySet<string>? SamePerson)> PersonAsync(string cert, string? pan, bool bronze, CancellationToken ct)
+    {
+        if (host.IsConsultancy()) return (await ProfessionalVerification.CertificateInUseAsync(db, cert, ct) ? ProfessionalVerification.AlreadyMapped : null, null);
+        var person = new AssessorPeople.Person(cert, pan, bronze, UserId);
+        var others = await AssessorPeople.OthersAsync(db, person, null, log, ct);
+        return (AssessorPeople.AddRefusal(person, others), AssessorPeople.Ids(AssessorPeople.Elsewhere(person, others)));
+    }
+
+    /// <summary>The same for an assessor already added: the user ids of the person's logins with other agencies (none for a consultant).</summary>
+    private async Task<IReadOnlySet<string>?> SamePersonAsync(ManagedUser a, CancellationToken ct) =>
+        host.IsConsultancy() || IncentiveAgency || await AssessorPeople.OfLoginAsync(db, a.UserId, ct) is not { } person ? null
+            : AssessorPeople.Ids(AssessorPeople.Elsewhere(person, await AssessorPeople.OthersAsync(db, person, a.UserId, log, ct)));
+
+    /// <summary>
+    /// 2027-01-02 (rule 81): an edit that ticks Bronze, or that gives a login its first PAN, must not make somebody a Bronze assessor
+    /// of two agencies. Nothing else of the edit is checked: people already added stay as they are.
+    /// </summary>
+    private async Task<string?> BronzeErrorAsync(ManagedUser a, string? scope, string? idProofType, string? idProofNumber, CancellationToken ct)
+    {
+        if (host.IsConsultancy() || IncentiveAgency || await AssessorPeople.OfLoginAsync(db, a.UserId, ct) is not { } was) return null;
+        var bronze = scope is null ? was.Bronze : AssessorScope.Parse(scope).ContainsKey("Bronze");
+        var pan = was.Pan ?? (idProofType == StaffUserRules.IdProofPan ? ProfessionalVerification.NormalizePan(idProofNumber) : null);
+        if ((!bronze || was.Bronze) && pan == was.Pan) return null;
+        var person = was with { Bronze = bronze, Pan = pan };
+        var others = await AssessorPeople.OthersAsync(db, person, a.UserId, log, ct);
+        if (!bronze || was.Bronze)
+        {
+            var known = AssessorPeople.Ids(AssessorPeople.Elsewhere(was, others.Where(o => o.SameCertificate).ToList()));
+            others = others.Where(o => !known.Contains(o.UserId?.Trim() ?? "")).ToList();
+        }
+        return AssessorPeople.ElsewhereRefusal(person, others);
+    }
+
+    /// <summary>Api mode: the other portal's answer (name, e-mail, mobile).</summary>
     private async Task<(StaffUserRules.Professional? Found, string? Error)> ApiProfessionalAsync(ProfessionalApiConfig config, string cert, string pan, CancellationToken ct)
     {
-        if (await ProfessionalVerification.CertificateInUseAsync(db, cert, ct)) return (null, ProfessionalVerification.AlreadyMapped);
         var r = await professionalApi.LookupAsync(config, cert, pan, ct);
         return r.Ok ? (new StaffUserRules.Professional(r.Name!, r.Email!, r.MobileNo!, null, null, null), null) : (null, r.Error);
     }
@@ -345,7 +383,7 @@ public sealed class StaffAssessorsController(
     /// procedure copies the agency's verification types). Agencies can only create assessors. Name, e-mail and
     /// mobile come from the professional lookup of the portal's verification mode (<see cref="ProfessionalVerification"/>:
     /// the training portal or another portal's API), or are typed by the agency when verification is off (the default;
-    /// certificate number and PAN required, a certificate in use by an active assessor refused); the PAN is kept in
+    /// certificate number and PAN required); who may be added by more than one agency: <see cref="AssessorPeople"/>. The PAN is kept in
     /// Users.PanNo. The assessor is mailed a one-time link to set its password
     /// (<see cref="StaffWelcomeLogin"/>), and the generated password is never returned.
     /// </summary>
@@ -403,6 +441,16 @@ public sealed class StaffAssessorsController(
         var (activity, activityError) = await ActivityAsync(req.SectorActivity, ct);
         if (activityError is not null) return this.Problem400(activityError);
 
+        // 2027-01-02 (rule 81): a Silver/Gold assessor may work for several agencies, a Bronze assessor for one. A consultant's
+        // certificate in use is refused except with the training portal, as before.
+        IReadOnlySet<string>? samePerson = null;
+        if (!host.IsConsultancy() || mode != ProfessionalVerificationMode.TrainingPortal)
+        {
+            var bronze = scope is { } ticked ? AssessorScope.Parse(ticked.Stored).ContainsKey("Bronze") : type == StaffUserRules.AssessorTypeBronze;
+            (var personError, samePerson) = await PersonAsync(cert!, pan, bronze, ct);
+            if (personError is not null) return this.Problem400(personError);
+        }
+
         StaffUserRules.Professional? professional;
         string? message;
         switch (mode)
@@ -415,14 +463,13 @@ public sealed class StaffAssessorsController(
                 mail = professional?.Email;
                 break;
             default:
-                // Verification off: the agency's typed details; a certificate already used by an active assessor is refused.
-                var inUse = await ProfessionalVerification.CertificateInUseAsync(db, cert!, ct);
-                professional = inUse ? null : new StaffUserRules.Professional(typedName!, mail!, typedMobile!, null, null, null);
-                message = inUse ? ProfessionalVerification.AlreadyMapped : null;
+                // Verification off: the agency's typed details.
+                professional = new StaffUserRules.Professional(typedName!, mail!, typedMobile!, null, null, null);
+                message = null;
                 break;
         }
         if (professional is null) return this.Problem400(message!);
-        if (await StaffContacts.TakenAsync(db, UserRole.DesktopAssessor, professional.Email, professional.MobileNo, null, log, ct) is { } taken) return this.Problem400(taken);
+        if (await StaffContacts.TakenAsync(db, UserRole.DesktopAssessor, professional.Email, professional.MobileNo, null, log, ct, samePerson) is { } taken) return this.Problem400(taken);
 
         var password = SecureRandom.Password();
         var stored = Passwords.StoredValueFor(password);
@@ -584,6 +631,7 @@ public sealed class StaffAssessorsController(
         if (verified && verification.Mode == ProfessionalVerificationMode.TrainingPortal && scope?.Type == StaffUserRules.AssessorTypeAssessor
             && a.Row.Text("AssessorType") == StaffUserRules.AssessorTypeBronze && await OtherLevelsErrorAsync(a, ct) is { } levelsError)
             return this.Problem400(levelsError);
+        if (await BronzeErrorAsync(a, scope?.Stored, values!.IdProofType, values.IdProofNumber, ct) is { } bronzeError) return this.Problem400(bronzeError);
         // 2026-12-05 (the product owner, after Data health): the assessor type is mandatory. An assessor saved before without one
         // (Data health lists them) gets it on this save: its levels and modes must be ticked (they decide the type).
         if (!host.IsConsultancy() && !IncentiveAgency && scope is null && string.IsNullOrWhiteSpace(a.Row.Text("AssessorType")))
@@ -599,7 +647,7 @@ public sealed class StaffAssessorsController(
                 if (await MobileErrorAsync(verification, a, mobile, ct) is { } mobileError) return this.Problem400(mobileError);
             }
             else if (!StaffUserRules.MobilePattern().IsMatch(mobile)) return this.Problem400("Please enter a valid 10 digit mobile number.");
-            if (await StaffContacts.TakenAsync(db, UserRole.DesktopAssessor, null, StaffContacts.Changed(r.Text("MobileNo"), mobile), a.UserId, log, ct) is { } taken)
+            if (await StaffContacts.TakenAsync(db, UserRole.DesktopAssessor, null, StaffContacts.Changed(r.Text("MobileNo"), mobile), a.UserId, log, ct, await SamePersonAsync(a, ct)) is { } taken)
                 return this.Problem400(taken);
         }
         // 2026-11-21 (the product owner: profile edits in the History): the profile before the save, for the change list.
@@ -645,7 +693,8 @@ public sealed class StaffAssessorsController(
 
     /// <summary>
     /// Unblocks an assessor, unless its certificate is now attached to another active Bronze Assessor
-    /// (the old page hid the button in that case; this is now also checked on the server).
+    /// (the old page hid the button in that case; this is now also checked on the server). 2027-01-02 (rule 81): by person, and also
+    /// when this login is the one ticked for Bronze; two Silver/Gold logins with two agencies may both be active.
     /// </summary>
     [HttpPost("{userId}/unblock")]
     [StaffRoles(UserRole.Agency, UserRole.MasterAdmin)]
@@ -654,16 +703,8 @@ public sealed class StaffAssessorsController(
         var a = await FindAsync(userId, ct);
         if (a is null) return NotFound();
         if (StaffUserActions.ReasonError(req?.Reason, block: false, out var reason) is { } reasonError) return this.Problem400(reasonError);
-        var cert = a.Row.Text("CertificateNo");
-        // Bronze Assessors (one active account per certificate) exist on Main only.
-        if (cert.Length > 0 && !host.IsConsultancy())
-        {
-            var attached = await db.QuerySqlAsync<int>(
-                "SELECT COUNT(*) FROM Users WHERE RoleId = 3 AND AssessorType = 'BronzeAssessor' AND IsActive = 1 AND CertificateNo = @CertificateNo AND UserId <> @UserId",
-                new { CertificateNo = cert, a.UserId }, ct);
-            if (attached.FirstOrDefault() > 0)
-                return this.Problem400("This certificate is attached to another active Bronze Assessor, so the user cannot be unblocked.");
-        }
+        // Main only: consultants have no Bronze.
+        if (!host.IsConsultancy() && await AssessorPeople.UnblockRefusalAsync(db, a.UserId, log, ct) is { } elsewhere) return this.Problem400(elsewhere);
         return await StaffUserActions.UnblockAsync(this, db, host, Mail, a, reason!, UserId, log, ct);
     }
 
@@ -690,7 +731,7 @@ public sealed class StaffAssessorsController(
         var verification = await ProfessionalVerification.ReadAsync(db, ct);
         if (verification.Mode != ProfessionalVerificationMode.Off && StaffContacts.Changed(a.Row.Text("MobileNo"), req.MobileNo) is { } mobile
             && !await IsTypedPersonAsync(a, ct) && await MobileErrorAsync(verification, a, mobile.Trim(), ct) is { } error) return this.Problem400(error);
-        return await StaffUserActions.ResetMobileAsync(this, db, a, role, req.MobileNo, UserId, log, ct);
+        return await StaffUserActions.ResetMobileAsync(this, db, a, role, req.MobileNo, UserId, log, ct, await SamePersonAsync(a, ct));
     }
 
     public sealed record RegisteredMobile(string MobileNo);

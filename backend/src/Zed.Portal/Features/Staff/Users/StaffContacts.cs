@@ -9,7 +9,8 @@ namespace Zed.Portal.Features.Staff.Users;
 /// saved with the e-mail address and mobile number of an existing one, so mails and OTPs of two logins went to one person; the
 /// Operation Admins already refused it. An agency is compared with every agency of the portal, an assessor with the active assessors
 /// (someone blocked at one agency may join another). The incentive verification agencies and their officers (main) are left out.
-/// Checked for a new account and for a changed address or number only.
+/// Checked for a new account and for a changed address or number only. 2027-01-02 (rule 81): the same person's logins with other
+/// agencies (<see cref="AssessorPeople"/>) have that person's own address and number: they are left out.
 /// </summary>
 internal static class StaffContacts
 {
@@ -34,7 +35,8 @@ internal static class StaffContacts
         string.Equals(stored?.Trim() ?? "", value?.Trim() ?? "", StringComparison.OrdinalIgnoreCase) ? null : value;
 
     /// <summary>The message that refuses the e-mail address or mobile number (null = not checked), or null when both are free.</summary>
-    public static async Task<string?> TakenAsync(ISqlExecutor db, UserRole role, string? email, string? mobileNo, string? exceptUserId, ILogger log, CancellationToken ct)
+    public static async Task<string?> TakenAsync(ISqlExecutor db, UserRole role, string? email, string? mobileNo, string? exceptUserId, ILogger log, CancellationToken ct,
+        IReadOnlySet<string>? samePerson = null)
     {
         static DbString Text(string? v, int length) => new() { Value = string.IsNullOrWhiteSpace(v) ? null : v.Trim(), Length = length };
         if (string.IsNullOrWhiteSpace(email) && string.IsNullOrWhiteSpace(mobileNo)) return null;
@@ -44,6 +46,7 @@ internal static class StaffContacts
             Roles = agency ? new[] { (int)UserRole.Agency } : [(int)UserRole.DesktopAssessor, 33], ActiveOnly = agency ? 0 : 1,
             Except = Text(exceptUserId, 50), Email = Text(email, 256), MobileNo = Text(mobileNo, 20),
         }, ct);
+        if (samePerson is not null) rows = rows.Where(r => !samePerson.Contains(r.UserId ?? "")).ToList();
         if (rows.Count == 0) return null;
         // Users.AgencyKind is main's: none on the other portals.
         var incentive = await global::Zed.Portal.Features.Incentives.Agencies.IncentiveAgencies.IdsAsync(db, log, ct);

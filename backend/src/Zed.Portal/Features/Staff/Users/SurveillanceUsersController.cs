@@ -335,6 +335,8 @@ public sealed class SurveillanceUsersController(
             if (sector is not null)
                 return await AgencySectorStops.ResumeAsync(this, db, new PortalHost(PortalSystem.Surveillance), Mail, user, sector, reason!, UserId, log, ct);
         }
+        // 2027-01-02 (rule 81): a Bronze assessor works for one agency only, here too (who it is: main's Users).
+        if (role == UserRole.DesktopAssessor && await AssessorPeople.UnblockRefusalAsync(db, user.UserId, log, ct) is { } elsewhere) return this.Problem400(elsewhere);
         return await StaffUserActions.UnblockAsync(this, db, new PortalHost(PortalSystem.Surveillance), Mail, user, reason!, UserId, log, ct);
     }
 

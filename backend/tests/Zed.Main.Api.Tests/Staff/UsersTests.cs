@@ -777,13 +777,16 @@ public sealed class UsersTests : IDisposable
     [Fact]
     public async Task Assessor_with_a_certificate_attached_elsewhere_cannot_be_unblocked()
     {
-        _host.Sql.Queries["SELECT COUNT(*) FROM Users"] = _ => [1];
+        // 2027-01-02 (rule 81): the same person is an active Bronze assessor of another agency meanwhile.
+        _host.Sql.Queries[AssessorPeople.OfLoginSql] = _ => [new { CertificateNo = "AS5555", Pan = (string?)null, Bronze = false, Agency = "AGENCY1" }];
+        _host.Sql.Queries[AssessorPeople.OthersSql] = _ => [new { UserId = "ZEDAS0777", CreatedBy = "AGENCY2", Cert = "AS5555", Pan = (string?)null, Bronze = true, SameCertificate = true }];
         var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
         var r = await client.PostAsJsonAsync("/api/staff/users/assessors/ZEDAS0003/unblock", new { reason = "Renewed" });
-        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(AssessorPeople.UnblockBronze, await r.ProblemTitle());
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_BLOCK_UNBLOCK_USER");
 
-        _host.Sql.Queries["SELECT COUNT(*) FROM Users"] = _ => [0];
+        // Silver/Gold with both agencies: both logins may be active.
+        _host.Sql.Queries[AssessorPeople.OthersSql] = _ => [new { UserId = "ZEDAS0777", CreatedBy = "AGENCY2", Cert = "AS5555", Pan = (string?)null, Bronze = false, SameCertificate = true }];
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/staff/users/assessors/ZEDAS0003/unblock", new { reason = "Renewed" })).StatusCode);
     }
 

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 14351,
+  "count": 14355,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -99915,6 +99915,20 @@
       ]
     },
     {
+      "key": "staff.linkage.busy.otherAgency",
+      "standard": "{level} onsite visit for another agency (same person, other login)",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
       "key": "staff.linkage.busy.surveillance",
       "standard": "{zedId}: {level} onsite surveillance visit",
       "kind": "note",
@@ -144249,6 +144263,49 @@
       "page": "saAllotment",
       "pageName": "Sa allotment",
       "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allot-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.actions.busyDay",
+      "standard": "(busy on {from})",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [
+        "from"
+      ],
+      "files": [
+        "staff/site-assessment/sa-allot-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.actions.busyDays",
+      "standard": "(busy {from} to {to})",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [
+        "from",
+        "to"
+      ],
+      "files": [
+        "staff/site-assessment/sa-allot-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.actions.busyError",
+      "standard": "{name} has another onsite assessment on these days. Please choose another assessor or date.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [
+        "name"
+      ],
       "files": [
         "staff/site-assessment/sa-allot-actions.ts"
       ]

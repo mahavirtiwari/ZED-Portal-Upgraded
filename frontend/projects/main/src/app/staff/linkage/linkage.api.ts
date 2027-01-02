@@ -67,7 +67,7 @@ export interface LinkUser {
   byStatus: LinkStatus[];
   members: LinkMember[];
   purchaseOrders: { level: string; levelName: string; cases: number; used: number; inProgress: number; left: number; state: 'NoPo' | 'Open' | 'Low' | 'Stopped' | string }[];
-  busy: { zedId: string; level: string; source: string; from: string; to: string }[];
+  busy: { zedId: string | null; level: string; source: string; from: string; to: string }[];
   rating: { overall: number; month: string } | null;
   history: BlockHistoryEntry[];
   /** 2026-12-10 (agency panel redesign): an organisation's workload for the person allotting (null for a person). */

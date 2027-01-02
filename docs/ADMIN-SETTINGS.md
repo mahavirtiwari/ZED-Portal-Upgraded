@@ -136,6 +136,13 @@ checkpoint are now looked up within the unit's requirement (id and text first). 
   be the saved PAN. People already added, and edits that change none of these, are not checked again; nor is Unblock.
 - The setting is read fresh on every one of these requests, so a switch counts at once. A form still open on the old choice is
   told so (409) and shows the new one. A setting that cannot be read adds nobody (it used to count as Off).
+- **One person, several agencies** (2027-01-02, rule 81; in every mode, main only): a Silver/Gold assessor may be active with any
+  number of agencies, with one login in each and the same e-mail and mobile. Somebody ticked for Bronze (also together with other
+  levels) works for one agency only: refused when added elsewhere, when Bronze is ticked later, and on Unblock (by hand, or at the
+  end of a timed block). Same person = same certificate number (unless both PANs are known and differ) or same PAN
+  (`AssessorPerson`, `AssessorPeople`). Onsite days count over all logins of the person (`AssessorBusyDays`): the second agency sees
+  "busy" with the days, never the other agency's unit. Logins added before stay as they are. Consultants: one active login per
+  certificate number, as before.
 - Each portal has its own choice, except **Surveillance**: nobody is added there (its assessors are main's), so the page shows
   main's choice and does not save one.
 - The PAN is kept in `dbo.Users.PanNo` (0068) and shown on the assessor lists (under the ID), on the assessor's details

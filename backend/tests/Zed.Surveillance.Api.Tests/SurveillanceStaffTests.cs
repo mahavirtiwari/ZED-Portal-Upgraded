@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Zed.Main.Api.Tests;
+using Zed.Portal.Features.Staff.Users;
 
 namespace Zed.Surveillance.Api.Tests;
 
@@ -145,6 +146,12 @@ public sealed class SurveillanceStaffTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await client.PutAsJsonAsync("/api/staff/surveillance-users/assessors/ZEDAS0002/bronze-surveillance", new { allow = true })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/staff/surveillance-users/assessors/ZEDAS0001/bronze-surveillance", new { allow = true })).StatusCode);
 
+        // 2027-01-02 (rule 81): a Bronze assessor who is active with another agency now stays blocked here too.
+        _host.Sql.Queries[AssessorPeople.OfLoginSql] = _ => [new { CertificateNo = "BA5555", Pan = (string?)null, Bronze = true, Agency = "AGENCY1" }];
+        _host.Sql.Queries[AssessorPeople.OthersSql] = _ => [new { UserId = "ZEDAS0777", CreatedBy = "AGENCY2", Cert = "BA5555", Pan = (string?)null, Bronze = false, SameCertificate = true }];
+        var refused = await client.PostAsJsonAsync("/api/staff/surveillance-users/assessors/ZEDAS0001/unblock", new { reason = "Back on duty" });
+        Assert.Equal(AssessorPeople.UnblockBronze, await refused.ProblemTitle());
+        _host.Sql.Queries[AssessorPeople.OthersSql] = _ => [];
         var unblock = await client.PostAsJsonAsync("/api/staff/surveillance-users/assessors/ZEDAS0001/unblock", new { reason = "Back on duty" });
         Assert.Equal(HttpStatusCode.OK, unblock.StatusCode);
         var update = _host.Sql.Calls.Last(c => c.Name.StartsWith("UPDATE Users SET IsActive", StringComparison.Ordinal));

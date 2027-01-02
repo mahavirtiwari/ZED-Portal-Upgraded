@@ -104,6 +104,17 @@ public static class BlockExpiry
     /// <summary>The other database that holds copies of this portal's logins.</summary>
     internal static string? Twin(PortalSystem system) => system == PortalSystem.Main ? "ZED_SURVEILLANCE" : null;
 
+    /// <summary>
+    /// 2027-01-02 (rule 81): an assessor whose person became active with another agency meanwhile stays blocked while either login is
+    /// ticked for Bronze (a Bronze assessor works for one agency only); it comes back by itself once the other login is blocked.
+    /// </summary>
+    internal static readonly string BronzeElsewhereSql =
+        $" AND NOT EXISTS (SELECT 1 FROM ZEDCS_V2_LIVE.dbo.Users A {Assessment.AssessorPerson.Identity("A")} CROSS JOIN ZEDCS_V2_LIVE.dbo.Users B {Assessment.AssessorPerson.Identity("B")} " +
+        $"WHERE A.UserId = Users.UserId COLLATE DATABASE_DEFAULT AND A.RoleId = 3 AND B.RoleId = 3 AND B.IsActive = 1 AND B.UserId <> A.UserId " +
+        $"AND ISNULL(B.CreatedBy, '') <> ISNULL(A.CreatedBy, '') AND (AP.Bronze = 1 OR BP.Bronze = 1) AND {Assessment.AssessorPerson.Same("A", "B")} " +
+        // The incentive agencies' verification officers are not certified assessors.
+        "AND NOT EXISTS (SELECT 1 FROM ZEDCS_V2_LIVE.dbo.Users I WHERE I.RoleId = 2 AND I.AgencyKind IN ('SchemeDesktop', 'SchemeOnsite') AND I.UserId IN (A.CreatedBy, B.CreatedBy)))";
+
     public static string LiftSql(PortalSystem system)
     {
         var mailKind = system == PortalSystem.Surveillance
@@ -115,7 +126,8 @@ public static class BlockExpiry
             "CREATE TABLE #Lifted (UserId varchar(50) COLLATE DATABASE_DEFAULT NOT NULL, RoleId int NULL, WasUntil datetime NULL); " +
             "UPDATE dbo.Users SET IsActive = 1, BlockedUntil = NULL " +
             "OUTPUT inserted.UserId, inserted.RoleId, deleted.BlockedUntil INTO #Lifted (UserId, RoleId, WasUntil) " +
-            "WHERE IsActive = 0 AND BlockedUntil IS NOT NULL AND BlockedUntil <= GETDATE() AND (@UserId IS NULL OR UserId = @UserId); " +
+            "WHERE IsActive = 0 AND BlockedUntil IS NOT NULL AND BlockedUntil <= GETDATE() AND (@UserId IS NULL OR UserId = @UserId)" +
+            (system == PortalSystem.Consultancy ? "" : BronzeElsewhereSql) + "; " +
             "INSERT INTO dbo.UserBlockHistory (UserId, RoleId, Action, Reason, ActionBy, ActionByRole, ActionDate, BlockPeriod) " +
             $"SELECT g.UserId, g.RoleId, 'Unblocked', @Reason, @Actor, NULL, GETDATE(), {mailKind} FROM (SELECT UserId, MIN(RoleId) AS RoleId FROM #Lifted GROUP BY UserId) g; ";
         if (Twin(system) is { } twin)

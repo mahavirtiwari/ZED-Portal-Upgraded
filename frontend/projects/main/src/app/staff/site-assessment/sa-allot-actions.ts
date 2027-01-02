@@ -44,6 +44,19 @@ export function siteAssessorsFor(unit: Row, assessors: Assessor[], surveillance:
 }
 
 /**
+ * 2027-01-02 (rule 81): the assessor's onsite assessment (this agency's or another's) on one of the days the unit's visit would
+ * take from `date`, or null. Remote and meeting-link assessments take nobody's days; the unit's own visit is left out.
+ */
+export function busyOn(unit: Row, a: Assessor, date: string, surveillance: boolean): { from: string; to: string } | null {
+  if (!date || siteRemoteUnit(unit, surveillance) || (surveillance && !siteOnsiteVisit(unit, surveillance))) return null;
+  const end = new Date(date + 'T00:00:00Z');
+  if (Number.isNaN(end.getTime())) return null;
+  end.setUTCDate(end.getUTCDate() + Math.max(1, Number(unit['VisitDays']) || 1) - 1);
+  const to = end.toISOString().slice(0, 10);
+  return (a.busy ?? []).find((b) => b.from <= to && b.to >= date && !(b.zedId === unit['ZedId'] && b.certification === unit['Certification'])) ?? null;
+}
+
+/**
  * The Reject confirmation. 2026-11-19 (rejection reasons, approved): a reason of Admin → Rejection Reasons (required; under it
  * where the unit goes with that reason) and optional remarks, instead of the free-text reason.
  */
@@ -116,7 +129,7 @@ export interface SiteAllotChoice {
               <label class="form-label" for="SiteAssessorId">{{ surveillance ? ('Assessor' | t: 'staff.saAllotment.actions.assessor.label') : ('Lead Assessor' | t: 'staff.saAllotment.actions.lead.label') }}<span class="req">*</span></label>
               <select id="SiteAssessorId" name="SiteAssessorId" class="form-select" [(ngModel)]="siteAssessorId" (ngModelChange)="coAssessorId = ''">
                 <option value="">{{ '--Select--' | t: 'staff.saAllotment.actions.selectLabel' }}</option>
-                @for (a of offered(); track a.userId) { <option [value]="a.userId">{{ a.userName }}</option> }
+                @for (a of offered(); track a.userId) { <option [value]="a.userId" [disabled]="!!busyNote(a)">{{ a.userName }}{{ busyNote(a) }}</option> }
               </select>
             </div>
             <!-- Surveillance: the old page had no co-assessor choice (its select was commented out); only one assessor is allotted. -->
@@ -125,7 +138,7 @@ export interface SiteAllotChoice {
                 <label class="form-label" for="CoAssessorId">{{ 'Co Assessor' | t: 'staff.saAllotment.actions.co.label' }}</label>
                 <select id="CoAssessorId" name="CoAssessorId" class="form-select" [(ngModel)]="coAssessorId">
                   <option value="">{{ '--Select--' | t: 'staff.saAllotment.actions.selectLabel' }}</option>
-                  @for (a of offered(); track a.userId) { @if (a.userId !== siteAssessorId) { <option [value]="a.userId">{{ a.userName }}</option> } }
+                  @for (a of offered(); track a.userId) { @if (a.userId !== siteAssessorId) { <option [value]="a.userId" [disabled]="!!busyNote(a)">{{ a.userName }}{{ busyNote(a) }}</option> } }
                 </select>
               </div>
             }
@@ -191,7 +204,21 @@ export class SaAllotDialog implements OnInit {
     this.meetingLink = this.needsLink() ? str(u['MeetingLink']) : '';
   }
 
+  /** " (busy 5 Jan 2027 to 7 Jan 2027)" on the chosen date, else ''. */
+  protected busyNote(a: Assessor): string {
+    const b = busyOn(this.unit(), a, this.assessmentDate, this.surveillance);
+    if (!b) return '';
+    return ' ' + (b.from === b.to
+      ? t('staff.saAllotment.actions.busyDay', '(busy on {from})', { from: visitDateText(b.from) })
+      : t('staff.saAllotment.actions.busyDays', '(busy {from} to {to})', { from: visitDateText(b.from), to: visitDateText(b.to) }));
+  }
+
   protected submit(): void {
+    const taken = this.assessors().find((a) => (a.userId === this.siteAssessorId || a.userId === this.coAssessorId) && this.busyNote(a));
+    if (taken) {
+      this.missing.set(t('staff.saAllotment.actions.busyError', '{name} has another onsite assessment on these days. Please choose another assessor or date.', { name: taken.userName }));
+      return;
+    }
     if (!this.siteAssessorId || !this.modeOfAssessment || !this.assessmentDate) {
       this.missing.set(t('staff.saAllotment.actions.selectError', 'Please select valid data.'));
       return;

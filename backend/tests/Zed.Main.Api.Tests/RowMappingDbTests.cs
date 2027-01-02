@@ -544,7 +544,7 @@ public sealed class RowMappingDbTests
         Assert.InRange(restamped, 0, 1);
 
         var busy = await db.QuerySqlAsync<BusyProbe>(ZedDatabaseNames.Map(Zed.Core.Assessment.AssessorBusyDays.Sql, prefix),
-            new { UserId = visit.SiteAssessorId, From = DateTime.Today.AddYears(-10), To = DateTime.Today.AddYears(2) });
+            new { UserIds = System.Text.Json.JsonSerializer.Serialize(new[] { visit.SiteAssessorId }), From = DateTime.Today.AddYears(-10), To = DateTime.Today.AddYears(2) });
         Assert.All(busy, b => Assert.Contains(b.Source, new[] { "Assessment", "Surveillance" }));
 
         var details = (await db.QueryProcMultipleAsync("SP_EMAIL_GET_DETAILS", new { visit.ZedId, visit.Certification }))[0].FirstOrDefault();
@@ -2337,7 +2337,7 @@ public sealed class RowMappingDbTests
         Assert.Equal(new DateTime(2099, 1, 1), blocked.BlockedUntil);
 
         // An ended block: lifted on main and on the surveillance copy (same end), one 'auto-mail' entry on main, 'auto' on the copy.
-        var lift = Zed.Core.Security.BlockExpiry.LiftSql(Zed.Core.Http.PortalSystem.Main).Replace("ZED_SURVEILLANCE", surveillance);
+        var lift = ZedDatabaseNames.Map(Zed.Core.Security.BlockExpiry.LiftSql(Zed.Core.Http.PortalSystem.Main), surveillance[..^"ZED_SURVEILLANCE".Length]);
         Assert.EndsWith("SELECT DISTINCT UserId FROM #Lifted;", lift);
         lift = lift[..^"SELECT DISTINCT UserId FROM #Lifted;".Length];
         var after = (await db.QuerySqlAsync<LiftCheck>(

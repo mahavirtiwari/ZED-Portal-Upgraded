@@ -4,8 +4,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { ToastService } from '../toast';
 import { RemoteAssessmentsPage } from './remote-assessments';
+import { busyOn } from './sa-allot-actions';
 import { SaAllotmentPage } from './sa-allotment';
-import { lastVisitDayIso, todayIso } from './site-assessment.api';
+import { Row, lastVisitDayIso, todayIso } from './site-assessment.api';
 import { visitDateText } from './sa-allot-actions';
 
 async function settle(fixture: ComponentFixture<unknown>) {
@@ -79,6 +80,43 @@ describe('SaAllotmentPage', () => {
     await settle(fixture);
     expect(el.querySelector('.modal .alert-danger')!.textContent).toContain('Please select valid data.');
     http.expectNone('/api/staff/site-assessment/allotments');
+  });
+
+  // 2027-01-02 (rule 81): days taken by another onsite assessment, this agency's or (without its unit) another's.
+  it('shows who is busy on the chosen date and does not allot them', async () => {
+    button(el, 'Accept')!.click();
+    await settle(fixture);
+    const busy = [{ from: '2099-01-16', to: '2099-01-17' }, { from: '2099-02-01', to: '2099-02-01', zedId: 'ZEDMSME000001', certification: 'Silver' }];
+    const a = assessors.map((x) => (x.userId === 'ASR1' ? { ...x, busy } : x));
+    const unit = { ...units[0], AssessmentMode: 'Onsite', VisitDays: 2 } as unknown as Row;
+    expect(busyOn(unit, a[0], '2099-01-14', false)).toBeNull();
+    expect(busyOn(unit, a[0], '2099-01-15', false)).toBe(busy[0]);
+    expect(busyOn(unit, a[0], '2099-01-17', false)).toBe(busy[0]);
+    expect(busyOn(unit, a[0], '2099-01-18', false)).toBeNull();
+    expect(busyOn(unit, a[0], '2099-02-01', false)).toBeNull(); // its own visit
+    expect(busyOn({ ...unit, AssessmentMode: 'Remote' }, a[0], '2099-01-16', false)).toBeNull();
+    expect(busyOn(unit, a[1], '2099-01-16', false)).toBeNull();
+    button(el.querySelector('.modal') as HTMLElement, 'Cancel')?.click();
+    await settle(fixture);
+
+    button(el, 'Refresh')!.click();
+    http.expectOne('/api/staff/site-assessment/allotments').flush({ units: [unit], assessors: a });
+    await settle(fixture);
+    button(el, 'Accept')!.click();
+    await settle(fixture);
+    choose(el, '#FinalSaDate', '2099-01-20');
+    choose(el, '#ModeOfAssessment', 'Onsite Assessment');
+    await settle(fixture);
+    choose(el, '#SiteAssessorId', 'ASR1');
+    choose(el, '#FinalSaDate', '2099-01-15');
+    await settle(fixture);
+    const option = [...el.querySelectorAll<HTMLOptionElement>('#SiteAssessorId option')].find((o) => o.value === 'ASR1')!;
+    expect(option.disabled).toBe(true);
+    expect(option.textContent).toBe('Lead One (busy 16 Jan 2099 to 17 Jan 2099)');
+    button(el.querySelector('.modal-footer') as HTMLElement, 'Allot')!.click();
+    await settle(fixture);
+    expect(el.querySelector('.modal .alert-danger')!.textContent).toContain('Lead One has another onsite assessment on these days.');
+    http.expectNone((r) => r.method === 'POST');
   });
 
   it('a tile filters the list; the chosen tile again shows every unit', async () => {

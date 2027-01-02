@@ -22,6 +22,8 @@ export interface Assessor {
   /** 2026-11-30: the assessor's applicable states and NIC sectors (2 digits); empty = every one. */
   states?: string[] | null;
   nicSectors?: string[] | null;
+  /** 2027-01-02 (rule 81): days already taken by an onsite assessment (yyyy-MM-dd, inclusive); the unit only for the agency's own case. */
+  busy?: { from: string; to: string; zedId?: string | null; certification?: string | null }[] | null;
 }
 
 export interface AllotmentsResponse {

@@ -79,7 +79,8 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
 
     public sealed record LevelView(string Code, string Name, IReadOnlyList<string> Modes);
 
-    public sealed record BusyView(string ZedId, string Level, string Source, DateTime From, DateTime To);
+    /// <param name="ZedId">Null for a visit another agency gave the person (rule 81): its unit is not named here.</param>
+    public sealed record BusyView(string? ZedId, string Level, string Source, DateTime From, DateTime To);
 
     public sealed record RatingView(decimal Overall, DateTime Month);
 
@@ -566,7 +567,7 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
         if (Consultancy || roleId != 3) return [];
         var today = DateTime.Today;
         var busy = await AssessorBusyDays.ForAsync(db, id, today, today.AddDays(BusyDaysAhead), null, null, null, log, ct);
-        return busy.Select(b => new BusyView(b.ZedId, LevelRegistry.NameOf(b.Certification), b.Source, b.From, b.To)).ToList();
+        return busy.Select(b => new BusyView(b.OtherLogin is null ? b.ZedId : null, LevelRegistry.NameOf(b.Certification), b.Source, b.From, b.To)).ToList();
     }
 
     /// <summary>The organisation's workload (<see cref="WorkloadView"/>); a figure that cannot be read is left out (logged).</summary>
